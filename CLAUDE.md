@@ -51,15 +51,19 @@ Build ONE small end-to-end slice; keep all existing tests passing; small tested 
   expected answers in demo-targets/EXPECTED.md (seed for Week 3 evals).
 - `lma ingest demo-targets/` -> Neo4j; prints repos, files, functions, endpoints, tables,
   cross-repo links, UNRESOLVED edges. Linking: HTTP call -> endpoint, shared tables.
-- Read-only MCP server, 4 tools: search_code, get_neighbourhood, find_db_usage,
-  find_cross_repo_links; every result carries repo/path/lines.
+- Read-only MCP server, 5 tools: search_code, get_neighbourhood, find_db_usage,
+  find_cross_repo_links, analyze_report; every result carries repo/path/lines.
 - Runs through the LangGraph workflow (planner -> cartographer -> contract -> answerer);
   the answerer's worker uses only those MCP tools; answers only from tool results, cites
   repo/path:line, says "unknown" rather than guess.
 - Live trace: graph node transitions AND tool calls (tool, args, result size, latency ms;
   tokens + time per question), saved to runs/<timestamp>.jsonl. `make demo` = ingest +
-  3 questions (orders table, checkout trace, dynamic call must be reported as unresolvable).
+  4 questions (orders table, checkout trace, dynamic call must be reported as unresolvable,
+  why the monthly revenue report is slow + how to optimize it).
   `--worker generic --model <name>` reruns the same questions on a non-Claude model.
+- Optimization track demo (recommendations only, no DB changes): demo-targets/reports has
+  a slow view, a cursor-based stored proc and SYNTHETIC seed_query_stats.json;
+  analyze_report returns chain, stats, rank and ranked ladder proposals with evidence.
 - Guardrails: read-only tools; uncited answer rejected and retried once; secrets redacted
   before any model call.
 - Auth: ClaudeSDKWorker uses the local Claude Code login (no ANTHROPIC_API_KEY in .env or
@@ -76,6 +80,40 @@ Build ONE small end-to-end slice; keep all existing tests passing; small tested 
 6. Project isolation: one workspace + graph per client project; code never mixes.
 7. Read-only on client source. Generated code goes to separate output repos.
 8. Reading never depends on running: discovery must work even if the app can't run.
+
+## Optimization track (migrate AND optimize)
+LMA does not only migrate like-for-like; it also finds and fixes slow paths.
+First use case: slow report loading built on SQL views, stored procedures and
+large queries.
+Rules:
+- Migrate like-for-like first; optimize second. Every optimization must pass the
+  same parity tests (identical results) AND show a before/after benchmark.
+- Read-only on client databases. Index/view changes are produced as reviewed
+  migration scripts, benchmarked on a sandbox copy, never applied directly to prod.
+Pipeline:
+1. Profile: ingest query stats (SQL Server Query Store / DMVs, MySQL slow log /
+   performance_schema, Postgres pg_stat_statements) + execution plans. Rank
+   reports by (frequency x duration).
+2. Trace: use the graph chain Screen/Report -> Function -> StoredProc/View -> DbTable
+   to see exactly what each report reads.
+3. Optimization ladder (cheapest safe option first):
+   a. Query rewrite: set-based instead of cursors, remove SELECT *, fix correlated
+      subqueries, parameter-sniffing fixes.
+   b. Indexes suggested from execution plans.
+   c. Materialized / indexed views or summary tables with incremental refresh.
+   d. Result cache (Redis) keyed by report + params + user/role/tenant.
+   e. Pre-generated reports for heavy, frequent ones, stored in blob storage
+      (S3 / Azure Blob) as CSV/Parquet/PDF for instant download.
+   f. Async report jobs with progress + notification instead of timeouts.
+4. Freshness: per-report policy (real-time / N minutes / daily) signed off by the
+   client. Cache invalidation is event-based: the graph knows which tables each
+   report reads, so a write to those tables invalidates exactly those reports.
+5. Safety: cache keys include user/role/tenant (row-level security); cached
+   blobs encrypted; time-dependent SQL (NOW()/GETDATE()) handled explicitly.
+Graph additions: Report nodes, DbView nodes, DEPENDS_ON edges (report/view/proc ->
+table), QueryStat properties (calls, avg_ms, p95_ms), OPTIMIZED_BY edges.
+Agent: Optimizer (proposes ladder steps with evidence + expected gain); Verifier
+runs parity + benchmark before anything is accepted.
 
 ## Architecture (6 layers)
 1. Intake & environment: repo connectors (GitHub/GitLab/Azure DevOps/local),
@@ -145,7 +183,8 @@ same tools.
 ## Agent tools (MCP server)
 search_code, get_symbol, get_callers, get_callees, get_neighbourhood(node, depth),
 trace_feature(entry_point), find_db_usage(table), find_cross_repo_links(repo),
-get_summary(node), read_source(repo, path, start, end), list_features.
+get_summary(node), read_source(repo, path, start, end), list_features,
+analyze_report(report_name).
 All tools are read-only and return evidence (repo/path/lines) with every result.
 
 ## Incremental updates
