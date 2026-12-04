@@ -247,6 +247,18 @@ and the answers match them:
 Unit tests also pin the ground truth: `test_demo_targets.py` and
 `test_acme_ground_truth.py`.
 
+**Golden-set eval (`uv run lma eval`, 13 cases across 3 projects, code-based checks):**
+
+| Run | Agent | No-agent baseline | Citations valid | Wall | Median per case |
+|---|---|---|---|---|---|
+| answerer-v6 | 10/13 | 1/13 | 285/285 | 248 s | 20.1 s |
+| answerer-v7 (after fixing the worst failure) | **12/13** | 1/13 | 306/306 | 240 s | 17.4 s |
+
+- The baseline is the deterministic graph briefing alone, scored with the same checks. It fails every
+  "unknown", guardrail, negative and real-repo case, so the eval measures the agent and not just the parser.
+- The one open miss is that osCommerce `orders` leaves out the "depends on configuration" caveat.
+- Results, causes and fixes: `docs/evidence/evals/README.md`.
+
 ### 4.3 Capabilities demonstrated live
 
 | Capability | How to show it |
@@ -429,6 +441,16 @@ makes the graph briefing and tool results its *only* source of truth ("no citati
 claim"). This is the start of our prompt-injection defence,
 and Week 2 extends it.
 
+**9. Guardrails need evals too: ours rejected an honest answer.**
+The golden set's negative case asks where refunds are processed; there is no refund code. The agent answered
+correctly ("I couldn't find where refunds are processed"), but the citation check rejected that line twice,
+because a statement that nothing was found has nothing to cite. Every honest "not found" answer would have failed.
+- The fix is narrow: lines that only report an empty search are exempt, and positive claims still need a cite.
+  Tests cover both directions.
+- Result: 10/13 → 12/13 (`docs/evidence/evals/`).
+- *Lesson:* a strict guardrail without an eval just moves the errors from false claims to false
+  rejections. Measure both.
+
 ---
 
 ## 7. Honest gaps and next steps
@@ -440,4 +462,5 @@ and Week 2 extends it.
 | Large tool results on big repos (`find_db_usage('orders')` is 32k characters) | Compact result format; Week 2 context assembly |
 | The cartographer is deterministic; no LLM summaries yet | Week 2: bottom-up summaries cached by `content_hash`, so an unchanged re-run costs $0 |
 | Generic worker verified only with a scripted model | Live run once a provider key or a local model is available; Week 3 two-model evals |
-| 4 hand-checked Q&A pairs | Week 3: 50+ pairs; measure accuracy, citation precision, link recall, cost and latency |
+| Golden set is 13 cases, run once per prompt version | Week 3: 50+ cases with dev and held-out sets, 3× runs for variance, an LLM judge for open-ended quality, two-model comparison |
+| osc-orders misses the "which payment modules run is configuration" caveat in both runs | Week 2: a rule for plug-in dispatch answers |

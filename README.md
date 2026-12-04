@@ -5,8 +5,51 @@ them to FastAPI + React. Project rules and architecture: `CLAUDE.md`. Research b
 `docs/research-brief.md`. Week 1 plan and status: `docs/week1-plan.md`.
 
 **Week 1 submission (framework, use case + architecture, what works, latency/guardrail
-lessons): [`docs/submission.md`](docs/submission.md).** Evidence of a real run:
-`docs/evidence/`.
+lessons): [`docs/submission.md`](docs/submission.md).** Decision log:
+[`DECISIONS.md`](DECISIONS.md). Evidence of real runs: `docs/evidence/`.
+
+## The problem
+
+**Who it's for:** migration engineers and tech leads who inherit a legacy system: several PHP or .NET repos,
+100k+ lines each, few docs, and the original authors gone.
+
+**The task:** answer questions such as "what touches the `orders` table across all repos?",
+"trace checkout end to end", or "why is this report slow and how would we fix it?".
+- The answers must be **correct and checkable**, across repos and languages.
+- They come before any migration, so that no feature or business rule is lost.
+
+**Done means:**
+- the answer matches hand-written ground truth (`*/EXPECTED.md`);
+- every line cites `repo/path:Lx-Ly` from evidence the tools actually returned;
+- the agent says **"unknown"** when static analysis can't decide (a function name built at runtime), instead of guessing.
+
+**Why an agent and not a single LLM call:**
+- The codebase doesn't fit in one prompt, and one call can't prove its claims.
+- The path to an answer depends on what the code reveals. For example, checkout → `place_order` → an HTTP call → another repo's
+  endpoint → the `invoices` table is 5 tool calls, each chosen from the previous result.
+- Sometimes the right move is to stop and report a dynamic call as unresolvable.
+
+**How it works:**
+- Parsers build a knowledge graph (Neo4j).
+- A LangGraph workflow runs `planner → cartographer → contract → answerer`.
+- The answerer is an agent that uses only 5 read-only MCP tools.
+- Code checks every citation, and an answer that fails gets one retry.
+
+The diagram and the framework rationale are in `docs/submission.md` §2–3.
+
+## Run the evals
+
+```bash
+uv run lma eval                    # golden set: 13 cases (demo + osCommerce + eShop), ~6 min
+uv run lma eval --only demo        # one project, a tag (unknown, guardrail, real...) or a case id
+```
+- Each case runs through the full workflow.
+- Code-based checks score the answer: required facts, required citations, forbidden text
+  (leaked secrets, invented targets), "unknown" where expected, and the citation verdict.
+- The same checks also score a **no-agent baseline**, the deterministic graph briefing alone, to show what the agent adds.
+- Cases: `lma/evals/golden.yaml`.
+- The scorer's own tests run offline: `pytest tests/unit/test_golden_eval.py`.
+- Committed results: `docs/evidence/evals/`.
 
 ## Quick start
 

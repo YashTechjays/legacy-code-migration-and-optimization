@@ -168,9 +168,28 @@ Format: **Decision** · options considered · why · trade-offs · evidence.
 - **Evidence:** `docs/evidence/oscommerce/q1-orders-before-focused-briefing.jsonl` versus
   `q1-orders.jsonl`; `test_briefing_is_focused_and_capped_on_big_repos`.
 
+## D13 · 2026-12-04 · Golden set with code-based checks and a no-agent baseline
+- **Options:** an LLM judge; or deterministic checks (required facts, required citations, forbidden text,
+  "unknown" where expected, plus the workflow's own citation verdict).
+- **Why code checks:**
+  - The ground truth is precise: file:line, table names, "must not pick a target".
+  - Code checks are repeatable and free.
+  - An LLM judge is planned for Week 3, for open-ended quality.
+- **Why a no-agent baseline:** the same checks score the deterministic graph briefing alone. It passes
+  1/13, so the eval does measure the agent, not just the parser.
+- **Results:**
+  - Run 1: agent 10/13.
+  - We fixed the worst failure: the guardrail rejected honest "not found" lines (`37e9ca8`).
+  - Run 2: agent 12/13.
+  - One real miss remains open: the osCommerce configuration caveat.
+- **Found while building it:** checkpoint thread ids collided across projects in one trace (`5febe4d`).
+- **Evidence:** `lma/evals/`, `tests/unit/test_golden_eval.py`, `docs/evidence/evals/README.md`.
+
 ---
 
 ## Open decisions (for Week 2)
+- Prompt or graph rule for plug-in dispatch answers ("which modules run is configuration"): the one
+  golden-set miss (osc-orders).
 - Generating hierarchical code summaries with an LLM, cached by `content_hash`: model per node and cost cap.
 - Linking a WCF service reference to its `.svc` endpoint, and reading EDMX / `.config` files to settle
   "same physical table?".
