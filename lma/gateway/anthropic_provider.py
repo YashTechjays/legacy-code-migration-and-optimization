@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from typing import Any
 
 import anthropic
@@ -100,9 +101,11 @@ class AnthropicProvider:
             }
             if final_turn:
                 kwargs["tool_choice"] = {"type": "none"}
+            t0 = time.monotonic()
             resp = await self._create(**kwargs)
+            latency_ms = round((time.monotonic() - t0) * 1000)
             result.turns = turn
-            self._account(resp, model, usage, budget, result)
+            self._account(resp, model, usage, budget, result, latency_ms, turn)
 
             if resp.stop_reason == "refusal":
                 result.stop_reason = "refusal"
@@ -171,7 +174,15 @@ class AnthropicProvider:
             return json.dumps({"error": f"{type(e).__name__}: {e}"[:500]}), True
 
     @staticmethod
-    def _account(resp: Any, model: str, usage: Usage, budget: Budget, result: LoopResult) -> None:
+    def _account(
+        resp: Any,
+        model: str,
+        usage: Usage,
+        budget: Budget,
+        result: LoopResult,
+        latency_ms: int,
+        turn: int,
+    ) -> None:
         u = resp.usage
         cache_read = getattr(u, "cache_read_input_tokens", 0) or 0
         cache_write = getattr(u, "cache_creation_input_tokens", 0) or 0
@@ -192,6 +203,8 @@ class AnthropicProvider:
             result.request_ids.append(str(rid))
         log.info(
             "llm_call",
+            turn=turn,
+            latency_ms=latency_ms,
             model=served_by,
             stop_reason=resp.stop_reason,
             input_tokens=u.input_tokens,

@@ -4,13 +4,17 @@ directly; it only sees what the read-only tools return (and read_source excerpts
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import dataclass, field
 from typing import Any
 
 from lma.agents.citations import CitationReport, check_citations
 from lma.gateway.base import LoopResult, ToolSpec
 from lma.gateway.gateway import ModelGateway
+from lma.log import get_logger
 from lma.mcp_server.tools import GraphTools
+
+log = get_logger(__name__)
 
 PROMPT_VERSION = "orchestrator-v1"
 MAX_TOOL_CHARS = 30_000
@@ -154,9 +158,18 @@ class Orchestrator:
         seen: list[dict[str, Any]] = []
 
         async def handler(name: str, args: dict[str, Any]) -> str:
+            t0 = time.monotonic()
             result = await self._dispatch(name, args)
             seen.extend(result.get("evidence", []))
             body = json.dumps(result, default=str)
+            log.info(
+                "tool_call",
+                tool=name,
+                args={k: str(v)[:80] for k, v in args.items()},
+                latency_ms=round((time.monotonic() - t0) * 1000),
+                evidence=len(result.get("evidence", [])),
+                result_chars=len(body),
+            )
             if len(body) > MAX_TOOL_CHARS:
                 body = body[:MAX_TOOL_CHARS] + ' ... [truncated: narrow the query]"'
             return f'<tool_data tool="{name}">\n{body}\n</tool_data>'

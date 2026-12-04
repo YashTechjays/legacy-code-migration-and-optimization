@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Annotated, Any, TypeVar
@@ -168,6 +169,7 @@ def ask(
     as_json: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
     """Answer a question with citations checked against tool evidence."""
+    t0 = time.monotonic()
     try:
         ans = asyncio.run(_ask(project, question))
     except GatewayError as e:
@@ -183,6 +185,40 @@ def ask(
         console.print_json(json.dumps(payload, default=str))
     else:
         _render_answer(ans)
+        console.print(f"[dim]wall clock {time.monotonic() - t0:.1f}s[/]")
+
+
+@app.command()
+def doctor(project: Annotated[str, typer.Option("--project", "-p")] = "acme") -> None:
+    """Pre-demo checks: Neo4j reachable, project loaded, model credentials present."""
+    s = get_settings()
+
+    async def graph_counts() -> dict[str, int]:
+        store = GraphStore.from_settings(s)
+        try:
+            rows = await store.query(
+                "MATCH (n:Node {project_id: $p}) RETURN n.kind AS kind, count(*) AS n", p=project
+            )
+            return {r["kind"]: r["n"] for r in rows}
+        finally:
+            await store.close()
+
+    ok = True
+    try:
+        counts = asyncio.run(graph_counts())
+        loaded = bool(counts)
+        console.print(f"{'[green]OK[/]' if loaded else '[red]EMPTY[/]'}  Neo4j {s.neo4j_uri}, "
+                      f"project {project!r}: {sum(counts.values())} nodes")  # fmt: skip
+        ok &= loaded
+    except Exception as e:
+        console.print(f"[red]FAIL[/] Neo4j {s.neo4j_uri}: {type(e).__name__} (run `make up`)")
+        ok = False
+    has_key = bool(s.anthropic_api_key.get_secret_value())
+    console.print(f"{'[green]OK[/]' if has_key else '[red]MISSING[/]'}  ANTHROPIC_API_KEY in .env "
+                  f"(value not shown); model {s.lma_default_model}, effort {s.lma_effort}, "
+                  f"budget ${s.lma_max_cost_usd_per_run}/run")  # fmt: skip
+    ok &= has_key
+    raise typer.Exit(0 if ok else 1)
 
 
 @app.command()
