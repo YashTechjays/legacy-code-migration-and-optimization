@@ -33,5 +33,5 @@ test-int:  ## Integration tests (needs `make up`)
 
 verify: lint typecheck test
 
-demo:      ## Demo slice: ingest + 3 questions via the LangGraph workflow (ARGS="--worker generic --model openai:gpt-5.1" for a model swap)
+demo:      ## Demo slice: ingest + the 4 demo questions via the LangGraph workflow (ARGS="--worker generic --model openai:gpt-5.1" for a model swap)
 	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma demo $(ARGS)

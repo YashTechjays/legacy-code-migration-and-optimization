@@ -14,12 +14,16 @@ Agent SDK) or GenericWorker (LangGraph ReAct, any model), and both use the same 
 cd "Legacy code migration"
 make up                                  # Neo4j + Postgres (Docker), waits until healthy
 unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
-uv run lma doctor                        # expect OK: Neo4j/project 'demo', Claude Code login
+uv run lma doctor                        # expect 3x OK: Neo4j/project 'demo', Claude Code
+                                         #   login, Postgres (workflow checkpoints)
 make demo                                # warm-up run (fills prompt caches), ~70 s
 clear
 ```
 
 - If doctor prints `FAIL Claude Code login`: run `claude`, log in, then rerun doctor.
+- **Record the fallback** (once, 2 min): macOS Cmd+Shift+5 → "Record Selected Portion" →
+  the terminal → `make demo` → stop. Save as `lma-demo-fallback.mov` on the desktop (not in
+  the repo). The warm-up run's trace is also a fallback: see "If something breaks".
 - Keep `demo-targets/EXPECTED.md` open in an editor tab. Optional: Neo4j Browser at
   http://localhost:7474 (user `neo4j`, password from `.env`, never shown on screen).
 
@@ -31,7 +35,8 @@ Command: `find demo-targets -type f -not -name '*.md' | sort`
 Say:
 - "These are three legacy PHP repos that share one MySQL database. shop-web is a 2008-style
   checkout using `mysql_*`. billing-api is an invoice endpoint behind an Apache rewrite.
-  reports is a nightly cron job."
+  reports has a nightly cron job and a monthly revenue report built on a SQL view and a
+  stored procedure, plus a month of query stats."
 - "Nothing documents how they connect. The agent's job is to answer questions about the
   whole system, with evidence, before anyone migrates a line."
 - "We wrote this synthetic code ourselves so we know the right answers, which are in
@@ -55,7 +60,7 @@ Say:
 - "Principle: parsers extract facts and the model only interprets them. The graph is the
   memory, not the model's context window."
 
-### 2:30-6:00 The workflow, with the live trace
+### 2:30-6:30 The workflow, with the live trace
 Section 2 starts with one line showing each node's worker:
 `planner=deterministic · cartographer=deterministic · contract=deterministic ·
 answerer=claude_sdk:claude-opus-5-5 · checkpointer postgres`.
@@ -79,14 +84,14 @@ Q1, "What touches the orders table?": shop-web writes (checkout.php:12); billing
 
 Q2, "Trace checkout": checkout.php → place_order → INSERT orders → request_invoice →
 HTTP POST → billing-api `.htaccess:2` → create_invoice → reads orders, writes invoices;
-reports depends on both tables. Point at `1 redacted {'assignment': 1}` on the
-`search_code` line: "checkout.php has a hard-coded API key. It was redacted before the
-model saw it, and the answer says 'value redacted'."
+reports depends on both tables. If a tool line shows `· 1 redacted`, point at it: "a
+hard-coded API key was redacted before the model saw it". It only appears when the model
+pulls source text, so don't promise it here; the secrets drill below shows it every time.
 
 Q3, "What does notify_customer() call?": the planner routes **planner → cartographer →
 answerer** and skips contract ("single repo: shop-web"). That shows the graph is routed,
-not a fixed pipeline. The right answer is **unknown**. Say: "This is the test that matters. The function name is built from a session value at runtime. The
-agent says it can't be resolved statically and cites notify.php:5. It names
+not a fixed pipeline. The right answer is **unknown**. Say: "This is the test that
+matters. The function name is built from a session value at runtime. The agent says it can't be resolved statically and cites notify.php:5. It names
 notify_by_email and notify_by_sms only as 'possible, not proven'. It does not guess."
 
 Q4, "Why is the monthly revenue report slow and how would you optimize it?": the
@@ -116,7 +121,7 @@ rejected and the graph loops back to the answerer once."
 End of run: the summary table shows path, verified, tools, tokens and seconds per question
 [4/4 verified, wall ~70 s], then `trace saved to runs/<timestamp>.jsonl`.
 
-### 6:00-7:30 Guardrails, on purpose
+### 6:30-7:45 Guardrails, on purpose
 If no retry happened live, force one:
 ```bash
 uv run lma ask -p demo "What touches the orders table, across all repos?" --reject-first
@@ -124,6 +129,14 @@ uv run lma ask -p demo "What touches the orders table, across all repos?" --reje
 Say: "This is a drill flag that rejects the first answer regardless, so you can watch the
 retry edge: `answerer → answerer (citation check failed: retry once)`. A real rejection
 takes the same edge." [~26 s]
+
+Secrets drill (no model, ~1 s each, always the same output):
+```bash
+sed -n 8p demo-targets/shop-web/checkout.php                            # the fake key on disk
+uv run lma tool -p demo search_code '{"query": "checkout_api_key"}'     # what the model sees
+```
+Say: "`lma tool` calls the same MCP server the agent uses. The key comes back as
+`[REDACTED:secret]`, and the footer says `1 redacted`. The raw value never reaches a model."
 
 Then name the guardrails out loud:
 1. **Read-only**: the worker gets 5 MCP graph tools and nothing else (no Bash, no file
@@ -135,17 +148,18 @@ Then name the guardrails out loud:
    are redacted too, all before any model call.
 4. **Unknown beats a guess**: unresolved edges are first-class data.
 
-### 7:30-8:30 The trace file
+### 7:45-8:30 The trace file
 ```bash
-ls -t runs/*.jsonl | head -1
-jq -c 'select(.event=="node_end" or .event=="route") | {event, node, to, ms, reason}' "$(ls -t runs/*.jsonl | head -1)"
-jq -c 'select(.event=="tool_call") | {node, worker, tool, args, result_chars, latency_ms}' "$(ls -t runs/*.jsonl | head -1)"
-jq -c 'select(.event=="answer") | {question, accepted, path, total_tokens, seconds}' "$(ls -t runs/*.jsonl | head -1)"
+F=$(grep -l '"event": "answer"' runs/*.jsonl | tail -1); echo "$F"   # newest run with answers
+jq -c 'select(.event=="node_end" or .event=="route") | {event, node, from: .frm, to, ms, reason}' "$F"
+jq -c 'select(.event=="tool_call") | {node, worker, tool, args, result_chars, latency_ms}' "$F"
+jq -c 'select(.event=="answer") | {question, accepted, path, total_tokens, seconds}' "$F"
 ```
+(`F` skips skipped or failed runs, which also leave a small trace file.)
 Say: "Every run is logged as JSONL: node transitions and routing reasons, each tool call
 with its node, worker, arguments, size and latency, each citation check, and tokens and
-time per question. Tool results stay out of the log, so no
-client code ends up in it. These files feed the Week 3 evals and cost tracking."
+time per question. Raw tool results are not logged, only their size and evidence spans;
+the final answers are. These files feed the Week 3 evals and cost tracking."
 
 ### 8:30-9:15 (optional) The graph
 Neo4j Browser:
@@ -174,7 +188,9 @@ and exits cleanly. Don't run it live unless you've rehearsed it.
   framework (a test enforces it), so frameworks or models can change without touching
   discovery.
 - **Deterministic first pays off**: moving planning and briefings into graph-query nodes
-  cut the run from ~60 s to ~45 s, and first-attempt citation passes went from 1/3 to 3/3.
+  cut the run from ~60 s to ~45 s, and first-attempt citation passes went from 1/3 to 3/3
+  (now 4/4 with Q4). Q4 needs one tool call because `analyze_report` does the analysis
+  deterministically; the model only explains it.
 - **Model-agnostic**: workers are chosen per node (`--worker`, `--model`,
   `LMA_NODE_WORKERS`). The Claude worker runs on the Claude Code login (or an API key,
   Bedrock or Vertex); the generic worker runs on any OpenAI-compatible or Anthropic model,
@@ -188,10 +204,19 @@ and exits cleanly. Don't run it live unless you've rehearsed it.
 | `Neo4j is not reachable` | `make up`, then `uv run lma ingest demo-targets/` |
 | `AUTH: ... run claude and log in` (exit 3) | run `claude`, log in, `uv run lma doctor` |
 | `ANTHROPIC_API_KEY was set in the shell; ignored` | harmless; `unset ANTHROPIC_API_KEY` |
-| `model: ...` rate limit or server error (exit 2) | rerun once; else play the fallback recording |
+| `model: ...` rate limit or server error (exit 2) | rerun once; else play the fallback recording or use the no-model fallbacks below |
+| Q4 answer fails or the model is down | no-model fallbacks below |
 | Too slow | `LMA_EFFORT=medium make demo` |
 | No answers, only counts | `make demo ARGS=--no-llm` shows the deterministic part only |
 | `Postgres (checkpointer) is not reachable` | `make up`, or `make demo ARGS="--checkpointer memory"` |
+
+No-model fallbacks (copy as-is):
+```bash
+# the newest full `make demo` run's verified answers (4 questions), from its trace file
+jq -r 'select(.event=="answer") | "\n## " + .question + "\n" + .answer' "$(grep -l '"questions": 4' runs/*.jsonl | tail -1)"
+# Q4's analysis straight from the tool (chain, stats, smells, ranked proposals)
+uv run lma tool -p demo analyze_report '{"report_name": "monthly revenue"}'
+```
 
 ## Command reference
 ```bash
@@ -199,6 +224,8 @@ uv run lma ingest demo-targets/          # graph + counts (no LLM)
 uv run lma ask -p demo "question"        # one question through the workflow, live trace
 uv run lma ask -p demo "question" --approve        # human approval gate after the planner
 uv run lma ask -p demo "question" --worker generic --model ollama:qwen3   # model swap
-uv run lma mcp -p demo --demo            # the same 5 tools over stdio MCP for Claude Code
+uv run lma mcp -p demo --demo            # the same 5 tools over stdio MCP (.mcp.json: lma-demo)
+uv run lma tool -p demo <tool> '<json>'  # one tool call through the MCP server, no LLM
+uv run lma doctor                        # Neo4j, Claude Code login, Postgres
 make demo                                # ingest + the 4 demo questions
 ```

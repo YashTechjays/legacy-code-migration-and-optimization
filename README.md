@@ -8,20 +8,28 @@ them to FastAPI + React. Project rules and architecture: `CLAUDE.md`. Research b
 
 ```bash
 make install              # uv sync (Python 3.12, .venv)
-# .env holds generated local DB passwords; add ANTHROPIC_API_KEY=... yourself (never commit)
-make up                   # Neo4j :7474/:7687, Postgres+pgvector :5433
+make up                   # Neo4j :7474/:7687, Postgres+pgvector :5433 (passwords in .env)
 make verify               # ruff + mypy --strict + pytest (unit)
-make test-int             # Neo4j integration tests
+make test-int             # integration tests (Neo4j, Postgres)
 ```
 
-## Demo (synthetic 3-repo legacy system, `tests/fixtures/acme`)
+## Demo (synthetic 3-repo legacy system, `demo-targets/`)
+
+The agent runs on your local **Claude Code login**: no `ANTHROPIC_API_KEY` is needed, and
+it must not be set in `.env` or the shell (`make demo` strips it).
 
 ```bash
-make demo ARGS=--no-llm   # parse -> graph -> cross-repo links -> deterministic trace
-make demo                 # ... plus the orchestrator's cited answer (needs ANTHROPIC_API_KEY)
-uv run lma ask -p acme "Which repos write to the invoices table?"
+uv run lma doctor         # Neo4j + project loaded, Claude Code login, Postgres
+make demo                 # ingest + 4 questions through the LangGraph workflow (~70 s)
+make demo ARGS=--no-llm   # the deterministic part only (ingest, counts, links)
+uv run lma ask -p demo "Why is the monthly revenue report slow and how would you optimize it?"
+uv run lma tool -p demo analyze_report '{"report_name": "monthly revenue"}'   # no model
 ```
 
-Other commands: `lma analyse <manifest.yaml>`, `lma links -p <project>`,
-`lma trace -p <project> <entry>`, `lma mcp -p <project>` (also registered in `.mcp.json`
-so Claude Code can query the graph).
+Live script with timings and fallbacks: `docs/demo-script.md`. Ground truth:
+`demo-targets/EXPECTED.md`. The older acme walkthrough (`tests/fixtures/acme`, API-key
+gateway) is in `docs/demo-runbook.md`.
+
+Other commands: `lma ingest <dir>`, `lma links -p <project>`, `lma trace -p <project> <entry>`,
+`lma mcp -p <project> [--demo]` (registered in `.mcp.json` as `lma-acme` and `lma-demo`, so
+Claude Code can query the graph), `lma tool -p <project> <tool> '<json>'`.

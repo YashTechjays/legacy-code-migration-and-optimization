@@ -446,14 +446,32 @@ def doctor(project: Annotated[str, typer.Option("--project", "-p")] = "demo") ->
         console.print(f"{'[green]OK[/]' if has_key else '[red]MISSING[/]'}  provider {provider}"
                       " credentials (value not shown)")  # fmt: skip
         ok &= has_key
+    if s.lma_checkpointer == "postgres":
+        try:
+            asyncio.run(_postgres_ping(s))
+            console.print(f"[green]OK[/]  Postgres (workflow checkpoints) {s.postgres_host}:"
+                          f"{s.postgres_port}")  # fmt: skip
+        except Exception as e:
+            console.print(f"[red]FAIL[/] Postgres (workflow checkpoints): {type(e).__name__} "
+                          "(run `make up`, or use --checkpointer memory)")  # fmt: skip
+            ok = False
     console.print(f"     provider {provider}, model {s.lma_default_model}, effort {s.lma_effort}")
     raise typer.Exit(0 if ok else 1)
+
+
+async def _postgres_ping(s: Any) -> None:
+    import psycopg
+
+    from lma.config import postgres_dsn
+
+    async with await psycopg.AsyncConnection.connect(postgres_dsn(s), connect_timeout=3) as conn:
+        await conn.execute("SELECT 1")
 
 
 @app.command()
 def mcp(
     project: ProjectOpt,
-    demo_tools: Annotated[bool, typer.Option("--demo", help="only the 4 demo tools")] = False,
+    demo_tools: Annotated[bool, typer.Option("--demo", help="only the demo tools")] = False,
 ) -> None:
     """Serve the read-only graph tools over MCP (stdio)."""
     from lma.mcp_server.server import DEMO_TOOLS, build_server
@@ -462,23 +480,67 @@ def mcp(
 
 
 @app.command()
+def tool(
+    project: ProjectOpt,
+    name: Annotated[str, typer.Argument(help="tool name, e.g. search_code")],
+    args: Annotated[str, typer.Argument(help="JSON arguments")] = "{}",
+) -> None:
+    """Call one MCP tool in-process, through the same server (and secret redaction) the
+    agent uses, and print exactly what the model would receive. No LLM."""
+    from lma.mcp_server.server import ALL_TOOLS, build_server
+
+    if name not in ALL_TOOLS:
+        console.print(f"[red]unknown tool {name!r}[/]; tools: {', '.join(ALL_TOOLS)}")
+        raise typer.Exit(2)
+    try:
+        arguments = json.loads(args)
+    except json.JSONDecodeError as e:
+        console.print(f"[red]arguments must be JSON[/]: {e}")
+        raise typer.Exit(2) from e
+
+    async def call() -> Any:
+        store = GraphStore.from_settings(get_settings())
+        try:
+            await store.check()
+            out = await build_server(project, [name], store=store).call_tool(name, arguments)
+            return out[1] if isinstance(out, tuple) else out
+        finally:
+            await store.close()
+
+    try:
+        result = asyncio.run(call())
+    except ServiceUnavailable as e:
+        console.print("[red]Neo4j is not reachable: run `make up`[/]")
+        raise typer.Exit(2) from e
+    text = json.dumps(result, indent=2, default=str)
+    console.print_json(text)
+    n = text.count("[REDACTED:")
+    console.print(f"[dim]{name} via the MCP server: {len(text):,} chars, "
+                  f"{len(result.get('evidence', [])) if isinstance(result, dict) else 0} "
+                  f"evidence spans[/]" + (f" · [magenta]{n} redacted[/]" if n else ""))  # fmt: skip
+
+
+@app.command()
 def demo(
     root: Annotated[Path, typer.Argument(exists=True, file_okay=False)] = DEMO_TARGETS,
-    llm: Annotated[bool, typer.Option(help="ask the 3 demo questions")] = True,
+    llm: Annotated[bool, typer.Option(help="ask the demo questions")] = True,
     worker: WorkerOpt = None,
     model: ModelOpt = None,
     checkpointer: CheckpointOpt = None,
     approve: ApproveOpt = False,
     reject_first: RejectFirstOpt = False,
 ) -> None:
-    """Demo slice: ingest demo-targets/ into Neo4j, then the 3 questions via the workflow."""
+    """Demo slice: ingest demo-targets/ into Neo4j, then the demo questions via the workflow."""
+    from lma.mcp_server.server import DEMO_TOOLS
+
     console.rule("1. lma ingest: 3 legacy PHP repos -> knowledge graph (deterministic, no LLM)")
     ingest(root=root, load=True)
     if not llm:
         return
     project = discover_manifest(root).project
+    n_tools = len(DEMO_TOOLS)
     console.rule("2. LangGraph workflow: planner → cartographer → contract → answerer "
-                 "(worker + 4 read-only MCP tools, citations enforced)")  # fmt: skip
+                 f"(worker + {n_tools} read-only MCP tools, citations enforced)")  # fmt: skip
     opts = SessionOptions(worker=worker, model=model, checkpointer=checkpointer,
                           reject_first=reject_first, require_approval=approve,
                           approve=_confirm_plan)  # fmt: skip

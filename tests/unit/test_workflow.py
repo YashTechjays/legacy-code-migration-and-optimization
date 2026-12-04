@@ -135,3 +135,15 @@ async def test_approval_gate_interrupts_and_resumes(tmp_path: Path) -> None:
     out2 = await run_question(app2, "What touches orders?", project="demo", thread_id="t7",
                               require_approval=True, approve=lambda p: True)  # fmt: skip
     assert out2["accepted"] and out2["path"][-1] == "answerer"
+
+
+async def test_approval_resume_does_not_repeat_trace_events(tmp_path: Path) -> None:
+    """LangGraph re-runs the interrupted planner on resume; the trace must show it once."""
+    app, trace = _app(tmp_path, FakeWorker([GOOD]))
+    out = await run_question(app, "What touches orders?", project="demo", thread_id="t8",
+                             require_approval=True, approve=lambda p: True)  # fmt: skip
+    events = _events(trace)
+    starts = [e["node"] for e in events if e["event"] == "node_start"]
+    assert starts.count("planner") == 1 and starts[-1] == "answerer" and out["accepted"]
+    assert sum(e["event"] == "approval_requested" for e in events) == 1
+    assert sum(e["event"] == "approval" for e in events) == 1

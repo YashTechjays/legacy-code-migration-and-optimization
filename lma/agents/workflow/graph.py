@@ -20,6 +20,7 @@ from typing import Any
 
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.config import get_config
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command, interrupt
@@ -43,6 +44,19 @@ SYMBOL_KINDS = ("Function", "Endpoint", "DbTable", "Report", "DbView", "StoredPr
 MAX_ANSWER_ATTEMPTS = 2  # first answer + one retry
 CROSS_REPO_HINTS = ("across", "repos", "cross", "end to end", "end-to-end", "trace", "http",
                     "flow", "touch")  # fmt: skip
+
+# Set by LangGraph in the config of the node that re-runs after `Command(resume=...)` (and
+# only that node). Used to keep the live trace from printing that node's start twice.
+# tests/unit/test_workflow.py guards it against LangGraph changes.
+_RESUMING_KEY = "__pregel_resuming"
+
+
+def _is_replay() -> bool:
+    try:
+        return bool(get_config().get("configurable", {}).get(_RESUMING_KEY))
+    except RuntimeError:  # called outside a LangGraph run
+        return False
+
 
 NodeFn = Callable[[QAState], Awaitable[dict[str, Any]]]
 
@@ -90,7 +104,8 @@ def build_workflow(
             attempt = state.get("attempts", 0) + 1 if name == "answerer" else None
             worker = deps.worker_for(name)
             label = f"{worker.backend}:{worker.model}" if worker else "deterministic"
-            trace.emit("node_start", node=name, attempt=attempt, worker=label)
+            if not _is_replay():  # a node re-run after an approval already showed its start
+                trace.emit("node_start", node=name, attempt=attempt, worker=label)
             t0 = time.perf_counter()
             out = await fn(state)
             trace.emit("node_end", node=name, ms=round((time.perf_counter() - t0) * 1000, 1),
@@ -149,7 +164,8 @@ def build_workflow(
         }  # fmt: skip
         approved = True
         if state.get("require_approval"):
-            trace.emit("approval_requested", plan=plan)
+            if not _is_replay():
+                trace.emit("approval_requested", plan=plan)
             approved = bool(interrupt({"plan": plan}))
             trace.emit("approval", approved=approved)
         route = " -> ".join(["cartographer", *(["contract"] if needs_contract else []), "answerer"])

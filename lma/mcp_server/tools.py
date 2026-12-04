@@ -351,6 +351,15 @@ class GraphTools:
             tables=list(tables),
             seen=list(seen),
         )
+        sql_objs = await self.store.query(
+            "MATCH (o:Node {project_id: $p})-[e:DEPENDS_ON]->(t:DbTable {project_id: $p}) "
+            "WHERE t.name IN $tables AND o.kind IN ['DbView', 'StoredProc'] "
+            "RETURN t.name AS table, o.id AS fn, o.repo AS repo, 'READS' AS rel, "
+            "properties(e) AS e",
+            p=self.project,
+            tables=list(tables),
+        )
+        others += sql_objs
         coupling = [{"table": o["table"], "function": o["fn"], "repo": o["repo"],
                      "access": "W" if o["rel"] == "WRITES" else "R"} for o in others]  # fmt: skip
         ev += [_edge_ev(o["e"]) for o in others]

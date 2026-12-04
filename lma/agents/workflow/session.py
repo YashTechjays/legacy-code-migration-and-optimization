@@ -70,6 +70,7 @@ async def run_session(
     store = GraphStore.from_settings(settings)
     outcomes: list[QuestionOutcome] = []
     try:
+        await store.check()
         deps = WorkflowDeps(GraphTools(store, project), trace, workers.get,
                             max_turns=settings.lma_max_agent_turns)  # fmt: skip
         kind = opts.checkpointer or settings.lma_checkpointer

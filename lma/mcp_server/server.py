@@ -1,7 +1,8 @@
 """MCP server exposing the read-only graph tools. One server process = one project.
 
 Run:  uv run lma mcp --project acme             (stdio, all tools)
-      uv run lma mcp --project demo --demo      (stdio, the 4 demo-slice tools)
+      uv run lma mcp --project demo --demo      (stdio, the demo-slice tools, DEMO_TOOLS)
+      uv run lma tool -p demo search_code '{"query": "x"}'   (one call in-process, no LLM)
 """
 
 from __future__ import annotations
@@ -41,9 +42,12 @@ DEMO_TOOLS = (
 )  # fmt: skip
 
 
-def build_server(project_id: str, only: Sequence[str] | None = None) -> FastMCP[Any]:
-    """`only` restricts the exposed tools (e.g. DEMO_TOOLS); default exposes all of them."""
-    store = GraphStore.from_settings(get_settings())
+def build_server(
+    project_id: str, only: Sequence[str] | None = None, store: GraphStore | None = None
+) -> FastMCP[Any]:
+    """`only` restricts the exposed tools (e.g. DEMO_TOOLS); default exposes all of them.
+    Pass `store` to call tools in-process (`server.call_tool`); the caller then closes it."""
+    store = store or GraphStore.from_settings(get_settings())
     tools = GraphTools(store, project_id)
 
     @asynccontextmanager

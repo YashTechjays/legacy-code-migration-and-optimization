@@ -85,6 +85,10 @@ class GraphStore:
     async def close(self) -> None:
         await self.driver.close()
 
+    async def check(self) -> None:
+        """Fail fast (ServiceUnavailable) instead of the driver's ~30 s of retries."""
+        await self.driver.verify_connectivity()
+
     async def query(self, cypher: LiteralString, **params: Any) -> list[dict[str, Any]]:
         result = await self.driver.execute_query(cypher, params, routing_="r")
         return [r.data() for r in result.records]
