@@ -16,7 +16,7 @@ make up                                  # Neo4j + Postgres (Docker), waits unti
 unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
 uv run lma doctor                        # expect 3x OK: Neo4j/project 'demo', Claude Code
                                          #   login, Postgres (workflow checkpoints)
-make demo                                # warm-up run (fills prompt caches), ~70 s
+make demo                                # warm-up run (fills prompt caches), ~60-65 s
 clear
 ```
 
@@ -64,6 +64,12 @@ Say:
 Section 2 starts with one line showing each node's worker:
 `planner=deterministic · cartographer=deterministic · contract=deterministic ·
 answerer=claude_sdk:claude-opus-5-5 · checkpointer postgres`.
+Why this framework (30 s, the evaluators ask): "We picked LangGraph because migration work
+needs an explicit, auditable workflow, durable checkpoints for long runs, human approval
+gates, a capped retry loop, and a different model per step. Most of our steps are not LLM
+calls at all. Agent-centric frameworks like CrewAI push every step into an LLM agent. The
+Claude Agent SDK is the best inner loop, so it's our default worker, not the orchestrator.
+Full comparison: docs/submission.md section 2."
 Say: "LangGraph is the top level. Planning and the per-repo and cross-repo briefings are
 plain graph queries, which take milliseconds and cost no tokens. Only the answerer uses a
 model, through a worker. Every step is checkpointed to Postgres, so a run can be resumed or
@@ -72,12 +78,12 @@ paused for human approval."
 For each question, point at:
 - `▶ planner` → `→ cartographer` → `▶ contract` → `▶ answerer`: **node transitions**, with
   the routing reason, e.g. `→ contract (cross-repo: tables orders; question wording)`,
-  and `done in N ms` per node [planner/cartographer/contract 30-60 ms each]
+  and `done in N ms` per node [planner/cartographer/contract 8-44 ms each]
 - indented `tool ...` lines under the answerer: **MCP tool calls**, with tool, arguments,
-  result size, latency [15-110 ms], and evidence spans
+  result size, latency [12-32 ms], and evidence spans
 - `citation check ... PASS n/n`, then `→ END (accepted)`
-- `question totals`: path, seconds, tool calls, model turns, tokens [11-17 s and
-  15k-30k tokens per question; the whole run takes ~70 s]
+- `question totals`: path, seconds, tool calls, model turns, tokens [10-20 s and
+  9k-22k tokens per question; the whole run takes ~60-65 s]
 
 Q1, "What touches the orders table?": shop-web writes (checkout.php:12); billing-api
 (invoice.php:6) and reports (daily_revenue.php:5-6) read. "Compare with EXPECTED.md: it matches."
@@ -96,7 +102,7 @@ notify_by_email and notify_by_sms only as 'possible, not proven'. It does not gu
 
 Q4, "Why is the monthly revenue report slow and how would you optimize it?": the
 optimization track. Route **planner → cartographer → answerer** (single repo: reports), and
-**one** tool call: `analyze_report` [~40 ms, 21 evidence spans]. Point at:
+**one** tool call: `analyze_report` [~32 ms]. Point at:
 - the chain: report registry → `monthly_revenue.php` → `CALL sp_monthly_revenue_report` →
   view `v_monthly_revenue` → `orders`, `invoices`, every hop cited
 - the stats: 2,140 calls × 9.2 s avg, p95 18.4 s, 4.8M rows examined for 12 rows sent;
@@ -119,7 +125,7 @@ appears, say: "That's the guardrail, and it's a real edge in the graph. The answ
 rejected and the graph loops back to the answerer once."
 
 End of run: the summary table shows path, verified, tools, tokens and seconds per question
-[4/4 verified, wall ~70 s], then `trace saved to runs/<timestamp>.jsonl`.
+[4/4 verified, wall ~60-65 s], then `trace saved to runs/<timestamp>.jsonl`.
 
 ### 6:30-7:45 Guardrails, on purpose
 If no retry happened live, force one:
@@ -212,6 +218,8 @@ and exits cleanly. Don't run it live unless you've rehearsed it.
 
 No-model fallbacks (copy as-is):
 ```bash
+# a committed full run (works even if runs/ is empty): 4/4 verified, 60.6 s
+jq -r 'select(.event=="answer") | "\n## " + .question + "\n" + .answer' docs/evidence/make-demo-run.jsonl
 # the newest full `make demo` run's verified answers (4 questions), from its trace file
 jq -r 'select(.event=="answer") | "\n## " + .question + "\n" + .answer' "$(grep -l '"questions": 4' runs/*.jsonl | tail -1)"
 # Q4's analysis straight from the tool (chain, stats, smells, ranked proposals)
