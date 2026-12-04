@@ -112,7 +112,7 @@ weeks can act on it without re-parsing. Items not listed (runtime, verification,
 | 3 | Copy-paste across repos | `body_hash` per function; `find_clones` query (no LLM) |
 | 4 | Dead code | Entry points marked (#9), so "unreachable from any entry point" is a query. Report only, never auto-skip |
 | 5 | Generated code | Marker detection (`@generated`, "auto-generated", designer/proxy names) → `is_generated` |
-| 6 | Vendored 3rd-party libs | `vendor/`, composer.lock and known-header fingerprints → `is_third_party`. Shallow-indexed and **kept, not dropped** (replaces "ignore vendor/" above) |
+| 6 | Vendored 3rd-party libs | `vendor/`, composer.lock and known-header fingerprints → `is_third_party`. Shallow-indexed and **kept, not dropped** |
 | 7 | URLs built dynamically / from config | Linker folds constants and config keys (`define('API_URL',…) . '/orders'`); otherwise UNRESOLVED with the raw expression |
 | 8 | Shared DB | READS/WRITES per repo; `find_db_usage` lists writers first |
 | 9 | Cron / CLI / queues | Index crontab files and CLI scripts (`$argv`, `php_sapi_name`) as `Endpoint(kind=cron/cli)` |
