@@ -17,6 +17,8 @@ unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
 uv run lma doctor                        # expect 3x OK: Neo4j/project 'demo', Claude Code
                                          #   login, Postgres (workflow checkpoints)
 make demo                                # warm-up run (fills prompt caches), ~60-65 s
+# for the optional real-code segment: both workspaces fetched + sidecar image built
+ls workspaces/oscommerce workspaces/eshop-legacy && docker image inspect lma-roslyn:1 >/dev/null && echo ok
 clear
 ```
 
@@ -175,6 +177,20 @@ MATCH (t:DbTable {project_id:'demo'})<-[r:READS|WRITES]-(f) RETURN t, r, f
 MATCH p=(r:Report {project_id:'demo', name:'monthly_revenue'})-[:DEPENDS_ON|CALLS*1..5]->(x) RETURN p
 ```
 
+### (optional, ~1 min, replaces the graph segment) Real legacy code, not our fixtures
+```bash
+uv run lma ingest real-targets/oscommerce      # osCommerce 2.3.4: 702 PHP files, 3 apps, ~5 s
+uv run lma ingest real-targets/eshop-legacy    # MS eShop: MVC + Web Forms + WCF, Roslyn, ~4 s
+```
+Say: "This is the same pipeline on real open-source legacy code, fetched read-only at a pinned commit:
+- 0 parse errors;
+- 41 tables shared between osCommerce's three apps, and 0 HTTP links, which is correct because they share a database;
+- for eShop, EF table mappings across three different .NET stacks.
+
+Real code broke 13 things that our fixtures never showed, several of them silently. Each one is fixed and has a test."
+Don't run `lma ask` on these live (20–55 s each). The answers and traces are in
+`docs/real-repo-run.md` and `docs/evidence/oscommerce|eshop-legacy/`.
+
 ### (optional, if a key is set) Same questions, different model
 ```bash
 make demo ARGS="--worker generic --model openai:gpt-5.1"     # or gemini:..., ollama:qwen3
@@ -201,8 +217,12 @@ and exits cleanly. Don't run it live unless you've rehearsed it.
   `LMA_NODE_WORKERS`). The Claude worker runs on the Claude Code login (or an API key,
   Bedrock or Vertex); the generic worker runs on any OpenAI-compatible or Anthropic model,
   including self-hosted.
-- **Next**: real legacy PHP repos, the .NET (Roslyn) adapter, hierarchical summaries, and the
-  50+ question eval set seeded from EXPECTED.md.
+- **Real code**: osCommerce (PHP) and eShopModernizing (.NET) both ingest with 0 parse
+  errors, and the agent's answers match hand-checked ground truth (4/4, every citation valid).
+  On real repos, tokens grew before milliseconds did; focused briefings cut one question from
+  192k to 67k tokens.
+- **Next**: hierarchical summaries, compact tool results, WCF service-reference linking, and
+  the 50+ question eval set seeded from the EXPECTED.md files.
 
 ## If something breaks
 | Symptom | Fix |
