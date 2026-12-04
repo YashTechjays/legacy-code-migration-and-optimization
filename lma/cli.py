@@ -6,13 +6,15 @@ lma links   -p <project>             cross-repo links, shared tables, unresolved
 lma trace   -p <project> <entry>     deterministic feature trace (no LLM)
 lma ask     -p <project> "question"  orchestrator answer with checked citations
 lma mcp     -p <project>             MCP server over stdio
-lma demo                             analyse the synthetic fixture, then ask
+lma demo [dir]                       ingest demo-targets/, then ask the 3 demo questions
+lma doctor                           pre-demo checks (Neo4j, project, Claude login)
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
+import os
 import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -27,8 +29,10 @@ from rich.panel import Panel
 from rich.table import Table
 
 from lma.agents.orchestrator import Answer, Orchestrator
+from lma.agents.sdk_agent import DemoAgent, QuestionResult, RunTrace
 from lma.config import get_settings
 from lma.gateway.base import GatewayError
+from lma.gateway.claude_code import AuthError, agent_env, claude_login_status
 from lma.gateway.gateway import ModelGateway
 from lma.graph.build import BuildReport, build_project
 from lma.graph.store import GraphStore
@@ -46,6 +50,15 @@ DEMO_MANIFEST = (
     Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "acme" / "manifest.yaml"
 )
 DEMO_QUESTION = "Where is order checkout handled and what does it touch across repos?"
+REPO_ROOT = Path(__file__).resolve().parents[1]
+DEMO_TARGETS = REPO_ROOT / "demo-targets"
+RUNS_DIR = REPO_ROOT / "runs"
+DEMO_QUESTIONS = [
+    "What touches the orders table, across all repos?",
+    "Trace checkout: what happens end to end?",
+    "After checkout, which function actually notifies the customer? "
+    "What does notify_customer() call?",
+]
 
 ProjectOpt = Annotated[str, typer.Option("--project", "-p", envvar="LMA_PROJECT")]
 
@@ -216,9 +229,18 @@ async def _ask(project: str, question: str) -> Answer:
 def ask(
     project: ProjectOpt,
     question: str,
+    engine: Annotated[
+        str, typer.Option(help="sdk = Claude Agent SDK + 4 tools; gateway = Messages API")
+    ] = "sdk",
+    reject_first: Annotated[
+        bool, typer.Option(help="guardrail drill: reject the first answer, force one retry")
+    ] = False,
     as_json: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
     """Answer a question with citations checked against tool evidence."""
+    if engine == "sdk":
+        _run_agent(project, [question], reject_first=reject_first)
+        return
     t0 = time.monotonic()
     try:
         ans = asyncio.run(_ask(project, question))
@@ -238,9 +260,126 @@ def ask(
         console.print(f"[dim]wall clock {time.monotonic() - t0:.1f}s[/]")
 
 
+# --- Agent SDK engine (demo slice) -------------------------------------------------------
+
+
+def _print_event(rec: dict[str, Any]) -> None:
+    ev = rec["event"]
+    if ev == "session":
+        console.print(f"[dim]  session: model {rec.get('model')}, tools {rec.get('tools')}, "
+                      f"api key source: {rec.get('api_key_source')}[/]")  # fmt: skip
+    elif ev == "tool_call":
+        args = escape(json.dumps(rec["args"], ensure_ascii=False))
+        red = f" · [magenta]{rec['redactions']} redacted {rec['redaction_kinds']}[/]" if rec[
+            "redactions"] else ""  # fmt: skip
+        err = f" · [red]{rec['error']}[/]" if rec.get("error") else ""
+        console.print(f"  [cyan]tool[/] [bold]{rec['tool']}[/] {args}  -> "
+                      f"{rec['result_chars']:,} chars · {rec['latency_ms']} ms · "
+                      f"{rec['evidence']} evidence spans{red}{err}")  # fmt: skip
+    elif ev == "tool_denied":
+        console.print(f"  [red]DENIED tool {rec['tool']} (not a read-only lma tool)[/]")
+    elif ev == "citation_check":
+        if rec["passed"]:
+            console.print(
+                f"  [green]citation check (attempt {rec['attempt']}): PASS[/] "
+                f"{rec['valid']}/{rec['total']} citations match tool evidence"
+            )
+        else:
+            console.print(f"  [red]citation check (attempt {rec['attempt']}): REJECTED[/] "
+                          f"{escape(rec['problems'])}")  # fmt: skip
+    elif ev == "retry":
+        console.print("  [yellow]retrying once with the rejection reason...[/]")
+
+
+def _render_result(r: QuestionResult) -> None:
+    title = escape(r.question)
+    border = "green" if r.accepted else "red"
+    body = Markdown(r.answer or "_(no answer text)_")
+    console.print(Panel(body, title=title, border_style=border))
+    if not r.accepted:
+        console.print("[red]guardrail: answer still fails the citation check after one retry; "
+                      "treat as unverified[/]")  # fmt: skip
+    total = r.input_tokens + r.output_tokens + r.cache_read_tokens + r.cache_write_tokens
+    console.print(
+        f"[bold]question totals:[/] {r.seconds:.1f}s · {len(r.tool_calls)} tool calls · "
+        f"{r.turns} turns · tokens {total:,} (in {r.input_tokens:,} / out {r.output_tokens:,} "
+        f"/ cache read {r.cache_read_tokens:,} / cache write {r.cache_write_tokens:,}) · "
+        f"~${r.cost_usd:.3f} API-equivalent · citations {r.citations.valid}/{r.citations.total}"
+        f"{' · retried' if r.retried else ''} · redactions {r.redactions}"
+    )
+
+
+async def _agent_session(
+    project: str, questions: list[str], trace: RunTrace, reject_first: bool
+) -> list[QuestionResult]:
+    s = get_settings()
+    env, warnings = agent_env(s)
+    for w in warnings:
+        console.print(f"[yellow]{w}[/]")
+    store = GraphStore.from_settings(s)
+    out: list[QuestionResult] = []
+    try:
+        agent = DemoAgent(
+            GraphTools(store, project), trace, model=s.lma_default_model, effort=s.lma_effort,
+            env=env, max_turns=s.lma_max_agent_turns, reject_first=reject_first, cwd=RUNS_DIR,
+        )  # fmt: skip
+        trace.emit(
+            "run_start", project=project, provider=s.lma_llm_provider,
+            model=s.lma_default_model, effort=s.lma_effort, questions=len(questions),
+        )  # fmt: skip
+        for i, q in enumerate(questions, start=1):
+            if len(questions) > 1:
+                console.rule(f"Q{i}. {escape(q)}")
+            else:
+                console.print(f"[bold]Q:[/] {escape(q)}")
+            r = await agent.ask(q)
+            _render_result(r)
+            out.append(r)
+    finally:
+        await store.close()
+    return out
+
+
+def _run_agent(
+    project: str, questions: list[str], *, reject_first: bool = False
+) -> list[QuestionResult]:
+    trace = RunTrace(RUNS_DIR, _print_event)
+    t0 = time.monotonic()
+    try:
+        results = asyncio.run(_agent_session(project, questions, trace, reject_first))
+    except AuthError as e:
+        trace.emit("error", kind="auth", message=str(e))
+        console.print(f"[red]AUTH: {escape(str(e))}[/]")
+        raise typer.Exit(3) from e
+    except GatewayError as e:
+        trace.emit("error", kind="model", message=str(e))
+        console.print(f"[red]model: {escape(str(e))}[/]")
+        raise typer.Exit(2) from e
+    except ServiceUnavailable as e:
+        console.print("[red]Neo4j is not reachable: run `make up`[/]")
+        raise typer.Exit(2) from e
+    wall = round(time.monotonic() - t0, 1)
+    trace.emit("run_end", seconds=wall, accepted=sum(r.accepted for r in results),
+               questions=len(results))  # fmt: skip
+    if len(results) > 1:
+        t = Table(title="run summary")
+        for col in ("question", "verified", "tools", "tokens", "seconds"):
+            t.add_column(col)
+        for r in results:
+            tok = r.input_tokens + r.output_tokens + r.cache_read_tokens + r.cache_write_tokens
+            t.add_row(escape(r.question[:60]), "yes" if r.accepted else "NO",
+                      str(len(r.tool_calls)), f"{tok:,}", f"{r.seconds:.1f}")  # fmt: skip
+        console.print(t)
+    shown = (
+        trace.path.relative_to(REPO_ROOT) if trace.path.is_relative_to(REPO_ROOT) else trace.path
+    )
+    console.print(f"[dim]trace saved to {shown} (wall {wall}s)[/]")
+    return results
+
+
 @app.command()
-def doctor(project: Annotated[str, typer.Option("--project", "-p")] = "acme") -> None:
-    """Pre-demo checks: Neo4j reachable, project loaded, model credentials present."""
+def doctor(project: Annotated[str, typer.Option("--project", "-p")] = "demo") -> None:
+    """Pre-demo checks: Neo4j reachable, project loaded, model login/credentials present."""
     s = get_settings()
 
     async def graph_counts() -> dict[str, int]:
@@ -263,11 +402,22 @@ def doctor(project: Annotated[str, typer.Option("--project", "-p")] = "acme") ->
     except Exception as e:
         console.print(f"[red]FAIL[/] Neo4j {s.neo4j_uri}: {type(e).__name__} (run `make up`)")
         ok = False
-    has_key = bool(s.anthropic_api_key.get_secret_value())
-    console.print(f"{'[green]OK[/]' if has_key else '[red]MISSING[/]'}  ANTHROPIC_API_KEY in .env "
-                  f"(value not shown); model {s.lma_default_model}, effort {s.lma_effort}, "
-                  f"budget ${s.lma_max_cost_usd_per_run}/run")  # fmt: skip
-    ok &= has_key
+    provider = s.lma_llm_provider
+    if provider == "claude_code":
+        status = claude_login_status()
+        console.print(f"{'[green]OK[/]' if status.logged_in else '[red]FAIL[/]'}  Claude Code "
+                      f"login: {status.detail}"
+                      f"{'' if status.logged_in else ' -> run `claude` and log in'}")  # fmt: skip
+        ok &= status.logged_in
+        if os.environ.get("ANTHROPIC_API_KEY") or s.anthropic_api_key.get_secret_value():
+            console.print("[yellow]WARN[/] ANTHROPIC_API_KEY is set (shell or .env); the agent "
+                          "strips it, but unset it to be sure the login is used")  # fmt: skip
+    else:
+        has_key = bool(s.anthropic_api_key.get_secret_value()) or provider != "anthropic"
+        console.print(f"{'[green]OK[/]' if has_key else '[red]MISSING[/]'}  provider {provider}"
+                      " credentials (value not shown)")  # fmt: skip
+        ok &= has_key
+    console.print(f"     provider {provider}, model {s.lma_default_model}, effort {s.lma_effort}")
     raise typer.Exit(0 if ok else 1)
 
 
@@ -284,12 +434,28 @@ def mcp(
 
 @app.command()
 def demo(
-    question: str = DEMO_QUESTION,
-    llm: Annotated[
-        bool, typer.Option(help="ask the orchestrator (needs ANTHROPIC_API_KEY)")
-    ] = True,
+    root: Annotated[Path, typer.Argument(exists=True, file_okay=False)] = DEMO_TARGETS,
+    llm: Annotated[bool, typer.Option(help="ask the 3 demo questions (Agent SDK)")] = True,
+    reject_first: Annotated[
+        bool, typer.Option(help="guardrail drill: reject each first answer, force one retry")
+    ] = False,
 ) -> None:
-    """End-to-end demo on the synthetic 3-repo fixture."""
+    """Demo slice: ingest demo-targets/ into Neo4j, then ask the 3 demo questions."""
+    console.rule("1. lma ingest: 3 legacy PHP repos -> knowledge graph (deterministic, no LLM)")
+    ingest(root=root, load=True)
+    if not llm:
+        return
+    project = discover_manifest(root).project
+    console.rule("2. agent: Claude Agent SDK + 4 read-only graph tools, citations enforced")
+    _run_agent(project, DEMO_QUESTIONS, reject_first=reject_first)
+
+
+@app.command("demo-acme")
+def demo_acme(
+    question: str = DEMO_QUESTION,
+    llm: Annotated[bool, typer.Option(help="ask via the Messages-API gateway")] = True,
+) -> None:
+    """Older 3-repo fixture walkthrough (analyse, links, trace, gateway answer)."""
     console.rule("1. static analysis: 3 repos + shared schema -> graph")
     report, loaded = asyncio.run(_analyse(DEMO_MANIFEST, load=True))
     _print_report(report, loaded)
@@ -299,7 +465,7 @@ def demo(
     trace(project=report.project, entry="shop-web/checkout.php")
     if llm:
         console.rule("4. orchestrator answer (LLM via gateway, citations verified)")
-        ask(project=report.project, question=question, as_json=False)
+        ask(project=report.project, question=question, engine="gateway", as_json=False)
 
 
 if __name__ == "__main__":

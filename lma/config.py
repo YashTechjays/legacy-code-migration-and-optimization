@@ -23,7 +23,8 @@ class Settings(BaseSettings):
     postgres_db: str = "lma"
 
     # Model gateway
-    lma_llm_provider: str = "anthropic"  # anthropic | bedrock | vertex (later)
+    # claude_code = local Claude Code login (default) | anthropic (API key) | bedrock | vertex
+    lma_llm_provider: str = "claude_code"
     anthropic_api_key: SecretStr = SecretStr("")
     lma_default_model: str = "claude-opus-5-5"
     lma_effort: str = "high"

@@ -19,6 +19,11 @@ def make_provider(s: Settings) -> Provider:
         # No key in .env: the SDK falls back to ANTHROPIC_API_KEY / `ant auth login` profiles.
         client = anthropic.AsyncAnthropic(api_key=key) if key else anthropic.AsyncAnthropic()
         return AnthropicProvider(client, refusal_fallback=s.lma_refusal_fallback)
+    if s.lma_llm_provider == "claude_code":
+        raise GatewayError(
+            "the Messages-API orchestrator needs LMA_LLM_PROVIDER=anthropic; with the "
+            "Claude Code login use the Agent SDK engine (`lma ask`, the default)"
+        )
     if s.lma_llm_provider in ("bedrock", "vertex"):
         # Planned: AnthropicProvider(AsyncAnthropicBedrock / AsyncAnthropicVertex client),
         # with model ids mapped per platform and client-side refusal fallback middleware.
