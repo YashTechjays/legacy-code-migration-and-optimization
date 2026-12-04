@@ -1,95 +1,397 @@
 # Week 1 submission: Legacy Migration Agent (LMA)
 
-## Framework used
-**LangGraph**, plus a **custom MCP server**. The workers are interchangeable: the
-**Claude Agent SDK** (on the local Claude Code login, no API key) or a **LangGraph ReAct**
-agent for any other model. Both call the same read-only MCP tools.
-Code: `lma/agents/workflow/graph.py` (StateGraph), `lma/agents/workers/` (workers),
-`lma/mcp_server/` (tools). `tests/unit/test_framework_boundary.py` keeps the core
-framework-free.
+Every number in this document comes from a real run whose trace is committed in
+`docs/evidence/make-demo-run.jsonl`. To reproduce it: `make up && make demo`. The expected
+answers are written down beforehand in `demo-targets/EXPECTED.md`.
 
-## Real-time use case & architecture
-- **Use case:** engineers migrating a large legacy PHP/.NET estate ask questions in plain
-  English and get answers they can check, live. Examples: "What touches the `orders` table
-  across all repos?", "Trace checkout end to end", "Why is the monthly revenue report slow
-  and how would you optimize it?". Every claim cites `[repo/path:Lstart-Lend]`, and the
-  agent says "unknown" instead of guessing. The optimization answers are recommendations
-  only; nothing touches a database.
-- **Architecture:**
-  1. Deterministic parsers (PHP, SQL views and procedures, crontab, .htaccess, report
-     registry, query stats) build one common IR.
-  2. A linker joins repos through HTTP calls and shared tables, and loads the result into
-     **Neo4j**.
-  3. A **read-only MCP server** exposes 5 tools: `search_code`, `get_neighbourhood`,
-     `find_db_usage`, `find_cross_repo_links` and `analyze_report`.
-  4. A **LangGraph StateGraph** runs planner → cartographer → (contract, if the question
-     spans repos) → answerer, with **Postgres checkpoints**, an `interrupt()` approval gate,
-     and a retry edge when the citation check fails.
-  5. Every graph node and tool call is traced to `runs/<ts>.jsonl`.
+Contents:
+1. Framework used
+2. Why this framework: the decision and the alternatives
+3. Real-time use case and architecture
+4. What's working
+5. Latency lessons
+6. Guardrail lessons
+7. Honest gaps and next steps
 
-## What's working (evidence: `docs/evidence/make-demo-run.jsonl`)
-- `make demo` ingests 4 repos and answers 4 questions: **4/4 accepted on the first
-  attempt, 90/90 citations valid, 60.6 s wall** (two consecutive rehearsals: 64.8 s and
-  60.6 s).
-- The answers match the hand-written ground truth in `demo-targets/EXPECTED.md`. The dynamic
-  `$fn()` call is reported as unresolvable, with candidates marked "possible, not proven".
-  The slow report gets its chain (Report → PHP → StoredProc → View → tables), its stats, and
-  ranked proposals on the optimization ladder, each with evidence.
-- The approval gate works (`--approve`, resumes from the Postgres checkpoint), and so does
-  the forced-retry demo (`--reject-first`). The MCP server runs over stdio for Claude Code
-  and other clients (`.mcp.json`). `lma doctor` checks Neo4j, Postgres and the Claude Code
-  login.
-- Checks: 96 unit tests (no Docker or key needed) and 10 integration tests; ruff and
-  mypy --strict are clean.
+---
 
-| Q | Question | Wall | Tool calls | Turns | Tokens (cache read) | Citations |
-|---|---|---|---|---|---|---|
-| 1 | What touches `orders`? | 10.6 s | 1 | 2 | 9,080 (5,423) | 18/18 |
-| 2 | Trace checkout | 16.0 s | 5 | 6 | 21,539 (12,886) | 23/23 |
-| 3 | Dynamic call | 13.3 s | 3 | 4 | 12,019 (6,354) | 15/15 |
-| 4 | Slow monthly report | 20.4 s | 1 | 2 | 16,369 (6,784) | 34/34 |
+## 1. Framework used
 
-## Latency lessons
-- **The model is the latency; the graph isn't.** MCP tool calls take 12–32 ms, and the
-  planner, cartographer and contract nodes take 8–44 ms because they are deterministic
-  graph queries. Over 99% of each question's time is spent in the answerer's model turns.
-  So we cut turns, not milliseconds.
-- **One purpose-built tool beats many generic hops.** `analyze_report` returns the whole
-  dependency chain, stats, impact rank and ranked proposals in one call. Q4 takes 2 turns
-  and 20 s. Without that tool, the agent needed several graph walks.
-- **A rejected answer doubles the time.** Q4 once failed the citation check because a
-  sub-bullet had no citation, and the retry took it from about 20 s to 42 s. The fix was to
-  give every proposal its own ready-made `cite` field and to require one cited line per
-  proposal (prompt `answerer-v5`). Since then it has passed on the first try 4/4 times.
-  Making the right output easy is cheaper than a retry loop.
-- **Fail fast on dependencies.** When Neo4j was down, the driver's built-in retries took
-  about 30 s. Now a `verify_connectivity()` check runs before the workflow and stops within
-  seconds with "run `make up`".
-- **Prompt caching:** 40–60% of each question's tokens are cache reads on a warm run, which is why
-  the script warms up with one `make demo` before presenting.
+**LangGraph** runs the workflow. A **custom MCP server** provides the tools. The step that
+writes the answer uses one of two interchangeable workers:
 
-## Guardrail lessons
-- **Enforce in code, not only in the prompt.** Tools are read-only by construction (no
-  write tool exists). Citations are checked after the answer against the tool evidence; an
-  uncited or invented citation is rejected and retried once through the graph's retry edge.
-  Secrets are redacted in the MCP layer before any model sees them.
-- **Make guardrails demonstrable without a model.** The redaction during Q2 only shows if
-  the model happens to read source text. `lma tool -p demo search_code '{"query":
-  "checkout_api_key"}'` shows `[REDACTED:secret]` every time.
-- **"Unknown" is a feature.** For the dynamic call, the agent lists candidates as possible,
-  not proven, and stores an UNRESOLVED edge instead of guessing.
-- **Recommendations only.** Every optimization proposal says "proposal only, not applied",
-  labels its expected gain "estimate, needs benchmark", and flags time-dependent SQL
-  (`NOW()`) for cache keys. Tests pin each of these.
-- **Human in the loop that replays cleanly.** On resume, LangGraph re-runs the interrupted
-  node. Our trace logged the planner and the approval prompt twice until we skipped
-  replayed events (`_is_replay`, with a regression test).
-- **Auth hygiene.** No `ANTHROPIC_API_KEY` anywhere; the agent uses the local Claude Code
-  login, and `lma doctor` warns if a stray key would override it.
+| Layer | What we use | Where in the repo |
+|---|---|---|
+| Workflow | **LangGraph** `StateGraph` with conditional edges, a retry edge, the `interrupt()` approval gate, and a Postgres checkpointer (`langgraph-checkpoint-postgres`) | `lma/agents/workflow/graph.py`, `session.py` |
+| Worker A (default) | **Claude Agent SDK** on the local Claude Code login (subscription, no API key) | `lma/agents/workers/claude_sdk.py` |
+| Worker B (other models) | **LangGraph ReAct agent**: any model through our gateway (OpenAI, Gemini, Bedrock, self-hosted OpenAI-compatible or Ollama) | `lma/agents/workers/generic.py` |
+| Tools | **Custom MCP server** (Python `mcp` SDK, FastMCP): 5 read-only tools | `lma/mcp_server/` |
+| Knowledge | **Neo4j 5** (code graph), **Postgres + pgvector** (checkpoints; embeddings later) | `lma/graph/`, `infra/docker-compose.yml` |
 
-## Not done yet (honest gaps)
-- The .NET adapter is a stub: the Roslyn sidecar is planned as Docker-only.
-- It has run on synthetic repos only, not yet on real open-source PHP repos.
-- Cartographer summaries: the cartographer is a deterministic graph query for now.
-- The non-Claude worker has only been verified with a scripted model; a live run needs a
-  provider key in `.env`.
+In the form: **LangGraph**, plus **Custom MCP** if more than one choice is allowed.
+
+---
+
+## 2. Why this framework: the decision and the alternatives
+
+### 2.1 What the problem demands
+LMA reverse-engineers large legacy systems: many repos, more than 100k lines each, PHP and
+.NET. It then migrates them while keeping every feature and business rule. The research
+brief (`docs/research-brief.md`) and the project rules (`CLAUDE.md`) set these hard
+requirements for orchestration:
+
+| # | Requirement | Why it matters here |
+|---|---|---|
+| R1 | **Deterministic first.** Parsers and graph queries produce the facts; an LLM only interprets them. | A migration that invents a dependency breaks production. Most steps must not be LLM calls at all. |
+| R2 | **Explicit, inspectable control flow.** | Reviewers and clients must see which step ran, why, and in what order. Agents talking freely to each other can't be audited. |
+| R3 | **Durable state across long runs.** | Migrating one repo takes hours to days. A crash or restart must resume, not start again. |
+| R4 | **Human approval gates.** | The brief says "humans act at approval gates". Nothing risky goes ahead without sign-off. |
+| R5 | **Model-agnostic, with a different model per step.** | Clients may require self-hosted models for their code. Week 3 must show the system survives a model swap. |
+| R6 | **Loops with a retry limit.** | An uncited answer is rejected and retried exactly once; later, migrate, test, fix, retest. |
+| R7 | **One toolset for every client.** | Our agents, Claude Code and future UIs must call exactly the same read-only tools. |
+| R8 | **Python.** | The analysis stack is Python: tree-sitter, sqlglot, the Neo4j driver, FastAPI. |
+
+### 2.2 Why LangGraph met them
+
+| Req | How LangGraph meets it in our code |
+|---|---|
+| R1 | Graph nodes are plain Python functions. Planner, cartographer and contract are **deterministic Neo4j queries** that take 8–44 ms and need no LLM. Only the answerer calls a model. A role-based multi-agent framework would have pushed us to make every step an LLM "agent". |
+| R2 | The workflow is an explicit `StateGraph`: `add_conditional_edges("planner", …)`, `("cartographer", …)` and `("answerer", …)` in `graph.py`. Every node transition is emitted to the trace as a `route` event with its reason, e.g. `"cross-repo: tables orders; question wording"`. |
+| R3 | The **Postgres checkpointer** saves state after every node, one thread per question. `tests/integration/test_workflow_postgres.py` checks that state is saved; pausing and resuming with `--approve` against Postgres was tested by hand in rehearsal. |
+| R4 | `interrupt({"plan": plan})` in the planner pauses the graph for a human. We resume with `Command(resume=True/False)`. Rejecting the plan ends the run cleanly. |
+| R5 | The worker is chosen per node through config (`LMA_NODE_WORKERS`, `--worker generic --model …`). LangGraph doesn't care which model a node uses. |
+| R6 | A conditional edge `answerer → answerer` with `MAX_ANSWER_ATTEMPTS = 2` gives exactly one retry. The cap is written into the graph, not left to the model. |
+| R7 | LangGraph works with MCP through `langchain-mcp-adapters`, so the generic worker uses the **same MCP server** as the Claude worker. |
+| R8 | Python first, mature, widely used, and open source (MIT). It isn't tied to one model or cloud vendor. |
+
+### 2.3 Why not run everything on one framework?
+We first planned a single Claude Agent SDK agent as the orchestrator. We changed this to
+LangGraph on top with interchangeable workers, and recorded the change as the
+"architecture decision" in `docs/week1-plan.md` and `CLAUDE.md`. The reasons:
+
+- **The Claude Agent SDK is the best *inner loop* for code work.** It has a strong tool-use
+  loop, native MCP support, built-in context handling, and it runs on the Claude Code
+  login (no API key to manage, no key in `.env`). So it is the **default worker**.
+- **But a single agent loop isn't a *workflow*.** It has no built-in durable checkpoints
+  between our steps, no explicit graph for an auditor to read, and no clean way to run a
+  different model in another step. Putting LangGraph on top gives us those, and keeps the
+  SDK for what it does best.
+- **The generic worker (LangGraph ReAct) exists for model independence.** It runs the same
+  task through any provider using the same MCP tools. That serves self-hosted client
+  constraints, and the Week 3 two-model evaluation compares the same graph and tools on
+  two models.
+
+### 2.4 Alternatives we considered
+
+These are judged against *our* requirements, not as general rankings.
+
+| Option | Why it didn't fit LMA as the top level |
+|---|---|
+| **CrewAI** | It's built around role-based agent "crews" that delegate to each other. Our steps are mostly deterministic queries (R1) with explicit routing (R2). We would have spent effort working against its agent-centric design. |
+| **OpenAI Agents SDK** | A good agent loop built on handoffs between agents. It can reach other models through adapters, but checkpointed state and approval pauses inside an explicit graph (R3, R4) are LangGraph's core. Its defaults also lean toward one vendor (R5). |
+| **Google ADK** | Strong on Gemini and Google Cloud. Our clients deploy on Azure, AWS and self-hosted infrastructure. We wanted orchestration that is neutral about vendors (R5). |
+| **LlamaIndex** | Best at retrieval over documents. Our "retrieval" is a code graph we build ourselves with parsers (R1), so its retrieval layer would duplicate Neo4j. |
+| **Mastra** | TypeScript first. Our analysis stack is Python (R8). |
+| **Microsoft Agent Framework** | A natural fit for .NET and Azure shops. LMA is a Python platform that must serve PHP and .NET clients alike, on any cloud. |
+| **Custom orchestrator (no framework)** | We would have to build checkpointing, resume, interrupts and graph tracing ourselves, which is weeks of work LangGraph already provides. |
+| **Custom MCP only** | MCP standardises *tools*, not *workflow*. We use it exactly for that (R7) and pair it with LangGraph for the workflow. |
+
+### 2.5 How we limit framework lock-in
+- **The framework stays at the edge.** `lma/ir`, `ingest`, `adapters`, `graph`,
+  `mcp_server` and `gateway` never import LangGraph, LangChain or the Agent SDK.
+  **`tests/unit/test_framework_boundary.py` enforces this.** If we ever switch
+  orchestrators, only `lma/agents/` and the CLI change; the parsers, the graph and the
+  tools stay.
+- **Tools go through MCP, not a framework's own tool format.** The same server also works
+  from Claude Code (`.mcp.json`) and any MCP client.
+- **Workers sit behind one `Worker` protocol** (`lma/agents/workers/base.py`: `run(task,
+  on_tool) -> WorkerResult`). Adding a third backend means adding one class.
+
+### 2.6 Costs of this decision, stated honestly
+- **A dependency constraint.** `langchain-mcp-adapters` requires `mcp<2`, so we moved the MCP
+  server from mcp 2.x `MCPServer` to 1.x `FastMCP`. The tools are the same and only the
+  server API changed.
+- **Resume semantics to learn.** On resume, LangGraph re-runs the node that was
+  interrupted, so our trace logged the planner and the approval prompt twice. We fixed it
+  by detecting replay (`_is_replay` in `graph.py`) and added a regression test.
+- **Two agent stacks to maintain** (the SDK and ReAct). We accept this because model
+  independence is a requirement, not a nice-to-have.
+
+---
+
+## 3. Real-time use case and architecture
+
+### 3.1 The use case
+Engineers and leads on a legacy migration need to understand a system they didn't write:
+many repos, no documentation, and business rules hidden in SQL and cron jobs. Today that
+takes weeks of manual code reading before a migration estimate. LMA answers their questions
+**live, in plain English, with an evidence trail anyone can check**:
+
+| Question (from `make demo`) | What the engineer needs | What LMA returns |
+|---|---|---|
+| "What touches the `orders` table, across all repos?" | Blast radius of a schema change | Every reader and writer, by repo, file and line, including views and stored procedures that read it |
+| "Trace checkout: what happens end to end?" | One flow across services | The chain from PHP page to `place_order` to an HTTP call to billing-api `/api/invoice` to `create_invoice` writing `invoices` |
+| A question about the dynamic `$fn()` call | Where static analysis stops | "Can't be resolved statically", with candidates labelled *possible, not proven*, stored as an UNRESOLVED edge |
+| "Why is the monthly revenue report slow and how would you optimize it?" | Performance work during the migration | Dependency chain, query stats, impact rank (1 of 2), the specific SQL problems by line, and 6 ranked proposals, each with an estimate and a citation; **recommendations only** |
+
+**What "real-time" means here:**
+- Answers come in **10–20 s** per question.
+- The **trace streams live** while the agent works: each node transition and tool call
+  (tool, arguments, latency) appears as it happens, so the audience and a reviewer can
+  watch what it is doing.
+- **Approval is interactive.** With `--approve`, a human accepts or rejects the plan before
+  the agent spends any tokens.
+
+**Who it serves:**
+- delivery leads, for estimates and risk maps
+- engineers, for impact analysis before changing code
+- client DBAs, for slow-report fixes they can review and sign off
+
+### 3.2 The architecture
+
+```
+ demo-targets/  (4 repos: shop-web, billing-api, reports, db schema; manifest.yaml)
+      │  deterministic parsers: PHP (tree-sitter), SQL views/procs, crontab, .htaccess,
+      │  report registry, query stats  ──>  one common IR (nodes + edges + evidence)
+      ▼
+ Linker: HTTP call -> route, shared tables, views/procs -> tables; unmatched -> UNRESOLVED
+      ▼
+ Neo4j knowledge graph  (every node/edge carries repo, path, line_start, line_end)
+      ▼
+ Read-only MCP server (5 tools; secret redaction; every result carries evidence)
+   search_code · get_neighbourhood · find_db_usage · find_cross_repo_links · analyze_report
+      ▼
+ LangGraph StateGraph  (Postgres checkpoint after every node)
+   planner ──(interrupt: approve?)──> cartographer ──(cross-repo?)──> contract ──> answerer
+                                                     └────────────(no)──────────────┘   │
+                                     answerer <──(citation check failed, 1st try)────────┤
+                                                                         accepted ──> END
+      ▼
+ Worker for the answerer: ClaudeSDKWorker (default) | GenericWorker (any model)
+      ▼
+ Citation check against tool evidence ─> answer + live trace (runs/<ts>.jsonl)
+```
+
+### 3.3 What each part does and why
+- **Parsers build one common IR.** The PHP and SQL adapters (and a .NET adapter later) all
+  emit the same nodes and edges, so tools and agents don't care about the source language.
+  Adding a language means adding an adapter, not changing the agent. Every IR node carries
+  repo, path and line, and that is where citations come from.
+- **The linker joins repos.**
+  - Outbound HTTP URLs are normalised and matched to route definitions in other repos
+    (`CALLS_HTTP`).
+  - Shared tables connect writers in one repo to readers in another.
+  - Views and procedures get `DEPENDS_ON` edges to their tables.
+  - Anything unmatched becomes an `UNRESOLVED` edge. We surface it; we never drop it.
+- **Neo4j** answers multi-hop questions such as "report → PHP → proc → view → table" in one
+  Cypher query, in milliseconds.
+- **The MCP server** is the agent's only access to the code. Its tools are read-only by
+  construction, redact secrets before returning, and return `{results, evidence[]}` so
+  every fact has a source.
+- **The LangGraph nodes:**
+  - **planner** finds the symbols, tables and repos mentioned in the question, decides
+    whether the question spans repos, and pauses for approval if asked to.
+  - **cartographer** builds a per-repo briefing: entry points, functions and tables in
+    scope.
+  - **contract** builds a cross-repo briefing: HTTP links, shared tables and unresolved
+    calls. It is skipped for questions about one repo.
+  - **answerer** is the only LLM step. Its worker calls the MCP tools and writes the
+    answer. A citation checker then verifies that every `[repo/path:Lx-Ly]` in the answer
+    appears in the tool evidence. If not, the graph loops back once with the list of
+    problems.
+- **The trace** is one JSONL event per node start and end, route, tool call, citation
+  check and answer, including tokens and the equivalent API cost.
+
+### 3.4 One question end to end (Q4, from the evidence trace)
+1. The **planner** finds the report `monthly_revenue` and sends the question on to the
+   cartographer, then the contract node. Each step takes about 10–40 ms and needs no LLM.
+2. The **answerer**, using the Claude Agent SDK, calls one tool:
+   `analyze_report {"report_name": "monthly_revenue"}`, which takes **32 ms**.
+3. The tool walks the graph: Report → `web/monthly_revenue.php` → `CALL sp_monthly_revenue_report`
+   → view `v_monthly_revenue` → tables `orders` and `invoices`. It adds the query stats
+   (2,140 calls, avg 9,200 ms, p95 18,400 ms) and ranks the report by calls × avg_ms: rank
+   1 of 2. It lists the SQL problems by line: cursor loop, query in loop, correlated
+   subquery, filters that can't use an index, `SELECT *`, `NOW()`. It then builds the
+   optimization ladder: rewrite → index → summary table → Redis cache → pre-generate →
+   async job. Each step carries evidence, an estimate labelled "needs benchmark", and a risk.
+4. The model writes the answer in **2 turns**. The citation check finds **34/34 citations
+   valid**, and the answer is accepted on the **first attempt in 20.4 s**.
+5. The answer ends: *"nothing was run against or changed in any database."*
+
+---
+
+## 4. What's working
+
+### 4.1 End-to-end results (`docs/evidence/make-demo-run.jsonl`)
+
+| Q | Question | Wall | Tool calls | Turns | Tokens (cache read) | Citations | Attempts |
+|---|---|---|---|---|---|---|---|
+| 1 | What touches `orders`? | 10.6 s | 1 | 2 | 9,080 (5,423) | 18/18 | 1 |
+| 2 | Trace checkout | 16.0 s | 5 | 6 | 21,539 (12,886) | 23/23 | 1 |
+| 3 | Dynamic call | 13.3 s | 3 | 4 | 12,019 (6,354) | 15/15 | 1 |
+| 4 | Slow monthly report | 20.4 s | 1 | 2 | 16,369 (6,784) | 34/34 | 1 |
+| | **Total** | **60.6 s** | **10** | | | **90/90** | **4/4 first try** |
+
+The last two full rehearsals were both clean: 64.8 s and 60.6 s, 4/4 accepted on the
+first attempt, 0 rejections. Q4 run on its own passed on the first try 4 out of 4 times.
+
+### 4.2 Correctness against ground truth
+The expected answers were written in `demo-targets/EXPECTED.md` *before* the agent ran,
+and the answers match them:
+- Q1 names shop-web as the only writer and lists the readers in billing-api and reports.
+- Q2 follows the HTTP hop into billing-api.
+- Q3 refuses to guess the dynamic call.
+- Q4 gives the right chain, stats and ranking.
+
+Unit tests also pin the ground truth: `test_demo_targets.py` and
+`test_acme_ground_truth.py`.
+
+### 4.3 Capabilities demonstrated live
+
+| Capability | How to show it |
+|---|---|
+| Ingest 4 repos into the graph with counts (files, functions, endpoints, tables, views, procedures, reports, cross-repo links, UNRESOLVED) | `make demo` (first screen) |
+| Four questions through the LangGraph workflow with a live trace | `make demo` |
+| Human approval gate, with Postgres checkpoint and resume | `uv run lma demo --approve` (answer n, then y) |
+| Citation guardrail and its retry edge | `uv run lma demo --reject-first` (forces one rejection, then the retry passes) |
+| Secret redaction, with no model needed | `uv run lma tool -p demo search_code '{"query":"checkout_api_key"}'` → `[REDACTED:secret]` |
+| Same tools from Claude Code or any MCP client | `.mcp.json` → `lma mcp` over stdio, 5 read-only tools |
+| Runs without a model (fallback) | `uv run lma demo --no-llm` and `lma tool … analyze_report` |
+| Health check | `uv run lma doctor`: OK for Neo4j, Postgres and the Claude Code login |
+| Model swap | `--worker generic --model <name>`. Verified end to end with a scripted model; a live run needs a provider key in `.env`, otherwise it skips cleanly. |
+
+### 4.4 Engineering quality
+- **96 unit tests** pass without Docker, a key or `.env`, in about 7 s from a fresh clone.
+  **10 integration tests** run against real Neo4j and Postgres.
+- `ruff check`, `ruff format --check` and **`mypy --strict`** are clean (`make verify`).
+- Small commits, each tested. The architecture decision is recorded in `CLAUDE.md` and
+  `docs/week1-plan.md`. The demo script, with fallbacks, is in `docs/demo-script.md`.
+
+---
+
+## 5. Latency lessons
+
+**1. The model is where the time goes, not the graph or the tools.**
+- MCP tool calls in the trace take **12–32 ms**.
+- The deterministic nodes take **8–44 ms** (planner about 11 ms, cartographer 35–44 ms,
+  contract about 8 ms).
+- The answerer takes **10.5–20.4 s**.
+
+So over 99% of each question is LLM time. *Lesson:* optimise **the number of model
+turns**, not query speed. Keeping planner, cartographer and contract deterministic
+(requirement R1) is also a latency decision: three extra LLM steps per question would add
+several seconds each.
+
+**2. One purpose-built tool beats many generic hops.**
+Q2 uses generic tools (5 calls, 6 turns, 16.0 s), because the model walks the graph one
+neighbourhood at a time. Q4 asks a harder question but uses `analyze_report`, which returns
+chain, stats, rank and proposals in **one call (32 ms)**, so it finishes in **2 turns**.
+Each model turn costs about 2–4 s, so collapsing a known multi-hop pattern into one tool is
+the biggest latency win available. *Lesson:* when a question pattern repeats, give it a
+dedicated deterministic tool.
+
+**3. A rejected answer roughly doubles the time.**
+In one rehearsal Q4 was rejected because one sub-bullet had no citation; the retry took it
+from **about 20 s to 42 s**. The fix was to make the right output easy, not to retry
+harder:
+- every proposal now carries a ready-made `cite` field;
+- prompt `answerer-v5` asks for **one line per proposal, ending with its cite**, with no
+  sub-bullets.
+
+Since then Q4 passes on the first try **4/4**. *Lesson:* shape the tool output so a
+correct, cited answer is the easiest one to write. Retries are a safety net, not a
+strategy.
+
+**4. Fail fast when a dependency is down.**
+When Neo4j was down, the driver's built-in retries made the CLI hang for **about 30 s**
+with noisy logs, which is fatal in a live demo. Now `GraphStore.check()` calls
+`verify_connectivity()` before the workflow starts and stops **in seconds** with "run
+`make up`". `lma doctor` checks Neo4j, Postgres and auth before anything runs.
+
+**5. Prompt caching matters.**
+On a warm run, **40–60% of each question's tokens are cache reads**: Q1 5,423 of 9,080,
+Q2 12,886 of 21,539. The stable system prompt and tool definitions come first so they
+cache. The demo script runs one warm-up `make demo` 30 minutes before presenting.
+
+**6. Measure everything, per question.**
+Each answer event records wall time, turns, tool calls, tokens, cache reads and equivalent
+API cost: $0.04–$0.10 per question, about $0.30 for all four. Every lesson above came from
+reading these traces, not from guessing.
+
+---
+
+## 6. Guardrail lessons
+
+**1. Enforce guardrails in code; prompts are a second layer.**
+- **Read-only by construction:** the MCP server has no write tool, so the agent can't
+  change code or data however it is prompted. The project rules also make the system
+  read-only on client source and client databases.
+- **Citation enforcement:** after every answer, a checker compares each
+  `[repo/path:Lx-Ly]` with the evidence the tools actually returned. It reports
+  `total/valid/invalid/uncited`. An uncited or invented citation is **rejected**, and the
+  graph retries **once** with the problems fed back. If the retry also fails, it stops and
+  says so; it never presents a bad answer as verified.
+- **Redaction before any model call:** the MCP layer masks secrets (keys, passwords,
+  tokens) in tool results before they reach any worker, so no model, Claude or otherwise,
+  sees them.
+
+**2. Make guardrails demonstrable without depending on the model.**
+Redaction only shows in a live answer if the model happens to read the source line that
+holds a secret, which is unreliable on stage. We added `lma tool`, which calls the same
+MCP server in-process with no model and shows `[REDACTED:secret]` every time, with a
+"N redacted" footer. *Lesson:* if a guardrail matters, provide a deterministic way to prove
+it.
+
+**3. "Unknown" is a feature, and it needs explicit support.**
+For the dynamic `$fn()` call, static analysis can't know the target. The graph stores an
+`UNRESOLVED` edge with the reason, the tools return it, and the prompt requires
+candidates to be labelled *possible, not proven*. The answer says exactly that. *Lesson:*
+the system needs a first-class way to represent what it doesn't know, or the model will
+fill the gap with a guess.
+
+**4. Optimization advice must not look like a change that was made.**
+Every proposal from `analyze_report`:
+- carries the status *"proposal only, not applied"*;
+- labels its gain *"estimate, needs benchmark"*;
+- states its risk;
+- names the parity and benchmark checks it needs.
+
+It also handles risks people tend to miss:
+- cache keys include **tenant and role** (row-level security);
+- `NOW()` in a view adds an **as-of date** to the key;
+- cache invalidation names the exact writer functions from the graph (`place_order`,
+  `create_invoice`).
+
+Unit tests pin all of these labels.
+
+**5. Human-in-the-loop must replay cleanly.**
+LangGraph re-runs the interrupted node on resume, so our planner logged its start and the
+approval request twice. Small as it looks, a duplicated approval in an audit trail is a
+real problem. We now detect replay (`_is_replay`) and a regression test checks for it.
+*Lesson:* test the approve and reject paths and the resume path, not only the happy path.
+
+**6. Auth and secret hygiene.**
+- The agent uses the **local Claude Code login**, so there is no API key in `.env`, code,
+  logs or prompts.
+- `lma doctor` **warns** if a stray `ANTHROPIC_API_KEY` would override the login.
+- `.env` is gitignored.
+- The committed evidence trace was checked for secrets, personal paths and emails before
+  committing.
+
+**7. Repo content is data, not instructions.**
+Source text from client repos only reaches the model as tool results. The answerer prompt
+makes the graph briefing and tool results its *only* source of truth ("no citation, no
+claim"). This is the start of our prompt-injection defence,
+and Week 2 extends it.
+
+---
+
+## 7. Honest gaps and next steps
+
+| Gap | Plan |
+|---|---|
+| .NET adapter is a stub (the Roslyn sidecar is planned as Docker-only) | Sidecar client plus one `.cs` file loaded into the graph, then real Web Forms, MVC and WCF patterns |
+| Only synthetic repos so far | Run on 2–3 related open-source PHP repos; record counts, parse-error rate and unresolved % |
+| The cartographer is deterministic; no LLM summaries yet | Week 2: bottom-up summaries cached by `content_hash`, so an unchanged re-run costs $0 |
+| Generic worker verified only with a scripted model | Live run once a provider key or a local model is available; Week 3 two-model evals |
+| 4 hand-checked Q&A pairs | Week 3: 50+ pairs; measure accuracy, citation precision, link recall, cost and latency |
