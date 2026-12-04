@@ -1,0 +1,16 @@
+project: acme
+description: Synthetic legacy order system (fixture)
+repos:
+  - name: shop-web
+    source: {type: local, path: shop-web}
+    language: php
+  - name: billing-api
+    source: {type: local, path: billing-api}
+    language: php
+  - name: nightly-jobs
+    source: {type: local, path: nightly-jobs}
+    language: php
+databases:
+  - name: default
+    dialect: mysql
+    schema_files: [db/schema.sql]

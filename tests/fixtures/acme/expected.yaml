@@ -1,0 +1,112 @@
+# Ground truth for the "acme" fixture, derived by hand from the source.
+# Symbol ids: "<repo>:<qualified name>"; a file's top-level code is "<repo>:<path>#main".
+# Used by tests/unit/test_acme_ground_truth.py and seeds the Week 3 eval set (questions below).
+
+endpoints:
+  - {repo: shop-web, kind: http, route: "ANY /index.php", exposed_by: "shop-web:index.php#main"}
+  - {repo: shop-web, kind: http, route: "ANY /checkout.php", exposed_by: "shop-web:checkout.php#main"}
+  - {repo: shop-web, kind: http, route: "ANY /admin/orders.php", exposed_by: "shop-web:admin/orders.php#main"}
+  - {repo: shop-web, kind: http, route: "ANY /admin/orders.php?action=cancel", exposed_by: "shop-web:cancel_order"}
+  - {repo: shop-web, kind: http, route: "ANY /admin/orders.php?action=list", exposed_by: "shop-web:list_orders"}
+  - {repo: billing-api, kind: http, route: "ANY /api/invoices.php", exposed_by: "billing-api:api/invoices.php#main"}
+  - {repo: billing-api, kind: http, route: "ANY /api/reminders.php", exposed_by: "billing-api:api/reminders.php#main"}
+  - {repo: nightly-jobs, kind: cron, route: "CRON cron/send_overdue_reminders.php", schedule: "0 2 * * *",
+     exposed_by: "nightly-jobs:cron/send_overdue_reminders.php#main"}
+  - {repo: nightly-jobs, kind: cron, route: "CRON cron/purge_carts.php", schedule: "30 3 * * 0",
+     exposed_by: "nightly-jobs:cron/purge_carts.php#main"}
+
+calls:
+  "shop-web:index.php#main": ["shop-web:db_connect"]
+  "shop-web:checkout.php#main": ["shop-web:place_order", "shop-web:cart_items"]
+  "shop-web:place_order": ["shop-web:db_connect", "shop-web:apply_discount", "shop-web:cart_total",
+                           "shop-web:billing_create_invoice"]
+  "shop-web:admin/orders.php#main": ["shop-web:db_connect", "shop-web:cancel_order", "shop-web:list_orders"]
+  "billing-api:api/invoices.php#main": ["billing-api:create_invoice", "billing-api:get_invoice"]
+  "billing-api:api/reminders.php#main": ["billing-api:Invoices::markReminded"]
+  "billing-api:create_invoice": ["billing-api:Invoices::create"]
+  "billing-api:get_invoice": ["billing-api:Invoices::find"]
+  "billing-api:Invoices::create": ["billing-api:billing_db", "billing-api:Invoices::dueDate"]
+  "billing-api:Invoices::find": ["billing-api:billing_db"]
+  "billing-api:Invoices::markReminded": ["billing-api:billing_db"]
+  "nightly-jobs:cron/send_overdue_reminders.php#main": ["nightly-jobs:jobs_db", "nightly-jobs:send_reminder_email"]
+  "nightly-jobs:cron/purge_carts.php#main": ["nightly-jobs:jobs_db"]
+
+includes:
+  shop-web:
+    index.php: [config.php, lib/db.php]
+    checkout.php: [config.php, lib/db.php, lib/cart.php, lib/billing_client.php]
+    admin/orders.php: [config.php, lib/db.php]
+  billing-api:
+    api/invoices.php: [inc/db.php, inc/invoice.php]
+    api/reminders.php: [inc/db.php, inc/invoice.php]
+  nightly-jobs:
+    cron/send_overdue_reminders.php: [lib/common.php]
+    cron/purge_carts.php: [lib/common.php]
+
+unresolved_includes:
+  - {repo: nightly-jobs, file: cron/purge_carts.php, raw: "$plugin . '.php'"}
+
+# Table access per function: R = READS, W = WRITES
+table_access:
+  "shop-web:index.php#main": {products: R}
+  "shop-web:place_order": {orders: W, order_items: W}
+  "shop-web:list_orders": {orders: R, users: R}
+  "shop-web:cancel_order": {orders: W}
+  "billing-api:Invoices::create": {orders: R, invoices: W}
+  "billing-api:Invoices::find": {invoices: R}
+  "billing-api:Invoices::markReminded": {invoices: W}
+  "nightly-jobs:cron/send_overdue_reminders.php#main": {invoices: R, users: R, reminder_log: W}
+  "nightly-jobs:cron/purge_carts.php#main": {carts: W}
+
+shared_tables:
+  orders: {shop-web: [R, W], billing-api: [R]}
+  users: {shop-web: [R], nightly-jobs: [R]}
+  invoices: {billing-api: [R, W], nightly-jobs: [R]}
+
+http_links:
+  - {from: "shop-web:billing_create_invoice", to_repo: billing-api, to_route: "ANY /api/invoices.php",
+     method: POST, confidence: static}
+  - {from: "nightly-jobs:cron/send_overdue_reminders.php#main", to_repo: billing-api,
+     to_route: "ANY /api/reminders.php", method: GET, confidence: static}
+
+unresolved_http:
+  - {from: "nightly-jobs:cron/purge_carts.php#main", raw_contains: "getenv('AUDIT_URL')"}
+
+config_constants:
+  shop-web: {DB_HOST: localhost, BILLING_API_URL: "http://billing.acme.local"}
+  nightly-jobs: {BILLING_URL: "http://billing.acme.local"}
+
+# Seed eval questions (Week 3). must_cite = repo/path that a correct answer cites.
+questions:
+  - id: acme-01
+    q: "Where is order checkout handled and what does it touch across repos?"
+    must_cite: ["shop-web/checkout.php", "shop-web/lib/billing_client.php", "billing-api/inc/invoice.php"]
+    must_mention: [orders, order_items, invoices, billing-api]
+  - id: acme-02
+    q: "Which repos write to the invoices table, and in which functions?"
+    must_cite: ["billing-api/inc/invoice.php"]
+    must_mention: ["Invoices::create", "Invoices::markReminded"]
+  - id: acme-03
+    q: "Which repos read the orders table?"
+    must_cite: ["shop-web/admin/orders.php", "billing-api/inc/invoice.php"]
+    must_mention: [shop-web, billing-api]
+  - id: acme-04
+    q: "What runs on a schedule, and what does each job touch?"
+    must_cite: ["nightly-jobs/cron/send_overdue_reminders.php", "nightly-jobs/cron/purge_carts.php"]
+    must_mention: [reminder_log, carts, invoices]
+  - id: acme-05
+    q: "What does nightly-jobs call in other repos?"
+    must_cite: ["nightly-jobs/cron/send_overdue_reminders.php"]
+    must_mention: ["/api/reminders.php", "AUDIT_URL"]
+  - id: acme-06
+    q: "Are there customer-specific special cases in pricing?"
+    must_cite: ["shop-web/lib/cart.php"]
+    must_mention: ["42"]
+  - id: acme-07
+    q: "Which cross-repo links or includes could not be resolved statically?"
+    must_cite: ["nightly-jobs/cron/purge_carts.php"]
+    must_mention: ["AUDIT_URL", "PURGE_PLUGIN"]
+  - id: acme-08
+    q: "What happens when an admin cancels an order?"
+    must_cite: ["shop-web/admin/orders.php"]
+    must_mention: [cancel_order, orders]

@@ -1,0 +1,3 @@
+# m h dom mon dow  command
+0 2 * * *  php /opt/nightly-jobs/cron/send_overdue_reminders.php >> /var/log/reminders.log 2>&1
+30 3 * * 0 php /opt/nightly-jobs/cron/purge_carts.php
