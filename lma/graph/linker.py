@@ -1,0 +1,156 @@
+"""Cross-repo linking: outbound HTTP calls -> Endpoint nodes (CALLS_HTTP).
+
+Shared DB tables need no linking step: DbTable nodes are project-level, so every
+repo's READS/WRITES already meet on the same node.
+Unmatched calls are kept as UNRESOLVED edges to placeholder endpoints, never dropped.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from urllib.parse import parse_qsl, urlsplit
+
+from lma.adapters.php.adapter import Const, Env, Lit, Part, RawHttp, endpoint_key
+from lma.ir import Confidence, Edge, EdgeKind, IRGraph, Node, NodeKind
+
+
+@dataclass
+class LinkStats:
+    http_linked: int = 0
+    http_unresolved: int = 0
+    http_not_http: int = 0
+
+
+@dataclass(frozen=True)
+class _Ep:
+    uid: str
+    repo: str
+    path: str
+    param: str | None
+    value: str | None
+
+
+def _endpoint_index(g: IRGraph) -> list[_Ep]:
+    out: list[_Ep] = []
+    for n in g.by_kind(NodeKind.ENDPOINT):
+        if n.props.get("endpoint_kind") != "http" or n.props.get("resolved") is False:
+            continue
+        route = n.name.split(" ", 1)[1] if " " in n.name else n.name
+        path, _, query = route.partition("?")
+        param, _, value = query.partition("=")
+        out.append(_Ep(n.uid, n.repo or "", path, param or None, value or None))
+    return out
+
+
+def evaluate_url(parts: list[Part], constants: dict[str, str | None]) -> tuple[str | None, str]:
+    """Return (url_or_None, best_known_tail).
+
+    url is None when part of the scheme/host/path is only known at runtime; the literal
+    tail after the last unknown piece is then returned for best-effort matching.
+    """
+    pieces: list[str | None] = []
+    for p in parts:
+        if isinstance(p, Lit):
+            pieces.append(p.text)
+        elif isinstance(p, Const):
+            pieces.append(constants.get(p.name))
+        else:
+            pieces.append(None)
+    if all(x is not None for x in pieces):
+        return "".join(x for x in pieces if x is not None), ""
+    first_unknown = next(i for i, x in enumerate(pieces) if x is None)
+    prefix = "".join(x for x in pieces[:first_unknown] if x is not None)
+    if "?" in prefix:
+        # Only query-string values are runtime (e.g. '...?id=' . $row['id']): the route is known.
+        return prefix, ""
+    # keep the literal tail after the last unknown piece (e.g. getenv('X') . '/log')
+    last_unknown = max(i for i, x in enumerate(pieces) if x is None)
+    tail = "".join(x for x in pieces[last_unknown + 1 :] if x is not None)
+    return None, tail
+
+
+def _url_path_query(url: str) -> tuple[str, dict[str, str]]:
+    parts = urlsplit(url)
+    path = parts.path if parts.scheme else url.split("?", 1)[0]
+    query = dict(parse_qsl(parts.query if parts.scheme else url.partition("?")[2]))
+    return path or "/", query
+
+
+def _match(path: str, query: dict[str, str], eps: list[_Ep]) -> list[_Ep]:
+    # Endpoint paths start with "/", so endswith() matches on a path-segment boundary
+    # (a deploy prefix such as /billing/api/invoices.php still matches /api/invoices.php).
+    cands = [e for e in eps if path.endswith(e.path)]
+    if not cands:
+        return []
+    best_len = max(len(e.path) for e in cands)
+    cands = [e for e in cands if len(e.path) == best_len]
+    dispatch = [e for e in cands if e.param and query.get(e.param) == e.value]
+    if dispatch:
+        return dispatch
+    return [e for e in cands if e.param is None]
+
+
+def link_http(
+    calls: list[tuple[str, RawHttp]],
+    constants_by_repo: dict[str, dict[str, str | None]],
+    g: IRGraph,
+) -> LinkStats:
+    stats = LinkStats()
+    eps = _endpoint_index(g)
+    for repo, call in calls:
+        url, tail = evaluate_url(call.parts, constants_by_repo.get(repo, {}))
+        if url is not None and not url.lower().startswith(("http://", "https://", "/")):
+            stats.http_not_http += 1  # e.g. constant resolved to a local file path
+            continue
+        dynamic_base = url is None
+        target_text = url if url is not None else tail
+        matches: list[_Ep] = []
+        if target_text.startswith(("/", "http")):
+            path, query = _url_path_query(target_text)
+            matches = _match(path, query, eps) if path != "/" else []
+        if matches:
+            conf = Confidence.DYNAMIC if dynamic_base or len(matches) > 1 else Confidence.STATIC
+            for ep in matches:
+                g.add_edge(
+                    Edge(
+                        kind=EdgeKind.CALLS_HTTP,
+                        src=call.caller,
+                        dst=ep.uid,
+                        confidence=conf,
+                        evidence=call.evidence,
+                        props={
+                            "method": call.method,
+                            "url": url or f"{{?}}{tail}",
+                            "cross_repo": ep.repo != repo,
+                        },
+                    )
+                )
+            stats.http_linked += 1
+            continue
+        placeholder = Node(
+            kind=NodeKind.ENDPOINT,
+            key=endpoint_key("?", call.raw),
+            name=call.raw,
+            confidence=Confidence.DYNAMIC,
+            props={"resolved": False, "endpoint_kind": "http"},
+        )
+        g.add_node(placeholder)
+        unknown = [p.name for p in call.parts if isinstance(p, Env | Const)]
+        g.add_edge(
+            Edge(
+                kind=EdgeKind.UNRESOLVED,
+                src=call.caller,
+                dst=placeholder.uid,
+                confidence=Confidence.DYNAMIC,
+                evidence=call.evidence,
+                props={
+                    "reason": "url built at runtime" if dynamic_base else "no matching endpoint",
+                    "target_kind": "Endpoint",
+                    "raw": call.raw,
+                    "unknown_inputs": unknown,
+                    "method": call.method,
+                },
+            )
+        )
+        stats.http_unresolved += 1
+    return stats
