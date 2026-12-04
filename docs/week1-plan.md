@@ -148,3 +148,10 @@ weeks can act on it without re-parsing. Items not listed (runtime, verification,
 - Legacy PHP has no router, so endpoint discovery is heuristic. Mitigation: confidence labels plus UNRESOLVED edges, never silent drops.
 - Dynamic SQL is built by concatenation. Mitigation: partial table extraction, flagged low.
 - Scale (100k+ LOC per repo): batch UNWIND loads and parallel per-file parsing; measure on Day 5.
+
+## Migration paths (added after CLAUDE.md update)
+`lma/paths/` holds the `MigrationPath` protocol (info + `load_rule_pack()` +
+`verification_profile()`), a metadata-only catalogue of B1/B2/B3/F1/F2 and an empty
+registry. `lma/targets/` is an empty package. The workspace manifest has an optional
+`migration_path: {backend, frontend}` at project level with per-repo overrides, validated
+against path kind and repo language. Discovery ignores it. No rule packs or generators yet.

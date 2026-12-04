@@ -62,9 +62,7 @@ class AnthropicProvider:
         except TypeError as e:
             # Raised by the SDK before any request when no credentials can be resolved.
             if "authentication" in str(e).lower():
-                raise GatewayError(
-                    "no Anthropic credentials: set ANTHROPIC_API_KEY in .env"
-                ) from e
+                raise GatewayError("no Anthropic credentials: set ANTHROPIC_API_KEY in .env") from e
             raise
 
     async def run_tool_loop(

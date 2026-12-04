@@ -19,6 +19,8 @@ PACKAGES = [
     "lma.gateway",
     "lma.api",
     "lma.evals",
+    "lma.paths",
+    "lma.targets",
 ]
 
 

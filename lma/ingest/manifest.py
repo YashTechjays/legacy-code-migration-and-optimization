@@ -6,7 +6,49 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from lma.paths import PathId, PathKind, SourceStack, parse_path_id, path_info
+
+# Which source stacks a repo's declared language can be. "sql"/"mixed" are not checked.
+_LANGUAGE_STACKS: dict[str, frozenset[SourceStack]] = {
+    "php": frozenset({SourceStack.PHP}),
+    "dotnet": frozenset({SourceStack.DOTNET_FRAMEWORK, SourceStack.DOTNET_MODERN}),
+}
+
+
+class MigrationPathSelection(BaseModel):
+    """Chosen migration paths. Used after discovery; discovery itself is path-independent.
+
+    YAML:  migration_path: {backend: B3, frontend: F1}   (codes or ids like b3_php_python)
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    backend: PathId | None = None
+    frontend: PathId | None = None
+
+    @field_validator("backend", "frontend", mode="before")
+    @classmethod
+    def _parse(cls, v: object) -> object:
+        return parse_path_id(v) if isinstance(v, str) else v
+
+    @model_validator(mode="after")
+    def _kinds(self) -> MigrationPathSelection:
+        for field_name, kind in (("backend", PathKind.BACKEND), ("frontend", PathKind.FRONTEND)):
+            pid: PathId | None = getattr(self, field_name)
+            if pid is not None and path_info(pid).kind != kind:
+                raise ValueError(f"{path_info(pid).code} is a {path_info(pid).kind} path, "
+                                 f"not a {kind} path")  # fmt: skip
+        return self
+
+    def overlay(self, override: MigrationPathSelection | None) -> MigrationPathSelection:
+        if override is None:
+            return self
+        return MigrationPathSelection(
+            backend=override.backend or self.backend,
+            frontend=override.frontend or self.frontend,
+        )
 
 
 class LocalSource(BaseModel):
@@ -24,6 +66,7 @@ class RepoSpec(BaseModel):
     name: str
     source: LocalSource | GitSource = Field(discriminator="type")
     language: Literal["php", "dotnet", "sql", "mixed"] = "php"
+    migration_path: MigrationPathSelection | None = None  # per-repo override
 
     @field_validator("name")
     @classmethod
@@ -44,7 +87,28 @@ class Manifest(BaseModel):
     description: str = ""
     repos: list[RepoSpec]
     databases: list[DatabaseSpec] = Field(default_factory=list)
+    migration_path: MigrationPathSelection | None = None  # project default
     base_dir: Path = Path(".")  # directory of the manifest file; relative paths resolve here
+
+    @model_validator(mode="after")
+    def _paths_match_repo_languages(self) -> Manifest:
+        for repo in self.repos:
+            stacks = _LANGUAGE_STACKS.get(repo.language)
+            if stacks is None:
+                continue
+            sel = self.effective_path(repo)
+            for pid in (sel.backend, sel.frontend):
+                if pid is not None and not (path_info(pid).source_stacks & stacks):
+                    raise ValueError(
+                        f"repo {repo.name!r} ({repo.language}) cannot use path "
+                        f"{path_info(pid).code} ({path_info(pid).title}); set a per-repo "
+                        "migration_path override"
+                    )
+        return self
+
+    def effective_path(self, repo: RepoSpec) -> MigrationPathSelection:
+        base = self.migration_path or MigrationPathSelection()
+        return base.overlay(repo.migration_path)
 
     def repo_root(self, repo: RepoSpec) -> Path:
         if isinstance(repo.source, LocalSource):
