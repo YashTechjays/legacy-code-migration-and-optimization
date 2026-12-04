@@ -1,11 +1,15 @@
 # Week 1 plan: Agentic framework (approved)
 
 ## Status (2026-12-04)
-Demo slice is built: demo-targets/ (3 PHP repos) -> PHP/SQL/crontab/.htaccess adapters ->
-resolver -> HTTP linker -> Neo4j -> 4-tool read-only MCP server -> Claude Agent SDK agent
-with citation retry, redaction and JSONL trace -> `make demo`. It covers parts of Phases
-1-3 and 5-7. Not done yet: git connector, INFERRED_FK, Package nodes, Postgres schema +
-cost table, cartographer summaries, Roslyn sidecar (Docker-only build, approved), real-repo run.
+Demo slice is built: demo-targets/ (3 PHP repos + a reports repo with a slow view, a cursor
+stored proc and synthetic query stats) -> PHP/SQL/crontab/.htaccess/report adapters -> resolver
+-> HTTP + shared-table linker -> Neo4j -> 5-tool read-only MCP server (incl. `analyze_report`)
+-> LangGraph workflow (planner, cartographer, contract, answerer; Postgres checkpoints;
+approval gate) -> ClaudeSDKWorker or GenericWorker, with citation retry, redaction and JSONL
+trace -> `make demo` (4 questions). Evidence of a real run: docs/evidence/. It covers parts of
+Phases 1-3 and 5-7. Not done yet: git connector, INFERRED_FK, Package nodes, cost table,
+cartographer summaries (cartographer is a deterministic graph query for now), .NET adapter
+(only the package stub; Roslyn sidecar is Docker-only, approved), run on real open-source repos.
 
 Decisions: layout + schema additions approved; synthetic fixtures first (seed Week 3 evals);
 agents run on the local Claude Code login (no API key), gateway switchable to API key /

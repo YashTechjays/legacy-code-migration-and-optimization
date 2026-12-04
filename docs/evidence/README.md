@@ -1,0 +1,18 @@
+# Evidence: a real `make demo` run
+
+`runs/` is gitignored, so this folder keeps one unedited trace from a full rehearsal
+(2026-12-04, ClaudeSDKWorker on the local Claude Code login, no API key).
+
+- `make-demo-run.jsonl`: 4 questions, 4/4 accepted on the first attempt, 0 retries,
+  60.6 s wall (`run_end` line). Each question shows the LangGraph path
+  (planner -> cartographer -> contract -> answerer), every MCP tool call (tool, args,
+  result size, latency), the citation check (all citations valid) and the final answer.
+
+Reproduce: `make up && make demo` (the new trace lands in `runs/`). Without a model:
+`uv run lma demo --no-llm` (graph + tool calls only). Ground truth: demo-targets/EXPECTED.md.
+
+Quick look:
+```bash
+jq -c 'select(.event=="citation_check") | {attempt, passed, total, valid}' docs/evidence/make-demo-run.jsonl
+jq -c 'select(.event=="tool_call") | {tool, ms: .latency_ms}' docs/evidence/make-demo-run.jsonl
+```
