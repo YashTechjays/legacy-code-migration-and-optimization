@@ -18,6 +18,9 @@ class IngestCounts:
     cross_repo_http_links: int
     shared_tables: int
     unresolved_edges: int
+    views: int = 0
+    stored_procs: int = 0
+    reports: int = 0
 
     @property
     def cross_repo_links(self) -> int:
@@ -51,4 +54,7 @@ def ingest_counts(g: IRGraph) -> IngestCounts:
         cross_repo_http_links=http,
         shared_tables=sum(1 for repos in table_repos.values() if len(repos) > 1),
         unresolved_edges=unresolved,
+        views=real(NodeKind.DB_VIEW),
+        stored_procs=real(NodeKind.STORED_PROC),
+        reports=real(NodeKind.REPORT),
     )

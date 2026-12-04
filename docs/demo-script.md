@@ -15,7 +15,7 @@ cd "Legacy code migration"
 make up                                  # Neo4j + Postgres (Docker), waits until healthy
 unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
 uv run lma doctor                        # expect OK: Neo4j/project 'demo', Claude Code login
-make demo                                # warm-up run (fills prompt caches), ~45 s
+make demo                                # warm-up run (fills prompt caches), ~70 s
 clear
 ```
 
@@ -40,8 +40,9 @@ Say:
 ### 1:00-2:30 Ingest: deterministic, no LLM
 Command: `make demo`. Section 1 prints straight away; keep talking while section 2 runs.
 
-Point at the counts table: 3 repos, 11 files, 18 functions, 4 endpoints, 3 tables,
-3 cross-repo links (1 HTTP + 2 shared tables), 1 UNRESOLVED edge.
+Point at the counts table: 3 repos, 16 files, 19 functions, 5 endpoints, 3 tables,
+views / procs / reports 1 / 1 / 2, 3 cross-repo links (1 HTTP + 2 shared tables),
+1 UNRESOLVED edge.
 
 Say:
 - "tree-sitter parses the PHP and sqlglot parses the SQL. The facts go into a Neo4j
@@ -71,7 +72,7 @@ For each question, point at:
   result size, latency [15-110 ms], and evidence spans
 - `citation check ... PASS n/n`, then `→ END (accepted)`
 - `question totals`: path, seconds, tool calls, model turns, tokens [11-17 s and
-  15k-20k tokens per question; the whole run takes ~45 s]
+  15k-30k tokens per question; the whole run takes ~70 s]
 
 Q1, "What touches the orders table?": shop-web writes (checkout.php:12); billing-api
 (invoice.php:6) and reports (daily_revenue.php:5-6) read. "Compare with EXPECTED.md: it matches."
@@ -88,12 +89,32 @@ not a fixed pipeline. The right answer is **unknown**. Say: "This is the test th
 agent says it can't be resolved statically and cites notify.php:5. It names
 notify_by_email and notify_by_sms only as 'possible, not proven'. It does not guess."
 
+Q4, "Why is the monthly revenue report slow and how would you optimize it?": the
+optimization track. Route **planner → cartographer → answerer** (single repo: reports), and
+**one** tool call: `analyze_report` [~40 ms, 21 evidence spans]. Point at:
+- the chain: report registry → `monthly_revenue.php` → `CALL sp_monthly_revenue_report` →
+  view `v_monthly_revenue` → `orders`, `invoices`, every hop cited
+- the stats: 2,140 calls × 9.2 s avg, p95 18.4 s, 4.8M rows examined for 12 rows sent;
+  #1 of 2 reports by calls × avg_ms. Say: "The stats are labelled synthetic; on a real
+  client they come from Query Store, performance_schema or pg_stat_statements."
+- the causes, with line citations: the cursor and a query per row, the correlated subquery,
+  `DATE_FORMAT()` on the date column, `NOW()`, and no index on `invoices.order_id` or
+  `orders.created_at`
+- the proposals in ladder order (rewrite → index → summary table → Redis cache keyed by
+  user/role/tenant → pre-generated blob → async job), each with an estimated gain. The
+  cache invalidation hooks are found through the graph: `place_order` (shop-web) and
+  `create_invoice` (billing-api).
+Say: "These are recommendations only. Nothing touched a database. Each one has to pass parity
+tests (identical results) and a before/after benchmark on a sandbox copy before anyone
+accepts it. The parser finds the problems, the graph knows the chain, and the model only
+explains it." [~20 s, ~16k tokens]
+
 If a `citation check ... REJECTED` → `→ answerer (citation check failed: retry once)`
 appears, say: "That's the guardrail, and it's a real edge in the graph. The answer is
 rejected and the graph loops back to the answerer once."
 
 End of run: the summary table shows path, verified, tools, tokens and seconds per question
-[3/3 verified, wall ~45 s], then `trace saved to runs/<timestamp>.jsonl`.
+[4/4 verified, wall ~70 s], then `trace saved to runs/<timestamp>.jsonl`.
 
 ### 6:00-7:30 Guardrails, on purpose
 If no retry happened live, force one:
@@ -105,7 +126,7 @@ retry edge: `answerer → answerer (citation check failed: retry once)`. A real 
 takes the same edge." [~26 s]
 
 Then name the guardrails out loud:
-1. **Read-only**: the worker gets 4 MCP graph tools and nothing else (no Bash, no file
+1. **Read-only**: the worker gets 5 MCP graph tools and nothing else (no Bash, no file
    edit, no other MCP servers, no user settings). A PreToolUse hook denies any other tool.
    Neo4j queries run in read access mode, and we never write to client source.
 2. **Citations**: an answer with no citations, or with a citation no tool returned, is
@@ -131,6 +152,7 @@ Neo4j Browser:
 ```cypher
 MATCH p=(f:Function {project_id:'demo'})-[:CALLS_HTTP]->(e:Endpoint)<-[:EXPOSES]-(h) RETURN p
 MATCH (t:DbTable {project_id:'demo'})<-[r:READS|WRITES]-(f) RETURN t, r, f
+MATCH p=(r:Report {project_id:'demo', name:'monthly_revenue'})-[:DEPENDS_ON|CALLS*1..5]->(x) RETURN p
 ```
 
 ### (optional, if a key is set) Same questions, different model
@@ -177,6 +199,6 @@ uv run lma ingest demo-targets/          # graph + counts (no LLM)
 uv run lma ask -p demo "question"        # one question through the workflow, live trace
 uv run lma ask -p demo "question" --approve        # human approval gate after the planner
 uv run lma ask -p demo "question" --worker generic --model ollama:qwen3   # model swap
-uv run lma mcp -p demo --demo            # the same 4 tools over stdio MCP for Claude Code
-make demo                                # ingest + the 3 demo questions
+uv run lma mcp -p demo --demo            # the same 5 tools over stdio MCP for Claude Code
+make demo                                # ingest + the 4 demo questions
 ```

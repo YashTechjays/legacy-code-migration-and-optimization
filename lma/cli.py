@@ -61,6 +61,7 @@ DEMO_QUESTIONS = [
     "Trace checkout: what happens end to end?",
     "After checkout, which function actually notifies the customer? "
     "What does notify_customer() call?",
+    "Why is the monthly revenue report slow and how would you optimize it?",
 ]
 
 ProjectOpt = Annotated[str, typer.Option("--project", "-p", envvar="LMA_PROJECT")]
@@ -157,6 +158,8 @@ def _print_ingest(g: IRGraph, report: BuildReport, loaded: dict[str, int] | None
                              f"{c.shared_tables} shared tables)"),
         ("UNRESOLVED edges", c.unresolved_edges),
     ]  # fmt: skip
+    if c.views or c.stored_procs or c.reports:
+        rows.insert(5, ("views / procs / reports", f"{c.views} / {c.stored_procs} / {c.reports}"))
     for k, v in rows:
         t.add_row(k, str(v))
     console.print(t)

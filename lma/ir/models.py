@@ -31,6 +31,8 @@ class NodeKind(StrEnum):
     DB_TABLE = "DbTable"
     DB_COLUMN = "DbColumn"
     STORED_PROC = "StoredProc"
+    DB_VIEW = "DbView"
+    REPORT = "Report"
     QUEUE = "Queue"
     CONFIG_KEY = "ConfigKey"
     SCREEN = "Screen"
@@ -126,7 +128,13 @@ class IRGraph(BaseModel):
         if existing is None:
             self.nodes[node.uid] = node
             return node
-        # First writer keeps location; later writers may only add missing props.
+        # First writer keeps location; later writers may only add missing props. A placeholder
+        # with no location (e.g. a stored proc seen first in a PHP `CALL`) takes the location
+        # of the definition that arrives later.
+        if existing.path is None and node.path is not None:
+            for attr in ("repo", "path", "line_start", "line_end", "content_hash", "commit_sha"):
+                if getattr(existing, attr) is None:
+                    setattr(existing, attr, getattr(node, attr))
         for k, v in node.props.items():
             existing.props.setdefault(k, v)
         return existing

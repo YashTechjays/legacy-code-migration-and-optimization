@@ -1,0 +1,35 @@
+{
+  "source": "SYNTHETIC demo data, shaped like MySQL performance_schema.events_statements_summary_by_digest",
+  "window": "2026-11-01/2026-11-30",
+  "statements": [
+    {
+      "object": "sp_monthly_revenue_report",
+      "report": "monthly_revenue",
+      "digest_text": "CALL `sp_monthly_revenue_report` (?)",
+      "calls": 2140,
+      "avg_ms": 9200,
+      "p95_ms": 18400,
+      "rows_examined_avg": 4800000,
+      "rows_sent_avg": 12
+    },
+    {
+      "object": "v_monthly_revenue",
+      "digest_text": "SELECT `month` , `revenue` , `paid_amount` , `open_invoices` FROM `v_monthly_revenue` WHERE LEFT ( `month` , ? ) = ?",
+      "calls": 2140,
+      "avg_ms": 8100,
+      "p95_ms": 16900,
+      "rows_examined_avg": 4700000,
+      "rows_sent_avg": 12
+    },
+    {
+      "object": "cron/daily_revenue.php",
+      "report": "daily_revenue",
+      "digest_text": "SELECT `o` . `id` , `o` . `total` , `i` . `status` AS `invoice_status` FROM `orders` `o` LEFT JOIN `invoices` `i` ON ...",
+      "calls": 30,
+      "avg_ms": 1300,
+      "p95_ms": 2100,
+      "rows_examined_avg": 260000,
+      "rows_sent_avg": 3100
+    }
+  ]
+}

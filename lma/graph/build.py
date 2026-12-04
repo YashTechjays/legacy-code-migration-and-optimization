@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import posixpath
 import time
 from collections import Counter
 from dataclasses import asdict, dataclass, field
@@ -19,7 +21,9 @@ from lma.adapters.php.adapter import (
     table_key,
     web_route_path,
 )
+from lma.adapters.reports import parse_query_stats, parse_report_registry
 from lma.adapters.sql import parse_ddl
+from lma.adapters.sql.objects import parse_sql_file
 from lma.graph.linker import link_http
 from lma.graph.resolve import build_symbols, resolve_repo
 from lma.ingest.inventory import commit_sha, scan_repo
@@ -28,6 +32,7 @@ from lma.ir import Confidence, Edge, EdgeKind, Evidence, IRGraph, Node, NodeKind
 from lma.log import get_logger
 
 log = get_logger(__name__)
+OTHER_INPUTS = ("crontab", "htaccess", "sql", "report_registry", "query_stats")
 
 
 @dataclass
@@ -93,8 +98,9 @@ def build_project(manifest: Manifest) -> tuple[IRGraph, BuildReport]:
     # 2. Per repo: inventory + adapters + resolution
     all_http: list[tuple[str, RawHttp]] = []
     constants: dict[str, dict[str, str | None]] = {}
-    cron_files: list[tuple[str, str, str]] = []  # (repo, path, text)
-    rewrite_files: list[tuple[str, str, str]] = []  # (repo, path, text) for .htaccess
+    # (repo, path, text) per non-PHP input kind
+    other_files: dict[str, list[tuple[str, str, str]]] = {k: [] for k in OTHER_INPUTS}
+    cron_files, rewrite_files = other_files["crontab"], other_files["htaccess"]
     php_by_repo: dict[str, list[PhpFileResult]] = {}
     for spec in manifest.repos:
         root = manifest.repo_root(spec)
@@ -126,10 +132,9 @@ def build_project(manifest: Manifest) -> tuple[IRGraph, BuildReport]:
                 results.append(res)
                 g.merge(res.graph)
                 g.add_edge(Edge(kind=EdgeKind.CONTAINS, src=repo_node.uid, dst=res.file_uid))
-            elif f.language in ("crontab", "htaccess"):
+            elif f.language in OTHER_INPUTS:
                 text = f.abs_path.read_text(errors="replace")
-                bucket = cron_files if f.language == "crontab" else rewrite_files
-                bucket.append((spec.name, f.path, text))
+                other_files[f.language].append((spec.name, f.path, text))
                 fnode = Node(
                     kind=NodeKind.FILE,
                     key=file_key(spec.name, f.path),
@@ -175,6 +180,9 @@ def build_project(manifest: Manifest) -> tuple[IRGraph, BuildReport]:
                 g.add_edge(Edge(kind=EdgeKind.EXPOSES, src=r.main_uid, dst=ep.uid))
 
     _rewrite_endpoints(rewrite_files, php_by_repo, g)
+    _sql_objects(other_files["sql"], default_db, _schema_indexes(manifest), g)
+    _reports(other_files["report_registry"], php_by_repo, g)
+    _query_stats(other_files["query_stats"], default_db, g)
 
     # 4. Cross-repo linking
     link_stats = link_http(all_http, constants, g)
@@ -286,3 +294,159 @@ def _rewrite_endpoints(
                     evidence=ev,
                 )
             )
+
+
+# --- optimization track inputs: SQL objects, report registry, query stats -----------------
+
+
+def _schema_indexes(manifest: Manifest) -> dict[str, set[str]]:
+    """table -> leading columns of its PK/indexes, from the manifest's schema files."""
+    out: dict[str, set[str]] = {}
+    for db in manifest.databases:
+        for rel in db.schema_files:
+            text = manifest.resolve(rel).read_text(encoding="utf-8", errors="replace")
+            sf = parse_sql_file(text)
+            for t in sf.tables:
+                out.setdefault(t.name, set()).update(t.indexed)
+            for table, col, _ in sf.indexes:
+                out.setdefault(table, set()).add(col)
+    return out
+
+
+def _sql_objects(
+    sql_files: list[tuple[str, str, str]],
+    db: str,
+    schema_indexes: dict[str, set[str]],
+    g: IRGraph,
+) -> None:
+    """Views and stored procedures in repo .sql files -> DbView / StoredProc nodes with
+    DEPENDS_ON edges to what they read. Code that READS a view is retargeted to the DbView."""
+    indexes = {t: set(cols) for t, cols in schema_indexes.items()}
+    objects: dict[str, tuple[Node, Any]] = {}
+    for repo, path, text in sql_files:
+        sf = parse_sql_file(text)
+        for t in sf.tables:
+            if not t.temporary:
+                indexes.setdefault(t.name, set()).update(t.indexed)
+        for table, col, _ in sf.indexes:
+            indexes.setdefault(table, set()).add(col)
+        for o in sf.objects:
+            onode = Node(
+                kind=NodeKind.DB_VIEW if o.kind == "view" else NodeKind.STORED_PROC,
+                key=f"{db}:{o.name}",
+                name=o.name,
+                repo=repo,
+                path=path,
+                line_start=o.line_start,
+                line_end=o.line_end,
+                props={
+                    "db": db,
+                    "object_kind": o.kind,
+                    "smell_kinds": sorted({sm.kind for sm in o.smells}),
+                    "smells_json": json.dumps([sm.__dict__ for sm in o.smells]),
+                    "join_columns": o.join_columns,
+                    "filter_columns": o.filter_columns,
+                    "temp_tables": o.temp_tables,
+                },
+            )
+            g.add_node(onode)
+            objects[o.name] = (onode, o)
+    views = {name for name, (n, _) in objects.items() if n.kind == NodeKind.DB_VIEW}
+    for onode, o in objects.values():
+        for dep, line in o.depends_on.items():
+            if dep in objects:
+                dst = objects[dep][0].uid
+            else:
+                tnode = Node(
+                    kind=NodeKind.DB_TABLE, key=table_key(db, dep), name=dep, props={"db": db}
+                )
+                g.add_node(tnode)
+                dst = tnode.uid
+            ev = Evidence(
+                repo=onode.repo or "", path=onode.path or "", line_start=line, line_end=line
+            )
+            g.add_edge(Edge(kind=EdgeKind.DEPENDS_ON, src=onode.uid, dst=dst, evidence=ev))
+    # code that reads a view by name was linked to a DbTable placeholder: move it to the view
+    for e in list(g.edges.values()):
+        target = g.nodes.get(e.dst)
+        if (
+            target is not None
+            and target.kind == NodeKind.DB_TABLE
+            and target.name in views
+            and e.kind in (EdgeKind.READS, EdgeKind.WRITES)
+        ):
+            del g.edges[e.key]
+            e.dst = uid(NodeKind.DB_VIEW, f"{db}:{target.name}")
+            g.add_edge(e)
+    for name in views:
+        placeholder = uid(NodeKind.DB_TABLE, table_key(db, name))
+        if placeholder in g.nodes and not any(
+            placeholder in (e.src, e.dst) for e in g.edges.values()
+        ):
+            del g.nodes[placeholder]
+    for tn in g.by_kind(NodeKind.DB_TABLE):
+        if tn.name in indexes:
+            tn.props["indexed_columns"] = sorted(indexes[tn.name])
+
+
+def _reports(
+    registry_files: list[tuple[str, str, str]],
+    php_by_repo: dict[str, list[PhpFileResult]],
+    g: IRGraph,
+) -> None:
+    """Report registry -> Report nodes, DEPENDS_ON the entry script's top-level code."""
+    for repo, path, text in registry_files:
+        base = posixpath.dirname(path)
+        php_paths = {r.path for r in php_by_repo.get(repo, [])}
+        for r in parse_report_registry(text):
+            entry = posixpath.normpath(posixpath.join(base, r.entry))
+            node = Node(
+                kind=NodeKind.REPORT,
+                key=f"{repo}:{r.name}",
+                name=r.name,
+                repo=repo,
+                path=path,
+                line_start=r.line,
+                line_end=r.line,
+                props={"title": r.title, "entry": entry, **r.extra},
+            )
+            g.add_node(node)
+            if entry in php_paths:
+                ev = Evidence(repo=repo, path=path, line_start=r.line, line_end=r.line)
+                main_uid = uid(NodeKind.FUNCTION, main_key(repo, entry))
+                g.add_edge(Edge(kind=EdgeKind.DEPENDS_ON, src=node.uid, dst=main_uid, evidence=ev))
+            else:
+                node.props["entry_missing"] = True
+
+
+def _query_stats(stats_files: list[tuple[str, str, str]], db: str, g: IRGraph) -> None:
+    """Attach QueryStat properties (calls, avg_ms, p95_ms, ...) to reports and SQL objects."""
+    reports = {n.name: n for n in g.by_kind(NodeKind.REPORT)}
+    for repo, path, text in stats_files:
+        meta, stats = parse_query_stats(text)
+        for st in stats:
+            props = {
+                "calls": st.calls,
+                "avg_ms": st.avg_ms,
+                "p95_ms": st.p95_ms,
+                "rows_examined_avg": st.rows_examined_avg,
+                "rows_sent_avg": st.rows_sent_avg,
+                "stats_repo": repo,
+                "stats_path": path,
+                "stats_line": st.line,
+                "stats_window": meta.get("window"),
+                "stats_origin": meta.get("source"),
+                "digest_text": st.digest_text,
+                "stats_object": st.object,
+            }
+            name = st.object.lower()
+            targets = [
+                g.nodes.get(uid(NodeKind.STORED_PROC, f"{db}:{name}")),
+                g.nodes.get(uid(NodeKind.DB_VIEW, f"{db}:{name}")),
+                g.nodes.get(uid(NodeKind.FUNCTION, main_key(repo, st.object))),
+            ]
+            if st.report and st.report in reports:
+                targets.append(reports[st.report])
+            for node in targets:
+                if node is not None:
+                    node.props.update({k: v for k, v in props.items() if v is not None})

@@ -33,6 +33,7 @@ DEPRECATED_PREFIXES = ("mysql_", "ereg")
 DEPRECATED_NAMES = {"split", "spliti", "each", "create_function", "set_magic_quotes_runtime"}
 LIBRARY_DIRS = {"lib", "libs", "inc", "include", "includes", "classes", "src", "vendor"}
 CLI_DIRS = {"cron", "crons", "cli", "bin", "scripts", "jobs"}
+_PROC_CALL = re.compile(r"^\s*(?:CALL|EXEC(?:UTE)?)\s+`?([A-Za-z_][\w.]*)`?", re.IGNORECASE)
 WEB_ROOT_DIRS = {"public", "public_html", "htdocs", "www", "web", "httpdocs"}
 URL_ENV_HINT = re.compile(r"URL|HOST|API|ENDPOINT|BASE|SERVICE", re.IGNORECASE)
 INCLUDE_TYPES = {
@@ -704,6 +705,18 @@ class _FileParser:
         if not parts or not isinstance(parts[0], Lit):
             return
         sql = render(parts)
+        call = _PROC_CALL.match(sql)
+        if call:
+            proc = IRNode(
+                kind=K.STORED_PROC,
+                key=f"{self.db}:{call.group(1).lower()}",
+                name=call.group(1).lower(),
+                props={"db": self.db},
+            )
+            self.g.add_node(proc)
+            self.g.add_edge(Edge(kind=EdgeKind.CALLS, src=scope.func_uid, dst=proc.uid,
+                                 evidence=self.ev(n), props={"via": "sql CALL"}))  # fmt: skip
+            return
         if not looks_like_sql(sql):
             return
         analysis = analyse_query(sql)

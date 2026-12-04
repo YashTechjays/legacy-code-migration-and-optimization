@@ -39,6 +39,7 @@ from lma.gateway.redact import redact
 from lma.mcp_server.tools import GraphTools
 
 NODES = ("planner", "cartographer", "contract", "answerer")
+SYMBOL_KINDS = ("Function", "Endpoint", "DbTable", "Report", "DbView", "StoredProc")
 MAX_ANSWER_ATTEMPTS = 2  # first answer + one retry
 CROSS_REPO_HINTS = ("across", "repos", "cross", "end to end", "end-to-end", "trace", "http",
                     "flow", "touch")  # fmt: skip
@@ -121,7 +122,7 @@ def build_workflow(
         question = redact(state["question"]).text
         hits = await deps.tools.search_code(question, limit=15)
         symbols = [s for s in hits["results"]["symbols"]
-                   if s.get("kind") in ("Function", "Endpoint", "DbTable")][:8]  # fmt: skip
+                   if s.get("kind") in SYMBOL_KINDS][:8]  # fmt: skip
         tables = sorted({s["name"] for s in symbols if s["kind"] == "DbTable"})
         repos_all = await deps.all_repos()
         scope = sorted({s["repo"] for s in symbols if s.get("repo")}) or list(repos_all)

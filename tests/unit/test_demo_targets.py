@@ -72,8 +72,10 @@ def test_ingest_counts_and_discovery(tmp_path: Path) -> None:
 
     g, _ = build_project(discover_manifest(ROOT))
     c = ingest_counts(g)
-    assert (c.repos, c.functions, c.endpoints, c.tables) == (3, 18, 4, 3)
+    # 19 functions / 5 endpoints: reports/web/monthly_revenue.php (#main, ANY /monthly_revenue.php)
+    assert (c.repos, c.functions, c.endpoints, c.tables) == (3, 19, 5, 3)
     assert (c.cross_repo_http_links, c.shared_tables, c.unresolved_edges) == (1, 2, 1)
+    assert (c.views, c.stored_procs, c.reports) == (1, 1, 2)
 
     # no manifest: sub-directories with PHP become repos, db/*.sql is schema
     (tmp_path / "a").mkdir()

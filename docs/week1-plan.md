@@ -29,7 +29,7 @@ Node roles now (demo slice); LLM use grows later without changing the graph:
 - cartographer: deterministic per-repo briefing (entry points, functions, tables) for repos
   in scope; Week 2 adds cached LLM summaries through its configured worker.
 - contract: deterministic cross-repo briefing (HTTP links, shared tables, UNRESOLVED).
-- answerer: worker (Claude SDK or generic) with the 4 MCP tools + the briefings; citation
+- answerer: worker (Claude SDK or generic) with the 5 MCP tools + the briefings; citation
   check; on failure the graph loops back to answerer once, then stops.
 
 Steps (each tested + committed): (1) docs; (2) deps, config, MCP stdio entry point,
