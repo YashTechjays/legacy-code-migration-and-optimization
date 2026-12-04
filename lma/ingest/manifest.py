@@ -124,3 +124,30 @@ def load_manifest(path: Path) -> Manifest:
     manifest = Manifest.model_validate(data)
     manifest.base_dir = path.parent.resolve()
     return manifest
+
+
+def discover_manifest(root: Path) -> Manifest:
+    """`<root>/manifest.yaml` if present; else every sub-directory with PHP code is a repo
+    and every ``*.sql`` file under ``<root>/db`` (or ``<root>``) is schema."""
+    root = root.resolve()
+    if (root / "manifest.yaml").is_file():
+        return load_manifest(root / "manifest.yaml")
+    repos = [
+        {"name": d.name, "source": {"type": "local", "path": d.name}, "language": "php"}
+        for d in sorted(root.iterdir())
+        if d.is_dir() and not d.name.startswith(".") and next(d.rglob("*.php"), None)
+    ]
+    if not repos:
+        raise ValueError(f"no manifest.yaml and no PHP repos under {root}")
+    schema_dir = root / "db" if (root / "db").is_dir() else root
+    schema = sorted(str(p.relative_to(root)) for p in schema_dir.glob("*.sql"))
+    data: dict[str, object] = {
+        "project": root.name.lower().replace(" ", "-"),
+        "repos": repos,
+        "databases": [{"name": "default", "dialect": "mysql", "schema_files": schema}]
+        if schema
+        else [],
+    }
+    manifest = Manifest.model_validate(data)
+    manifest.base_dir = root
+    return manifest

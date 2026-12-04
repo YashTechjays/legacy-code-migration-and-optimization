@@ -64,3 +64,22 @@ def test_htaccess_patterns() -> None:
         ("/api/invoice", "public/api/invoice.php", 2),
         (None, "public/item.php", 3),
     ]
+
+
+def test_ingest_counts_and_discovery(tmp_path: Path) -> None:
+    from lma.graph.summary import ingest_counts
+    from lma.ingest.manifest import discover_manifest
+
+    g, _ = build_project(discover_manifest(ROOT))
+    c = ingest_counts(g)
+    assert (c.repos, c.functions, c.endpoints, c.tables) == (3, 18, 4, 3)
+    assert (c.cross_repo_http_links, c.shared_tables, c.unresolved_edges) == (1, 2, 1)
+
+    # no manifest: sub-directories with PHP become repos, db/*.sql is schema
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a" / "x.php").write_text("<?php echo 1;")
+    (tmp_path / "db").mkdir()
+    (tmp_path / "db" / "s.sql").write_text("CREATE TABLE t (id INT);")
+    m = discover_manifest(tmp_path)
+    assert [r.name for r in m.repos] == ["a"]
+    assert m.databases[0].schema_files == ["db/s.sql"]

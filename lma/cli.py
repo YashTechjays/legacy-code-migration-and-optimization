@@ -1,5 +1,6 @@
 """LMA command line.
 
+lma ingest  <dir>                    parse every repo under dir -> Neo4j, print counts
 lma analyse <manifest.yaml>          parse repos -> graph -> Neo4j
 lma links   -p <project>             cross-repo links, shared tables, unresolved
 lma trace   -p <project> <entry>     deterministic feature trace (no LLM)
@@ -18,8 +19,10 @@ from pathlib import Path
 from typing import Annotated, Any, TypeVar
 
 import typer
+from neo4j.exceptions import ServiceUnavailable
 from rich.console import Console
 from rich.markdown import Markdown
+from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 
@@ -29,7 +32,9 @@ from lma.gateway.base import GatewayError
 from lma.gateway.gateway import ModelGateway
 from lma.graph.build import BuildReport, build_project
 from lma.graph.store import GraphStore
-from lma.ingest.manifest import load_manifest
+from lma.graph.summary import ingest_counts
+from lma.ingest.manifest import Manifest, discover_manifest, load_manifest
+from lma.ir import EdgeKind, IRGraph
 from lma.log import configure_logging
 from lma.mcp_server.tools import GraphTools
 
@@ -83,16 +88,20 @@ def _print_report(report: BuildReport, loaded: dict[str, int] | None) -> None:
         console.print(f"[green]loaded into Neo4j:[/] {loaded}")
 
 
-async def _analyse(manifest: Path, load: bool) -> tuple[BuildReport, dict[str, int] | None]:
-    m = load_manifest(manifest)
+async def _load(m: Manifest, load: bool) -> tuple[IRGraph, BuildReport, dict[str, int] | None]:
     g, report = build_project(m)
     if not load:
-        return report, None
+        return g, report, None
     store = GraphStore.from_settings(get_settings())
     try:
-        return report, await store.replace_project(m.project, g)
+        return g, report, await store.replace_project(m.project, g)
     finally:
         await store.close()
+
+
+async def _analyse(manifest: Path, load: bool) -> tuple[BuildReport, dict[str, int] | None]:
+    _, report, loaded = await _load(load_manifest(manifest), load)
+    return report, loaded
 
 
 @app.command()
@@ -103,6 +112,47 @@ def analyse(
     """Parse every repo in the manifest and (re)build the project graph."""
     report, loaded = asyncio.run(_analyse(manifest, load))
     _print_report(report, loaded)
+
+
+def _print_ingest(g: IRGraph, report: BuildReport, loaded: dict[str, int] | None) -> None:
+    c = ingest_counts(g)
+    t = Table(title=f"lma ingest: project {report.project!r}", show_header=False)
+    rows = [
+        ("repos", c.repos), ("files", c.files), ("functions", c.functions),
+        ("endpoints", c.endpoints), ("tables", c.tables),
+        ("cross-repo links", f"{c.cross_repo_links}  ({c.cross_repo_http_links} HTTP, "
+                             f"{c.shared_tables} shared tables)"),
+        ("UNRESOLVED edges", c.unresolved_edges),
+    ]  # fmt: skip
+    for k, v in rows:
+        t.add_row(k, str(v))
+    console.print(t)
+    for e in g.edges_of(EdgeKind.CALLS_HTTP):
+        ev = e.evidence.cite() if e.evidence else "?"
+        console.print(f"  [cyan]HTTP[/] {g.nodes[e.src].name} -> {g.nodes[e.dst].name}"
+                      f"  ({g.nodes[e.dst].repo})  {escape(ev)}")  # fmt: skip
+    for e in g.edges_of(EdgeKind.UNRESOLVED):
+        ev = e.evidence.cite() if e.evidence else "?"
+        console.print(f"  [yellow]UNRESOLVED[/] {g.nodes[e.src].name} -> "
+                      f"{g.nodes[e.dst].name} ({e.props.get('reason')})  {escape(ev)}")  # fmt: skip
+    where = f"loaded into Neo4j {loaded}" if loaded else "not loaded (--no-load)"
+    console.print(f"[dim]parse+link {report.duration_s}s; {where}[/]")
+
+
+@app.command()
+def ingest(
+    root: Annotated[Path, typer.Argument(exists=True, file_okay=False)],
+    load: Annotated[bool, typer.Option(help="write the graph to Neo4j")] = True,
+) -> None:
+    """Parse every repo under ROOT (manifest.yaml if present) into the project graph."""
+    t0 = time.monotonic()
+    try:
+        g, report, loaded = asyncio.run(_load(discover_manifest(root), load))
+    except ServiceUnavailable as e:
+        console.print("[red]Neo4j is not reachable: run `make up`[/]")
+        raise typer.Exit(2) from e
+    _print_ingest(g, report, loaded)
+    console.print(f"[dim]total {time.monotonic() - t0:.2f}s[/]")
 
 
 @app.command()
