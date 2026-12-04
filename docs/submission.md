@@ -274,7 +274,7 @@ Unit tests also pin the ground truth: `test_demo_targets.py` and
 | Model swap | `--worker generic --model <name>`. Verified end to end with a scripted model; a live run needs a provider key in `.env`, otherwise it skips cleanly. |
 
 ### 4.4 Engineering quality
-- **119 unit tests** pass without Docker, a key or `.env`, in about 7 s from a fresh clone.
+- **126 unit tests** pass without Docker, a key or `.env`, in about 7 s from a fresh clone.
   **11 integration tests** run against real Neo4j, Postgres and the Roslyn sidecar image.
 - `ruff check`, `ruff format --check` and **`mypy --strict`** are clean (`make verify`).
 - Small commits, each tested. The architecture decision is recorded in `CLAUDE.md` and
