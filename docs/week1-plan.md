@@ -1,14 +1,41 @@
 # Week 1 plan: Agentic framework (approved)
 
-## Status (Week 1 review day)
-Fast-path demo slice is built: synthetic fixture -> PHP/SQL/crontab adapters -> resolver ->
-HTTP linker -> Neo4j -> read-only tools (+ MCP server) -> gateway -> orchestrator with
-citation checks -> `lma demo`. It covers parts of Phases 1-3 and 5-7. Not done yet: git connector,
-.htaccess routes, INFERRED_FK, Package nodes, Postgres schema + cost table, cartographer
-summaries, Roslyn sidecar (Docker-only build, approved), real-repo run.
+## Status (2026-12-04)
+Demo slice is built: demo-targets/ (3 PHP repos) -> PHP/SQL/crontab/.htaccess adapters ->
+resolver -> HTTP linker -> Neo4j -> 4-tool read-only MCP server -> Claude Agent SDK agent
+with citation retry, redaction and JSONL trace -> `make demo`. It covers parts of Phases
+1-3 and 5-7. Not done yet: git connector, INFERRED_FK, Package nodes, Postgres schema +
+cost table, cartographer summaries, Roslyn sidecar (Docker-only build, approved), real-repo run.
 
-Decisions: layout + schema additions approved; synthetic fixture first (seeds Week 3 evals);
-direct Anthropic key now, gateway shaped for Bedrock/Vertex; brief converted to markdown.
+Decisions: layout + schema additions approved; synthetic fixtures first (seed Week 3 evals);
+agents run on the local Claude Code login (no API key), gateway switchable to API key /
+Bedrock / Vertex by config; brief converted to markdown. **Orchestration: LangGraph
+(final decision, see "Architecture decision" below).**
+
+## Architecture decision: LangGraph orchestration + interchangeable workers (final)
+What changed in this plan:
+| Before | Now |
+|---|---|
+| Orchestrator = one Claude Agent SDK agent (Phase 7) | LangGraph `StateGraph` is the top level from Week 1: planner -> cartographer -> contract -> answerer, conditional edges, retry edge on citation failure |
+| No durable run state | Postgres checkpointer (`langgraph-checkpoint-postgres`, thread per question); `interrupt()` approval gate available (off in the demo) |
+| One agent implementation | `lma/agents/workers/`: `Worker` interface with `ClaudeSDKWorker` (Agent SDK, heavy code tasks) and `GenericWorker` (LangGraph ReAct, any provider through the gateway, incl. self-hosted OpenAI-compatible) |
+| Agent tools wrapped in-process | Both workers call the SAME lma MCP server over stdio (the SDK's MCP config; `langchain-mcp-adapters` for the generic worker) |
+| Single model choice | Worker backend + model per node via config (`LMA_NODE_WORKERS`, `LMA_GENERIC_MODEL`); CLI `--worker generic --model <name>` for model-swap runs (seeds Week 3 two-model evals) |
+| Framework boundary implicit | Core (`lma/ir`, `ingest`, `adapters`, `graph`, `mcp_server`, `gateway`) has no LangGraph/LangChain/Agent SDK imports, enforced by a test |
+
+Node roles now (demo slice); LLM use grows later without changing the graph:
+- planner: deterministic, from the graph only: finds mentioned symbols/tables/repos,
+  decides whether the contract node is needed, optional approval interrupt.
+- cartographer: deterministic per-repo briefing (entry points, functions, tables) for repos
+  in scope; Week 2 adds cached LLM summaries through its configured worker.
+- contract: deterministic cross-repo briefing (HTTP links, shared tables, UNRESOLVED).
+- answerer: worker (Claude SDK or generic) with the 4 MCP tools + the briefings; citation
+  check; on failure the graph loops back to answerer once, then stops.
+
+Steps (each tested + committed): (1) docs; (2) deps, config, MCP stdio entry point,
+framework-boundary test; (3) worker interface + both workers; (4) LangGraph workflow +
+Postgres checkpointer + interrupt; (5) CLI/`make demo` through the workflow, live node +
+tool trace, `--worker/--model`; (6) demo script.
 
 Goal / demo: *"Where is <feature> and what does it touch across repos?"* is answered with
 cited evidence (repo, path, lines) from a graph built over 2-3 related PHP repos.
@@ -82,13 +109,16 @@ Tests: small hand-written PHP fixtures under `tests/fixtures/php/`, one per cons
 `get_summary`, `read_source` (path-jailed to workspace), `list_features` (stub until Feature mapper).
 Each response = `{results, evidence[]}`. Also registered in `.mcp.json` so Claude Code can use it.
 
-## Phase 7: Gateway + agents (Day 4-5)
+## Phase 7: Gateway + agents (Day 4-5) — superseded in part by the architecture decision above
 - `lma/gateway/`: provider interface + Anthropic implementation, pinned model ids from config,
+  model routes for the generic worker (provider, model id, base URL, key name),
   per-call token/cost log to Postgres, hard budget per run.
+- LangGraph workflow (planner, cartographer, contract, answerer) with Postgres checkpoints;
+  workers selected per node.
 - Cartographer: bottom-up summaries function → file → module → repo for one repo; cached by
   `content_hash`, so a re-run with unchanged code costs $0. Source text in prompts is wrapped as data (injection defence starts here).
-- Orchestrator (Claude Agent SDK) uses only MCP tools and never reads raw code itself. Its answer must cite evidence,
-  and a post-check rejects uncited claims.
+- Answerer (via its worker) uses only MCP tools and never reads raw code itself. Its answer must cite evidence,
+  and a post-check rejects uncited claims (one retry through the graph's retry edge).
 
 ## Phase 8: Real repos + demo (Day 5)
 - `lma ingest manifest.yaml` → `lma analyse` → `lma ask "…"` CLI (typer).

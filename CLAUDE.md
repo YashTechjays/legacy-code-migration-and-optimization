@@ -53,22 +53,26 @@ Build ONE small end-to-end slice; keep all existing tests passing; small tested 
   cross-repo links, UNRESOLVED edges. Linking: HTTP call -> endpoint, shared tables.
 - Read-only MCP server, 4 tools: search_code, get_neighbourhood, find_db_usage,
   find_cross_repo_links; every result carries repo/path/lines.
-- Agent: Claude Agent SDK using only those tools; answers only from tool results, cites
+- Runs through the LangGraph workflow (planner -> cartographer -> contract -> answerer);
+  the answerer's worker uses only those MCP tools; answers only from tool results, cites
   repo/path:line, says "unknown" rather than guess.
-- Live trace (tool, args, result size, latency ms; tokens + time per question), saved to
-  runs/<timestamp>.jsonl. `make demo` = ingest + 3 questions (orders table, checkout trace,
-  dynamic call must be reported as unresolvable).
+- Live trace: graph node transitions AND tool calls (tool, args, result size, latency ms;
+  tokens + time per question), saved to runs/<timestamp>.jsonl. `make demo` = ingest +
+  3 questions (orders table, checkout trace, dynamic call must be reported as unresolvable).
+  `--worker generic --model <name>` reruns the same questions on a non-Claude model.
 - Guardrails: read-only tools; uncited answer rejected and retried once; secrets redacted
   before any model call.
-- Auth: Agent SDK uses the local Claude Code login (no ANTHROPIC_API_KEY in .env or shell);
-  gateway config can switch to API key / Bedrock later. Script: docs/demo-script.md.
+- Auth: ClaudeSDKWorker uses the local Claude Code login (no ANTHROPIC_API_KEY in .env or
+  shell). GenericWorker reads its provider key from .env if present, else that run is
+  skipped. Script: docs/demo-script.md.
 
 ## Core principles
 1. The knowledge graph is the memory. Never rely on model context to "hold" a codebase.
 2. Deterministic first: parsers extract facts; LLMs only interpret and summarise.
 3. Every claim is evidence-backed (repo, file, line). "Unknown" beats a guess.
 4. Agents get narrow scope: one slice + its graph neighbourhood.
-5. Model-agnostic: all LLM calls go through the gateway (swap Claude / others).
+5. Model-agnostic: all LLM calls go through the gateway (swap Claude / others); worker
+   backends are interchangeable per workflow node.
 6. Project isolation: one workspace + graph per client project; code never mixes.
 7. Read-only on client source. Generated code goes to separate output repos.
 8. Reading never depends on running: discovery must work even if the app can't run.
@@ -81,7 +85,7 @@ Build ONE small end-to-end slice; keep all existing tests passing; small tested 
    C#/.NET (Roslyn sidecar), SQL (sqlglot).
    Runtime tracing (Xdebug / OpenTelemetry) later.
 3. Knowledge: Neo4j graph + Postgres with pgvector (metadata, summaries, embeddings).
-4. Agent workshop: orchestrator + sub-agents.
+4. Agent workshop: LangGraph workflow (orchestration) + interchangeable workers.
 5. Verification: behaviour recording, parity diff, Playwright UI parity (later).
 6. Delivery: FastAPI backend + React UI, PR generation, metrics (later).
 
@@ -111,15 +115,32 @@ Unresolved links are stored as UNRESOLVED edges and surfaced, never dropped.
 - Save every working setup as a reusable recipe in the runtime catalogue.
 - Label each repo: fully runs / runs with stand-ins / client only / read only.
 
+## Orchestration and workers (architecture decision, final)
+- Top level: LangGraph `StateGraph` from Week 1. Nodes: planner, cartographer, contract,
+  answerer (more nodes later: feature mapper, intent, test, migration, verifier).
+  Checkpointing via Postgres (langgraph-checkpoint-postgres); human-in-the-loop
+  `interrupt()` available for approval gates.
+- Workers (lma/agents/workers/), two interchangeable backends behind one interface:
+  1. ClaudeSDKWorker: Claude Agent SDK, for heavy code tasks.
+  2. GenericWorker: LangGraph ReAct agent, model-agnostic via the gateway (any provider,
+     incl. self-hosted / OpenAI-compatible endpoints).
+  Both use the SAME MCP tools (the lma MCP server; langchain-mcp-adapters for the generic
+  worker). Worker backend (and model) selectable per node via config.
+- Core is framework-independent: lma/graph, lma/adapters, lma/mcp_server, lma/gateway
+  (and lma/ir, lma/ingest) never import LangGraph, LangChain or the Claude Agent SDK.
+  Frameworks live only in lma/agents (workflow + workers) and the CLI. A test enforces it.
+
 ## Agents
-- Orchestrator: plans from graph, dispatches tasks, never reads raw code.
+- Orchestrator (= LangGraph planner node): plans from graph, dispatches tasks, never reads
+  raw code.
 - Cartographer (per repo): bottom-up summaries function -> file -> module -> repo.
 - Contract: APIs, schemas, integration points between repos.
 - Feature mapper: clusters graph into business features + plain-language rules.
 - Intent: flags unexplained logic for human resolution (Jira/commits later).
 - Later: Test, Migration, Verifier.
-Framework: Claude Agent SDK (Python). Tools exposed via an MCP server so Claude Code
-and other clients can use the same tools.
+Framework: LangGraph workflow; workers = Claude Agent SDK or LangGraph ReAct (see above).
+Tools exposed via an MCP server so the workers, Claude Code and other clients all use the
+same tools.
 
 ## Agent tools (MCP server)
 search_code, get_symbol, get_callers, get_callees, get_neighbourhood(node, depth),
@@ -143,7 +164,8 @@ lma/
   targets/       # target generators: dotnet10_aspnetcore, python_fastapi,
                  #   react_ts, blazor
   summarise/     # hierarchical summaries, caching
-  agents/        # orchestrator + sub-agents
+  agents/        # workflow/ (LangGraph StateGraph: planner, cartographer, contract,
+                 #   answerer), workers/ (ClaudeSDKWorker, GenericWorker)
   mcp_server/    # tools exposed over MCP
   gateway/       # model gateway (routing, version pinning, cost tracking)
   api/           # FastAPI backend
@@ -160,7 +182,8 @@ tests/
 - PHP adapter end-to-end (functions, classes, includes, routes, SQL -> graph).
   .NET adapter: interface + Roslyn sidecar skeleton.
 - Cross-repo linking for HTTP routes + shared DB tables.
-- MCP server with core tools; orchestrator + cartographer agents working.
+- MCP server with core tools; LangGraph workflow (planner, cartographer, contract,
+  answerer) with Postgres checkpoints; both worker backends on the same MCP tools.
 - Test on 2-3 related open-source PHP repos.
 - Demo: "Where is <feature> and what does it touch across repos?" with cited evidence.
 
@@ -172,7 +195,7 @@ enforcement, cost limits, prompt-injection defence), incremental updates, tracin
 ### Week 3 - Evals
 50+ Q&A pairs with ground truth across repos; metrics: answer accuracy, citation
 precision, cross-repo link recall, cost/latency. Run on two models via the gateway
-to prove it survives a model swap.
+to prove it survives a model swap (GenericWorker vs ClaudeSDKWorker on the same graph).
 
 ## Rules for Claude Code
 - Follow the layout and schema above; propose changes before deviating.
