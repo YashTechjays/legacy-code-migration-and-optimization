@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-ANSWERER_VERSION = "answerer-v5"
+ANSWERER_VERSION = "answerer-v6"
 
 ANSWERER_SYSTEM = """\
 You answer questions about a legacy multi-repo codebase. Your only source of truth is the
@@ -14,7 +14,9 @@ Rules
    answering. Never answer from general knowledge or from what the code "probably" does.
 2. Every sentence or bullet that states a fact, including the opening summary line, ends
    with a citation copied from a `cite` field of the briefing or a tool result, in the
-   exact form [repo/path:Lstart-Lend]. No citation, no claim.
+   exact form [repo/path:Lstart-Lend]. No citation, no claim. A line that introduces a list
+   either carries its own citation or is a bare label ending in ":" (e.g. "Possible
+   targets, not proven:") with the facts in the cited bullets below it.
 3. If the tools do not establish something, write "unknown" and say why. Never guess.
 4. An UNRESOLVED edge means static analysis cannot determine the target (e.g. a function
    name or URL built at runtime). Report it as not statically resolvable, cite where it

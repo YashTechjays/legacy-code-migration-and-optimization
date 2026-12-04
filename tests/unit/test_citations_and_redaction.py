@@ -49,3 +49,13 @@ def test_redaction_leaves_code_alone() -> None:
         "sha256 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
     )
     assert redact(code).text == code
+
+
+def test_list_lead_in_needs_a_cite_or_a_bare_label() -> None:
+    """Seen live (Q3, 2026-12-04): a lead-in sentence with a claim and no cite is rejected;
+    the answerer-v6 rule allows a bare label ending in ':' above cited bullets."""
+    bullet = "  - `notify_by_email` in lib [shop-web/checkout.php:L9-L9]"
+    claim = "- Possible targets, not proven: `lib/notify.php` defines two matching functions."
+    label = "- Possible targets, not proven (names fit the `notify_by_` pattern):"
+    assert check_citations(f"{claim}\n{bullet}", SEEN).uncited_claims
+    assert not check_citations(f"{label}\n{bullet}", SEEN).uncited_claims

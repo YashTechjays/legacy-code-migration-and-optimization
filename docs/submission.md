@@ -325,7 +325,7 @@ In one rehearsal Q4 was rejected because one sub-bullet had no citation; the ret
 from **about 20 s to 42 s**. The fix was to make the right output easy, not to retry
 harder:
 - every proposal now carries a ready-made `cite` field;
-- prompt `answerer-v5` asks for **one line per proposal, ending with its cite**, with no
+- prompt `answerer-v5` (now v6) asks for **one line per proposal, ending with its cite**, with no
   sub-bullets.
 
 Since then Q4 passes on the first try **4/4**. *Lesson:* shape the tool output so a
