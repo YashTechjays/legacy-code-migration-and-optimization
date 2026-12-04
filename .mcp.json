@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "lma-acme": {
+      "command": "uv",
+      "args": ["run", "lma", "mcp", "--project", "acme"]
+    }
+  }
+}

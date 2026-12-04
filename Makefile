@@ -1,6 +1,6 @@
 COMPOSE = docker compose -f infra/docker-compose.yml --env-file .env
 
-.PHONY: install up down logs lint fmt typecheck test test-int verify
+.PHONY: install up down logs lint fmt typecheck test test-int verify demo
 
 install:   ## Create .venv and install all deps
 	uv sync
@@ -32,3 +32,6 @@ test-int:  ## Integration tests (needs `make up`)
 	uv run pytest -m integration
 
 verify: lint typecheck test
+
+demo:      ## Synthetic 3-repo demo (needs `make up`; add --no-llm via ARGS if no API key)
+	uv run lma demo $(ARGS)

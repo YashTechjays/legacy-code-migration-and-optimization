@@ -59,6 +59,13 @@ class AnthropicProvider:
             raise GatewayError(f"Anthropic API error {e.status_code}") from e
         except anthropic.APIConnectionError as e:
             raise GatewayError("cannot reach the Anthropic API (network)") from e
+        except TypeError as e:
+            # Raised by the SDK before any request when no credentials can be resolved.
+            if "authentication" in str(e).lower():
+                raise GatewayError(
+                    "no Anthropic credentials: set ANTHROPIC_API_KEY in .env"
+                ) from e
+            raise
 
     async def run_tool_loop(
         self,

@@ -1,4 +1,14 @@
-# Week 1 plan: Agentic framework (PROPOSAL, awaiting approval)
+# Week 1 plan: Agentic framework (approved)
+
+## Status (Week 1 review day)
+Fast-path demo slice is built: synthetic fixture -> PHP/SQL/crontab adapters -> resolver ->
+HTTP linker -> Neo4j -> read-only tools (+ MCP server) -> gateway -> orchestrator with
+citation checks -> `lma demo`. It covers parts of Phases 1-3 and 5-7. Not done yet: git connector,
+.htaccess routes, INFERRED_FK, Package nodes, Postgres schema + cost table, cartographer
+summaries, Roslyn sidecar (Docker-only build, approved), real-repo run.
+
+Decisions: layout + schema additions approved; synthetic fixture first (seeds Week 3 evals);
+direct Anthropic key now, gateway shaped for Bedrock/Vertex; brief converted to markdown.
 
 Goal / demo: *"Where is <feature> and what does it touch across repos?"* is answered with
 cited evidence (repo, path, lines) from a graph built over 2-3 related PHP repos.
