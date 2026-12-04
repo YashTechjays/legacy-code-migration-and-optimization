@@ -7,9 +7,22 @@ stored proc and synthetic query stats) -> PHP/SQL/crontab/.htaccess/report adapt
 -> LangGraph workflow (planner, cartographer, contract, answerer; Postgres checkpoints;
 approval gate) -> ClaudeSDKWorker or GenericWorker, with citation retry, redaction and JSONL
 trace -> `make demo` (4 questions). Evidence of a real run: docs/evidence/. It covers parts of
-Phases 1-3 and 5-7. Not done yet: git connector, INFERRED_FK, Package nodes, cost table,
-cartographer summaries (cartographer is a deterministic graph query for now), .NET adapter
-(only the package stub; Roslyn sidecar is Docker-only, approved), run on real open-source repos.
+Phases 1-3 and 5-7.
+
+Since then:
+- **Git connector:** `lma fetch` gives a pinned shallow clone with `subdir`/`exclude`.
+- **.NET adapter (Phase 4):** a Roslyn sidecar in an offline, read-only Docker image (`make roslyn`). It handles:
+  - semantic calls
+  - MVC/Web API/Web Forms/ASMX/WCF routes
+  - constant-folded SQL and stored procs
+  - EF6 tables (ToTable / [Table] / convention)
+  - HTTP calls into the same linker
+- **Real repos (Phase 8):** osCommerce 2.3.4 (702 PHP files, 3 apps, 0 parse errors, 3/3 answers
+  match) and eShopModernizing (113 C# files, MVC + Web Forms + WCF, 1/1 match). See
+  docs/real-repo-run.md.
+
+Not done yet: INFERRED_FK, Package nodes, cost table, cartographer summaries (the
+cartographer is a deterministic graph query for now), and linking a WCF service reference to its `.svc` endpoint.
 
 Decisions: layout + schema additions approved; synthetic fixtures first (seed Week 3 evals);
 agents run on the local Claude Code login (no API key), gateway switchable to API key /

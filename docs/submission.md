@@ -1,7 +1,8 @@
 # Week 1 submission: Legacy Migration Agent (LMA)
 
 Every number in this document comes from a real run whose trace is committed in
-`docs/evidence/make-demo-run.jsonl`. To reproduce it: `make up && make demo`. The expected
+`docs/evidence/` (the demo in `make-demo-run.jsonl`, real legacy repos in `oscommerce/` and
+`eshop-legacy/`). To reproduce it: `make up && make demo`. The expected
 answers are written down beforehand in `demo-targets/EXPECTED.md`.
 
 Contents:
@@ -173,8 +174,8 @@ takes weeks of manual code reading before a migration estimate. LMA answers thei
 ```
 
 ### 3.3 What each part does and why
-- **Parsers build one common IR.** The PHP and SQL adapters (and a .NET adapter later) all
-  emit the same nodes and edges, so tools and agents don't care about the source language.
+- **Parsers build one common IR.** The PHP adapter (tree-sitter), the SQL adapter (sqlglot) and the .NET adapter
+  (a Roslyn sidecar in an offline, read-only container) all emit the same nodes and edges, so tools and agents don't care about the source language.
   Adding a language means adding an adapter, not changing the agent. Every IR node carries
   repo, path and line, and that is where citations come from.
 - **The linker joins repos.**
@@ -261,11 +262,40 @@ Unit tests also pin the ground truth: `test_demo_targets.py` and
 | Model swap | `--worker generic --model <name>`. Verified end to end with a scripted model; a live run needs a provider key in `.env`, otherwise it skips cleanly. |
 
 ### 4.4 Engineering quality
-- **96 unit tests** pass without Docker, a key or `.env`, in about 7 s from a fresh clone.
-  **10 integration tests** run against real Neo4j and Postgres.
+- **118 unit tests** pass without Docker, a key or `.env`, in about 7 s from a fresh clone.
+  **11 integration tests** run against real Neo4j, Postgres and the Roslyn sidecar image.
 - `ruff check`, `ruff format --check` and **`mypy --strict`** are clean (`make verify`).
 - Small commits, each tested. The architecture decision is recorded in `CLAUDE.md` and
   `docs/week1-plan.md`. The demo script, with fallbacks, is in `docs/demo-script.md`.
+
+### 4.5 Real legacy code, not just our own fixtures
+The same pipeline, tools and workflow were run on two open-source legacy systems. Each was
+fetched read-only at a pinned commit, and none of their code is committed. Full write-up:
+`docs/real-repo-run.md`.
+
+| | osCommerce 2.3.4 (PHP 4/5 era) | eShopModernizing (.NET Framework) |
+|---|---|---|
+| Shape | 3 apps sharing one MySQL database | MVC 5 + Web Forms + WCF/WinForms, all EF6 |
+| Size | 702 PHP files, 86,755 lines | 113 C# files |
+| Parse errors | 0 (1 file needed the PHP 5 `$s{$i}` shim) | 0 (Roslyn semantic model, no build needed) |
+| Parse + link | 4.1 s | 3.4 s |
+| Graph | 7,265 nodes / 12,395 edges, 41 shared tables | 668 nodes / 933 edges, 32 endpoints, 3 shared tables |
+| Agent answers vs hand-checked ground truth | 3/3 match, 96/96 citations valid | 1/1 match, 35/35 citations valid |
+
+What the agent got right on real code:
+- The osCommerce payment-module dispatch (`$GLOBALS[$this->selected_module]`) cannot be
+  resolved statically. The agent said so, citing the dispatch line.
+- On eShop, it told apart `Catalog` (mapped with `ToTable`, static) from `catalogitems` (EF
+  convention, low confidence), and left "same physical table?" as **unknown**.
+
+Real code exposed **13 issues** that our synthetic repos never showed: 8 in PHP and 5 in .NET.
+Several of them would have given *silently wrong* answers rather than errors, for example:
+- table names held in constants;
+- writes made through a homegrown helper;
+- a false HTTP link to an external site;
+- a WinForms class mistaken for an MVC controller.
+
+Each issue is fixed and has a unit test.
 
 ---
 
@@ -313,7 +343,14 @@ On a warm run, **40–60% of each question's tokens are cache reads**: Q1 5,423 
 Q2 12,886 of 21,539. The stable system prompt and tool definitions come first so they
 cache. The demo script runs one warm-up `make demo` 30 minutes before presenting.
 
-**6. Measure everything, per question.**
+**6. On real repos, tokens grow before milliseconds do.**
+On osCommerce, tools still answered in 30–105 ms and parsing took 4 s, but one question cost
+**192k tokens / $0.88**, because the briefing listed 109 entry points and 200+ unresolved
+includes. Briefings now put the lines relevant to the question first and cap each section
+("... N more, call the tool"). That brought it to **67k / $0.35**, with the same answer and time.
+*Lesson:* "one slice plus its neighbourhood" applies to our own prompts too, not only to client code.
+
+**7. Measure everything, per question.**
 Each answer event records wall time, turns, tool calls, tokens, cache reads and equivalent
 API cost: $0.04–$0.10 per question, about $0.30 for all four. Every lesson above came from
 reading these traces, not from guessing.
@@ -378,7 +415,15 @@ real problem. We now detect replay (`_is_replay`) and a regression test checks f
 - The committed evidence trace was checked for secrets, personal paths and emails before
   committing.
 
-**7. Repo content is data, not instructions.**
+**7. The worst parser bugs are silent; only real code finds them.**
+On osCommerce, table names live in constants (`"from " . TABLE_ORDERS`) and order writes go
+through `tep_db_perform()`. Before the fixes, the graph showed 16 reads and 6 writes instead of 750 and 595.
+That would not crash anything: the agent would simply have given a confident, cited,
+**incomplete** answer. Citations prove that a claim is real, but not that the answer is complete.
+*Lesson:* check graph counts against hand-checked ground truth for every new
+codebase family (`real-targets/*/EXPECTED.md`). Week 3 evals add link recall for the same reason.
+
+**8. Repo content is data, not instructions.**
 Source text from client repos only reaches the model as tool results. The answerer prompt
 makes the graph briefing and tool results its *only* source of truth ("no citation, no
 claim"). This is the start of our prompt-injection defence,
@@ -390,8 +435,9 @@ and Week 2 extends it.
 
 | Gap | Plan |
 |---|---|
-| .NET adapter is a stub (the Roslyn sidecar is planned as Docker-only) | Sidecar client plus one `.cs` file loaded into the graph, then real Web Forms, MVC and WCF patterns |
-| Only synthetic repos so far | Run on 2–3 related open-source PHP repos; record counts, parse-error rate and unresolved % |
+| WinForms → WCF calls go through generated service-reference clients and aren't linked yet | Linker rule: `*ServiceClient` → `.svc` endpoint. Also read EDMX and `.config` connection strings to decide "same physical table?" |
+| No real *HTTP-linked* PHP family yet (osCommerce apps share a database, not HTTP) | Add a PHP app plus a separate API repo pair; measure cross-repo link recall on real code |
+| Large tool results on big repos (`find_db_usage('orders')` is 32k characters) | Compact result format; Week 2 context assembly |
 | The cartographer is deterministic; no LLM summaries yet | Week 2: bottom-up summaries cached by `content_hash`, so an unchanged re-run costs $0 |
 | Generic worker verified only with a scripted model | Live run once a provider key or a local model is available; Week 3 two-model evals |
 | 4 hand-checked Q&A pairs | Week 3: 50+ pairs; measure accuracy, citation precision, link recall, cost and latency |

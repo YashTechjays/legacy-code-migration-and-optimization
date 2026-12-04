@@ -1,4 +1,6 @@
-# Real-repo run: osCommerce 2.3.4 (open-source legacy PHP)
+# Real-repo runs: osCommerce 2.3.4 (legacy PHP) and eShopModernizing (legacy .NET)
+
+Sections 1–4 cover PHP, section 5 covers .NET, and section 6 lists open PHP items.
 
 **Goal (Week 1 plan, Phase 8):** run the pipeline on 2–3 *related* open-source PHP repos
 and record node and edge counts, parse-error rate, unresolved %, timing, and answer quality
@@ -84,7 +86,79 @@ Neo4j load the whole ingest takes about 7–11 s.
 - **"Unknown" held up on real code.** The payment-module dispatch really can't be resolved
   statically, and the agent said so, citing the exact dispatch line.
 
-## 5. Not done yet
+## 5. .NET: eShopModernizing (Microsoft's legacy .NET Framework samples)
+
+**Target:** github.com/dotnet-architecture/eShopModernizing @ `63bc9ec4414d`. It has three
+legacy apps over one catalog: an **MVC 5** app, a **Web Forms** app, and an **N-tier WCF service
+with a WinForms client**, all using EF6. These cover four of the brief's .NET source shapes in
+one repo. (The MVC folder also holds `eShopPorted`, Microsoft's EF Core port, which gets parsed too.)
+
+**Adapter:** a Roslyn sidecar (`infra/sidecars/roslyn`, .NET 10, Microsoft.CodeAnalysis 4.14).
+It runs in Docker with the repo mounted **read-only** and **no network**
+(`--pull never --network none`). It works syntax plus semantic model, without building the project,
+so it does not need NuGet restore or a Windows SDK: "reading never depends on running".
+The sidecar emits JSON, and `lma/adapters/dotnet` turns that JSON into the same IR the PHP adapter produces.
+
+**Reproduce:**
+```bash
+make roslyn                                   # build the sidecar image once (~1 min)
+uv run lma fetch real-targets/eshop-legacy
+uv run lma ingest real-targets/eshop-legacy   # ~3.4 s parse+link
+uv run lma ask -p eshop-legacy "What reads and writes the Catalog table, across all three apps?"
+```
+
+| Metric | eshop-mvc | eshop-webforms | eshop-ntier | Total |
+|---|---|---|---|---|
+| C# files | 47 | 36 | 30 | **113**, 0 parse errors |
+| Types / methods | 49 / 156 | 37 / 82 | 38 / 169 | 124 / 407 |
+| Routes | 25 (attribute + conventional) | 10 (`.aspx` pages) | 10 (WCF `[OperationContract]`) | **45 routes → 32 endpoints** |
+| Calls resolved (semantic) | 106 | 56 | 54 | 216 |
+| Graph | | | | 668 nodes / 933 edges, 8 tables, **3 shared** |
+
+**Timing:** parse and link take **3.4 s** for all three repos, one container each. With the Neo4j load the ingest takes 3.7 s.
+
+**What it extracts (each item has a unit test on `tests/fixtures/dotnet/legacy-orders`):**
+- Calls are resolved by Roslyn's semantic model, so `_repo.Find(id)` goes to the field's
+  declared type and not to a name guess.
+- Routes:
+  - Web API/MVC attribute routes: `RoutePrefix`, `Route`, `HttpX`, `~/`, `[controller]`, with `{id:int}` normalised to `{id}`.
+  - Conventional MVC routes, at low confidence.
+  - Web Forms `.aspx`: `Page_Load` plus the `(sender, e)` handlers.
+  - `.ashx` handlers, ASMX `[WebMethod]`s and WCF `.svc` `[OperationContract]` operations.
+- SQL: C# `const` strings and interpolations are **folded at compile time**. `SqlCommand` and
+  `CommandType.StoredProcedure` give `StoredProc` nodes, and a table name built at runtime is flagged.
+- **Entity Framework:**
+  - `DbSet` usage (`.Add`, `.Remove`, `Entry(x).State`, LINQ reads) becomes READS/WRITES.
+  - Table names come from `ToTable(...)`, then `[Table]`, then EF6's pluralising convention. A convention-derived name is low confidence.
+- HTTP client calls (`HttpClient` and its JSON extensions, `WebClient`, `WebRequest.Create`) go into the same linker as PHP.
+  The fixture proves a **C# → PHP** cross-stack link to `billing-api`.
+
+**Agent result:** "What reads and writes the Catalog table, across all three apps?" **matches
+`real-targets/eshop-legacy/EXPECTED.md`**:
+- MVC and Web Forms use `catalog` (ToTable, static confidence).
+- N-tier uses `catalogitems` (EF convention, low confidence).
+- It is **unknown** whether those are the same physical table.
+
+The run took 54.0 s, 8 tool calls (10–157 ms each), 100k tokens and **35/35 valid citations**, in 2 attempts: the first draft had one uncited line and was rejected. Trace: `docs/evidence/eshop-legacy/q1-catalog-table.jsonl`.
+
+**What the real code broke (fixed, with tests):**
+
+| # | Found on eShopModernizing | Symptom | Fix |
+|---|---|---|---|
+| 5.1 | SQL in a `const string` passed by name (`new SqlCommand(SelectSql)`) | Query invisible | Constant folding also follows identifiers and member access |
+| 5.2 | WinForms `CatalogController` (not MVC) | Fake `/Catalog/...` routes | A controller needs the `Controller` suffix **and** a controller base type (or `[ApiController]`) |
+| 5.3 | WCF service class with `Dispose()` | `Dispose` exposed as an endpoint | `.svc` routes are limited to `[OperationContract]` methods on the service's interfaces |
+| 5.4 | Updates through `db.Entry(item).State = Modified` with `var item` | Writes missed | The entity type is resolved through `var` declarations |
+| 5.5 | Three apps, three table-naming styles (ToTable / `[Table]` / convention) | Tables would look unshared, or wrongly shared | Mapping precedence ToTable > `[Table]` > convention; the convention is low confidence and the agent says so |
+
+**Not covered yet on .NET:**
+- The WinForms → WCF link goes through a generated `Connected Services` client (`CatalogServiceClient`).
+  It needs a "WCF service reference → `.svc` endpoint" rule in the linker.
+- EDMX (database-first) models and `.config` connection strings are not read yet. They would
+  settle the "same physical table?" question the agent correctly left as unknown.
+- Razor views (`.cshtml`) and `.aspx` markup are not parsed, so there are no Screen nodes yet.
+
+## 6. Not done yet (PHP)
 - A second, independent open-source family, e.g. a PHP app plus a separate API repo, to
   test HTTP linking on real code. osCommerce's apps talk only through the database.
 - Language-variant includes (`DIR_WS_LANGUAGES . $language . '/...'`) could be expanded to

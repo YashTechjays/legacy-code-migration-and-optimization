@@ -14,7 +14,7 @@ lessons): [`docs/submission.md`](docs/submission.md).** Evidence of a real run:
 make install              # uv sync (Python 3.12, .venv)
 make up                   # Neo4j :7474/:7687, Postgres+pgvector :5433 (passwords in .env)
 make verify               # ruff + mypy --strict + pytest (unit)
-make test-int             # integration tests (Neo4j, Postgres)
+make test-int             # integration tests (Neo4j, Postgres, Roslyn image if built)
 ```
 
 ## Demo (synthetic 3-repo legacy system, `demo-targets/`)
@@ -34,6 +34,17 @@ Live script with timings and fallbacks: `docs/demo-script.md`. Ground truth:
 `demo-targets/EXPECTED.md`. The older acme walkthrough (`tests/fixtures/acme`, API-key
 gateway) is in `docs/demo-runbook.md`.
 
-Other commands: `lma ingest <dir>`, `lma links -p <project>`, `lma trace -p <project> <entry>`,
+## Real legacy repos (fetched read-only into `workspaces/`, never committed)
+
+```bash
+uv run lma fetch real-targets/oscommerce && uv run lma ingest real-targets/oscommerce   # PHP, 702 files
+make roslyn                                  # build the .NET sidecar image once (offline, read-only mount)
+uv run lma fetch real-targets/eshop-legacy && uv run lma ingest real-targets/eshop-legacy   # .NET, 113 files
+uv run lma ask -p oscommerce "What touches the orders table, across all repos?"
+```
+
+Results, timings and fixes: `docs/real-repo-run.md`. Ground truth: `real-targets/*/EXPECTED.md`.
+
+Other commands: `lma fetch <dir>`, `lma ingest <dir>`, `lma links -p <project>`, `lma trace -p <project> <entry>`,
 `lma mcp -p <project> [--demo]` (registered in `.mcp.json` as `lma-acme` and `lma-demo`, so
 Claude Code can query the graph), `lma tool -p <project> <tool> '<json>'`.
