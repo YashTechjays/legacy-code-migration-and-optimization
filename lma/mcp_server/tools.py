@@ -54,6 +54,10 @@ def _edge_ev(e: dict[str, Any]) -> dict[str, Any] | None:
     )
 
 
+def _cite(ev: dict[str, Any] | None) -> str | None:
+    return ev["cite"] if ev else None
+
+
 def _first(rows: list[dict[str, Any]]) -> dict[str, Any] | None:
     if not rows:
         return None
@@ -171,8 +175,9 @@ class GraphTools:
                 for i, line in enumerate(f.read_text(errors="replace").splitlines(), start=1):
                     if pattern.search(line):
                         hits.append(
-                            {"repo": repo, "path": rel, "line": i, "text": line.strip()[:200]}
-                        )
+                            {"repo": repo, "path": rel, "line": i, "text": line.strip()[:200],
+                             "cite": f"[{repo}/{rel}:L{i}-L{i}]"}
+                        )  # fmt: skip
                         if len(hits) >= MAX_TEXT_HITS:
                             return hits
         return hits
@@ -221,7 +226,8 @@ class GraphTools:
         )
         out = [
             {"symbol": _node_summary(r["m"]), "via": r["rel"],
-             "confidence": r["e"].get("confidence"), "reason": r["e"].get("reason")}
+             "confidence": r["e"].get("confidence"), "reason": r["e"].get("reason"),
+             "cite": _cite(_edge_ev(r["e"]))}
             for r in rows
         ]  # fmt: skip
         notes = []
@@ -247,7 +253,8 @@ class GraphTools:
             limit=min(limit, 200),
         )
         edges = [{"src": r["src"], "rel": r["rel"], "dst": r["dst"],
-                  "confidence": r["e"].get("confidence")} for r in rows]  # fmt: skip
+                  "confidence": r["e"].get("confidence"), "reason": r["e"].get("reason"),
+                  "cite": _cite(_edge_ev(r["e"]))} for r in rows]  # fmt: skip
         return _out(
             {"center": _node_summary(node), "edges": edges}, [_edge_ev(r["e"]) for r in rows]
         )
@@ -287,7 +294,8 @@ class GraphTools:
                 m, rel = r["m"], r["rel"]
                 step = {"from": r["src"], "rel": rel, "to": m["id"], "to_name": m.get("name"),
                         "to_repo": m.get("repo"),
-                        "confidence": r["e"].get("confidence")}  # fmt: skip
+                        "confidence": r["e"].get("confidence"),
+                        "cite": _cite(_edge_ev(r["e"]))}  # fmt: skip
                 for k in ("method", "url", "reason", "raw", "access"):
                     if r["e"].get(k) is not None:
                         step[k] = r["e"][k]
@@ -344,7 +352,8 @@ class GraphTools:
         )
         usage = [{"function": r["fn"], "repo": r["repo"],
                   "access": "W" if r["rel"] == "WRITES" else "R",
-                  "confidence": r["e"].get("confidence")} for r in rows]  # fmt: skip
+                  "confidence": r["e"].get("confidence"),
+                  **(_edge_ev(r["e"]) or {})} for r in rows]  # fmt: skip
         writers = sorted({u["repo"] for u in usage if u["access"] == "W"})
         readers = sorted({u["repo"] for u in usage if u["access"] == "R"})
         notes = [] if usage else [f"no code access found for table {table!r}"]
@@ -365,8 +374,10 @@ class GraphTools:
         )
         shared = await self.store.query(
             "MATCH (f:Node {project_id: $p})-[e:READS|WRITES]->(t:DbTable) "
-            "WITH t, f.repo AS r, collect(DISTINCT type(e)) AS kinds "
-            "WITH t, collect({repo: r, access: kinds}) AS users WHERE size(users) > 1 "
+            "WITH t, f.repo AS r, collect(DISTINCT type(e)) AS kinds, "
+            "collect(properties(e)) AS evs "
+            "WITH t, collect({repo: r, access: kinds, evs: evs}) AS users "
+            "WHERE size(users) > 1 "
             "AND ($repo IS NULL OR any(u IN users WHERE u.repo = $repo)) "
             "RETURN t.name AS table, users ORDER BY table",
             p=self.project,
@@ -382,15 +393,20 @@ class GraphTools:
         result = {
             "http_links": [{"from": h["src"], "from_repo": h["src_repo"], "to": h["dst"],
                             "to_repo": h["dst_repo"], "method": h["e"].get("method"),
-                            "confidence": h["e"].get("confidence")} for h in http],
+                            "confidence": h["e"].get("confidence"), "url": h["e"].get("url"),
+                            **(_edge_ev(h["e"]) or {})} for h in http],
             "shared_tables": [{"table": s["table"], "repos": {
                 u["repo"]: "".join(sorted("W" if k == "WRITES" else "R" for k in u["access"]))
-                for u in s["users"]}} for s in shared],
+                for u in s["users"]}, "cites": sorted({c for u in s["users"] for e in u["evs"]
+                                                      if (c := _cite(_edge_ev(e)))})}
+                for s in shared],
             "unresolved": [{"from": u["src"], "target_kind": u["e"].get("target_kind"),
                             "reason": u["e"].get("reason"), "raw": u["e"].get("raw"),
-                            "unknown_inputs": u["e"].get("unknown_inputs")} for u in unresolved],
+                            "unknown_inputs": u["e"].get("unknown_inputs"),
+                            **(_edge_ev(u["e"]) or {})} for u in unresolved],
         }  # fmt: skip
         ev = [_edge_ev(h["e"]) for h in http] + [_edge_ev(u["e"]) for u in unresolved]
+        ev += [_edge_ev(e) for s in shared for u in s["users"] for e in u["evs"]]
         return _out(result, ev)
 
     async def list_endpoints(self, repo: str | None = None) -> Result:

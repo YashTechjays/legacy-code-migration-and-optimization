@@ -1,13 +1,14 @@
 """MCP server exposing the read-only graph tools. One server process = one project.
 
-Run:  uv run lma mcp --project acme      (stdio, for Claude Code / other MCP clients)
+Run:  uv run lma mcp --project acme             (stdio, all tools)
+      uv run lma mcp --project demo --demo      (stdio, the 4 demo-slice tools)
 """
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Any, TypeVar
 
 from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
@@ -16,6 +17,11 @@ from lma.config import get_settings
 from lma.graph.store import GraphStore
 from lma.mcp_server.tools import GraphTools
 
+F = TypeVar("F", bound=Callable[..., Any])
+ALL_TOOLS = (
+    "search_code", "get_symbol", "get_callers", "get_callees", "get_neighbourhood",
+    "trace_feature", "find_db_usage", "find_cross_repo_links", "list_endpoints", "read_source",
+)  # fmt: skip
 READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
 
 INSTRUCTIONS = (
@@ -26,7 +32,11 @@ INSTRUCTIONS = (
 )
 
 
-def build_server(project_id: str) -> MCPServer[Any]:
+DEMO_TOOLS = ("search_code", "get_neighbourhood", "find_db_usage", "find_cross_repo_links")
+
+
+def build_server(project_id: str, only: Sequence[str] | None = None) -> MCPServer[Any]:
+    """`only` restricts the exposed tools (e.g. DEMO_TOOLS); default exposes all of them."""
     store = GraphStore.from_settings(get_settings())
     tools = GraphTools(store, project_id)
 
@@ -40,56 +50,64 @@ def build_server(project_id: str) -> MCPServer[Any]:
     server: MCPServer[Any] = MCPServer(
         name=f"lma-{project_id}", instructions=INSTRUCTIONS, lifespan=lifespan
     )
+    unknown = set(only or ()) - set(ALL_TOOLS)
+    if unknown:
+        raise ValueError(f"unknown tools: {sorted(unknown)}")
 
-    @server.tool(annotations=READ_ONLY)
+    def tool(fn: F) -> F:
+        if only is None or fn.__name__ in only:
+            server.tool(annotations=READ_ONLY)(fn)
+        return fn
+
+    @tool
     async def search_code(query: str, kind: str | None = None, limit: int = 20) -> dict[str, Any]:
         """Find functions, files, endpoints, tables and config keys by name/path, plus
         matching source lines. kind: Function|Endpoint|File|Class|DbTable|ConfigKey."""
         return await tools.search_code(query, kind, limit)
 
-    @server.tool(annotations=READ_ONLY)
+    @tool
     async def get_symbol(node_id: str) -> dict[str, Any]:
         """Details and relationship counts for one node (id, 'repo/path', or name)."""
         return await tools.get_symbol(node_id)
 
-    @server.tool(annotations=READ_ONLY)
+    @tool
     async def get_callers(node_id: str) -> dict[str, Any]:
         """Functions that call this function (or call this endpoint over HTTP)."""
         return await tools.get_callers(node_id)
 
-    @server.tool(annotations=READ_ONLY)
+    @tool
     async def get_callees(node_id: str) -> dict[str, Any]:
         """Functions/endpoints this function calls, including unresolved dynamic calls."""
         return await tools.get_callees(node_id)
 
-    @server.tool(annotations=READ_ONLY)
+    @tool
     async def get_neighbourhood(node_id: str, depth: int = 1) -> dict[str, Any]:
         """All relationships within `depth` (1-3) hops of a node."""
         return await tools.get_neighbourhood(node_id, depth)
 
-    @server.tool(annotations=READ_ONLY)
+    @tool
     async def trace_feature(entry_point: str, max_depth: int = 10) -> dict[str, Any]:
         """Follow an entry point (function id, 'repo/path.php', or endpoint) through calls,
         cross-repo HTTP hops and DB reads/writes; also lists other code touching the same
         tables."""
         return await tools.trace_feature(entry_point, max_depth)
 
-    @server.tool(annotations=READ_ONLY)
+    @tool
     async def find_db_usage(table: str) -> dict[str, Any]:
         """Every function that reads or writes a table, grouped by repo (writers first)."""
         return await tools.find_db_usage(table)
 
-    @server.tool(annotations=READ_ONLY)
+    @tool
     async def find_cross_repo_links(repo: str | None = None) -> dict[str, Any]:
         """HTTP links between repos, tables shared by repos, and unresolved links."""
         return await tools.find_cross_repo_links(repo)
 
-    @server.tool(annotations=READ_ONLY)
+    @tool
     async def list_endpoints(repo: str | None = None) -> dict[str, Any]:
         """HTTP, cron and CLI entry points with their handler functions."""
         return await tools.list_endpoints(repo)
 
-    @server.tool(annotations=READ_ONLY)
+    @tool
     async def read_source(
         repo: str, path: str, start: int = 1, end: int | None = None
     ) -> dict[str, Any]:

@@ -272,11 +272,14 @@ def doctor(project: Annotated[str, typer.Option("--project", "-p")] = "acme") ->
 
 
 @app.command()
-def mcp(project: ProjectOpt) -> None:
+def mcp(
+    project: ProjectOpt,
+    demo_tools: Annotated[bool, typer.Option("--demo", help="only the 4 demo tools")] = False,
+) -> None:
     """Serve the read-only graph tools over MCP (stdio)."""
-    from lma.mcp_server.server import build_server
+    from lma.mcp_server.server import DEMO_TOOLS, build_server
 
-    build_server(project).run("stdio")
+    build_server(project, DEMO_TOOLS if demo_tools else None).run("stdio")
 
 
 @app.command()
