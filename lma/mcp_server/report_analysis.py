@@ -287,6 +287,7 @@ def suggest(facts: ReportFacts) -> list[dict[str, Any]]:
 
     for rank, item in enumerate(out, start=1):
         item["evidence"] = _dedupe(item["evidence"])
+        item["cite"] = " ".join(item["evidence"][:2])  # copy this onto the proposal's line
         item["rank"] = rank
         item["ladder_position"] = LADDER.index(item["step"]) + 1
         item["status"] = STATUS

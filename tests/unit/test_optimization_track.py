@@ -145,6 +145,7 @@ def test_suggestions_follow_the_ladder_with_evidence() -> None:
         assert s["evidence"] and all(c.startswith("[") for c in s["evidence"])
         assert s["expected_gain"]["label"] == "estimate, needs benchmark"
         assert len(s["evidence"]) == len(set(s["evidence"]))
+        assert s["cite"] and s["cite"].split(" ")[0] == s["evidence"][0]
     cache = next(s for s in out if s["step"] == "cache")["actions"][0]
     assert "{tenant}" in cache["key"] and "{role}" in cache["key"]
     assert cache["key"].endswith(":{as_of_date}")  # NOW() in the view

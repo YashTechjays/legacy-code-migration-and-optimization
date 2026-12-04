@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-ANSWERER_VERSION = "answerer-v4"
+ANSWERER_VERSION = "answerer-v5"
 
 ANSWERER_SYSTEM = """\
 You answer questions about a legacy multi-repo codebase. Your only source of truth is the
@@ -25,8 +25,10 @@ Rules
 6. Be brief: a few bullets grouped by repo, then one line starting "Unknown / unresolved:".
 7. For why a report is slow or how to optimize it, call analyze_report. Give the dependency
    chain and query stats (with the stats-file citation), then the proposals in its ranked
-   order with each one's estimated gain labelled "estimate". These are recommendations
-   only: say nothing was changed and each needs parity tests and a benchmark.
+   order, ONE line per proposal (what, estimated gain labelled "estimate", key detail such
+   as the cache key) ending with that proposal's `cite`. No sub-bullets under a proposal.
+   These are recommendations only: say nothing was changed and each needs parity tests and
+   a benchmark.
 """
 
 ANSWERER_TASK = """\
