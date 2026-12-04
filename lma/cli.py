@@ -22,6 +22,7 @@ from typing import Annotated, Any, TypeVar
 
 import typer
 from neo4j.exceptions import ServiceUnavailable
+from psycopg import OperationalError
 from rich.console import Console
 from rich.markdown import Markdown
 from rich.markup import escape
@@ -29,10 +30,12 @@ from rich.panel import Panel
 from rich.table import Table
 
 from lma.agents.orchestrator import Answer, Orchestrator
-from lma.agents.sdk_agent import DemoAgent, QuestionResult, RunTrace
+from lma.agents.trace import RunTrace
+from lma.agents.workers import WorkerUnavailable
+from lma.agents.workflow.session import QuestionOutcome, SessionOptions, run_session
 from lma.config import get_settings
 from lma.gateway.base import GatewayError
-from lma.gateway.claude_code import AuthError, agent_env, claude_login_status
+from lma.gateway.claude_code import AuthError, claude_login_status
 from lma.gateway.gateway import ModelGateway
 from lma.graph.build import BuildReport, build_project
 from lma.graph.store import GraphStore
@@ -61,6 +64,23 @@ DEMO_QUESTIONS = [
 ]
 
 ProjectOpt = Annotated[str, typer.Option("--project", "-p", envvar="LMA_PROJECT")]
+WorkerOpt = Annotated[
+    str | None,
+    typer.Option("--worker", help="worker backend for LLM nodes: claude_sdk | generic"),
+]
+ModelOpt = Annotated[
+    str | None,
+    typer.Option("--model", help="model for that worker, e.g. openai:gpt-5.1, ollama:qwen3"),
+]
+CheckpointOpt = Annotated[
+    str | None, typer.Option("--checkpointer", help="postgres (default) | memory")
+]
+ApproveOpt = Annotated[
+    bool, typer.Option("--approve", help="human approval gate after the planner")
+]
+RejectFirstOpt = Annotated[
+    bool, typer.Option(help="guardrail drill: reject each first answer, force one retry")
+]
 
 
 @app.callback()
@@ -229,17 +249,22 @@ async def _ask(project: str, question: str) -> Answer:
 def ask(
     project: ProjectOpt,
     question: str,
+    worker: WorkerOpt = None,
+    model: ModelOpt = None,
+    checkpointer: CheckpointOpt = None,
+    approve: ApproveOpt = False,
+    reject_first: RejectFirstOpt = False,
     engine: Annotated[
-        str, typer.Option(help="sdk = Claude Agent SDK + 4 tools; gateway = Messages API")
-    ] = "sdk",
-    reject_first: Annotated[
-        bool, typer.Option(help="guardrail drill: reject the first answer, force one retry")
-    ] = False,
+        str, typer.Option(help="workflow = LangGraph workflow; gateway = legacy Messages API")
+    ] = "workflow",
     as_json: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
-    """Answer a question with citations checked against tool evidence."""
-    if engine == "sdk":
-        _run_agent(project, [question], reject_first=reject_first)
+    """Answer a question through the workflow, with citations checked against evidence."""
+    if engine == "workflow":
+        opts = SessionOptions(worker=worker, model=model, checkpointer=checkpointer,
+                              reject_first=reject_first, require_approval=approve,
+                              approve=_confirm_plan)  # fmt: skip
+        _run_workflow(project, [question], opts)
         return
     t0 = time.monotonic()
     try:
@@ -260,24 +285,30 @@ def ask(
         console.print(f"[dim]wall clock {time.monotonic() - t0:.1f}s[/]")
 
 
-# --- Agent SDK engine (demo slice) -------------------------------------------------------
+# --- LangGraph workflow (demo slice) ------------------------------------------------------
 
 
 def _print_event(rec: dict[str, Any]) -> None:
     ev = rec["event"]
-    if ev == "session":
-        console.print(f"[dim]  session: model {rec.get('model')}, tools {rec.get('tools')}, "
-                      f"api key source: {rec.get('api_key_source')}[/]")  # fmt: skip
+    if ev == "question":
+        console.rule(f"Q{rec['index']}. {escape(rec['question'])}")
+    elif ev == "run_start":
+        nodes = " · ".join(f"{n}={w}" for n, w in rec["nodes"].items())
+        console.print(f"[dim]workflow: {nodes} · checkpointer {rec['checkpointer']}[/]")
+    elif ev == "node_start":
+        attempt = f" (attempt {rec['attempt']})" if rec.get("attempt") else ""
+        console.print(f"[bold blue]▶ {rec['node']}{attempt}[/] [dim]{rec['worker']}[/]")
+    elif ev == "node_end":
+        console.print(f"  [dim]done in {rec['ms']} ms: {escape(str(rec.get('summary', '')))}[/]")
+    elif ev == "route":
+        console.print(f"  [blue]→ {rec['to']}[/] [dim]({escape(str(rec['reason']))})[/]")
     elif ev == "tool_call":
         args = escape(json.dumps(rec["args"], ensure_ascii=False))
-        red = f" · [magenta]{rec['redactions']} redacted {rec['redaction_kinds']}[/]" if rec[
-            "redactions"] else ""  # fmt: skip
+        red = f" · [magenta]{rec['redactions']} redacted[/]" if rec.get("redactions") else ""
         err = f" · [red]{rec['error']}[/]" if rec.get("error") else ""
-        console.print(f"  [cyan]tool[/] [bold]{rec['tool']}[/] {args}  -> "
+        console.print(f"    [cyan]tool[/] [bold]{rec['tool']}[/] {args} -> "
                       f"{rec['result_chars']:,} chars · {rec['latency_ms']} ms · "
                       f"{rec['evidence']} evidence spans{red}{err}")  # fmt: skip
-    elif ev == "tool_denied":
-        console.print(f"  [red]DENIED tool {rec['tool']} (not a read-only lma tool)[/]")
     elif ev == "citation_check":
         if rec["passed"]:
             console.print(
@@ -287,66 +318,57 @@ def _print_event(rec: dict[str, Any]) -> None:
         else:
             console.print(f"  [red]citation check (attempt {rec['attempt']}): REJECTED[/] "
                           f"{escape(rec['problems'])}")  # fmt: skip
-    elif ev == "retry":
-        console.print("  [yellow]retrying once with the rejection reason...[/]")
+    elif ev == "approval_requested":
+        console.print(f"  [yellow]approval gate: plan {escape(json.dumps(rec['plan']))}[/]")
 
 
-def _render_result(r: QuestionResult) -> None:
-    title = escape(r.question)
-    border = "green" if r.accepted else "red"
-    body = Markdown(r.answer or "_(no answer text)_")
-    console.print(Panel(body, title=title, border_style=border))
-    if not r.accepted:
+def _render_outcome(o: QuestionOutcome) -> None:
+    st, t = o.state, o.totals
+    if "answer" not in st:
+        console.print("[yellow]stopped before answering (plan not approved)[/]")
+        return
+    ok = bool(st.get("accepted"))
+    body = Markdown(st.get("answer") or "_(no answer text)_")
+    console.print(Panel(body, title=escape(o.question), border_style="green" if ok else "red"))
+    if not ok:
         console.print("[red]guardrail: answer still fails the citation check after one retry; "
                       "treat as unverified[/]")  # fmt: skip
-    total = r.input_tokens + r.output_tokens + r.cache_read_tokens + r.cache_write_tokens
+    c = st.get("citations", {})
     console.print(
-        f"[bold]question totals:[/] {r.seconds:.1f}s · {len(r.tool_calls)} tool calls · "
-        f"{r.turns} turns · tokens {total:,} (in {r.input_tokens:,} / out {r.output_tokens:,} "
-        f"/ cache read {r.cache_read_tokens:,} / cache write {r.cache_write_tokens:,}) · "
-        f"~${r.cost_usd:.3f} API-equivalent · citations {r.citations.valid}/{r.citations.total}"
-        f"{' · retried' if r.retried else ''} · redactions {r.redactions}"
+        f"[bold]question totals:[/] {o.seconds:.1f}s · path {' → '.join(st.get('path', []))} · "
+        f"{t['tool_calls']} tool calls · {t['turns']} model turns · tokens {t['total_tokens']:,} "
+        f"(in {t['input_tokens']:,} / out {t['output_tokens']:,} / cache read "
+        f"{t['cache_read_tokens']:,} / cache write {t['cache_write_tokens']:,}) · "
+        f"~${t['cost_usd']:.3f} API-equivalent · citations {c.get('valid', 0)}/{c.get('total', 0)}"
+        f" · {', '.join(t['models'])}"
     )
 
 
-async def _agent_session(
-    project: str, questions: list[str], trace: RunTrace, reject_first: bool
-) -> list[QuestionResult]:
-    s = get_settings()
-    env, warnings = agent_env(s)
-    for w in warnings:
-        console.print(f"[yellow]{w}[/]")
-    store = GraphStore.from_settings(s)
-    out: list[QuestionResult] = []
-    try:
-        agent = DemoAgent(
-            GraphTools(store, project), trace, model=s.lma_default_model, effort=s.lma_effort,
-            env=env, max_turns=s.lma_max_agent_turns, reject_first=reject_first, cwd=RUNS_DIR,
-        )  # fmt: skip
-        trace.emit(
-            "run_start", project=project, provider=s.lma_llm_provider,
-            model=s.lma_default_model, effort=s.lma_effort, questions=len(questions),
-        )  # fmt: skip
-        for i, q in enumerate(questions, start=1):
-            if len(questions) > 1:
-                console.rule(f"Q{i}. {escape(q)}")
-            else:
-                console.print(f"[bold]Q:[/] {escape(q)}")
-            r = await agent.ask(q)
-            _render_result(r)
-            out.append(r)
-    finally:
-        await store.close()
-    return out
+def _confirm_plan(payload: dict[str, Any]) -> bool:
+    plan = payload.get("plan", {})
+    console.print(f"[yellow]plan: route {' -> '.join(plan.get('route', []))}, repos "
+                  f"{plan.get('repos')}, reason: {plan.get('reason')}[/]")  # fmt: skip
+    return typer.confirm("approve this plan?", default=True)
 
 
-def _run_agent(
-    project: str, questions: list[str], *, reject_first: bool = False
-) -> list[QuestionResult]:
+SHORT = {"planner": "plan", "cartographer": "carto", "contract": "contract", "answerer": "answer"}
+
+
+def _run_workflow(project: str, questions: list[str], opts: SessionOptions) -> None:
     trace = RunTrace(RUNS_DIR, _print_event)
+    s = get_settings()
+    opts.cwd = opts.cwd or RUNS_DIR
     t0 = time.monotonic()
+
+    async def go() -> list[QuestionOutcome]:
+        return await run_session(s, project, questions, trace, opts, on_outcome=_render_outcome)
+
     try:
-        results = asyncio.run(_agent_session(project, questions, trace, reject_first))
+        results = asyncio.run(go())
+    except WorkerUnavailable as e:
+        trace.emit("skipped", reason=str(e))
+        console.print(f"[yellow]skipped: {escape(str(e))}[/]")
+        raise typer.Exit(0) from e
     except AuthError as e:
         trace.emit("error", kind="auth", message=str(e))
         console.print(f"[red]AUTH: {escape(str(e))}[/]")
@@ -358,23 +380,27 @@ def _run_agent(
     except ServiceUnavailable as e:
         console.print("[red]Neo4j is not reachable: run `make up`[/]")
         raise typer.Exit(2) from e
+    except OperationalError as e:
+        console.print("[red]Postgres (checkpointer) is not reachable: run `make up`, or pass "
+                      "--checkpointer memory[/]")  # fmt: skip
+        raise typer.Exit(2) from e
     wall = round(time.monotonic() - t0, 1)
-    trace.emit("run_end", seconds=wall, accepted=sum(r.accepted for r in results),
-               questions=len(results))  # fmt: skip
+    trace.emit("run_end", seconds=wall, questions=len(results),
+               accepted=sum(bool(r.state.get("accepted")) for r in results))  # fmt: skip
     if len(results) > 1:
         t = Table(title="run summary")
-        for col in ("question", "verified", "tools", "tokens", "seconds"):
+        for col in ("question", "path", "verified", "tools", "tokens", "seconds"):
             t.add_column(col)
         for r in results:
-            tok = r.input_tokens + r.output_tokens + r.cache_read_tokens + r.cache_write_tokens
-            t.add_row(escape(r.question[:60]), "yes" if r.accepted else "NO",
-                      str(len(r.tool_calls)), f"{tok:,}", f"{r.seconds:.1f}")  # fmt: skip
+            path = "→".join(SHORT.get(n, n) for n in r.state.get("path", []))
+            t.add_row(escape(r.question[:56]), path, "yes" if r.state.get("accepted") else "NO",
+                      str(r.totals["tool_calls"]), f"{r.totals['total_tokens']:,}",
+                      f"{r.seconds:.1f}")  # fmt: skip
         console.print(t)
     shown = (
         trace.path.relative_to(REPO_ROOT) if trace.path.is_relative_to(REPO_ROOT) else trace.path
     )
     console.print(f"[dim]trace saved to {shown} (wall {wall}s)[/]")
-    return results
 
 
 @app.command()
@@ -435,19 +461,25 @@ def mcp(
 @app.command()
 def demo(
     root: Annotated[Path, typer.Argument(exists=True, file_okay=False)] = DEMO_TARGETS,
-    llm: Annotated[bool, typer.Option(help="ask the 3 demo questions (Agent SDK)")] = True,
-    reject_first: Annotated[
-        bool, typer.Option(help="guardrail drill: reject each first answer, force one retry")
-    ] = False,
+    llm: Annotated[bool, typer.Option(help="ask the 3 demo questions")] = True,
+    worker: WorkerOpt = None,
+    model: ModelOpt = None,
+    checkpointer: CheckpointOpt = None,
+    approve: ApproveOpt = False,
+    reject_first: RejectFirstOpt = False,
 ) -> None:
-    """Demo slice: ingest demo-targets/ into Neo4j, then ask the 3 demo questions."""
+    """Demo slice: ingest demo-targets/ into Neo4j, then the 3 questions via the workflow."""
     console.rule("1. lma ingest: 3 legacy PHP repos -> knowledge graph (deterministic, no LLM)")
     ingest(root=root, load=True)
     if not llm:
         return
     project = discover_manifest(root).project
-    console.rule("2. agent: Claude Agent SDK + 4 read-only graph tools, citations enforced")
-    _run_agent(project, DEMO_QUESTIONS, reject_first=reject_first)
+    console.rule("2. LangGraph workflow: planner → cartographer → contract → answerer "
+                 "(worker + 4 read-only MCP tools, citations enforced)")  # fmt: skip
+    opts = SessionOptions(worker=worker, model=model, checkpointer=checkpointer,
+                          reject_first=reject_first, require_approval=approve,
+                          approve=_confirm_plan)  # fmt: skip
+    _run_workflow(project, DEMO_QUESTIONS, opts)
 
 
 @app.command("demo-acme")

@@ -74,6 +74,11 @@ class ClaudeSDKWorker:
                 raise WorkerUnavailable(str(e)) from e
         return self._env
 
+    def prepare(self) -> list[str]:
+        """Check auth up front (raises AuthError); returns warnings to show the user."""
+        self._auth_env()
+        return self.warnings
+
     def options(self, task: WorkerTask, rec: ToolRecorder) -> ClaudeAgentOptions:
         launch = stdio_launch(task.project, demo_tools=True)
 

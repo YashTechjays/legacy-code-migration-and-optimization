@@ -1,0 +1,98 @@
+"""Run a list of questions through the workflow (no UI; the CLI renders the trace)."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from lma.agents.trace import RunTrace
+from lma.agents.workers import Worker, WorkerUnavailable, make_worker
+from lma.agents.workflow.checkpoint import open_checkpointer
+from lma.agents.workflow.graph import NODES, WorkflowDeps, build_workflow, run_question, totals
+from lma.config import Settings, node_workers
+from lma.graph.store import GraphStore
+from lma.mcp_server.tools import GraphTools
+
+
+@dataclass
+class SessionOptions:
+    worker: str | None = None  # override every LLM node's backend (claude_sdk | generic)
+    model: str | None = None  # override that backend's model
+    checkpointer: str | None = None  # postgres | memory (default from settings)
+    reject_first: bool = False
+    require_approval: bool = False
+    approve: Callable[[dict[str, Any]], bool] | None = None
+    cwd: Path | None = None
+
+
+@dataclass
+class QuestionOutcome:
+    question: str
+    state: dict[str, Any]
+    seconds: float
+    totals: dict[str, Any] = field(default_factory=dict)
+
+
+def resolve_workers(settings: Settings, opts: SessionOptions) -> dict[str, Worker | None]:
+    """Worker per node (None = deterministic). Raises WorkerUnavailable to skip a run."""
+    conf = node_workers(settings)
+    if opts.worker:
+        conf = {n: (opts.worker if b != "none" else "none") for n, b in conf.items()}
+    built: dict[tuple[str, str | None], Worker] = {}
+    out: dict[str, Worker | None] = {}
+    for node in NODES:
+        backend = conf.get(node, "none")
+        if backend == "none":
+            out[node] = None
+            continue
+        key = (backend, opts.model)
+        if key not in built:
+            w = make_worker(backend, settings, model=opts.model, cwd=opts.cwd)
+            prepare = getattr(w, "prepare", None)
+            if callable(prepare):
+                prepare()  # fail fast (auth, keys) before any node runs
+            built[key] = w
+        out[node] = built[key]
+    if out.get("answerer") is None:
+        raise WorkerUnavailable("the answerer node needs a worker (claude_sdk or generic)")
+    return out
+
+
+async def run_session(
+    settings: Settings, project: str, questions: list[str], trace: RunTrace,
+    opts: SessionOptions, on_outcome: Callable[[QuestionOutcome], None] | None = None,
+) -> list[QuestionOutcome]:  # fmt: skip
+    workers = resolve_workers(settings, opts)
+    labels = {n: f"{w.backend}:{w.model}" if w else "deterministic" for n, w in workers.items()}
+    store = GraphStore.from_settings(settings)
+    outcomes: list[QuestionOutcome] = []
+    try:
+        deps = WorkflowDeps(GraphTools(store, project), trace, workers.get,
+                            max_turns=settings.lma_max_agent_turns)  # fmt: skip
+        kind = opts.checkpointer or settings.lma_checkpointer
+        async with open_checkpointer(settings, kind) as saver:
+            app = build_workflow(deps, saver)
+            trace.emit("run_start", project=project, nodes=labels, checkpointer=kind,
+                       questions=len(questions), provider=settings.lma_llm_provider)  # fmt: skip
+            for i, q in enumerate(questions, start=1):
+                trace.emit("question", index=i, question=q)
+                t0 = time.monotonic()
+                state = await run_question(
+                    app, q, project=project, thread_id=f"{trace.run_id}-q{i}",
+                    require_approval=opts.require_approval, reject_first=opts.reject_first,
+                    approve=opts.approve,
+                )  # fmt: skip
+                o = QuestionOutcome(q, state, round(time.monotonic() - t0, 2), totals(state))
+                trace.emit("answer", index=i, question=q, accepted=state.get("accepted"),
+                           attempts=state.get("attempts"), path=state.get("path"),
+                           answer=state.get("answer"), citations=state.get("citations"),
+                           seconds=o.seconds, **o.totals)  # fmt: skip
+                outcomes.append(o)
+                if on_outcome is not None:
+                    on_outcome(o)
+    finally:
+        await store.close()
+    return outcomes
