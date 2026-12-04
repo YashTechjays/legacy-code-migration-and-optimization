@@ -4,6 +4,10 @@ Reverse-engineers multi-repo legacy PHP / .NET systems into a knowledge graph an
 them to FastAPI + React. Project rules and architecture: `CLAUDE.md`. Research brief:
 `docs/research-brief.md`. Week 1 plan and status: `docs/week1-plan.md`.
 
+**Week 1 submission (framework, use case + architecture, what works, latency/guardrail
+lessons): [`docs/submission.md`](docs/submission.md).** Evidence of a real run:
+`docs/evidence/`.
+
 ## Quick start
 
 ```bash
