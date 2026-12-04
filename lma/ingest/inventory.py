@@ -18,7 +18,7 @@ class SourceFile:
     repo: str
     path: str  # POSIX path relative to repo root
     abs_path: Path
-    language: str  # php | sql | crontab | other
+    language: str  # php | sql | crontab | htaccess | other
     content_hash: str
     is_third_party: bool
     is_generated: bool
@@ -31,6 +31,8 @@ def _language(p: Path) -> str:
         return "sql"
     if p.name == "crontab" or p.suffix.lower() == ".cron":
         return "crontab"
+    if p.name == ".htaccess":
+        return "htaccess"
     return "other"
 
 

@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from lma.adapters.crontab import match_script, parse_crontab
+from lma.adapters.htaccess import parse_htaccess
 from lma.adapters.php.adapter import (
     PhpFileResult,
     RawHttp,
@@ -16,13 +17,14 @@ from lma.adapters.php.adapter import (
     main_key,
     parse_php,
     table_key,
+    web_route_path,
 )
 from lma.adapters.sql import parse_ddl
 from lma.graph.linker import link_http
 from lma.graph.resolve import build_symbols, resolve_repo
 from lma.ingest.inventory import commit_sha, scan_repo
 from lma.ingest.manifest import Manifest
-from lma.ir import Edge, EdgeKind, Evidence, IRGraph, Node, NodeKind, uid
+from lma.ir import Confidence, Edge, EdgeKind, Evidence, IRGraph, Node, NodeKind, uid
 from lma.log import get_logger
 
 log = get_logger(__name__)
@@ -92,6 +94,7 @@ def build_project(manifest: Manifest) -> tuple[IRGraph, BuildReport]:
     all_http: list[tuple[str, RawHttp]] = []
     constants: dict[str, dict[str, str | None]] = {}
     cron_files: list[tuple[str, str, str]] = []  # (repo, path, text)
+    rewrite_files: list[tuple[str, str, str]] = []  # (repo, path, text) for .htaccess
     php_by_repo: dict[str, list[PhpFileResult]] = {}
     for spec in manifest.repos:
         root = manifest.repo_root(spec)
@@ -123,8 +126,10 @@ def build_project(manifest: Manifest) -> tuple[IRGraph, BuildReport]:
                 results.append(res)
                 g.merge(res.graph)
                 g.add_edge(Edge(kind=EdgeKind.CONTAINS, src=repo_node.uid, dst=res.file_uid))
-            elif f.language == "crontab":
-                cron_files.append((spec.name, f.path, f.abs_path.read_text(errors="replace")))
+            elif f.language in ("crontab", "htaccess"):
+                text = f.abs_path.read_text(errors="replace")
+                bucket = cron_files if f.language == "crontab" else rewrite_files
+                bucket.append((spec.name, f.path, text))
                 fnode = Node(
                     kind=NodeKind.FILE,
                     key=file_key(spec.name, f.path),
@@ -133,7 +138,7 @@ def build_project(manifest: Manifest) -> tuple[IRGraph, BuildReport]:
                     path=f.path,
                     content_hash=f.content_hash,
                     commit_sha=sha,
-                    props={"language": "crontab"},
+                    props={"language": f.language},
                 )
                 g.add_node(fnode)
                 g.add_edge(Edge(kind=EdgeKind.CONTAINS, src=repo_node.uid, dst=fnode.uid))
@@ -168,6 +173,8 @@ def build_project(manifest: Manifest) -> tuple[IRGraph, BuildReport]:
                 )
                 g.add_node(ep)
                 g.add_edge(Edge(kind=EdgeKind.EXPOSES, src=r.main_uid, dst=ep.uid))
+
+    _rewrite_endpoints(rewrite_files, php_by_repo, g)
 
     # 4. Cross-repo linking
     link_stats = link_http(all_http, constants, g)
@@ -233,3 +240,49 @@ def _cron_endpoints(
                     seen.add((repo, hit))
                     break
     return seen
+
+
+def _rewrite_endpoints(
+    rewrite_files: list[tuple[str, str, str]],
+    php_by_repo: dict[str, list[PhpFileResult]],
+    g: IRGraph,
+) -> None:
+    """.htaccess RewriteRule -> Endpoint exposed by the target script's top-level code."""
+    for repo, path, text in rewrite_files:
+        php_paths = {r.path for r in php_by_repo.get(repo, [])}
+        base = path.rsplit("/", 1)[0] if "/" in path else ""
+        for rule in parse_htaccess(text, path):
+            if rule.target not in php_paths:
+                continue
+            if rule.route is None:
+                route, conf = f"ANY ~{rule.pattern}", Confidence.DYNAMIC
+            else:
+                prefix = web_route_path(base) if base else ""
+                route, conf = f"ANY {prefix.rstrip('/')}{rule.route}", Confidence.STATIC
+            ev = Evidence(repo=repo, path=path, line_start=rule.line, line_end=rule.line)
+            ep = Node(
+                kind=NodeKind.ENDPOINT,
+                key=endpoint_key(repo, route),
+                name=route,
+                repo=repo,
+                path=path,
+                line_start=rule.line,
+                line_end=rule.line,
+                confidence=conf,
+                props={
+                    "endpoint_kind": "http" if rule.route else "http_pattern",
+                    "method": "ANY",
+                    "rewrite_pattern": rule.pattern,
+                    "target": rule.target,
+                },
+            )
+            g.add_node(ep)
+            g.add_edge(
+                Edge(
+                    kind=EdgeKind.EXPOSES,
+                    src=uid(NodeKind.FUNCTION, main_key(repo, rule.target)),
+                    dst=ep.uid,
+                    confidence=conf,
+                    evidence=ev,
+                )
+            )

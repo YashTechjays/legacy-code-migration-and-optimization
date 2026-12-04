@@ -1,0 +1,2 @@
+# m h dom mon dow  command
+15 1 * * *  php /srv/reports/cron/daily_revenue.php
