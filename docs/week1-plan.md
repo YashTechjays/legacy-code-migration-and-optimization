@@ -29,7 +29,7 @@ Every phase ends green on `make verify` (ruff, ruff format, mypy --strict, pytes
   DB schema files, per-repo language hint.
 - `lma/ingest/connectors/`: `local` (read-only, symlink/no copy) and `git` (shallow clone into
   `$LMA_WORKSPACE_ROOT/<project>/<repo>`, pinned commit SHA). GitLab/Azure DevOps: interface only.
-- `lma/ingest/inventory.py`: walk files, honour ignore rules (vendor/, node_modules/), sha256
+- `lma/ingest/inventory.py`: walk files (vendor/ kept but flagged, see #6), sha256
   content hash, language detection, encoding detection (legacy repos are often latin-1/cp1252).
 - Guardrail: connectors never open client paths for writing (enforced and tested).
 
@@ -94,9 +94,47 @@ Each response = `{results, evidence[]}`. Also registered in `.mcp.json` so Claud
    doesn't belong inside the `lma` package.
 3. **`lma/cli.py`**: a typer entry point for the demo flow.
 4. Postgres host port **5433** (5432 is taken by another local project).
+5. **Schema additions** driven by Section 25 (see below):
+   - `Endpoint.kind` ∈ {http, cli, cron, queue}, so cron jobs and CLI scripts count as entry points (#9)
+   - `Package` node + `DEPENDS_ON` edge from composer.json/lock, for the shared-package cross-repo link (#10)
+   - `File` flags: `is_generated`, `is_third_party`, `has_inline_html`
+   - `Function.body_hash` (normalised AST hash), for clone detection (#3)
+   - `INFERRED_FK` edge (DbColumn → DbColumn) from JOIN conditions (#34)
+
+## Section 25 (research brief) coverage this week
+Week 1 is static analysis only. The goal is to *detect and record* each case in the graph now, so later
+weeks can act on it without re-parsing. Items not listed (runtime, verification, migration, people) start in Week 2 or later.
+
+| # | Edge case | Week 1 handling |
+|---|---|---|
+| 1 | 100+ repos / 10M LOC | Graph is the memory; `get_neighbourhood` slices; batch loads; parallel parse |
+| 2 | Monorepo, many apps | Module nodes from namespaces + composer `autoload` + top-level dirs |
+| 3 | Copy-paste across repos | `body_hash` per function; `find_clones` query (no LLM) |
+| 4 | Dead code | Entry points marked (#9), so "unreachable from any entry point" is a query. Report only, never auto-skip |
+| 5 | Generated code | Marker detection (`@generated`, "auto-generated", designer/proxy names) → `is_generated` |
+| 6 | Vendored 3rd-party libs | `vendor/`, composer.lock and known-header fingerprints → `is_third_party`. Shallow-indexed and **kept, not dropped** (replaces "ignore vendor/" above) |
+| 7 | URLs built dynamically / from config | Linker folds constants and config keys (`define('API_URL',…) . '/orders'`); otherwise UNRESOLVED with the raw expression |
+| 8 | Shared DB | READS/WRITES per repo; `find_db_usage` lists writers first |
+| 9 | Cron / CLI / queues | Index crontab files and CLI scripts (`$argv`, `php_sapi_name`) as `Endpoint(kind=cron/cli)` |
+| 10 | Private packages | `Package` nodes; repos sharing a package get linked |
+| 12 | Hard-coded IPs / hosts | String-literal scan → flagged ConfigKey candidates |
+| 13 | Dynamic include / variable fn / magic / eval | UNRESOLVED or `confidence=dynamic/low`; `__call`/`__get` classes flagged |
+| 14 | `$_SESSION`, `$GLOBALS` | ConfigKey(kind=session/global) with READS/WRITES, so implicit state is explicit |
+| 15 | HTML + logic + SQL in one file | `has_inline_html` → Screen candidate (RENDERS) |
+| 16 | `mysql_*`, `ereg`, loose `==` | Deprecated-API inventory per file (also feeds the runtime hint "PHP 5") |
+| 17 | Homegrown framework | Generic call graph + `$_GET` dispatch inference; no framework assumptions |
+| 30 | Logic in stored procs / triggers | SQL adapter parses procs/triggers → StoredProc with READS/WRITES (best-effort for T-SQL) |
+| 31 | Concatenated SQL | Partial table extraction, low confidence (runtime capture later) |
+| 34 | No foreign keys | `INFERRED_FK` from JOIN conditions in code SQL |
+| 49 | Hallucination | Evidence required on every tool result; orchestrator post-check; "unknown" allowed |
+| 50/51 | Inconsistency / model swap | Pinned model ids in gateway config; fixed prompt files, versioned |
+| 52 | Cost blow-up | Summary cache keyed on content_hash; per-run budget in gateway |
+| 54 | Prompt injection | Source wrapped as quoted data; tools read-only; `read_source` path-jailed |
+| 55 | No external LLM allowed | Gateway provider interface (Anthropic now; self-hosted adapter slot) |
+| 56 | Secrets in source | **Redaction pass in the gateway before any LLM call** (regex + entropy), plus a test |
+| 58 | Multi-client isolation | `project_id` in every node key; per-project workspace dir |
 
 ## Risks
 - Legacy PHP has no router, so endpoint discovery is heuristic. Mitigation: confidence labels plus UNRESOLVED edges, never silent drops.
 - Dynamic SQL is built by concatenation. Mitigation: partial table extraction, flagged low.
 - Scale (100k+ LOC per repo): batch UNWIND loads and parallel per-file parsing; measure on Day 5.
-- `docs/research-brief.md` (incl. Section 25 edge-case matrix) is **not in the repo yet**, so this plan is not checked against it.
