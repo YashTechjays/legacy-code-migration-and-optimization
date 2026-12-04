@@ -13,6 +13,7 @@ end and routing decision goes to the run trace; workers report their tool calls 
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -42,6 +43,37 @@ from lma.mcp_server.tools import GraphTools
 NODES = ("planner", "cartographer", "contract", "answerer")
 SYMBOL_KINDS = ("Function", "Endpoint", "DbTable", "Report", "DbView", "StoredProc")
 MAX_ANSWER_ATTEMPTS = 2  # first answer + one retry
+# Briefings carry the slice the question is about, not the whole repo: relevant lines first,
+# then at most this many per section, then "... N more (call <tool>)". On a real repo
+# (osCommerce: 109 entry points, 200+ unresolved includes) an uncapped briefing cost ~190k
+# tokens for one question.
+BRIEF_CAP = 12
+BRIEF_CAP_UNRESOLVED = 8
+_WORD = re.compile(r"[a-z0-9_]{4,}")
+_STOP = {"what", "which", "where", "does", "that", "this", "with", "from", "across", "repos",
+         "touches", "happens", "call", "calls", "table", "report", "would", "how", "slow",
+         "optimize", "trace", "the", "and", "end"}  # fmt: skip
+
+
+def focus_terms(question: str, plan: dict[str, Any]) -> set[str]:
+    terms = {w for w in _WORD.findall(question.lower()) if w not in _STOP}
+    terms |= {t.lower() for t in plan.get("tables", [])}
+    for sym in plan.get("symbols", []):
+        tail = sym.split(":", 2)[-1].lower()
+        terms |= {tail, tail.rsplit("/", 1)[-1].split("#", 1)[0]}
+    return {t for t in terms if t}
+
+
+def focused(lines: list[str], terms: set[str], cap: int, what: str, tool: str) -> list[str]:
+    """Relevant lines first (stable order), capped, with a pointer to the full list."""
+    if len(lines) <= cap:
+        return lines
+    hit = [ln for ln in lines if any(t in ln.lower() for t in terms)]
+    rest = [ln for ln in lines if ln not in hit]
+    kept = (hit + rest)[:cap]
+    return [*kept, f"... {len(lines) - cap} more {what} not listed (call {tool})"]
+
+
 CROSS_REPO_HINTS = ("across", "repos", "cross", "end to end", "end-to-end", "trace", "http",
                     "flow", "touch")  # fmt: skip
 
@@ -178,18 +210,20 @@ def build_workflow(
             focus = "entry points, functions and tables per repo"
             return await node_worker_briefing("cartographer", worker, state, focus)
         plan, lines, ev = state["plan"], [], []
+        terms = focus_terms(state["question"], plan)
         for repo in plan["repos"]:
             eps = await deps.tools.list_endpoints(repo)
-            for ep in eps["results"]:
-                handlers = ", ".join(ep.get("handlers", []))
-                lines.append(f"{repo}: entry point {ep['name']} ({ep.get('endpoint_kind')}), "
-                             f"handled by {handlers} {_cite(ep)}")  # fmt: skip
+            ep_lines = [f"{repo}: entry point {ep['name']} ({ep.get('endpoint_kind')}), "
+                        f"handled by {', '.join(ep.get('handlers', []))} {_cite(ep)}"
+                        for ep in eps["results"]]  # fmt: skip
+            lines += focused(ep_lines, terms, BRIEF_CAP, f"{repo} entry points", "search_code")
             ev += eps["evidence"]
             links = await deps.tools.find_cross_repo_links(repo)
-            for u in links["results"]["unresolved"]:
-                if u.get("repo") == repo:
-                    lines.append(f"{repo}: UNRESOLVED {u['from']} -> {u.get('raw')} "
-                                 f"({u.get('reason')}) {_cite(u)}")  # fmt: skip
+            mine = [u for u in links["results"]["unresolved"] if u.get("repo") == repo]
+            un_lines = [f"{repo}: UNRESOLVED {u['from']} -> {u.get('raw')} "
+                        f"({u.get('reason')}) {_cite(u)}" for u in mine]  # fmt: skip
+            lines += focused(un_lines, terms, BRIEF_CAP_UNRESOLVED,
+                             f"{repo} unresolved links", "find_cross_repo_links")  # fmt: skip
             ev += [e for e in links["evidence"] if e["repo"] == repo]
         for sym_id in plan["symbols"]:
             out = await deps.tools.get_symbol(sym_id)
@@ -210,16 +244,20 @@ def build_workflow(
                                               "HTTP links, shared tables and unresolved links "
                                               "between repos")  # fmt: skip
         out = await deps.tools.find_cross_repo_links()
-        res, lines = out["results"], []
-        for h in res["http_links"]:
-            lines.append(f"HTTP {h.get('method') or ''} {h['from']} ({h['from_repo']}) -> "
-                         f"{h['to']} ({h['to_repo']}), url {h.get('url')} {_cite(h)}")  # fmt: skip
-        for t in res["shared_tables"]:
-            users = ", ".join(f"{r}:{a}" for r, a in t["repos"].items())
-            lines.append(f"shared table {t['table']} used by {users} {' '.join(t['cites'])}")
-        for u in res["unresolved"]:
-            lines.append(f"UNRESOLVED {u['from']} -> {u.get('raw')} ({u.get('reason')}) "
-                         f"{_cite(u)}")  # fmt: skip
+        res = out["results"]
+        terms = focus_terms(state["question"], state["plan"])
+        http = [f"HTTP {h.get('method') or ''} {h['from']} ({h['from_repo']}) -> "
+                f"{h['to']} ({h['to_repo']}), url {h.get('url')} {_cite(h)}"
+                for h in res["http_links"]]  # fmt: skip
+        shared = [f"shared table {t['table']} used by "
+                  f"{', '.join(f'{r}:{a}' for r, a in t['repos'].items())} {' '.join(t['cites'])}"
+                  for t in res["shared_tables"]]  # fmt: skip
+        unres = [f"UNRESOLVED {u['from']} -> {u.get('raw')} ({u.get('reason')}) {_cite(u)}"
+                 for u in res["unresolved"]]  # fmt: skip
+        lines = (focused(http, terms, BRIEF_CAP, "HTTP links", "find_cross_repo_links")
+                 + focused(shared, terms, BRIEF_CAP, "shared tables", "find_db_usage")
+                 + focused(unres, terms, BRIEF_CAP_UNRESOLVED, "unresolved links",
+                           "find_cross_repo_links"))  # fmt: skip
         return {"briefing": [{"node": "contract", "lines": lines}],
                 "evidence": list(iter_evidence(out["evidence"])),
                 "_summary": f"{len(res['http_links'])} HTTP links, "

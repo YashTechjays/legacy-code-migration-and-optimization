@@ -879,10 +879,32 @@ def parse_php(
     is_generated: bool = False,
     table_helpers: Mapping[str, str] | None = None,
 ) -> PhpFileResult:
-    tree = Parser(PHP_LANGUAGE).parse(src)
+    parser = Parser(PHP_LANGUAGE)
+    tree = parser.parse(src)
+    legacy: list[str] = []
+    if tree.root_node.has_error and _CURLY_OFFSET.search(src):
+        # PHP <= 7.3 `$s{$i}` string offsets (removed in PHP 8) break the grammar. Same-length
+        # rewrite to `$s[$i]` keeps every line/column; kept only if it removes errors.
+        shimmed = _CURLY_OFFSET.sub(rb"\1[\2]", src)
+        alt = parser.parse(shimmed)
+        if _error_count(alt.root_node) < _error_count(tree.root_node):
+            tree, src = alt, shimmed
+            legacy.append("curly_brace_string_offset")
     fp = _FileParser(repo, path, src, content_hash, commit_sha, db, is_third_party, is_generated,
                      table_helpers)  # fmt: skip
     main_scope = _Scope(func_uid=fp.result.main_uid, cls=None, is_main=True)
     fp.walk(tree.root_node, main_scope)
     fp.finish_scope(main_scope)
-    return fp.finish(tree.root_node)
+    res = fp.finish(tree.root_node)
+    if legacy:
+        res.graph.nodes[res.file_uid].props["removed_syntax"] = legacy
+    return res
+
+
+_CURLY_OFFSET = re.compile(rb"(\$[A-Za-z_]\w*)\{(\$?\w+)\}")
+
+
+def _error_count(n: Node) -> int:
+    if n.type == "ERROR" or n.is_missing:
+        return 1
+    return sum(_error_count(c) for c in n.children) if n.has_error else 0

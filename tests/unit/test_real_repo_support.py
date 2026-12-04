@@ -157,3 +157,15 @@ def test_git_source_validation() -> None:
         GitSource(url="https://x/y.git", commit=1234567)  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="relative path"):
         GitSource(url="https://x/y.git", subdir="../etc")
+
+
+def test_php5_curly_brace_offsets_parse_and_are_flagged() -> None:
+    from lma.adapters.php.adapter import parse_php
+
+    src = b'<?php\n$a = "x";\n$b = $a{0};\nfunction f() { return 1; }\n'
+    r = parse_php("r", "t.php", src)
+    assert r.parse_errors == 0
+    assert r.graph.nodes[r.file_uid].props["removed_syntax"] == ["curly_brace_string_offset"]
+    assert r.graph.nodes["Function:r:f"].line_start == 4  # same-length rewrite: lines intact
+    clean = parse_php("r", "u.php", b"<?php\n$b = $a[0];\n")
+    assert "removed_syntax" not in clean.graph.nodes[clean.file_uid].props

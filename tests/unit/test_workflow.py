@@ -147,3 +147,16 @@ async def test_approval_resume_does_not_repeat_trace_events(tmp_path: Path) -> N
     assert starts.count("planner") == 1 and starts[-1] == "answerer" and out["accepted"]
     assert sum(e["event"] == "approval_requested" for e in events) == 1
     assert sum(e["event"] == "approval" for e in events) == 1
+
+
+def test_briefing_is_focused_and_capped_on_big_repos() -> None:
+    from lma.agents.workflow.graph import focus_terms, focused
+
+    plan = {"tables": ["orders"], "symbols": ["Function:shop:checkout.php#main"]}
+    terms = focus_terms("What touches the orders table, across all repos?", plan)
+    assert {"orders", "checkout.php"} <= terms and "touches" not in terms
+    lines = [f"shared table t{i} used by a:R" for i in range(30)] + ["shared table orders ..."]
+    out = focused(lines, terms, 5, "shared tables", "find_db_usage")
+    assert out[0] == "shared table orders ..."  # relevant first
+    assert len(out) == 6 and out[-1] == "... 26 more shared tables not listed (call find_db_usage)"
+    assert focused(lines[:3], terms, 5, "x", "y") == lines[:3]  # small repos: unchanged
