@@ -27,3 +27,6 @@ node_modules/
 .DS_Store
 .idea/
 .vscode/
+
+# Source documents (Markdown copies live in docs/)
+*.docx
