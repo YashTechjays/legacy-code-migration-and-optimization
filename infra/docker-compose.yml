@@ -1,0 +1,47 @@
+# LMA local infrastructure. Run from repo root:  make up   (or: docker compose -f infra/docker-compose.yml --env-file .env up -d)
+# Postgres is exposed on 5433 (5432 is already taken on this machine by another project's container).
+name: lma
+
+services:
+  neo4j:
+    image: neo4j:5-community
+    ports:
+      - "7474:7474"   # browser
+      - "7687:7687"   # bolt
+    environment:
+      NEO4J_AUTH: "neo4j/${NEO4J_PASSWORD:?set NEO4J_PASSWORD in .env}"
+      NEO4J_PLUGINS: '["apoc"]'
+      NEO4J_server_memory_heap_initial__size: 1G
+      NEO4J_server_memory_heap_max__size: 1G
+      NEO4J_server_memory_pagecache_size: 512M
+    volumes:
+      - neo4j_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  postgres:
+    image: pgvector/pgvector:pg17
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:-lma}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}"
+      POSTGRES_DB: "${POSTGRES_DB:-lma}"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lma} -d ${POSTGRES_DB:-lma}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Sidecars (Week 1, later in the week):
+  # roslyn:   .NET Roslyn parser sidecar, emits common IR as JSON
+
+volumes:
+  neo4j_data:
+  pg_data:

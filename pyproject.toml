@@ -1,0 +1,75 @@
+[project]
+name = "lma"
+version = "0.1.0"
+description = "Legacy Migration Agent: reverse-engineers legacy PHP/.NET systems into a knowledge graph and migrates them."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    # API + config + logging
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "structlog>=24.1",
+    "typer>=0.12",
+    "httpx>=0.27",
+    "pyyaml>=6.0",
+    # Knowledge layer
+    "neo4j>=5.20",
+    "psycopg[binary,pool]>=3.2",
+    "pgvector>=0.3",
+    # Analysis layer
+    "tree-sitter>=0.23",
+    "tree-sitter-php>=0.23",
+    "sqlglot>=25.0",
+    # Agents + tools
+    "mcp>=1.2",
+    "claude-agent-sdk>=0.1",
+    "anthropic>=0.40",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "types-PyYAML",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["lma"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["workspaces", "lma/ui"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "ASYNC", "RUF", "S"]
+ignore = []
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+packages = ["lma"]
+
+[[tool.mypy.overrides]]
+module = ["tree_sitter_php.*", "pgvector.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "integration: needs docker-compose services (Neo4j, Postgres) running",
+]
+addopts = "-m 'not integration'"
