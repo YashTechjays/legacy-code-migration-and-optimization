@@ -59,3 +59,12 @@ def test_citation_prefix_matching() -> None:
     c = Case("x", "p", "q", must_cite=("eshop-mvc/",))
     assert score(c, "x [eshop-mvc/src/A.cs:L1-L2]").passed
     assert not score(c, "x [eshop-webforms/src/A.cs:L1-L2]").passed
+
+
+def test_checkpoint_threads_are_unique_per_project() -> None:
+    """Regression: `lma eval` shares one trace across projects; q1 of osCommerce must not
+    resume q1 of the demo (it did: attempts and briefing leaked between questions)."""
+    from lma.agents.workflow.session import thread_id
+
+    assert thread_id("r1", "demo", 1) != thread_id("r1", "oscommerce", 1)
+    assert thread_id("r1", "demo", 1) != thread_id("r1", "demo", 2)

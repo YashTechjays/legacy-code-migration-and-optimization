@@ -36,6 +36,13 @@ class QuestionOutcome:
     totals: dict[str, Any] = field(default_factory=dict)
 
 
+def thread_id(run_id: str, project: str, index: int) -> str:
+    """Checkpoint thread per question. It includes the project: one trace can span several
+    sessions (`lma eval` runs one per project), and a shared id would resume another
+    question's state (attempts, briefing, previous answer)."""
+    return f"{run_id}-{project}-q{index}"
+
+
 def resolve_workers(settings: Settings, opts: SessionOptions) -> dict[str, Worker | None]:
     """Worker per node (None = deterministic). Raises WorkerUnavailable to skip a run."""
     conf = node_workers(settings)
@@ -82,7 +89,7 @@ async def run_session(
                 trace.emit("question", index=i, question=q)
                 t0 = time.monotonic()
                 state = await run_question(
-                    app, q, project=project, thread_id=f"{trace.run_id}-q{i}",
+                    app, q, project=project, thread_id=thread_id(trace.run_id, project, i),
                     require_approval=opts.require_approval, reject_first=opts.reject_first,
                     approve=opts.approve,
                 )  # fmt: skip
