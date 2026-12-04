@@ -20,3 +20,11 @@ async def test_full_toolset_and_unknown_tool() -> None:
     assert len(await build_server("demo").list_tools()) == 10
     with pytest.raises(ValueError, match="unknown tools"):
         build_server("demo", ["drop_database"])
+
+
+def test_redact_obj_walks_nested_strings() -> None:
+    from lma.gateway.redact import redact_obj
+
+    obj = {"hits": [{"text": "$checkout_api_key = 'ck_live_9fQ2mX7pL4vT8rW1zY6nB3hJ';", "line": 8}]}
+    out, n = redact_obj(obj)
+    assert n >= 1 and "ck_live_9fQ2" not in out["hits"][0]["text"] and out["hits"][0]["line"] == 8

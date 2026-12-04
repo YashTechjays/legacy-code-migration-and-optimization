@@ -45,7 +45,7 @@ from lma.gateway.claude_code import LOGIN_HINT, AuthError
 from lma.gateway.redact import redact
 from lma.mcp_server.tools import GraphTools
 
-PROMPT_VERSION = "demo-agent-v1"
+PROMPT_VERSION = "demo-agent-v2"
 SERVER = "lma"
 TOOL_IDS = [
     f"mcp__{SERVER}__{t}"
@@ -59,8 +59,9 @@ results of the lma tools in this conversation (a knowledge graph built by static
 Rules
 1. Use the tools before answering. Never answer from general knowledge or from what the
    code "probably" does.
-2. Every factual statement ends with a citation copied from a tool result's `cite` field,
-   in the exact form [repo/path:Lstart-Lend]. No citation, no claim.
+2. Every sentence or bullet that states a fact, including the opening summary line, ends
+   with a citation copied from a tool result's `cite` field, in the exact form
+   [repo/path:Lstart-Lend]. No citation, no claim.
 3. If the tools do not establish something, write "unknown" and say why. Never guess.
 4. An UNRESOLVED edge means static analysis cannot determine the target (e.g. a function
    name or URL built at runtime). Report it as not statically resolvable, cite where it
@@ -201,7 +202,7 @@ class DemoAgent:
         self._redactions += red.count
         call = {
             "tool": name, "args": args, "result_chars": len(red.text), "latency_ms": latency_ms,
-            "evidence": len(spans), "redactions": red.count, "redaction_kinds": red.kinds,
+            "evidence": len(spans), "redactions": red.count, "redaction_kinds": dict(red.kinds),
             "error": error,
         }  # fmt: skip
         self._calls.append(call)

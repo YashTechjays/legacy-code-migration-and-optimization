@@ -33,5 +33,5 @@ test-int:  ## Integration tests (needs `make up`)
 
 verify: lint typecheck test
 
-demo:      ## Synthetic 3-repo demo (needs `make up`; add --no-llm via ARGS if no API key)
-	uv run lma demo $(ARGS)
+demo:      ## Demo slice: ingest demo-targets/ + 3 agent questions (needs `make up` + `claude` login)
+	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma demo $(ARGS)

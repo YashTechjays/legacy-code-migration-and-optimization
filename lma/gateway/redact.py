@@ -6,6 +6,7 @@ import math
 import re
 from collections import Counter
 from dataclasses import dataclass, field
+from typing import Any
 
 _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("private_key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S)),  # noqa: E501
@@ -79,3 +80,24 @@ def redact(text: str) -> RedactionResult:
 
     result.text = _TOKEN.sub(high_entropy, result.text)
     return result
+
+
+def redact_obj(obj: Any) -> tuple[Any, int]:
+    """Redact every string inside a JSON-like structure; returns (copy, redaction count)."""
+    if isinstance(obj, str):
+        r = redact(obj)
+        return r.text, r.count
+    if isinstance(obj, dict):
+        total, out = 0, {}
+        for k, v in obj.items():
+            out[k], n = redact_obj(v)
+            total += n
+        return out, total
+    if isinstance(obj, list):
+        total, items = 0, []
+        for v in obj:
+            item, n = redact_obj(v)
+            items.append(item)
+            total += n
+        return items, total
+    return obj, 0

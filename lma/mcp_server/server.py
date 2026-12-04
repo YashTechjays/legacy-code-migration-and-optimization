@@ -6,6 +6,7 @@ Run:  uv run lma mcp --project acme             (stdio, all tools)
 
 from __future__ import annotations
 
+import functools
 from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import asynccontextmanager
 from typing import Any, TypeVar
@@ -14,6 +15,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
 from lma.config import get_settings
+from lma.gateway.redact import redact_obj
 from lma.graph.store import GraphStore
 from lma.mcp_server.tools import GraphTools
 
@@ -55,8 +57,15 @@ def build_server(project_id: str, only: Sequence[str] | None = None) -> MCPServe
         raise ValueError(f"unknown tools: {sorted(unknown)}")
 
     def tool(fn: F) -> F:
+        """Register a read-only tool whose output is secret-redacted before it leaves."""
         if only is None or fn.__name__ in only:
-            server.tool(annotations=READ_ONLY)(fn)
+
+            @functools.wraps(fn)
+            async def redacted(*args: Any, **kwargs: Any) -> Any:
+                out, _ = redact_obj(await fn(*args, **kwargs))
+                return out
+
+            server.tool(annotations=READ_ONLY)(redacted)
         return fn
 
     @tool
