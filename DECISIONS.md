@@ -1,0 +1,177 @@
+# Decision log: Legacy Migration Agent (LMA)
+
+Dated choices and the reasons for them, newest last. Every entry points at the commit or
+file where you can check it. The longer write-up of the framework choice is
+`docs/submission.md` §2. Project rules are in `CLAUDE.md`.
+
+Format: **Decision** · options considered · why · trade-offs · evidence.
+
+---
+
+## D1 · 2026-12-04 · The problem: answer "what does this legacy system do, and what touches what?" with cited evidence
+- **Options:**
+  - (a) a code-search chatbot over raw files;
+  - (b) one big-context LLM call per question;
+  - (c) parsers that build a knowledge graph, plus an agent that answers only from graph tools.
+- **Why (c):**
+  - Migration teams need *cross-repo* facts that grep and one prompt miss: which PHP page
+    writes `orders`, which API reads it, which cron report is slow and why.
+  - The systems are many repos of 100k+ lines each. A single LLM call can't hold that, and it
+    can't prove its claims either.
+  - An agent can decide what to look up next (callers, tables, links) and must cite every claim.
+- **Why an agent and not one LLM call:** the answer path depends on what the graph returns.
+  - For example, Q2 walks checkout → `place_order` → HTTP call → billing API → `invoices`
+    in 5 tool calls.
+  - For example, Q3 has to *discover* that a call is dynamic and stop.
+
+  A fixed prompt can't plan those hops.
+- **Users:** the migration engineers and tech leads on a client project. **Done means:**
+  an answer that matches the hand-written ground truth (`demo-targets/EXPECTED.md`,
+  `real-targets/*/EXPECTED.md`), where every line cites `repo/path:Lx-Ly` that the tools
+  returned, and that says "unknown" instead of guessing.
+- **Evidence:** `CLAUDE.md` (Mission), `docs/research-brief.md`, `docs/submission.md` §3.1.
+
+## D2 · 2026-12-04 · Deterministic first: parsers and Neo4j produce the facts; the LLM only interprets
+- **Options:** have the LLM read files and summarise; or parse into a common IR plus a graph, and let
+  the LLM query it.
+- **Why the graph:**
+  - Facts must be repeatable and evidence-backed.
+  - A parser either finds `INSERT INTO orders` at line 21 or it doesn't; an LLM summary can quietly drift.
+  - Neo4j answers multi-hop questions ("report → proc → view → table") in milliseconds.
+- **Trade-off:** each language needs an adapter. PHP uses tree-sitter, SQL uses sqlglot, .NET uses Roslyn (see D10).
+- **Evidence:** commits `5a8e47c` (static analysis pipeline) and `7d7af86` (Neo4j store and read-only
+  tools); `lma/adapters/`, `lma/graph/`.
+
+## D3 · 2026-12-04 · Synthetic fixtures with known answers first, then real public repos
+- **Why:**
+  - Ground truth has to exist *before* the agent runs, or "it works" can't be checked.
+  - The bootcamp rule allows synthetic or public data only, with no client code.
+  - The fixtures (`demo-targets/`: shop-web, billing-api, reports) cover the cases that matter:
+    cross-repo HTTP, a shared table, a dynamic call that must come back "unknown", and a slow report.
+- **Then:** real public legacy code, to test the parser: osCommerce 2.3.4 (PHP) and
+  eShopModernizing (.NET). See D11.
+- **Evidence:** `3967199`, `demo-targets/EXPECTED.md`.
+
+## D4 · 2026-12-04 · Raw loop first, no framework
+- **What was built:** a hand-written tool-use loop on the Anthropic Messages API
+  (`lma/gateway/anthropic_provider.py`, `lma/agents/orchestrator.py`, commit `bc7f820`):
+  - 4 read-only graph tools;
+  - `max_turns` (default 12);
+  - a cost budget;
+  - a citation check on the final answer.
+- **What was tedious to write by hand:**
+  - Handling every `stop_reason` (`tool_use`, `pause_turn`, `refusal`, `max_tokens`).
+  - Pairing `tool_use` and `tool_result` blocks.
+  - Truncating large tool results (`MAX_TOOL_CHARS`).
+  - Charging the budget after each call, and forcing a final answer turn when the budget runs out.
+  - Nothing for durable state, human approval or a structured retry: each would have been
+    more custom code.
+  - It needed an `ANTHROPIC_API_KEY`, but the demo had to run on the Claude Code login (D6).
+- **Kept:** the loop stays as the gateway's provider path (API key, Bedrock or Vertex by config),
+  with its tests in `tests/unit/test_gateway_loop.py`.
+
+## D5 · 2026-12-04 · Tools are exposed over MCP, read-only, with evidence on every result
+- **Options:** framework-native tool definitions; or an MCP server.
+- **Why MCP:**
+  - One toolset for every client: our Claude worker, the generic worker, and Claude Code itself
+    (`.mcp.json`).
+  - It isn't tied to any framework.
+  - Each result returns `{results, evidence[]}` with repo, path and lines, and that is what citations are checked against.
+- **Guardrail decision:** the tools are read-only by construction, and secrets are redacted before
+  anything reaches a model (`lma/gateway/redact.py`).
+- **Evidence:** `8be7ef8`, `lma/mcp_server/`, `tests/unit/test_mcp_toolset.py`.
+
+## D6 · 2026-12-04 · Run the agent on the local Claude Code login, not an API key
+- **Options:** a direct API key in `.env`; or the Claude Agent SDK on the logged-in Claude Code
+  subscription.
+- **Why the login:** no key to store, leak or rotate during the bootcamp.
+  - `make demo` strips `ANTHROPIC_API_KEY`, because the SDK would prefer a key over the login.
+  - `lma doctor` warns if one is set.
+- **Kept switchable:** `LMA_LLM_PROVIDER` = `claude_code` (default), `anthropic`, `bedrock` or `vertex`.
+- **Evidence:** `a600929`, `.env.example`, `lma/gateway/claude_code.py`.
+
+## D7 · 2026-12-04 · Framework: LangGraph orchestrates, with interchangeable workers per node
+- **Shortlist:** Claude Agent SDK alone; LangGraph; OpenAI Agents SDK. Also considered:
+  CrewAI, Google ADK, LlamaIndex, Mastra, Microsoft Agent Framework, custom, MCP only.
+  The full table is in `docs/submission.md` §2.4.
+- **Tried first:** the hand-written loop (D4), then the Claude Agent SDK as one single agent
+  (`a600929`, then `make demo` with 3 questions in `b77af24`). It worked, but it showed the gaps listed below.
+- **Decision (`657417b`, 14:35):** LangGraph is the top level; workers are swappable per node:
+  - `ClaudeSDKWorker` (default, heavy code tasks);
+  - `GenericWorker` (any provider through the gateway).
+- **Why, against our requirements:**
+  - Most steps must be *deterministic*: planner, cartographer and contract are plain graph queries that take 8–44 ms.
+  - Control flow must be explicit and auditable.
+  - State must be durable (multi-day migrations).
+  - We need human approval gates and a retry cap that lives in the graph, not in the prompt.
+  - The model must be selectable per step, so we can show the system survives a model swap in Week 3.
+  - A single SDK agent loop gives no checkpoints between our steps and no way to use a different model per step.
+  - CrewAI-style role agents would turn deterministic steps into LLM calls.
+- **Built right after the decision:**
+  - `StateGraph` + Postgres checkpointer + `interrupt()` (`aeb69da`);
+  - both workers on the same MCP tools (`b778695`);
+  - `make demo` on the workflow (`4f6b724`).
+
+  The OpenAI Agents SDK was assessed on paper only, not spiked.
+- **Trade-offs we accepted:**
+  - `langchain-mcp-adapters` needs `mcp<2`, so the MCP server moved to FastMCP 1.x (`aecf87b`).
+  - Resume replays the interrupted node, which needed a dedupe and a regression test.
+  - Two agent stacks to maintain.
+- **Lock-in guard:** the core (`lma/ir`, `ingest`, `adapters`, `graph`, `mcp_server`,
+  `gateway`) imports no framework, and `tests/unit/test_framework_boundary.py` enforces it.
+
+## D8 · 2026-12-04 · Citation guardrail in code, with exactly one retry
+- **Options:** rely on the prompt ("please cite"); or check citations in code and reject.
+- **Why code:**
+  - Every `[repo/path:Lx-Ly]` must overlap evidence a tool actually returned.
+  - Every factual line must carry one.
+  - The checker is deterministic (`lma/agents/citations.py`). A conditional edge
+    `answerer → answerer` with `MAX_ANSWER_ATTEMPTS = 2` gives one retry, enforced by the graph.
+- **What we learned:** the prompts kept getting tighter (answerer-v3 → v6) whenever a rehearsal hit a
+  rejection. The checker never got looser.
+  - v5 (`c0b58e4`): one line per optimization proposal, ending in its cite.
+  - v6 (`b7c4800`): a list lead-in carries its own cite or is a bare `:` label.
+- **Evidence:** `tests/unit/test_citations_and_redaction.py`, `docs/evidence/make-demo-run.jsonl`.
+
+## D9 · 2026-12-04 · Optimization track: recommendations only, read-only on databases
+- **Why:** slow reports are a key client pain point, but changing a client's database is out of
+  scope and unsafe.
+  - `analyze_report` returns the dependency chain, query stats, a rank and a ladder of proposals.
+  - The ladder is: rewrite, then index, then materialised view, then cache, then pre-generate, then run async.
+  - Every proposal carries evidence, and the answer must say nothing was changed.
+- **Evidence:** `98210bc`, `CLAUDE.md` (Optimization track), `tests/unit/test_optimization_track.py`.
+
+## D10 · 2026-12-04 · .NET parser: a Roslyn sidecar, Docker-only, offline and read-only
+- **Options:** install the .NET SDK locally; a regex parser; or Roslyn in a container.
+- **Why Roslyn in Docker:**
+  - Semantic call resolution and constant folding need a real C# compiler.
+  - Docker keeps the .NET toolchain off the host.
+  - The container runs with `--network none`, `--pull never` and the repo mounted `:ro`, so it can't change client code or call out.
+- **Trade-off:** you must build the image once (`make roslyn`). Without it, ingest lists the
+  `.cs` files as unparsed and tells you to build it; it does not fail.
+- **Evidence:** `65dd76e`, `90e4c40`, `infra/sidecars/roslyn/`, `lma/adapters/dotnet/`.
+
+## D11 · 2026-12-04 · Real-repo runs: osCommerce 2.3.4 (PHP) and eShopModernizing (.NET)
+- **Why these:** both are public, legacy and multi-app, and they share data the way client systems do.
+  - osCommerce: three apps on one MySQL database.
+  - eShopModernizing: MVC + Web Forms + WCF over one catalog.
+- **What changed because of them:** 13 parser and linker fixes.
+  - Examples: table names held in constants, a homegrown write helper, a false HTTP link to an external site, and a WinForms class mistaken for an MVC controller.
+  - Several of these would have produced *silently incomplete* answers, not errors.
+- **Evidence:** `63f4a33`, `894254c`, `90e4c40`, `docs/real-repo-run.md`, `docs/evidence/`.
+
+## D12 · 2026-12-04 · Keep context small on big repos: focused, capped briefings
+- **Why:** on osCommerce one question cost 192k tokens ($0.88), because the briefing listed 109 entry points
+  and 200+ unresolved includes.
+  - The fix: lines relevant to the question first, a cap per section, and "... N more, call the tool".
+  - That brought it to 67k tokens ($0.35) with the same answer.
+- **Evidence:** `docs/evidence/oscommerce/q1-orders-before-focused-briefing.jsonl` versus
+  `q1-orders.jsonl`; `test_briefing_is_focused_and_capped_on_big_repos`.
+
+---
+
+## Open decisions (for Week 2)
+- Generating hierarchical code summaries with an LLM, cached by `content_hash`: model per node and cost cap.
+- Linking a WCF service reference to its `.svc` endpoint, and reading EDMX / `.config` files to settle
+  "same physical table?".
+- A compact tool-result format for large repos (`find_db_usage('orders')` is 32k characters on osCommerce).
