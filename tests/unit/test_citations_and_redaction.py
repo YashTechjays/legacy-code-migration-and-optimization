@@ -59,3 +59,14 @@ def test_list_lead_in_needs_a_cite_or_a_bare_label() -> None:
     label = "- Possible targets, not proven (names fit the `notify_by_` pattern):"
     assert check_citations(f"{claim}\n{bullet}", SEEN).uncited_claims
     assert not check_citations(f"{label}\n{bullet}", SEEN).uncited_claims
+
+
+def test_not_found_lines_need_no_cite_but_claims_still_do() -> None:
+    """Golden case demo-refunds: an honest "nothing found" line was rejected twice."""
+    seen = [{"repo": "shop-web", "path": "checkout.php", "line_start": 12, "line_end": 12}]
+    ok = ("I couldn't find where refunds are processed in any of the three repos.\n"
+          "- No refund function or table was found by search_code or find_db_usage.\n"
+          "- Checkout writes orders [shop-web/checkout.php:L12-L12]")  # fmt: skip
+    assert not check_citations(ok, seen).uncited_claims
+    claim = "There is no index on orders.created_at, so the date filter scans the table."
+    assert check_citations(claim, seen).uncited_claims  # a claim, not a search result

@@ -9,6 +9,14 @@ from typing import Any
 
 CITE = re.compile(r"\[([A-Za-z0-9._-]+)/([^\]\s:]+):L(\d+)(?:-L(\d+))?\]")
 _CLAIM_LINE = re.compile(r"^\s*(?:[-*]|\d+[.)])\s+\S|^\s*[A-Za-z(`]")
+# A line that only reports a search finding nothing can't carry a citation, so it is
+# treated like an "unknown" line. Narrow on purpose: "there is no index on X" is a claim
+# and still needs a cite. (Found by the golden set: case demo-refunds.)
+_NOT_FOUND = re.compile(
+    r"\b(?:could(?:n't|n\u2019t| not) find|not found|found no(?:thing)?|"
+    r"no (?:\w+ ){0,5}(?:was|were) found)\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -50,6 +58,7 @@ def check_citations(answer: str, seen: list[dict[str, Any]]) -> CitationReport:
             and not text.endswith(":")
             and not CITE.search(text)
             and "unknown" not in text.lower()
+            and not _NOT_FOUND.search(text)
         ):
             report.uncited_claims.append(text[:120])
     return report
