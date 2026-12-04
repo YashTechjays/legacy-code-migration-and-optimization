@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -52,3 +53,23 @@ def check_citations(answer: str, seen: list[dict[str, Any]]) -> CitationReport:
         ):
             report.uncited_claims.append(text[:120])
     return report
+
+
+def iter_evidence(obj: Any) -> Iterator[dict[str, Any]]:
+    """Every {repo, path, line_start, line_end} span anywhere in a tool result."""
+    if isinstance(obj, dict):
+        if {"repo", "path", "line_start"} <= obj.keys() and obj.get("line_start") is not None:
+            yield {
+                "repo": obj["repo"],
+                "path": obj["path"],
+                "line_start": obj["line_start"],
+                "line_end": obj.get("line_end") or obj["line_start"],
+            }
+        if {"repo", "path", "line"} <= obj.keys() and isinstance(obj.get("line"), int):
+            yield {"repo": obj["repo"], "path": obj["path"],
+                   "line_start": obj["line"], "line_end": obj["line"]}  # fmt: skip
+        for v in obj.values():
+            yield from iter_evidence(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from iter_evidence(v)
