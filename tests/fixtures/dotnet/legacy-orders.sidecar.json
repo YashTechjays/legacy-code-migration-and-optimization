@@ -61,7 +61,8 @@
         "Ok"
        ],
        "http": [],
-       "sql": []
+       "sql": [],
+       "ef": []
       },
       {
        "name": "Create",
@@ -102,11 +103,13 @@
         "Ok"
        ],
        "http": [],
-       "sql": []
+       "sql": [],
+       "ef": []
       }
      ]
     }
-   ]
+   ],
+   "ef_tables": []
   },
   {
    "path": "Controllers/ReportsController.cs",
@@ -142,11 +145,13 @@
         "View"
        ],
        "http": [],
-       "sql": []
+       "sql": [],
+       "ef": []
       }
      ]
     }
-   ]
+   ],
+   "ef_tables": []
   },
   {
    "path": "Data/Db.cs",
@@ -175,7 +180,8 @@
         "Open"
        ],
        "http": [],
-       "sql": []
+       "sql": [],
+       "ef": []
       },
       {
        "name": "Fill",
@@ -192,7 +198,8 @@
         "Fill"
        ],
        "http": [],
-       "sql": []
+       "sql": [],
+       "ef": []
       }
      ]
     },
@@ -218,11 +225,13 @@
        "calls": [],
        "external_calls": [],
        "http": [],
-       "sql": []
+       "sql": [],
+       "ef": []
       }
      ]
     }
-   ]
+   ],
+   "ef_tables": []
   },
   {
    "path": "Data/OrderRepository.cs",
@@ -269,7 +278,8 @@
          "literal": true,
          "line": 12
         }
-       ]
+       ],
+       "ef": []
       },
       {
        "name": "Insert",
@@ -297,7 +307,8 @@
          "literal": true,
          "line": 21
         }
-       ]
+       ],
+       "ef": []
       },
       {
        "name": "Purge",
@@ -325,11 +336,13 @@
          "literal": false,
          "line": 30
         }
-       ]
+       ],
+       "ef": []
       }
      ]
     }
-   ]
+   ],
+   "ef_tables": []
   },
   {
    "path": "Data/ReportData.cs",
@@ -375,9 +388,96 @@
          "literal": true,
          "line": 10
         }
-       ]
+       ],
+       "ef": []
       }
      ]
+    }
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Data/ShopContext.cs",
+   "lines": 35,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "ShopContext",
+     "namespace": "LegacyOrders.Data",
+     "kind": "class",
+     "line_start": 7,
+     "line_end": 17,
+     "bases": [
+      "DbContext"
+     ],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "OnModelCreating",
+       "line_start": 13,
+       "line_end": 16,
+       "is_public": false,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "modelBuilder"
+       ],
+       "calls": [],
+       "external_calls": [
+        "Entity",
+        "ToTable"
+       ],
+       "http": [],
+       "sql": [],
+       "ef": []
+      }
+     ]
+    },
+    {
+     "name": "Order",
+     "namespace": "LegacyOrders.Data",
+     "kind": "class",
+     "line_start": 19,
+     "line_end": 22,
+     "bases": [],
+     "attributes": [],
+     "methods": []
+    },
+    {
+     "name": "Customer",
+     "namespace": "LegacyOrders.Data",
+     "kind": "class",
+     "line_start": 24,
+     "line_end": 28,
+     "bases": [],
+     "attributes": [
+      {
+       "name": "Table",
+       "args": [
+        "customers"
+       ],
+       "named": {},
+       "line": 24
+      }
+     ],
+     "methods": []
+    },
+    {
+     "name": "AuditEntry",
+     "namespace": "LegacyOrders.Data",
+     "kind": "class",
+     "line_start": 30,
+     "line_end": 33,
+     "bases": [],
+     "attributes": [],
+     "methods": []
+    }
+   ],
+   "ef_tables": [
+    {
+     "entity": "Order",
+     "table": "orders",
+     "line": 15
     }
    ]
   },
@@ -396,7 +496,68 @@
      "attributes": [],
      "methods": []
     }
-   ]
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Pages/Checkout.aspx.cs",
+   "lines": 20,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "Checkout",
+     "namespace": "LegacyOrders.Pages",
+     "kind": "class",
+     "line_start": 8,
+     "line_end": 18,
+     "bases": [
+      "Page"
+     ],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "Page_Load",
+       "line_start": 10,
+       "line_end": 12,
+       "is_public": false,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "sender",
+        "e"
+       ],
+       "calls": [],
+       "external_calls": [],
+       "http": [],
+       "sql": [],
+       "ef": []
+      },
+      {
+       "name": "btnPay_Click",
+       "line_start": 14,
+       "line_end": 17,
+       "is_public": false,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "sender",
+        "e"
+       ],
+       "calls": [
+        {
+         "target": "LegacyOrders.Services.OrderService::PlaceOrder",
+         "line": 16
+        }
+       ],
+       "external_calls": [],
+       "http": [],
+       "sql": [],
+       "ef": []
+      }
+     ]
+    }
+   ],
+   "ef_tables": []
   },
   {
    "path": "Services/BillingClient.cs",
@@ -435,11 +596,178 @@
          "line": 13
         }
        ],
-       "sql": []
+       "sql": [],
+       "ef": []
       }
      ]
     }
-   ]
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Services/OrderService.cs",
+   "lines": 14,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "IOrderService",
+     "namespace": "LegacyOrders.Services",
+     "kind": "interface",
+     "line_start": 7,
+     "line_end": 12,
+     "bases": [],
+     "attributes": [
+      {
+       "name": "ServiceContract",
+       "args": [],
+       "named": {},
+       "line": 7
+      }
+     ],
+     "methods": [
+      {
+       "name": "PlaceOrder",
+       "line_start": 10,
+       "line_end": 11,
+       "is_public": false,
+       "is_static": false,
+       "attributes": [
+        {
+         "name": "OperationContract",
+         "args": [],
+         "named": {},
+         "line": 10
+        }
+       ],
+       "parameters": [
+        "customerId"
+       ],
+       "calls": [],
+       "external_calls": [],
+       "http": [],
+       "sql": [],
+       "ef": []
+      }
+     ]
+    }
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Services/OrderService.svc.cs",
+   "lines": 29,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "OrderService",
+     "namespace": "LegacyOrders.Services",
+     "kind": "class",
+     "line_start": 8,
+     "line_end": 27,
+     "bases": [
+      "IOrderService"
+     ],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "PlaceOrder",
+       "line_start": 12,
+       "line_end": 21,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "customerId"
+       ],
+       "calls": [],
+       "external_calls": [
+        "Add",
+        "Entry",
+        "First",
+        "SaveChanges"
+       ],
+       "http": [],
+       "sql": [],
+       "ef": [
+        {
+         "entity": "Customer",
+         "set": "Customers",
+         "access": "R",
+         "line": 14
+        },
+        {
+         "entity": "Order",
+         "set": "Orders",
+         "access": "W",
+         "line": 16
+        },
+        {
+         "entity": "AuditEntry",
+         "set": "AuditEntries",
+         "access": "W",
+         "line": 18
+        },
+        {
+         "entity": "Customer",
+         "set": "",
+         "access": "W",
+         "line": 17
+        }
+       ]
+      },
+      {
+       "name": "Dispose",
+       "line_start": 23,
+       "line_end": 26,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [],
+       "calls": [],
+       "external_calls": [
+        "Dispose"
+       ],
+       "http": [],
+       "sql": [],
+       "ef": []
+      }
+     ]
+    }
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "WinForms/MainController.cs",
+   "lines": 11,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "MainController",
+     "namespace": "LegacyOrders.WinForms",
+     "kind": "class",
+     "line_start": 4,
+     "line_end": 9,
+     "bases": [],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "Refresh",
+       "line_start": 6,
+       "line_end": 8,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [],
+       "calls": [],
+       "external_calls": [],
+       "http": [],
+       "sql": [],
+       "ef": []
+      }
+     ]
+    }
+   ],
+   "ef_tables": []
   }
  ]
 }

@@ -1,0 +1,19 @@
+# Real open-source legacy .NET: Microsoft's eShopModernizing (MIT), .NET Framework 4.x apps
+# published as modernization samples: an MVC 5 + Web API 2 app, a Web Forms app and a WCF
+# n-tier app sharing one catalog database. Fetched read-only by
+# `lma fetch real-targets/eshop-legacy`; needs the Roslyn sidecar (`make roslyn`).
+project: eshop-legacy
+description: eShopModernizing legacy .NET Framework apps (real OSS)
+repos:
+  - name: eshop-mvc
+    source: {type: git, url: "https://github.com/dotnet-architecture/eShopModernizing.git",
+             ref: main, commit: '63bc9ec4414d7e281dc9f9d7bdcf70030950457d', subdir: eShopLegacyMVCSolution}
+    language: dotnet
+  - name: eshop-webforms
+    source: {type: git, url: "https://github.com/dotnet-architecture/eShopModernizing.git",
+             ref: main, commit: '63bc9ec4414d7e281dc9f9d7bdcf70030950457d', subdir: eShopLegacyWebFormsSolution}
+    language: dotnet
+  - name: eshop-ntier
+    source: {type: git, url: "https://github.com/dotnet-architecture/eShopModernizing.git",
+             ref: main, commit: '63bc9ec4414d7e281dc9f9d7bdcf70030950457d', subdir: eShopLegacyNTier}
+    language: dotnet

@@ -48,7 +48,10 @@ def test_types_methods_and_semantic_calls(ir: IRGraph) -> None:
 
 def test_attribute_and_conventional_routes(ir: IRGraph) -> None:
     eps = {n.name: n for n in ir.by_kind(NodeKind.ENDPOINT)}
-    assert set(eps) == {"GET /api/orders/{id}", "POST /api/orders", "ANY /Reports/Monthly"}
+    assert set(eps) == {
+        "GET /api/orders/{id}", "POST /api/orders", "ANY /Reports/Monthly",
+        "ANY /Pages/Checkout.aspx", "POST /Services/OrderService.svc/PlaceOrder",
+    }  # fmt: skip
     assert eps["GET /api/orders/{id}"].confidence == Confidence.STATIC  # {id:int} normalised
     conv = eps["ANY /Reports/Monthly"]
     assert conv.props["route_kind"] == "conventional" and conv.confidence == Confidence.DYNAMIC
@@ -76,7 +79,7 @@ def test_sql_with_folded_constants_procs_and_dynamic_tables(ir: IRGraph) -> None
 
 def test_stats() -> None:
     st = convert(R, GOLDEN).stats
-    assert (st["cs_files"], st["parse_errors"], st["routes"], st["http_calls"]) == (7, 0, 3, 1)
+    assert (st["cs_files"], st["parse_errors"], st["routes"], st["http_calls"]) == (12, 0, 6, 1)
     assert st["calls_resolved"] >= 9 and st["sql_statements"] == 4
 
 
@@ -93,7 +96,7 @@ def test_cross_stack_http_and_shared_table_in_the_project() -> None:
     rw = g.edges_of(EdgeKind.READS) + g.edges_of(EdgeKind.WRITES)
     orders_users = {g.nodes[e.src].repo for e in rw if e.dst == "DbTable:default:orders"}
     assert orders_users == {R, "billing-api"}  # C# writes, PHP reads: a shared table
-    assert report.repos[R]["routes"] == 3
+    assert report.repos[R]["routes"] == 6
 
 
 def test_missing_sidecar_still_lists_files() -> None:
@@ -103,7 +106,7 @@ def test_missing_sidecar_still_lists_files() -> None:
     g, report = build_project(load_manifest(FIXTURE / "manifest.yaml"), dotnet_runner=broken)
     assert "make roslyn" in report.repos[R]["dotnet_error"]
     cs = [n for n in g.by_kind(NodeKind.FILE) if n.repo == R]
-    assert len(cs) == 7 and all(n.props["parsed"] is False for n in cs)
+    assert len(cs) == 12 and all(n.props["parsed"] is False for n in cs)
 
 
 def test_route_templates() -> None:
@@ -123,3 +126,36 @@ def test_sidecar_runs_offline_and_read_only(tmp_path: Path) -> None:
         "--x",
         str(tmp_path),
     ]
+
+
+def test_entity_framework_tables_by_mapping(ir: IRGraph) -> None:
+    place = fn("Services.OrderService::PlaceOrder")
+    ef = {(e.kind.value, e.dst.split(":")[-1], e.props["mapping"], e.evidence.line_start)
+          for e in ir.edges.values() if e.src == place and e.props.get("via") == "entity_framework"
+          and e.evidence is not None}  # fmt: skip
+    assert ef == {
+        ("READS", "customers", "[Table]", 14),       # ctx.Customers.First(...)
+        ("WRITES", "orders", "ToTable", 16),         # ctx.Orders.Add(order)
+        ("WRITES", "customers", "[Table]", 17),      # ctx.Entry(customer).State = Modified
+        ("WRITES", "auditentries", "convention", 18),  # EF6 pluralising convention
+    }  # fmt: skip
+    conv = [e for e in ir.edges_of(EdgeKind.WRITES) if e.dst.endswith(":auditentries")]
+    assert conv[0].confidence == Confidence.DYNAMIC  # a convention can be switched off
+
+
+def test_web_forms_wcf_and_non_controllers(ir: IRGraph) -> None:
+    exposes = _edges(ir, EdgeKind.EXPOSES)
+    page = f"Endpoint:{R}:ANY /Pages/Checkout.aspx"
+    assert (fn("Pages.Checkout::Page_Load"), page) in exposes
+    assert (fn("Pages.Checkout::btnPay_Click"), page) in exposes  # event handler
+    names = {n.name for n in ir.by_kind(NodeKind.ENDPOINT)}
+    assert "POST /Services/OrderService.svc/Dispose" not in names  # not an OperationContract
+    assert not any("MainController" in e for _, e in exposes)  # WinForms class: no routes
+
+
+def test_ef6_pluralizer() -> None:
+    from lma.adapters.dotnet.adapter import pluralize
+
+    assert [pluralize(w) for w in ("Order", "Category", "Box", "Day", "Status")] == [
+        "Orders", "Categories", "Boxes", "Days", "Statuses",
+    ]  # fmt: skip

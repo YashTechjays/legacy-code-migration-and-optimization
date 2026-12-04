@@ -64,12 +64,25 @@ static class Extractor
         var root = tree.GetRoot();
         var types = root.DescendantNodes().OfType<TypeDeclarationSyntax>()
             .Select(t => Type(t, model)).ToList();
+        // Entity Framework table mappings: builder.ToTable("X") on EntityTypeConfiguration<T>,
+        // modelBuilder.Entity<T>().ToTable("X"), EF Core snapshots Entity("Ns.T", b => b.ToTable("X"))
+        var efTables = new List<object>();
+        foreach (var inv in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
+        {
+            if (inv.Expression is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: "ToTable" } ma
+                || inv.ArgumentList.Arguments.Count == 0) continue;
+            var entity = EntityOf(ma.Expression, model);
+            var (table, literal) = StringValue(inv.ArgumentList.Arguments[0].Expression, model);
+            if (entity is not null && table is not null && literal)
+                efTables.Add(new { entity, table, line = Line(inv) });
+        }
         return new
         {
             path = tree.FilePath,
             lines = tree.GetText().Lines.Count,
             parse_errors = tree.GetDiagnostics().Count(d => d.Severity == DiagnosticSeverity.Error),
             types,
+            ef_tables = efTables,
         };
     }
 
@@ -114,6 +127,7 @@ static class Extractor
         var external = new SortedSet<string>(StringComparer.Ordinal);
         var http = new List<object>();
         var sql = new List<object>();
+        var ef = new List<object>();
         if (body is not null)
         {
             foreach (var inv in body.DescendantNodes().OfType<InvocationExpressionSyntax>())
@@ -148,6 +162,34 @@ static class Extractor
                 if (text is not null && literal && Identifier.IsMatch(text.Trim()) && !SqlStart.IsMatch(text))
                     sql.Add(new { text = $"EXEC {text.Trim()}", literal, line = Line(oc) });
             }
+            // Entity Framework: db.Orders.Where(...) reads; db.Orders.Add/Remove(...) writes;
+            // db.Entry(order).State = EntityState.Modified writes the entity's table
+            foreach (var ma in body.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
+            {
+                if (model.GetSymbolInfo(ma).Symbol is not IPropertySymbol prop) continue;
+                var entity = DbSetEntity(prop);
+                if (entity is null) continue;
+                var write = ma.Parent is MemberAccessExpressionSyntax outer && outer.Expression == ma
+                    && outer.Parent is InvocationExpressionSyntax
+                    && EfWriteOps.Contains(outer.Name.Identifier.ValueText);
+                ef.Add(new { entity, set = prop.Name, access = write ? "W" : "R", line = Line(ma) });
+            }
+            foreach (var asg in body.DescendantNodes().OfType<AssignmentExpressionSyntax>())
+            {
+                if (asg.Left is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "State" } st
+                    && st.Expression is InvocationExpressionSyntax
+                    {
+                        Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Entry" },
+                        ArgumentList.Arguments.Count: 1,
+                    } entry)
+                {
+                    var arg = entry.ArgumentList.Arguments[0].Expression;
+                    var t = model.GetTypeInfo(arg).Type;
+                    var entity = t is not null && t.TypeKind != TypeKind.Error ? t.Name : EntityOfValue(arg, model);
+                    if (entity is not null)
+                        ef.Add(new { entity, set = "", access = "W", line = Line(asg) });
+                }
+            }
             foreach (var expr in body.DescendantNodes().OfType<ExpressionSyntax>())
             {
                 if (!IsStringRoot(expr)) continue;
@@ -169,7 +211,79 @@ static class Extractor
             external_calls = external.ToList(),
             http,
             sql,
+            ef,
         };
+    }
+
+    static readonly HashSet<string> DbSetTypes = new(StringComparer.Ordinal) { "DbSet", "IDbSet" };
+    static readonly HashSet<string> EfWriteOps = new(StringComparer.Ordinal)
+    {
+        "Add", "AddRange", "Remove", "RemoveRange", "Attach", "AddOrUpdate", "Update", "UpdateRange",
+    };
+
+    // EF assemblies are not referenced, so DbSet<T> is an error type: read the declaration.
+    static string? DbSetEntity(IPropertySymbol p) =>
+        p.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is PropertyDeclarationSyntax
+        {
+            Type: GenericNameSyntax g
+        } && DbSetTypes.Contains(g.Identifier.ValueText) && g.TypeArgumentList.Arguments.Count == 1
+            ? g.TypeArgumentList.Arguments[0].ToString().Split('.').Last()
+            : null;
+
+    // `var c = ctx.Customers.First(...)`: EF is not referenced, so the type is unknown; use the
+    // declared type, or the DbSet the value was read from.
+    static string? EntityOfValue(ExpressionSyntax value, SemanticModel model)
+    {
+        var decl = model.GetSymbolInfo(value).Symbol?.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax();
+        if (decl is ParameterSyntax { Type: { } pt } && pt is not IdentifierNameSyntax { IsVar: true })
+            return pt.ToString().Split('.').Last();
+        if (decl is VariableDeclaratorSyntax vd)
+        {
+            if (vd.Parent is VariableDeclarationSyntax { Type: { IsVar: false } dt })
+                return dt.ToString().Split('.').Last();
+            foreach (var ma in vd.Initializer?.Value.DescendantNodesAndSelf().OfType<MemberAccessExpressionSyntax>()
+                     ?? Enumerable.Empty<MemberAccessExpressionSyntax>())
+                if (model.GetSymbolInfo(ma).Symbol is IPropertySymbol p && DbSetEntity(p) is { } e)
+                    return e;
+        }
+        return null;
+    }
+
+    static string? EntityOf(ExpressionSyntax receiver, SemanticModel model)
+    {
+        // modelBuilder.Entity<T>() / Entity("Ns.T", ...)
+        if (receiver is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name: var n } } call
+            && n.Identifier.ValueText == "Entity")
+            return EntityArg(n, call, model);
+        var sym = model.GetSymbolInfo(receiver).Symbol;
+        var decl = sym?.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax();
+        // a parameter / local typed EntityTypeConfiguration<T> (EF6) or EntityTypeBuilder<T> (Core)
+        var typeSyntax = decl switch
+        {
+            ParameterSyntax ps => ps.Type,
+            VariableDeclaratorSyntax vd => (vd.Parent as VariableDeclarationSyntax)?.Type,
+            _ => null,
+        };
+        if (typeSyntax is GenericNameSyntax gn && gn.TypeArgumentList.Arguments.Count == 1)
+            return gn.TypeArgumentList.Arguments[0].ToString().Split('.').Last();
+        // lambda parameter: Entity("Ns.T", b => { b.ToTable("X"); }) or Entity<T>(b => ...)
+        if (decl is ParameterSyntax p && p.Parent?.Parent is LambdaExpressionSyntax or ParenthesizedLambdaExpressionSyntax
+            || decl is ParameterSyntax { Parent: SimpleLambdaExpressionSyntax })
+        {
+            var outer = decl.Ancestors().OfType<InvocationExpressionSyntax>().FirstOrDefault();
+            if (outer?.Expression is MemberAccessExpressionSyntax { Name: var on } && on.Identifier.ValueText == "Entity")
+                return EntityArg(on, outer, model);
+        }
+        return null;
+    }
+
+    static string? EntityArg(SimpleNameSyntax name, InvocationExpressionSyntax call, SemanticModel model)
+    {
+        if (name is GenericNameSyntax g && g.TypeArgumentList.Arguments.Count == 1)
+            return g.TypeArgumentList.Arguments[0].ToString().Split('.').Last();
+        var first = call.ArgumentList.Arguments.FirstOrDefault();
+        var (text, literal) = first is null ? (null, false) : StringValue(first.Expression, model);
+        return text is not null && literal ? text.Split('.').Last() : null;
     }
 
     static string QualifiedName(IMethodSymbol s)

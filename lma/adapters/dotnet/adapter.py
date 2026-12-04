@@ -17,10 +17,17 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from lma.adapters.common import emit_sql_text, endpoint_key, file_key, function_key
+from lma.adapters.common import (
+    add_table_edge,
+    emit_sql_text,
+    endpoint_key,
+    file_key,
+    function_key,
+)
 from lma.adapters.php.adapter import Dyn, Lit, Part, RawHttp
 from lma.adapters.sql import PLACEHOLDER
 from lma.ir import Confidence, Edge, EdgeKind, Evidence, IRGraph, Node, NodeKind
+from lma.ir.models import PropValue
 
 VERB_ATTRS = {"HttpGet": "GET", "HttpPost": "POST", "HttpPut": "PUT", "HttpDelete": "DELETE",
               "HttpPatch": "PATCH"}  # fmt: skip
@@ -63,7 +70,11 @@ def _routes(cls: dict[str, Any], m: dict[str, Any]) -> list[tuple[str, str, str]
     """(verb, path, route_kind) for one action method; [] when it is not an action."""
     bases = {b.split("<", 1)[0].split(".")[-1] for b in cls["bases"]}
     name = cls["name"]
-    if not (name.endswith("Controller") or bases & CONTROLLER_BASES):
+    # MVC / Web API need the name suffix AND a controller base (a custom BaseController too);
+    # a WinForms "CatalogController" with no such base is not a web endpoint.
+    attr_names = {a["name"] for a in cls["attributes"]}
+    is_controller_base = any(b.endswith(("Controller", "ControllerBase")) for b in bases)
+    if not (name.endswith("Controller") and (is_controller_base or "ApiController" in attr_names)):
         return []
     if not m["is_public"] or m["is_static"] or m["name"] == ".ctor":
         return []
@@ -95,6 +106,40 @@ def _routes(cls: dict[str, Any], m: dict[str, Any]) -> list[tuple[str, str, str]
     return [(verb or "ANY", path, kind)]
 
 
+PAGE_KINDS = {".aspx.cs": "page", ".ashx.cs": "handler", ".asmx.cs": "asmx", ".svc.cs": "wcf"}
+
+
+def _page_routes(path: str, web_roots: list[str], cls: dict[str, Any], m: dict[str, Any],
+                 wcf_ops: set[str]) -> list[tuple[str, str, str]]:  # fmt: skip
+    """Classic file-based endpoints: Web Forms pages, .ashx handlers, ASMX and WCF .svc."""
+    kind = next((k for suffix, k in PAGE_KINDS.items() if path.endswith(suffix)), None)
+    if kind is None or m["name"] == ".ctor":
+        return []
+    root = max((r for r in web_roots if not r or path.startswith(r.rstrip("/") + "/")),
+               key=len, default="")  # fmt: skip
+    url = "/" + path[len(root) :].lstrip("/").removesuffix(".cs")
+    attrs = {a["name"] for a in m["attributes"]}
+    if kind == "page" and (m["name"] == "Page_Load" or m["parameters"] == ["sender", "e"]):
+        return [("ANY", url, "page")]
+    if kind == "handler" and m["name"] == "ProcessRequest":
+        return [("ANY", url, "handler")]
+    if kind == "asmx" and "WebMethod" in attrs:
+        return [("POST", f"{url}/{m['name']}", "asmx")]
+    # WCF: the [OperationContract] methods of the repo's [ServiceContract] interfaces
+    if kind == "wcf" and m["name"] in wcf_ops and m["is_public"] and not m["is_static"]:
+        return [("POST", f"{url}/{m['name']}", "wcf")]
+    return []
+
+
+def pluralize(name: str) -> str:
+    """EF6 PluralizingTableNameConvention, simplified (Category -> Categories, Box -> Boxes)."""
+    if name.endswith("y") and name[-2:-1] not in "aeiou":
+        return name[:-1] + "ies"
+    if name.endswith(("s", "x", "z", "ch", "sh")):
+        return name + "es"
+    return name + "s"
+
+
 def _http_parts(url: str) -> list[Part]:
     parts: list[Part] = []
     for i, piece in enumerate(url.split(PLACEHOLDER)):
@@ -112,13 +157,28 @@ def convert(
     db: str = "default",
     commit_sha: str | None = None,
     content_hashes: dict[str, str] | None = None,
+    web_roots: list[str] | None = None,
 ) -> DotnetRepoResult:
     g = IRGraph()
     res = DotnetRepoResult(graph=g)
     st = dict.fromkeys(("cs_files", "parse_errors", "types", "methods", "calls_resolved",
                         "calls_external", "routes", "sql_statements", "sql_tables",
-                        "http_calls"), 0)  # fmt: skip
+                        "http_calls", "ef_usages"), 0)  # fmt: skip
     hashes = content_hashes or {}
+    roots = list(web_roots or [""])
+    # Entity Framework: entity -> table from ToTable("X") / [Table("X")]; usages resolved last
+    ef_map: dict[str, tuple[str, str]] = {}
+    ef_pending: list[tuple[str, dict[str, Any], Evidence]] = []
+    wcf_ops = {m["name"] for f in data["files"] for t in f["types"] if t["kind"] == "interface"
+               and _attr(t["attributes"], "ServiceContract")
+               for m in t["methods"] if _attr(m["attributes"], "OperationContract")}  # fmt: skip
+    for f in data["files"]:
+        for t in f.get("ef_tables", []):
+            ef_map.setdefault(t["entity"], (t["table"], "ToTable"))
+        for t in f["types"]:
+            table_attr = _attr(t["attributes"], "Table")
+            if table_attr and table_attr["args"]:
+                ef_map.setdefault(t["name"], (str(table_attr["args"][0]), "[Table]"))
     for f in data["files"]:
         path = f["path"]
         st["cs_files"] += 1
@@ -162,24 +222,35 @@ def convert(
                     st["sql_statements"] += 1
                     st["sql_tables"] += emit_sql_text(g, db, fn.uid, q["text"], q["literal"],
                                                       ev(q["line"]))  # fmt: skip
+                for u in m.get("ef", []):
+                    st["ef_usages"] += 1
+                    ef_pending.append((fn.uid, u, ev(u["line"])))
                 for h in m["http"]:
                     st["http_calls"] += 1
                     res.http.append(RawHttp(caller=fn.uid, parts=_http_parts(h["url"]),
                                             raw=h["url"], method=h["method"],
                                             evidence=ev(h["line"])))  # fmt: skip
-                for verb, route_path, kind in _routes(t, m):
+                routes = _routes(t, m) + _page_routes(path, roots, t, m, wcf_ops)
+                for verb, route_path, kind in routes:
                     st["routes"] += 1
                     route = f"{verb} {route_path}"
                     ep = Node(kind=NodeKind.ENDPOINT, key=endpoint_key(repo, route), name=route,
                               repo=repo, path=path, line_start=m["line_start"],
                               line_end=m["line_end"], commit_sha=commit_sha,
-                              confidence=Confidence.STATIC if kind == "attribute"
-                              else Confidence.DYNAMIC,
+                              confidence=Confidence.DYNAMIC if kind == "conventional"
+                              else Confidence.STATIC,
                               props={"endpoint_kind": "http", "method": verb,
                                      "route_kind": kind})  # fmt: skip
                     g.add_node(ep)
                     g.add_edge(Edge(kind=EdgeKind.EXPOSES, src=fn.uid, dst=ep.uid,
                                     evidence=ev(m["line_start"])))  # fmt: skip
+    for caller, u, evidence in ef_pending:
+        table, mapping = ef_map.get(u["entity"], (pluralize(u["entity"]), "convention"))
+        conf = Confidence.DYNAMIC if mapping == "convention" else Confidence.STATIC
+        props: dict[str, PropValue] = {"via": "entity_framework", "entity": u["entity"],
+                                       "mapping": mapping}  # fmt: skip
+        add_table_edge(g, db, caller, table.lower(), u["access"], evidence, conf, props)
+        st["sql_tables"] += 1
     # drop CALLS to methods the sidecar resolved but that have no node (e.g. partial classes
     # split oddly): keep the graph closed, count them as external instead
     for key, e in list(g.edges.items()):

@@ -500,7 +500,12 @@ def _dotnet_repo(
             g.add_edge(Edge(kind=EdgeKind.CONTAINS, src=repo_uid, dst=node.uid))
         return {"cs_files": len(cs), "dotnet_error": str(e)}
     hashes = {f.path: f.content_hash for f in cs}
-    res = convert_dotnet(repo, data, db=db, commit_sha=sha, content_hashes=hashes)
+    # each .csproj folder is an app root: Web Forms / .svc URLs are relative to it
+    web_roots = sorted({p.parent.relative_to(root).as_posix().removeprefix(".")
+                        for p in root.rglob("*.csproj")
+                        if not {"bin", "obj"} & set(p.relative_to(root).parts)})  # fmt: skip
+    res = convert_dotnet(repo, data, db=db, commit_sha=sha, content_hashes=hashes,
+                         web_roots=web_roots)  # fmt: skip
     g.merge(res.graph)
     for n in res.graph.by_kind(NodeKind.FILE):
         g.add_edge(Edge(kind=EdgeKind.CONTAINS, src=repo_uid, dst=n.uid))
