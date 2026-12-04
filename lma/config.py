@@ -49,6 +49,10 @@ class Settings(BaseSettings):
 
     lma_workspace_root: Path = Path("./workspaces")
 
+    # .NET adapter: Roslyn sidecar image (`make roslyn`), or a local command instead of Docker
+    lma_roslyn_image: str = "lma-roslyn:1"
+    lma_roslyn_cmd: str | None = None
+
 
 DEFAULT_NODE_WORKERS = {
     "planner": "none",

@@ -1,6 +1,6 @@
 COMPOSE = docker compose -f infra/docker-compose.yml --env-file .env
 
-.PHONY: install up down logs lint fmt typecheck test test-int verify demo
+.PHONY: install up down logs lint fmt typecheck test test-int verify demo roslyn roslyn-fixture
 
 install:   ## Create .venv and install all deps
 	uv sync
@@ -35,3 +35,9 @@ verify: lint typecheck test
 
 demo:      ## Demo slice: ingest + the 4 demo questions via the LangGraph workflow (ARGS="--worker generic --model openai:gpt-5.1" for a model swap)
 	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma demo $(ARGS)
+
+roslyn:    ## Build the .NET (Roslyn) parser sidecar image, lma-roslyn:1 (Docker only)
+	docker build -t lma-roslyn:1 infra/sidecars/roslyn
+
+roslyn-fixture: roslyn  ## Re-record the sidecar output the .NET unit tests use
+	docker run --rm --pull never --network none -v "$(CURDIR)/tests/fixtures/dotnet/legacy-orders:/src:ro" lma-roslyn:1 /src | python3 -m json.tool --indent 1 > tests/fixtures/dotnet/legacy-orders.sidecar.json

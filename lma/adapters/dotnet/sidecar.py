@@ -1,0 +1,55 @@
+"""Runs the Roslyn sidecar (infra/sidecars/roslyn) on one repo and returns its JSON.
+
+Default: the `lma-roslyn:1` Docker image, with the repo mounted read-only and no network:
+    docker run --rm --pull never --network none -v <repo>:/src:ro lma-roslyn:1 /src
+`LMA_ROSLYN_CMD` can name a local command instead (e.g. a published `lma-roslyn` binary);
+the repo path is appended as its last argument. Build the image with `make roslyn`.
+"""
+
+from __future__ import annotations
+
+import json
+import shlex
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+PROTOCOL_VERSION = 1
+TIMEOUT_S = 900
+
+
+class SidecarUnavailable(RuntimeError):
+    """The sidecar could not run. Ingest goes on and reports the repo as not parsed."""
+
+
+def sidecar_command(root: Path, image: str, cmd: str | None) -> list[str]:
+    if cmd:
+        return [*shlex.split(cmd), str(root)]
+    # --pull never: a missing image is a local build step, never a registry download
+    return ["docker", "run", "--rm", "--pull", "never", "--network", "none",
+            "-v", f"{root}:/src:ro", image, "/src"]  # fmt: skip
+
+
+def run_sidecar(root: Path, image: str = "lma-roslyn:1", cmd: str | None = None) -> dict[str, Any]:
+    argv = sidecar_command(root.resolve(), image, cmd)
+    if shutil.which(argv[0]) is None:
+        raise SidecarUnavailable(f"{argv[0]!r} not found: install Docker, or set LMA_ROSLYN_CMD")
+    try:
+        out = subprocess.run(argv, capture_output=True, timeout=TIMEOUT_S, check=False)  # noqa: S603
+    except subprocess.TimeoutExpired as e:
+        raise SidecarUnavailable(f"Roslyn sidecar timed out after {TIMEOUT_S}s") from e
+    if out.returncode != 0:
+        err = out.stderr.decode(errors="replace").strip()[-400:]
+        if "No such image" in err or "Unable to find image" in err or "pull" in err:
+            err = f"image {image} not built: run `make roslyn`"
+        raise SidecarUnavailable(f"Roslyn sidecar failed: {err}")
+    try:
+        data: dict[str, Any] = json.loads(out.stdout)
+    except json.JSONDecodeError as e:
+        raise SidecarUnavailable(f"Roslyn sidecar printed invalid JSON: {e}") from e
+    if data.get("version") != PROTOCOL_VERSION:
+        raise SidecarUnavailable(
+            f"sidecar protocol {data.get('version')}, expected {PROTOCOL_VERSION}: `make roslyn`"
+        )
+    return data

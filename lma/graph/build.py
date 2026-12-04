@@ -6,19 +6,20 @@ import json
 import posixpath
 import time
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from typing import Any
 
+from lma.adapters.common import endpoint_key, file_key, main_key, table_key
 from lma.adapters.crontab import match_script, parse_crontab
+from lma.adapters.dotnet.adapter import convert as convert_dotnet
+from lma.adapters.dotnet.sidecar import SidecarUnavailable, run_sidecar
 from lma.adapters.htaccess import parse_htaccess
 from lma.adapters.php.adapter import (
     PhpFileResult,
     RawHttp,
-    endpoint_key,
-    file_key,
-    main_key,
     parse_php,
-    table_key,
     web_route_path,
 )
 from lma.adapters.reports import parse_query_stats, parse_report_registry
@@ -26,7 +27,7 @@ from lma.adapters.sql import parse_ddl
 from lma.adapters.sql.objects import parse_sql_file
 from lma.graph.linker import link_http
 from lma.graph.resolve import build_symbols, resolve_repo
-from lma.ingest.inventory import commit_sha, scan_repo
+from lma.ingest.inventory import SourceFile, commit_sha, scan_repo
 from lma.ingest.manifest import Manifest
 from lma.ir import Confidence, Edge, EdgeKind, Evidence, IRGraph, Node, NodeKind, uid
 from lma.log import get_logger
@@ -49,7 +50,19 @@ class BuildReport:
         return asdict(self)
 
 
-def build_project(manifest: Manifest) -> tuple[IRGraph, BuildReport]:
+DotnetRunner = Callable[[Path], dict[str, Any]]
+
+
+def default_dotnet_runner(root: Path) -> dict[str, Any]:
+    from lma.config import get_settings
+
+    s = get_settings()
+    return run_sidecar(root, s.lma_roslyn_image, s.lma_roslyn_cmd)
+
+
+def build_project(
+    manifest: Manifest, dotnet_runner: DotnetRunner | None = None
+) -> tuple[IRGraph, BuildReport]:
     t0 = time.monotonic()
     g = IRGraph()
     report = BuildReport(project=manifest.project)
@@ -151,6 +164,8 @@ def build_project(manifest: Manifest) -> tuple[IRGraph, BuildReport]:
                 )
                 g.add_node(fnode)
                 g.add_edge(Edge(kind=EdgeKind.CONTAINS, src=repo_node.uid, dst=fnode.uid))
+        runner = dotnet_runner or default_dotnet_runner
+        dotnet_stats = _dotnet_repo(spec.name, root, files, sha, default_db, runner, g, all_http)
         php_paths = {r.path for r in results}
         syms = build_symbols(spec.name, results, php_paths)
         stats = resolve_repo(results, syms, g, default_db)
@@ -163,6 +178,7 @@ def build_project(manifest: Manifest) -> tuple[IRGraph, BuildReport]:
             "parse_errors": sum(r.parse_errors for r in results),
             "commit_sha": sha,
             **asdict(stats),
+            **dotnet_stats,
         }
 
     # 3. Scheduled / CLI entry points
@@ -455,3 +471,38 @@ def _query_stats(stats_files: list[tuple[str, str, str]], db: str, g: IRGraph) -
             for node in targets:
                 if node is not None:
                     node.props.update({k: v for k, v in props.items() if v is not None})
+
+
+def _dotnet_repo(
+    repo: str,
+    root: Path,
+    files: list[SourceFile],
+    sha: str | None,
+    db: str,
+    runner: DotnetRunner,
+    g: IRGraph,
+    all_http: list[tuple[str, RawHttp]],
+) -> dict[str, Any]:
+    """C# files -> Roslyn sidecar -> IR. Without the sidecar the files are still listed."""
+    cs = [f for f in files if f.language == "csharp"]
+    if not cs:
+        return {}
+    repo_uid = uid(NodeKind.REPO, repo)
+    try:
+        data = runner(root)
+    except SidecarUnavailable as e:
+        log.warning("dotnet_sidecar_unavailable", repo=repo, error=str(e))
+        for f in cs:
+            node = Node(kind=NodeKind.FILE, key=file_key(repo, f.path), name=f.path.split("/")[-1],
+                        repo=repo, path=f.path, content_hash=f.content_hash, commit_sha=sha,
+                        props={"language": "csharp", "parsed": False})  # fmt: skip
+            g.add_node(node)
+            g.add_edge(Edge(kind=EdgeKind.CONTAINS, src=repo_uid, dst=node.uid))
+        return {"cs_files": len(cs), "dotnet_error": str(e)}
+    hashes = {f.path: f.content_hash for f in cs}
+    res = convert_dotnet(repo, data, db=db, commit_sha=sha, content_hashes=hashes)
+    g.merge(res.graph)
+    for n in res.graph.by_kind(NodeKind.FILE):
+        g.add_edge(Edge(kind=EdgeKind.CONTAINS, src=repo_uid, dst=n.uid))
+    all_http.extend((repo, h) for h in res.http)
+    return dict(res.stats)

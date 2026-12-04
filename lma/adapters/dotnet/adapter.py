@@ -1,0 +1,191 @@
+"""C#/.NET adapter: Roslyn sidecar JSON -> common IR. Pure and deterministic.
+
+The sidecar (infra/sidecars/roslyn) does the parsing and the semantic work: call targets
+resolved to in-source methods, C# constants folded into SQL and URLs. This module only maps
+those facts onto the same IR the PHP adapter emits, so tools and agents see one graph:
+
+  File, Class, Function ("<Namespace>.<Type>::<Method>"), Endpoint (attribute routes from
+  Web API 2 / MVC 5 / ASP.NET Core, or conventional routes), DbTable, StoredProc;
+  CONTAINS, CALLS (static, in-source), EXPOSES, READS / WRITES, CALLS -> StoredProc;
+  raw HTTP calls for the cross-repo linker.
+"""
+
+from __future__ import annotations
+
+import posixpath
+import re
+from dataclasses import dataclass, field
+from typing import Any
+
+from lma.adapters.common import emit_sql_text, endpoint_key, file_key, function_key
+from lma.adapters.php.adapter import Dyn, Lit, Part, RawHttp
+from lma.adapters.sql import PLACEHOLDER
+from lma.ir import Confidence, Edge, EdgeKind, Evidence, IRGraph, Node, NodeKind
+
+VERB_ATTRS = {"HttpGet": "GET", "HttpPost": "POST", "HttpPut": "PUT", "HttpDelete": "DELETE",
+              "HttpPatch": "PATCH"}  # fmt: skip
+CONTROLLER_BASES = {"ApiController", "Controller", "ControllerBase", "AsyncController"}
+NON_ACTION_ATTRS = {"NonAction", "ChildActionOnly"}
+_CONSTRAINT = re.compile(r"\{(\*?)([A-Za-z_]\w*)(?::[^}]*)?\??\}")  # {id:int} / {id?} -> {id}
+
+
+@dataclass
+class DotnetRepoResult:
+    graph: IRGraph
+    http: list[RawHttp] = field(default_factory=list)
+    stats: dict[str, int] = field(default_factory=dict)
+
+
+def _attr(attrs: list[dict[str, Any]], *names: str) -> dict[str, Any] | None:
+    return next((a for a in attrs if a["name"] in names), None)
+
+
+def _template(a: dict[str, Any] | None) -> str | None:
+    if a is None:
+        return None
+    if a["args"]:
+        return str(a["args"][0])
+    return str(a["named"].get("template", "")) if "template" in a["named"] else ""
+
+
+def _join_route(prefix: str | None, template: str | None) -> str:
+    t = template or ""
+    if t.startswith("~/"):
+        path = t[1:]
+    elif t.startswith("/"):
+        path = t
+    else:
+        path = "/" + "/".join(x.strip("/") for x in (prefix, t) if x and x.strip("/"))
+    return _CONSTRAINT.sub(lambda m: "{" + m.group(2) + "}", path) or "/"
+
+
+def _routes(cls: dict[str, Any], m: dict[str, Any]) -> list[tuple[str, str, str]]:
+    """(verb, path, route_kind) for one action method; [] when it is not an action."""
+    bases = {b.split("<", 1)[0].split(".")[-1] for b in cls["bases"]}
+    name = cls["name"]
+    if not (name.endswith("Controller") or bases & CONTROLLER_BASES):
+        return []
+    if not m["is_public"] or m["is_static"] or m["name"] == ".ctor":
+        return []
+    if _attr(m["attributes"], *NON_ACTION_ATTRS):
+        return []
+    ctrl = name.removesuffix("Controller")
+    is_api = (
+        "ApiController" in bases
+        or "ControllerBase" in bases
+        or "ApiController" in {a["name"] for a in cls["attributes"]}
+    )
+    verb_attr = next((a for a in m["attributes"] if a["name"] in VERB_ATTRS), None)
+    verb = VERB_ATTRS[verb_attr["name"]] if verb_attr else None
+    if verb is None and is_api:
+        verb = next((v for v in ("GET", "POST", "PUT", "DELETE", "PATCH")
+                     if m["name"].upper().startswith(v)), None)  # fmt: skip
+    prefix = _template(_attr(cls["attributes"], "RoutePrefix", "Route"))
+    method_route = _template(_attr(m["attributes"], "Route"))
+    if method_route is None and verb_attr is not None and verb_attr["args"]:
+        method_route = str(verb_attr["args"][0])  # ASP.NET Core: [HttpGet("{id}")]
+    if method_route is not None or prefix is not None:
+        path = _join_route(prefix, method_route)
+        kind = "attribute"
+    elif is_api:
+        path, kind = f"/api/{ctrl}", "conventional"  # Web API default: api/{controller}/{id}
+    else:
+        path, kind = f"/{ctrl}/{m['name']}", "conventional"  # MVC: {controller}/{action}
+    path = path.replace("[controller]", ctrl).replace("[action]", m["name"])
+    return [(verb or "ANY", path, kind)]
+
+
+def _http_parts(url: str) -> list[Part]:
+    parts: list[Part] = []
+    for i, piece in enumerate(url.split(PLACEHOLDER)):
+        if i:
+            parts.append(Dyn("<runtime>"))
+        if piece:
+            parts.append(Lit(piece))
+    return parts
+
+
+def convert(
+    repo: str,
+    data: dict[str, Any],
+    *,
+    db: str = "default",
+    commit_sha: str | None = None,
+    content_hashes: dict[str, str] | None = None,
+) -> DotnetRepoResult:
+    g = IRGraph()
+    res = DotnetRepoResult(graph=g)
+    st = dict.fromkeys(("cs_files", "parse_errors", "types", "methods", "calls_resolved",
+                        "calls_external", "routes", "sql_statements", "sql_tables",
+                        "http_calls"), 0)  # fmt: skip
+    hashes = content_hashes or {}
+    for f in data["files"]:
+        path = f["path"]
+        st["cs_files"] += 1
+        st["parse_errors"] += f["parse_errors"]
+
+        def ev(a: int, b: int | None = None, path: str = path) -> Evidence:
+            return Evidence(repo=repo, path=path, line_start=a, line_end=b or a,
+                            commit_sha=commit_sha)  # fmt: skip
+
+        fnode = Node(kind=NodeKind.FILE, key=file_key(repo, path), name=posixpath.basename(path),
+                     repo=repo, path=path, line_start=1, line_end=f["lines"],
+                     content_hash=hashes.get(path), commit_sha=commit_sha,
+                     props={"language": "csharp", "parse_errors": f["parse_errors"]})  # fmt: skip
+        g.add_node(fnode)
+        for t in f["types"]:
+            st["types"] += 1
+            qtype = f"{t['namespace']}.{t['name']}" if t["namespace"] else t["name"]
+            cnode = Node(kind=NodeKind.CLASS, key=f"{repo}:{qtype}", name=qtype, repo=repo,
+                         path=path, line_start=t["line_start"], line_end=t["line_end"],
+                         commit_sha=commit_sha,
+                         props={"type_kind": t["kind"], "bases": t["bases"]})  # fmt: skip
+            g.add_node(cnode)
+            g.add_edge(Edge(kind=EdgeKind.CONTAINS, src=fnode.uid, dst=cnode.uid))
+            for m in t["methods"]:
+                st["methods"] += 1
+                qname = f"{qtype}::{m['name']}"
+                fn = Node(kind=NodeKind.FUNCTION, key=function_key(repo, qname), name=qname,
+                          repo=repo, path=path, line_start=m["line_start"],
+                          line_end=m["line_end"], commit_sha=commit_sha,
+                          props={"language": "csharp", "parameters": m["parameters"],
+                                 "external_calls": m["external_calls"]})  # fmt: skip
+                g.add_node(fn)
+                g.add_edge(Edge(kind=EdgeKind.CONTAINS, src=cnode.uid, dst=fn.uid))
+                for c in m["calls"]:  # semantic model: targets are in this repo's source
+                    st["calls_resolved"] += 1
+                    target = f"Function:{function_key(repo, c['target'])}"
+                    g.add_edge(Edge(kind=EdgeKind.CALLS, src=fn.uid, dst=target,
+                                    evidence=ev(c["line"])))  # fmt: skip
+                st["calls_external"] += len(m["external_calls"])
+                for q in m["sql"]:
+                    st["sql_statements"] += 1
+                    st["sql_tables"] += emit_sql_text(g, db, fn.uid, q["text"], q["literal"],
+                                                      ev(q["line"]))  # fmt: skip
+                for h in m["http"]:
+                    st["http_calls"] += 1
+                    res.http.append(RawHttp(caller=fn.uid, parts=_http_parts(h["url"]),
+                                            raw=h["url"], method=h["method"],
+                                            evidence=ev(h["line"])))  # fmt: skip
+                for verb, route_path, kind in _routes(t, m):
+                    st["routes"] += 1
+                    route = f"{verb} {route_path}"
+                    ep = Node(kind=NodeKind.ENDPOINT, key=endpoint_key(repo, route), name=route,
+                              repo=repo, path=path, line_start=m["line_start"],
+                              line_end=m["line_end"], commit_sha=commit_sha,
+                              confidence=Confidence.STATIC if kind == "attribute"
+                              else Confidence.DYNAMIC,
+                              props={"endpoint_kind": "http", "method": verb,
+                                     "route_kind": kind})  # fmt: skip
+                    g.add_node(ep)
+                    g.add_edge(Edge(kind=EdgeKind.EXPOSES, src=fn.uid, dst=ep.uid,
+                                    evidence=ev(m["line_start"])))  # fmt: skip
+    # drop CALLS to methods the sidecar resolved but that have no node (e.g. partial classes
+    # split oddly): keep the graph closed, count them as external instead
+    for key, e in list(g.edges.items()):
+        if e.kind == EdgeKind.CALLS and e.dst.startswith("Function:") and e.dst not in g.nodes:
+            del g.edges[key]
+            st["calls_resolved"] -= 1
+            st["calls_external"] += 1
+    res.stats = st
+    return res

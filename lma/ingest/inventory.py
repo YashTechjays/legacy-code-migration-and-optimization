@@ -29,6 +29,8 @@ class SourceFile:
 def _language(p: Path) -> str:
     if p.suffix.lower() in PHP_EXT:
         return "php"
+    if p.suffix.lower() == ".cs":
+        return "csharp"
     if p.suffix.lower() == ".sql":
         return "sql"
     if p.name == "crontab" or p.suffix.lower() == ".cron":

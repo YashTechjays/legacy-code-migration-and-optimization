@@ -179,7 +179,18 @@ def _print_ingest(g: IRGraph, report: BuildReport, loaded: dict[str, int] | None
     if hidden:
         console.print(f"  [dim]... {hidden} more (lma links -p {report.project})[/]")
     for name, st in report.repos.items():
-        if name.startswith("_") or not st.get("php_files"):
+        if name.startswith("_"):
+            continue
+        if st.get("dotnet_error"):
+            console.print(f"  [yellow]WARN {name}: {st['cs_files']} C# files listed but not "
+                          f"parsed: {escape(st['dotnet_error'])}[/]")  # fmt: skip
+        elif st.get("cs_files"):
+            console.print(f"  [dim]{name}: {st['cs_files']} C# files via Roslyn, "
+                          f"{st.get('parse_errors', 0)} parse errors, {st['types']} types, "
+                          f"{st['methods']} methods, {st['routes']} routes, calls "
+                          f"{st['calls_resolved']} resolved (semantic), SQL statements "
+                          f"{st['sql_statements']}, HTTP calls {st['http_calls']}[/]")  # fmt: skip
+        if not st.get("php_files"):
             continue
         console.print(f"  [dim]{name}: {st['php_files']} PHP files, {st.get('parse_errors', 0)} "
                       f"parse errors, calls {st.get('calls_resolved', 0)} resolved / "

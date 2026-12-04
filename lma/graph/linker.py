@@ -14,7 +14,8 @@ import ipaddress
 from dataclasses import dataclass
 from urllib.parse import parse_qsl, urlsplit
 
-from lma.adapters.php.adapter import Const, Env, Lit, Part, RawHttp, endpoint_key
+from lma.adapters.common import endpoint_key
+from lma.adapters.php.adapter import Const, Env, Lit, Part, RawHttp
 from lma.ir import Confidence, Edge, EdgeKind, IRGraph, Node, NodeKind
 
 
@@ -95,14 +96,34 @@ def _url_path_query(url: str) -> tuple[str, dict[str, str]]:
     return path or "/", query
 
 
+def _tail_match(path: str, template: str) -> int:
+    """Literal segments matched when `path` ends with `template` (0 = no match).
+
+    Case-insensitive (ASP.NET routes are); a `{id}` template segment matches any segment.
+    Matching from the end lets a deploy prefix (/billing/api/invoice) still match.
+    """
+    want = [s for s in template.lower().split("/") if s]
+    have = [s for s in path.lower().split("/") if s]
+    if not want or len(want) > len(have):
+        return 0
+    score = 0
+    for w, h in zip(reversed(want), reversed(have), strict=False):
+        if w.startswith("{") and w.endswith("}"):
+            continue
+        if w != h:
+            return 0
+        score += 1
+    return score if score else 0
+
+
 def _match(path: str, query: dict[str, str], eps: list[_Ep]) -> list[_Ep]:
-    # Endpoint paths start with "/", so endswith() matches on a path-segment boundary
-    # (a deploy prefix such as /billing/api/invoices.php still matches /api/invoices.php).
-    cands = [e for e in eps if path.endswith(e.path)]
-    if not cands:
+    scored = [(e, _tail_match(path, e.path)) for e in eps]
+    scored = [(e, sc) for e, sc in scored if sc]
+    if not scored:
         return []
-    best_len = max(len(e.path) for e in cands)
-    cands = [e for e in cands if len(e.path) == best_len]
+    # most literal segments wins; then the longer template (more specific)
+    best = max((sc, len(e.path)) for e, sc in scored)
+    cands = [e for e, sc in scored if (sc, len(e.path)) == best]
     dispatch = [e for e in cands if e.param and query.get(e.param) == e.value]
     if dispatch:
         return dispatch

@@ -11,6 +11,7 @@ import posixpath
 from collections import defaultdict
 from dataclasses import dataclass, field
 
+from lma.adapters.common import add_table_edge, file_key, function_key
 from lma.adapters.php.adapter import (
     Const,
     FileDir,
@@ -19,10 +20,7 @@ from lma.adapters.php.adapter import (
     PhpFileResult,
     RawCall,
     RawSql,
-    add_table_edge,
     emit_sql,
-    file_key,
-    function_key,
     is_fully_literal,
     render,
 )

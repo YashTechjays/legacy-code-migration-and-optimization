@@ -1,0 +1,6 @@
+# .NET fixture (synthetic, ours): a .NET Framework 4.8 Web API 2 + MVC app that calls the
+# PHP billing-api from demo-targets over HTTP. Needs the Roslyn sidecar: `make roslyn`.
+project: dotnet-fixture
+repos:
+  - {name: legacy-orders, source: {type: local, path: legacy-orders}, language: dotnet}
+  - {name: billing-api, source: {type: local, path: ../../../demo-targets/billing-api}, language: php}

@@ -1,1 +1,1 @@
-"""C#/.NET adapter (Roslyn sidecar client)."""
+"""C#/.NET adapter: Roslyn sidecar (infra/sidecars/roslyn) -> JSON -> common IR."""

@@ -1,0 +1,445 @@
+{
+ "version": 1,
+ "files": [
+  {
+   "path": "Controllers/OrdersController.cs",
+   "lines": 28,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "OrdersController",
+     "namespace": "LegacyOrders.Controllers",
+     "kind": "class",
+     "line_start": 7,
+     "line_end": 26,
+     "bases": [
+      "ApiController"
+     ],
+     "attributes": [
+      {
+       "name": "RoutePrefix",
+       "args": [
+        "api/orders"
+       ],
+       "named": {},
+       "line": 7
+      }
+     ],
+     "methods": [
+      {
+       "name": "Get",
+       "line_start": 12,
+       "line_end": 17,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [
+        {
+         "name": "HttpGet",
+         "args": [],
+         "named": {},
+         "line": 12
+        },
+        {
+         "name": "Route",
+         "args": [
+          "{id:int}"
+         ],
+         "named": {},
+         "line": 12
+        }
+       ],
+       "parameters": [
+        "id"
+       ],
+       "calls": [
+        {
+         "target": "LegacyOrders.Data.OrderRepository::Find",
+         "line": 15
+        }
+       ],
+       "external_calls": [
+        "Ok"
+       ],
+       "http": [],
+       "sql": []
+      },
+      {
+       "name": "Create",
+       "line_start": 19,
+       "line_end": 25,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [
+        {
+         "name": "HttpPost",
+         "args": [],
+         "named": {},
+         "line": 19
+        },
+        {
+         "name": "Route",
+         "args": [
+          ""
+         ],
+         "named": {},
+         "line": 19
+        }
+       ],
+       "parameters": [
+        "dto"
+       ],
+       "calls": [
+        {
+         "target": "LegacyOrders.Data.OrderRepository::Insert",
+         "line": 22
+        },
+        {
+         "target": "LegacyOrders.Services.BillingClient::RequestInvoice",
+         "line": 23
+        }
+       ],
+       "external_calls": [
+        "Ok"
+       ],
+       "http": [],
+       "sql": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "path": "Controllers/ReportsController.cs",
+   "lines": 17,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "ReportsController",
+     "namespace": "LegacyOrders.Controllers",
+     "kind": "class",
+     "line_start": 8,
+     "line_end": 15,
+     "bases": [
+      "Controller"
+     ],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "Monthly",
+       "line_start": 10,
+       "line_end": 14,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [],
+       "calls": [
+        {
+         "target": "LegacyOrders.Data.ReportData::Monthly",
+         "line": 12
+        }
+       ],
+       "external_calls": [
+        "View"
+       ],
+       "http": [],
+       "sql": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "path": "Data/Db.cs",
+   "lines": 32,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "Db",
+     "namespace": "LegacyOrders.Data",
+     "kind": "class",
+     "line_start": 7,
+     "line_end": 22,
+     "bases": [],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "Open",
+       "line_start": 9,
+       "line_end": 14,
+       "is_public": true,
+       "is_static": true,
+       "attributes": [],
+       "parameters": [],
+       "calls": [],
+       "external_calls": [
+        "Open"
+       ],
+       "http": [],
+       "sql": []
+      },
+      {
+       "name": "Fill",
+       "line_start": 16,
+       "line_end": 21,
+       "is_public": true,
+       "is_static": true,
+       "attributes": [],
+       "parameters": [
+        "cmd"
+       ],
+       "calls": [],
+       "external_calls": [
+        "Fill"
+       ],
+       "http": [],
+       "sql": []
+      }
+     ]
+    },
+    {
+     "name": "OrderDto",
+     "namespace": "LegacyOrders.Data",
+     "kind": "class",
+     "line_start": 24,
+     "line_end": 30,
+     "bases": [],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "From",
+       "line_start": 29,
+       "line_end": 29,
+       "is_public": true,
+       "is_static": true,
+       "attributes": [],
+       "parameters": [
+        "reader"
+       ],
+       "calls": [],
+       "external_calls": [],
+       "http": [],
+       "sql": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "path": "Data/OrderRepository.cs",
+   "lines": 35,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "OrderRepository",
+     "namespace": "LegacyOrders.Data",
+     "kind": "class",
+     "line_start": 5,
+     "line_end": 33,
+     "bases": [],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "Find",
+       "line_start": 10,
+       "line_end": 17,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "id"
+       ],
+       "calls": [
+        {
+         "target": "LegacyOrders.Data.Db::Open",
+         "line": 12
+        },
+        {
+         "target": "LegacyOrders.Data.OrderDto::From",
+         "line": 15
+        }
+       ],
+       "external_calls": [
+        "AddWithValue",
+        "ExecuteReader"
+       ],
+       "http": [],
+       "sql": [
+        {
+         "text": "SELECT o.id, o.total, c.name FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.id = @id",
+         "literal": true,
+         "line": 12
+        }
+       ]
+      },
+      {
+       "name": "Insert",
+       "line_start": 19,
+       "line_end": 26,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "dto"
+       ],
+       "calls": [
+        {
+         "target": "LegacyOrders.Data.Db::Open",
+         "line": 22
+        }
+       ],
+       "external_calls": [
+        "ExecuteScalar"
+       ],
+       "http": [],
+       "sql": [
+        {
+         "text": "INSERT INTO orders (customer_id, total) VALUES (@c, @t)",
+         "literal": true,
+         "line": 21
+        }
+       ]
+      },
+      {
+       "name": "Purge",
+       "line_start": 28,
+       "line_end": 32,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "table"
+       ],
+       "calls": [
+        {
+         "target": "LegacyOrders.Data.Db::Open",
+         "line": 31
+        }
+       ],
+       "external_calls": [
+        "ExecuteNonQuery"
+       ],
+       "http": [],
+       "sql": [
+        {
+         "text": "DELETE FROM __lma_var__ WHERE created_at < @cutoff",
+         "literal": false,
+         "line": 30
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "path": "Data/ReportData.cs",
+   "lines": 17,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "ReportData",
+     "namespace": "LegacyOrders.Data",
+     "kind": "class",
+     "line_start": 6,
+     "line_end": 15,
+     "bases": [],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "Monthly",
+       "line_start": 8,
+       "line_end": 14,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "year"
+       ],
+       "calls": [
+        {
+         "target": "LegacyOrders.Data.Db::Open",
+         "line": 10
+        },
+        {
+         "target": "LegacyOrders.Data.Db::Fill",
+         "line": 13
+        }
+       ],
+       "external_calls": [
+        "AddWithValue"
+       ],
+       "http": [],
+       "sql": [
+        {
+         "text": "EXEC dbo.usp_MonthlyRevenue",
+         "literal": true,
+         "line": 10
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "path": "Data/Tables.cs",
+   "lines": 9,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "Tables",
+     "namespace": "LegacyOrders.Data",
+     "kind": "class",
+     "line_start": 3,
+     "line_end": 7,
+     "bases": [],
+     "attributes": [],
+     "methods": []
+    }
+   ]
+  },
+  {
+   "path": "Services/BillingClient.cs",
+   "lines": 17,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "BillingClient",
+     "namespace": "LegacyOrders.Services",
+     "kind": "class",
+     "line_start": 5,
+     "line_end": 15,
+     "bases": [],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "RequestInvoice",
+       "line_start": 10,
+       "line_end": 14,
+       "is_public": true,
+       "is_static": true,
+       "attributes": [],
+       "parameters": [
+        "orderId"
+       ],
+       "calls": [],
+       "external_calls": [
+        "PostAsync",
+        "Wait"
+       ],
+       "http": [
+        {
+         "method": "POST",
+         "url": "http://billing.internal/api/invoice",
+         "literal": true,
+         "line": 13
+        }
+       ],
+       "sql": []
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

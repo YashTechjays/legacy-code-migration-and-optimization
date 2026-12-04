@@ -20,8 +20,16 @@ from typing import Literal
 import tree_sitter_php as tsp
 from tree_sitter import Language, Node, Parser
 
-from lma.adapters.sql import PLACEHOLDER, analyse_query, looks_like_sql
-from lma.ir import Confidence, Edge, EdgeKind, Evidence, IRGraph
+from lma.adapters.common import PROC_CALL as _PROC_CALL
+from lma.adapters.common import (
+    emit_sql_text,
+    endpoint_key,
+    file_key,
+    function_key,
+    main_key,
+)
+from lma.adapters.sql import PLACEHOLDER, looks_like_sql
+from lma.ir import Edge, EdgeKind, Evidence, IRGraph
 from lma.ir import Node as IRNode
 from lma.ir import NodeKind as K
 
@@ -33,7 +41,6 @@ DEPRECATED_PREFIXES = ("mysql_", "ereg")
 DEPRECATED_NAMES = {"split", "spliti", "each", "create_function", "set_magic_quotes_runtime"}
 LIBRARY_DIRS = {"lib", "libs", "inc", "include", "includes", "classes", "src", "vendor"}
 CLI_DIRS = {"cron", "crons", "cli", "bin", "scripts", "jobs"}
-_PROC_CALL = re.compile(r"^\s*(?:CALL|EXEC(?:UTE)?)\s+`?([A-Za-z_][\w.]*)`?", re.IGNORECASE)
 WEB_ROOT_DIRS = {"public", "public_html", "htdocs", "www", "web", "httpdocs"}
 URL_ENV_HINT = re.compile(r"URL|HOST|API|ENDPOINT|BASE|SERVICE", re.IGNORECASE)
 INCLUDE_TYPES = {
@@ -174,26 +181,6 @@ class PhpFileResult:
 
 
 # --- id helpers (shared with resolver / linker) --------------------------------------------
-
-
-def function_key(repo: str, qname: str) -> str:
-    return f"{repo}:{qname}"
-
-
-def main_key(repo: str, path: str) -> str:
-    return f"{repo}:{path}#main"
-
-
-def file_key(repo: str, path: str) -> str:
-    return f"{repo}:{path}"
-
-
-def table_key(db: str, table: str) -> str:
-    return f"{db}:{table}"
-
-
-def endpoint_key(repo: str, route: str) -> str:
-    return f"{repo}:{route}"
 
 
 def web_route_path(path: str) -> str:
@@ -769,58 +756,7 @@ class _FileParser:
 
 def emit_sql(g: IRGraph, db: str, caller: str, parts: list[Part], evidence: Evidence) -> int:
     """READS/WRITES (or CALLS for `CALL proc`) edges for one query. Returns edges added."""
-    sql = render(parts)
-    call = _PROC_CALL.match(sql)
-    if call:
-        proc = IRNode(
-            kind=K.STORED_PROC,
-            key=f"{db}:{call.group(1).lower()}",
-            name=call.group(1).lower(),
-            props={"db": db},
-        )
-        g.add_node(proc)
-        g.add_edge(Edge(kind=EdgeKind.CALLS, src=caller, dst=proc.uid, evidence=evidence,
-                        props={"via": "sql CALL"}))  # fmt: skip
-        return 1
-    if not looks_like_sql(sql):
-        return 0
-    analysis = analyse_query(sql)
-    literal = is_fully_literal(parts)
-    added = 0
-    for ta in analysis.tables:
-        if ta.dynamic:
-            continue  # table name itself unknown: surfaced via the function's props
-        add_table_edge(g, db, caller, ta.table, ta.access, evidence,
-                       Confidence.STATIC if analysis.parsed else Confidence.DYNAMIC,
-                       {"sql_literal": literal})  # fmt: skip
-        added += 1
-    if any(ta.dynamic for ta in analysis.tables) and caller in g.nodes:
-        g.nodes[caller].props["dynamic_table_sql"] = True
-    return added
-
-
-def add_table_edge(
-    g: IRGraph,
-    db: str,
-    caller: str,
-    table: str,
-    access: str,
-    evidence: Evidence,
-    confidence: Confidence,
-    props: dict[str, str | int | float | bool | list[str] | None],
-) -> None:
-    node = IRNode(kind=K.DB_TABLE, key=table_key(db, table), name=table, props={"db": db})
-    g.add_node(node)
-    g.add_edge(
-        Edge(
-            kind=EdgeKind.WRITES if access == "W" else EdgeKind.READS,
-            src=caller,
-            dst=node.uid,
-            confidence=confidence,
-            evidence=evidence,
-            props=dict(props),
-        )
-    )
+    return emit_sql_text(g, db, caller, render(parts), is_fully_literal(parts), evidence)
 
 
 def _unescape(esc: str) -> str:
