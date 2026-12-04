@@ -4,9 +4,41 @@
 Internal, company-wide agent platform that reverse-engineers large legacy SaaS
 systems (many repos, 100k+ LOC each) and migrates them to a modern stack while
 preserving every feature and business rule.
-Migration paths (v1): Legacy PHP -> Python (FastAPI) + React
-                      Legacy .NET Framework -> Python (FastAPI) + React
+It is a GENERAL legacy migration agent: source stacks are .NET and PHP, targets
+are chosen per project from a small set of supported paths (see "Migration paths").
 v1 scope covers backend AND frontend; the existing database is kept at first.
+
+## Migration paths (pluggable)
+Each path = source adapter + target generator + rule pack + verification profile.
+All adapters emit one common IR, so adding a path means adding a rule pack and a
+target generator, not rebuilding the agent.
+
+Source stacks
+- .NET Framework 2.0-4.8: Web Forms, MVC 3-5, Web API 2, WCF, ASMX, Windows services
+- Out-of-support modern .NET: .NET Core 3.1, .NET 5-9
+- PHP 5.x-8.x: plain PHP, CodeIgniter, Laravel, homegrown frameworks
+
+Backend paths
+- B1 .NET -> .NET 10 LTS (ASP.NET Core). Default target for .NET->.NET; skip 8/9
+  (support ended Nov 2026). Rule pack: System.Web -> ASP.NET Core, WCF -> CoreWCF /
+  gRPC / REST, EF6 -> EF Core 10, System.Data.SqlClient -> Microsoft.Data.SqlClient,
+  BinaryFormatter removal, Web.config -> appsettings.json. Incremental option:
+  YARP + System.Web adapters (strangler).
+- B2 .NET -> Python (FastAPI). Rule pack: decimal/rounding, LINQ/EF -> SQLAlchemy,
+  DI, async, DateTime/culture.
+- B3 PHP -> Python (FastAPI). Rule pack: superglobals/session, mysql_* / PDO ->
+  SQLAlchemy, type juggling, includes -> modules, routing.
+
+Frontend paths
+- F1 Web Forms / MVC Razor / PHP templates / jQuery -> React + TypeScript (default).
+- F2 .NET -> .NET UI: Blazor (Microsoft's primary Web Forms path) or Razor Pages,
+  when the client wants to stay in C#.
+- Like-for-like layout and behaviour by default; redesign is a separate option.
+
+Path selection: chosen per project (and per repo if needed) in the workspace
+manifest; the orchestrator loads the matching rule packs and verification profile.
+Build order: discovery is path-independent and comes first; path rule packs and
+target generators come after the knowledge graph is solid.
 Full research and design rationale: docs/research-brief.md
 (Section 25 of the brief = edge-case coverage matrix; design must honour it.)
 
@@ -85,6 +117,10 @@ lma/
   adapters/      # php/, dotnet/, sql/ - each emits common IR
   graph/         # schema, loader, queries (Neo4j)
   envresolver/   # runtime detection, catalogue, fallback ladder
+  paths/         # migration path definitions: b1_dotnet10/, b2_dotnet_python/,
+                 #   b3_php_python/, f1_react/, f2_blazor/ (rule packs + profiles)
+  targets/       # target generators: dotnet10_aspnetcore, python_fastapi,
+                 #   react_ts, blazor
   summarise/     # hierarchical summaries, caching
   agents/        # orchestrator + sub-agents
   mcp_server/    # tools exposed over MCP
