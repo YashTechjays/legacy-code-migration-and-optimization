@@ -36,6 +36,11 @@ Steps (each tested + committed): (1) docs; (2) deps, config, MCP stdio entry poi
 framework-boundary test; (3) worker interface + both workers; (4) LangGraph workflow +
 Postgres checkpointer + interrupt; (5) CLI/`make demo` through the workflow, live node +
 tool trace, `--worker/--model`; (6) demo script.
+**Status: all 6 steps done (2026-12-04).** `make demo` runs through the workflow (3/3
+verified, ~45 s). The generic worker is verified end to end against the real MCP server
+with a scripted model; a live non-Claude run needs a provider key in `.env` (or a local
+Ollama / OpenAI-compatible server). Side effect: `langchain-mcp-adapters` requires
+`mcp<2`, so the MCP server moved from mcp 2.x `MCPServer` to 1.x `FastMCP` (same tools).
 
 Goal / demo: *"Where is <feature> and what does it touch across repos?"* is answered with
 cited evidence (repo, path, lines) from a graph built over 2-3 related PHP repos.

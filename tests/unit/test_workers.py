@@ -82,3 +82,16 @@ async def test_claude_sdk_options_only_lma_tools_over_stdio() -> None:
     denied = await pre({"tool_name": "Bash", "tool_input": {}}, "id2", {})  # type: ignore[arg-type,typeddict-item]
     assert denied["hookSpecificOutput"]["permissionDecisionReason"] == DENY_REASON  # type: ignore[typeddict-item]
     assert rec.calls[-1]["error"] == "denied"
+
+
+def test_judge_and_iter_evidence() -> None:
+    from lma.agents.citations import check_citations, iter_evidence, judge
+
+    ev = [{"repo": "shop-web", "path": "checkout.php", "line_start": 12, "line_end": 12}]
+    assert judge(check_citations("- writes orders [shop-web/checkout.php:L12-L12]", ev))[0]
+    ok, why = judge(check_citations("place_order writes the orders table in shop-web.", ev))
+    assert not ok and "no citations" in why
+    ok, why = judge(check_citations("- writes orders [shop-web/checkout.php:L40-L41]", ev))
+    assert not ok and "not backed" in why
+    nested = {"a": [{"repo": "b", "path": "y.php", "line": 7}], "c": ev}
+    assert len(list(iter_evidence(nested))) == 2
