@@ -1,0 +1,311 @@
+"""The LMA workflow: a LangGraph StateGraph (planner -> cartographer -> contract -> answerer).
+
+    START -> planner --(approved)--> cartographer --(cross-repo?)--> contract -> answerer
+                    \\--(rejected)--> END            \\--(single repo)-----------^
+    answerer --(citation check failed, first attempt)--> answerer   (retry once)
+    answerer --(accepted, or second attempt)--> END
+
+planner / cartographer / contract are deterministic graph queries by default (worker
+"none"); any of them can be given a worker in config. The answerer always uses a worker
+(ClaudeSDKWorker or GenericWorker), which talks to the same MCP tools. Every node start,
+end and routing decision goes to the run trace; workers report their tool calls there too.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from typing import Any
+
+from langchain_core.runnables import RunnableConfig
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.state import CompiledStateGraph
+from langgraph.types import Command, interrupt
+
+from lma.agents.citations import check_citations, iter_evidence, judge
+from lma.agents.prompts import (
+    ANSWERER_RETRY,
+    ANSWERER_SYSTEM,
+    ANSWERER_TASK,
+    ANSWERER_VERSION,
+    NODE_WORKER_TASK,
+)
+from lma.agents.trace import RunTrace
+from lma.agents.workers.base import Worker, WorkerResult, WorkerTask
+from lma.agents.workflow.state import QAState
+from lma.gateway.redact import redact
+from lma.mcp_server.tools import GraphTools
+
+NODES = ("planner", "cartographer", "contract", "answerer")
+MAX_ANSWER_ATTEMPTS = 2  # first answer + one retry
+CROSS_REPO_HINTS = ("across", "repos", "cross", "end to end", "end-to-end", "trace", "http",
+                    "flow", "touch")  # fmt: skip
+
+NodeFn = Callable[[QAState], Awaitable[dict[str, Any]]]
+
+
+@dataclass
+class WorkflowDeps:
+    tools: GraphTools
+    trace: RunTrace
+    worker_for: Callable[[str], Worker | None]  # node -> worker, None = deterministic
+    max_turns: int = 12
+    _all_repos: list[str] = field(default_factory=list)
+
+    async def all_repos(self) -> list[str]:
+        if not self._all_repos:
+            self._all_repos = sorted(await self.tools.repo_roots())
+        return self._all_repos
+
+
+def _cite(item: dict[str, Any]) -> str:
+    if item.get("cite"):
+        return str(item["cite"])
+    if item.get("repo") and item.get("path") and item.get("line_start") is not None:
+        end = item.get("line_end") or item["line_start"]
+        return f"[{item['repo']}/{item['path']}:L{item['line_start']}-L{end}]"
+    return ""
+
+
+def _usage(node: str, r: WorkerResult) -> dict[str, Any]:
+    return {
+        "node": node, "backend": r.backend, "model": r.model, "turns": r.turns,
+        "input_tokens": r.input_tokens, "output_tokens": r.output_tokens,
+        "cache_read_tokens": r.cache_read_tokens, "cache_write_tokens": r.cache_write_tokens,
+        "total_tokens": r.total_tokens, "cost_usd": r.cost_usd, "seconds": r.seconds,
+        "tool_calls": len(r.tool_calls),
+    }  # fmt: skip
+
+
+def build_workflow(
+    deps: WorkflowDeps, checkpointer: BaseCheckpointSaver[Any] | None = None
+) -> CompiledStateGraph[QAState]:
+    trace = deps.trace
+
+    def traced(name: str, fn: NodeFn) -> Any:  # Any: LangGraph's node protocol
+        async def node(state: QAState) -> dict[str, Any]:
+            attempt = state.get("attempts", 0) + 1 if name == "answerer" else None
+            worker = deps.worker_for(name)
+            label = f"{worker.backend}:{worker.model}" if worker else "deterministic"
+            trace.emit("node_start", node=name, attempt=attempt, worker=label)
+            t0 = time.perf_counter()
+            out = await fn(state)
+            trace.emit("node_end", node=name, ms=round((time.perf_counter() - t0) * 1000, 1),
+                       summary=out.get("_summary", ""))  # fmt: skip
+            out.pop("_summary", None)
+            return {**out, "path": [name]}
+
+        return node
+
+    async def run_worker(node: str, worker: Worker, task: WorkerTask) -> WorkerResult:
+        backend = f"{worker.backend}:{worker.model}"
+        return await worker.run(
+            task, lambda call: trace.emit("tool_call", node=node, worker=backend, **call)
+        )
+
+    async def node_worker_briefing(node: str, worker: Worker, state: QAState, focus: str
+                                   ) -> dict[str, Any]:  # fmt: skip
+        prompt = NODE_WORKER_TASK.format(node=node, focus=focus, question=state["question"])
+        r = await run_worker(node, worker, WorkerTask(
+            project=state["project"], system_prompt=ANSWERER_SYSTEM, prompt=prompt,
+            max_turns=deps.max_turns, node=node))  # fmt: skip
+        lines = [ln.lstrip("-* ").strip() for ln in r.text.splitlines() if ln.strip()]
+        return {"briefing": [{"node": node, "lines": lines}], "evidence": r.evidence,
+                "tool_calls": r.tool_calls, "worker_runs": [_usage(node, r)],
+                "_summary": f"{len(lines)} briefing lines from {r.backend}"}  # fmt: skip
+
+    # ---- planner: what is the question about, which nodes are needed -------------------
+    async def planner(state: QAState) -> dict[str, Any]:
+        question = redact(state["question"]).text
+        hits = await deps.tools.search_code(question, limit=15)
+        symbols = [s for s in hits["results"]["symbols"]
+                   if s.get("kind") in ("Function", "Endpoint", "DbTable")][:8]  # fmt: skip
+        tables = sorted({s["name"] for s in symbols if s["kind"] == "DbTable"})
+        repos_all = await deps.all_repos()
+        scope = sorted({s["repo"] for s in symbols if s.get("repo")}) or list(repos_all)
+        hinted = any(h in question.lower() for h in CROSS_REPO_HINTS)
+        reasons = []
+        if tables:
+            reasons.append(f"tables {', '.join(tables)}")
+        if hinted:
+            reasons.append("question wording")
+        if len(scope) > 1:
+            reasons.append("symbols in several repos")
+        needs_contract = len(repos_all) > 1 and bool(reasons)
+        if tables or hinted:
+            scope = list(repos_all)
+        if needs_contract:
+            reason = "cross-repo: " + "; ".join(reasons)
+        else:
+            reason = f"single repo: {', '.join(scope)}"
+        plan = {
+            "repos": scope, "tables": tables, "needs_contract": needs_contract,
+            "symbols": [s["id"] for s in symbols],
+            "route": ["cartographer", *(["contract"] if needs_contract else []), "answerer"],
+            "reason": reason,
+        }  # fmt: skip
+        approved = True
+        if state.get("require_approval"):
+            trace.emit("approval_requested", plan=plan)
+            approved = bool(interrupt({"plan": plan}))
+            trace.emit("approval", approved=approved)
+        route = " -> ".join(["cartographer", *(["contract"] if needs_contract else []), "answerer"])
+        return {"plan": plan, "approved": approved, "_summary": f"route {route} ({reason})"}
+
+    # ---- cartographer: per-repo map of what the question touches -----------------------
+    async def cartographer(state: QAState) -> dict[str, Any]:
+        worker = deps.worker_for("cartographer")
+        if worker is not None:
+            focus = "entry points, functions and tables per repo"
+            return await node_worker_briefing("cartographer", worker, state, focus)
+        plan, lines, ev = state["plan"], [], []
+        for repo in plan["repos"]:
+            eps = await deps.tools.list_endpoints(repo)
+            for ep in eps["results"]:
+                handlers = ", ".join(ep.get("handlers", []))
+                lines.append(f"{repo}: entry point {ep['name']} ({ep.get('endpoint_kind')}), "
+                             f"handled by {handlers} {_cite(ep)}")  # fmt: skip
+            ev += eps["evidence"]
+            links = await deps.tools.find_cross_repo_links(repo)
+            for u in links["results"]["unresolved"]:
+                if u.get("repo") == repo:
+                    lines.append(f"{repo}: UNRESOLVED {u['from']} -> {u.get('raw')} "
+                                 f"({u.get('reason')}) {_cite(u)}")  # fmt: skip
+            ev += [e for e in links["evidence"] if e["repo"] == repo]
+        for sym_id in plan["symbols"]:
+            out = await deps.tools.get_symbol(sym_id)
+            sym = out["results"] and out["results"]["symbol"]
+            if sym and sym.get("repo"):
+                lines.append(f"{sym['repo']}: matches the question: {sym['kind']} "
+                             f"{sym['name']} {_cite(sym)}")  # fmt: skip
+                ev += out["evidence"]
+        return {"briefing": [{"node": "cartographer", "lines": lines}],
+                "evidence": list(iter_evidence(ev)),
+                "_summary": f"{len(lines)} facts for repos {plan['repos']}"}  # fmt: skip
+
+    # ---- contract: how the repos connect -------------------------------------------------
+    async def contract(state: QAState) -> dict[str, Any]:
+        worker = deps.worker_for("contract")
+        if worker is not None:
+            return await node_worker_briefing("contract", worker, state,
+                                              "HTTP links, shared tables and unresolved links "
+                                              "between repos")  # fmt: skip
+        out = await deps.tools.find_cross_repo_links()
+        res, lines = out["results"], []
+        for h in res["http_links"]:
+            lines.append(f"HTTP {h.get('method') or ''} {h['from']} ({h['from_repo']}) -> "
+                         f"{h['to']} ({h['to_repo']}), url {h.get('url')} {_cite(h)}")  # fmt: skip
+        for t in res["shared_tables"]:
+            users = ", ".join(f"{r}:{a}" for r, a in t["repos"].items())
+            lines.append(f"shared table {t['table']} used by {users} {' '.join(t['cites'])}")
+        for u in res["unresolved"]:
+            lines.append(f"UNRESOLVED {u['from']} -> {u.get('raw')} ({u.get('reason')}) "
+                         f"{_cite(u)}")  # fmt: skip
+        return {"briefing": [{"node": "contract", "lines": lines}],
+                "evidence": list(iter_evidence(out["evidence"])),
+                "_summary": f"{len(res['http_links'])} HTTP links, "
+                            f"{len(res['shared_tables'])} shared tables, "
+                            f"{len(res['unresolved'])} unresolved"}  # fmt: skip
+
+    # ---- answerer: a worker answers from tools + briefing; citations enforced ----------
+    async def answerer(state: QAState) -> dict[str, Any]:
+        worker = deps.worker_for("answerer")
+        if worker is None:
+            raise ValueError("the answerer node needs a worker (claude_sdk or generic)")
+        attempt = state.get("attempts", 0) + 1
+        briefing = "\n".join(f"- {ln}" for b in state.get("briefing", []) for ln in b["lines"])
+        prompt = ANSWERER_TASK.format(question=redact(state["question"]).text,
+                                      briefing=briefing or "- (none)")  # fmt: skip
+        if attempt > 1:
+            prompt += ANSWERER_RETRY.format(problems=state.get("problems", ""),
+                                            previous=state.get("answer", ""))  # fmt: skip
+        r = await run_worker("answerer", worker, WorkerTask(
+            project=state["project"], system_prompt=ANSWERER_SYSTEM, prompt=prompt,
+            max_turns=deps.max_turns, node="answerer"))  # fmt: skip
+        report = check_citations(r.text, [*state.get("evidence", []), *r.evidence])
+        ok, problems = judge(report)
+        if state.get("reject_first") and attempt == 1 and ok:
+            ok, problems = False, "guardrail drill (--reject-first): first answer rejected"
+        trace.emit("citation_check", attempt=attempt, passed=ok, total=report.total,
+                   valid=report.valid, invalid=report.invalid, uncited=report.uncited_claims,
+                   problems=problems)  # fmt: skip
+        return {
+            "answer": r.text, "attempts": attempt, "accepted": ok, "problems": problems,
+            "citations": {"total": report.total, "valid": report.valid,
+                          "invalid": report.invalid, "uncited": report.uncited_claims,
+                          "prompt_version": ANSWERER_VERSION},
+            "evidence": r.evidence, "tool_calls": r.tool_calls,
+            "worker_runs": [_usage("answerer", r)],
+            "_summary": f"citations {report.valid}/{report.total}, "
+                        f"{'accepted' if ok else 'rejected'}",
+        }  # fmt: skip
+
+    # ---- routing ---------------------------------------------------------------------------
+    def after_planner(state: QAState) -> str:
+        to = "cartographer" if state.get("approved", True) else END
+        reason = "plan approved" if to != END else "plan rejected by reviewer"
+        trace.emit("route", frm="planner", to=to if to != END else "END", reason=reason)
+        return to
+
+    def after_cartographer(state: QAState) -> str:
+        to = "contract" if state["plan"]["needs_contract"] else "answerer"
+        trace.emit("route", frm="cartographer", to=to, reason=state["plan"]["reason"])
+        return to
+
+    def after_answerer(state: QAState) -> str:
+        retry = not state.get("accepted") and state.get("attempts", 0) < MAX_ANSWER_ATTEMPTS
+        to = "answerer" if retry else END
+        if retry:
+            reason = "citation check failed: retry once"
+        else:
+            reason = "accepted" if state.get("accepted") else "still failing after retry: stop"
+        trace.emit("route", frm="answerer", to="answerer" if retry else "END", reason=reason)
+        return to
+
+    g = StateGraph(QAState)
+    g.add_node("planner", traced("planner", planner))
+    g.add_node("cartographer", traced("cartographer", cartographer))
+    g.add_node("contract", traced("contract", contract))
+    g.add_node("answerer", traced("answerer", answerer))
+    g.add_edge(START, "planner")
+    g.add_conditional_edges("planner", after_planner, ["cartographer", END])
+    g.add_conditional_edges("cartographer", after_cartographer, ["contract", "answerer"])
+    g.add_edge("contract", "answerer")
+    g.add_conditional_edges("answerer", after_answerer, ["answerer", END])
+    return g.compile(checkpointer=checkpointer)
+
+
+async def run_question(
+    app: CompiledStateGraph[QAState],
+    question: str,
+    *,
+    project: str,
+    thread_id: str,
+    require_approval: bool = False,
+    reject_first: bool = False,
+    approve: Callable[[dict[str, Any]], bool] | None = None,
+) -> dict[str, Any]:
+    """Run one question to completion, answering approval interrupts via `approve`."""
+    config: RunnableConfig = {"configurable": {"thread_id": thread_id}, "recursion_limit": 25}
+    inputs: QAState = {
+        "question": question, "project": project,
+        "require_approval": require_approval, "reject_first": reject_first,
+    }  # fmt: skip
+    result: dict[str, Any] = await app.ainvoke(inputs, config)
+    while result.get("__interrupt__"):
+        payload = result["__interrupt__"][0].value
+        decision = approve(payload) if approve is not None else False
+        result = await app.ainvoke(Command(resume=decision), config)
+    return result
+
+
+def totals(state: dict[str, Any]) -> dict[str, Any]:
+    runs = state.get("worker_runs", [])
+    keys = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens",
+            "total_tokens", "turns", "tool_calls")  # fmt: skip
+    out: dict[str, Any] = {k: sum(int(r.get(k, 0)) for r in runs) for k in keys}
+    out["cost_usd"] = round(sum(float(r.get("cost_usd", 0.0)) for r in runs), 4)
+    out["models"] = sorted({f"{r['backend']}:{r['model']}" for r in runs})
+    return out

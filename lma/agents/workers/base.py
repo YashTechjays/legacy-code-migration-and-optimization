@@ -16,7 +16,7 @@ from typing import Any, Protocol
 
 from lma.agents.citations import iter_evidence
 
-ToolCallback = Callable[[dict[str, Any]], None]
+ToolCallback = Callable[[dict[str, Any]], object]
 REDACTION_MARK = "[REDACTED:"
 
 

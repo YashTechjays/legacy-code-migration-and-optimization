@@ -73,3 +73,15 @@ def iter_evidence(obj: Any) -> Iterator[dict[str, Any]]:
     elif isinstance(obj, list):
         for v in obj:
             yield from iter_evidence(v)
+
+
+def judge(report: CitationReport) -> tuple[bool, str]:
+    """Accept only answers with citations, none invalid, no uncited claim lines."""
+    problems = []
+    if report.total == 0:
+        problems.append("the answer has no citations")
+    if report.invalid:
+        problems.append(f"citations not backed by any tool result: {report.invalid[:5]}")
+    if report.uncited_claims:
+        problems.append(f"lines with claims but no citation: {report.uncited_claims[:3]}")
+    return (not problems, "; ".join(problems))
