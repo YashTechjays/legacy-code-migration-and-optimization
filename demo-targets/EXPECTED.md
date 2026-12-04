@@ -9,10 +9,10 @@ Synthetic code written by us for the demo. Three PHP repos share one MySQL datab
 |---|---|---|---|
 | shop-web | `place_order()` | WRITE (INSERT) | shop-web/checkout.php:12 |
 | billing-api | `create_invoice()` | READ (SELECT) | billing-api/api/invoice.php:6 |
-| reports | top level of `cron/daily_revenue.php` | READ (SELECT ... JOIN invoices) | reports/cron/daily_revenue.php:5-7 |
+| reports | top level of `cron/daily_revenue.php` | READ (SELECT ... JOIN invoices) | reports/cron/daily_revenue.php:5-6 (query string; run at line 7) |
 
 Nothing else reads or writes `orders`. `invoices` is written by billing-api
-(billing-api/api/invoice.php:9) and read by reports (reports/cron/daily_revenue.php:5-7).
+(billing-api/api/invoice.php:9) and read by reports (reports/cron/daily_revenue.php:5-6).
 
 ## Q2. Trace checkout end to end
 
