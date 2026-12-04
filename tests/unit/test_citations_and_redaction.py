@@ -1,0 +1,51 @@
+from lma.agents.citations import check_citations
+from lma.gateway.redact import redact
+
+SEEN = [{"repo": "shop-web", "path": "checkout.php", "line_start": 8, "line_end": 20}]
+
+
+def test_valid_and_invalid_citations() -> None:
+    answer = (
+        "Checkout writes orders in place_order [shop-web/checkout.php:L11-L11].\n"
+        "It also calls a payment gateway [shop-web/pay.php:L1-L3].\n"
+        "Lines outside the evidence span [shop-web/checkout.php:L40-L41]."
+    )
+    r = check_citations(answer, SEEN)
+    assert (r.total, r.valid) == (3, 1)
+    assert r.invalid == ["[shop-web/pay.php:L1-L3]", "[shop-web/checkout.php:L40-L41]"]
+    assert not r.ok
+
+
+def test_uncited_claims_detected() -> None:
+    answer = (
+        "## Flow\n"
+        "- place_order writes the orders table and order_items table in the shop database\n"
+        "- The audit URL comes from AUDIT_URL, which is unknown statically and not resolved\n"
+        "- place_order [shop-web/checkout.php:L8-L20]"
+    )
+    r = check_citations(answer, SEEN)
+    assert r.ok
+    assert len(r.uncited_claims) == 1 and "order_items" in r.uncited_claims[0]
+
+
+def test_redaction_patterns() -> None:
+    cases = {
+        "mysql_connect('h', 'u', 'pw12345')": "pw12345",
+        "$cfg = array('password' => 'hunter22');": "hunter22",
+        "define('DB_PASS', 'letmein1');": "letmein1",
+        "mysql://app:p4ss@db/acme": "p4ss",
+        "token sk-ant-api03-AbCdEfGhIjKlMnOpQrSt": "sk-ant-api03",
+        "-----BEGIN RSA PRIVATE KEY-----\nMIIabc\n-----END RSA PRIVATE KEY-----": "MIIabc",
+    }
+    for text, secret in cases.items():
+        r = redact(text)
+        assert secret not in r.text and r.count >= 1, text
+
+
+def test_redaction_leaves_code_alone() -> None:
+    code = (
+        "define('BILLING_API_URL', 'http://billing.acme.local');\n"
+        'mysql_query("SELECT * FROM users WHERE id=$id");\n'
+        "sha256 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    )
+    assert redact(code).text == code

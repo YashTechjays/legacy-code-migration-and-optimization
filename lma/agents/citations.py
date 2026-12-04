@@ -1,0 +1,54 @@
+"""Citation enforcement: every citation in an answer must match evidence the tools returned."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Any
+
+CITE = re.compile(r"\[([A-Za-z0-9._-]+)/([^\]\s:]+):L(\d+)(?:-L(\d+))?\]")
+_CLAIM_LINE = re.compile(r"^\s*(?:[-*]|\d+[.)])\s+\S|^\s*[A-Za-z(`]")
+
+
+@dataclass
+class CitationReport:
+    total: int = 0
+    valid: int = 0
+    invalid: list[str] = field(default_factory=list)
+    uncited_claims: list[str] = field(default_factory=list)
+
+    @property
+    def precision(self) -> float:
+        return self.valid / self.total if self.total else 0.0
+
+    @property
+    def ok(self) -> bool:
+        return self.total > 0 and not self.invalid
+
+
+def check_citations(answer: str, seen: list[dict[str, Any]]) -> CitationReport:
+    spans: dict[tuple[str, str], list[tuple[int, int]]] = {}
+    for ev in seen:
+        key = (str(ev["repo"]), str(ev["path"]))
+        spans.setdefault(key, []).append((int(ev["line_start"]), int(ev["line_end"])))
+    report = CitationReport()
+    for m in CITE.finditer(answer):
+        repo, path, a, b = m.group(1), m.group(2), int(m.group(3)), int(m.group(4) or m.group(3))
+        report.total += 1
+        ok = any(s <= b and a <= e for s, e in spans.get((repo, path), []))
+        if ok:
+            report.valid += 1
+        else:
+            report.invalid.append(m.group(0))
+    for line in answer.splitlines():
+        text = line.strip()
+        if (
+            len(text) >= 50
+            and _CLAIM_LINE.match(line)
+            and not text.startswith("#")
+            and not text.endswith(":")
+            and not CITE.search(text)
+            and "unknown" not in text.lower()
+        ):
+            report.uncited_claims.append(text[:120])
+    return report

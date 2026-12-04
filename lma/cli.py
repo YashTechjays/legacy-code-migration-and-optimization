@@ -1,0 +1,217 @@
+"""LMA command line.
+
+lma analyse <manifest.yaml>          parse repos -> graph -> Neo4j
+lma links   -p <project>             cross-repo links, shared tables, unresolved
+lma trace   -p <project> <entry>     deterministic feature trace (no LLM)
+lma ask     -p <project> "question"  orchestrator answer with checked citations
+lma mcp     -p <project>             MCP server over stdio
+lma demo                             analyse the synthetic fixture, then ask
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from collections.abc import Awaitable, Callable
+from pathlib import Path
+from typing import Annotated, Any, TypeVar
+
+import typer
+from rich.console import Console
+from rich.markdown import Markdown
+from rich.panel import Panel
+from rich.table import Table
+
+from lma.agents.orchestrator import Answer, Orchestrator
+from lma.config import get_settings
+from lma.gateway.base import GatewayError
+from lma.gateway.gateway import ModelGateway
+from lma.graph.build import BuildReport, build_project
+from lma.graph.store import GraphStore
+from lma.ingest.manifest import load_manifest
+from lma.log import configure_logging
+from lma.mcp_server.tools import GraphTools
+
+app = typer.Typer(add_completion=False, no_args_is_help=True, help="Legacy Migration Agent")
+console = Console()
+T = TypeVar("T")
+
+DEMO_MANIFEST = (
+    Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "acme" / "manifest.yaml"
+)
+DEMO_QUESTION = "Where is order checkout handled and what does it touch across repos?"
+
+ProjectOpt = Annotated[str, typer.Option("--project", "-p", envvar="LMA_PROJECT")]
+
+
+@app.callback()
+def _main(verbose: Annotated[bool, typer.Option("--verbose", "-v")] = False) -> None:
+    configure_logging("INFO" if verbose else "WARNING", json=False)
+
+
+def _with_tools(project: str, fn: Callable[[GraphTools], Awaitable[T]]) -> T:
+    async def run() -> T:
+        store = GraphStore.from_settings(get_settings())
+        try:
+            return await fn(GraphTools(store, project))
+        finally:
+            await store.close()
+
+    return asyncio.run(run())
+
+
+def _print_report(report: BuildReport, loaded: dict[str, int] | None) -> None:
+    t = Table(title=f"project {report.project}: static analysis")
+    for col in ("repo", "files", "php", "parse errors", "calls resolved", "unresolved"):
+        t.add_column(col)
+    for repo, s in report.repos.items():
+        if repo.startswith("_"):
+            continue
+        t.add_row(
+            repo, str(s["files"]), str(s["php_files"]), str(s["parse_errors"]),
+            str(s["calls_resolved"]), str(s["calls_unresolved"] + s["includes_unresolved"]),
+        )  # fmt: skip
+    console.print(t)
+    console.print(f"nodes: {report.node_counts}")
+    console.print(f"edges: {report.edge_counts}")
+    console.print(f"cross-repo HTTP: {report.repos['_links']}   ({report.duration_s}s)")
+    if report.tables_not_in_schema:
+        console.print(f"[yellow]tables used in code but missing from schema: "
+                      f"{report.tables_not_in_schema}[/]")  # fmt: skip
+    if loaded:
+        console.print(f"[green]loaded into Neo4j:[/] {loaded}")
+
+
+async def _analyse(manifest: Path, load: bool) -> tuple[BuildReport, dict[str, int] | None]:
+    m = load_manifest(manifest)
+    g, report = build_project(m)
+    if not load:
+        return report, None
+    store = GraphStore.from_settings(get_settings())
+    try:
+        return report, await store.replace_project(m.project, g)
+    finally:
+        await store.close()
+
+
+@app.command()
+def analyse(
+    manifest: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    load: Annotated[bool, typer.Option(help="write the graph to Neo4j")] = True,
+) -> None:
+    """Parse every repo in the manifest and (re)build the project graph."""
+    report, loaded = asyncio.run(_analyse(manifest, load))
+    _print_report(report, loaded)
+
+
+@app.command()
+def links(project: ProjectOpt, repo: str | None = None) -> None:
+    """Cross-repo HTTP links, shared tables and unresolved links."""
+    out = _with_tools(project, lambda t: t.find_cross_repo_links(repo))
+    console.print_json(json.dumps(out["results"]))
+
+
+@app.command()
+def trace(project: ProjectOpt, entry: str) -> None:
+    """Deterministic trace from an entry point (no LLM)."""
+    out = _with_tools(project, lambda t: t.trace_feature(entry))
+    res = out["results"]
+    if res is None:
+        console.print(f"[red]{out.get('notes')}[/]")
+        raise typer.Exit(1)
+    console.print(f"[bold]entry[/] {res['entry']['id']}   repos: {res['repos_involved']}")
+    for s in res["steps"]:
+        if s["rel"] in ("CALLS", "CALLS_HTTP", "EXPOSES", "READS", "WRITES", "UNRESOLVED"):
+            extra = f" ({s.get('reason') or s.get('method') or ''})" if s["rel"] in (
+                "UNRESOLVED", "CALLS_HTTP") else ""  # fmt: skip
+            console.print(f"  {s['from']}  -[{s['rel']}]->  {s['to']}{extra}")
+    console.print(f"[bold]tables[/] {res['tables']}")
+    console.print(f"[bold]same-table coupling[/] {res['other_code_touching_same_tables']}")
+    console.print(f"[dim]{len(out['evidence'])} evidence spans[/]")
+
+
+def _render_answer(ans: Answer) -> None:
+    console.print(Panel(Markdown(ans.text or "_(no answer text)_"), title=ans.question))
+    c, u = ans.citations, ans.loop.usage
+    status = "[green]PASS[/]" if c.ok and not c.uncited_claims else "[yellow]REVIEW[/]"
+    console.print(
+        f"citation check {status}: {c.valid}/{c.total} citations match tool evidence"
+        f" (precision {c.precision:.0%}); uncited claim lines: {len(c.uncited_claims)}"
+    )
+    for bad in c.invalid:
+        console.print(f"  [red]not backed by evidence:[/] {bad}")
+    for claim in c.uncited_claims[:5]:
+        console.print(f"  [yellow]uncited:[/] {claim}")
+    console.print(
+        f"[dim]model {ans.loop.model} | {ans.prompt_version} | stop {ans.loop.stop_reason} | "
+        f"turns {ans.loop.turns} | tools {[n for n, _ in ans.loop.tool_calls]} | "
+        f"tokens in/out {u.input_tokens}/{u.output_tokens} | ${u.cost_usd:.4f} | "
+        f"redactions {ans.loop.redactions}[/]"
+    )
+
+
+async def _ask(project: str, question: str) -> Answer:
+    s = get_settings()
+    gateway = ModelGateway.from_settings(s)
+    store = GraphStore.from_settings(s)
+    try:
+        orch = Orchestrator(GraphTools(store, project), gateway, max_turns=s.lma_max_agent_turns)
+        return await orch.ask(question)
+    finally:
+        await store.close()
+
+
+@app.command()
+def ask(
+    project: ProjectOpt,
+    question: str,
+    as_json: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Answer a question with citations checked against tool evidence."""
+    try:
+        ans = asyncio.run(_ask(project, question))
+    except GatewayError as e:
+        console.print(f"[red]model gateway:[/] {e}")
+        raise typer.Exit(2) from e
+    if as_json:
+        payload: dict[str, Any] = {
+            "question": ans.question, "answer": ans.text, "citations_valid": ans.citations.valid,
+            "citations_total": ans.citations.total, "invalid": ans.citations.invalid,
+            "uncited_claims": ans.citations.uncited_claims, "model": ans.loop.model,
+            "cost_usd": ans.loop.usage.cost_usd, "tool_calls": ans.loop.tool_calls,
+        }  # fmt: skip
+        console.print_json(json.dumps(payload, default=str))
+    else:
+        _render_answer(ans)
+
+
+@app.command()
+def mcp(project: ProjectOpt) -> None:
+    """Serve the read-only graph tools over MCP (stdio)."""
+    from lma.mcp_server.server import build_server
+
+    build_server(project).run("stdio")
+
+
+@app.command()
+def demo(
+    question: str = DEMO_QUESTION,
+    llm: Annotated[
+        bool, typer.Option(help="ask the orchestrator (needs ANTHROPIC_API_KEY)")
+    ] = True,
+) -> None:
+    """End-to-end demo on the synthetic 3-repo fixture."""
+    console.rule("1. static analysis: 3 repos + shared schema -> graph")
+    report, loaded = asyncio.run(_analyse(DEMO_MANIFEST, load=True))
+    _print_report(report, loaded)
+    console.rule("2. cross-repo links (deterministic)")
+    links(project=report.project)
+    console.rule("3. trace: shop-web/checkout.php (deterministic)")
+    trace(project=report.project, entry="shop-web/checkout.php")
+    if llm:
+        console.rule("4. orchestrator answer (LLM via gateway, citations verified)")
+        ask(project=report.project, question=question, as_json=False)
+
+
+if __name__ == "__main__":
+    app()

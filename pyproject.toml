@@ -28,6 +28,9 @@ dependencies = [
     "anthropic>=0.40",
 ]
 
+[project.scripts]
+lma = "lma.cli:app"
+
 [dependency-groups]
 dev = [
     "pytest>=8.2",
