@@ -8,6 +8,7 @@ lma ask     -p <project> "question"  orchestrator answer with checked citations
 lma mcp     -p <project>             MCP server over stdio
 lma demo [dir]                       ingest demo-targets/, then ask the 3 demo questions
 lma doctor                           pre-demo checks (Neo4j, project, Claude login)
+lma eval                             golden set: code-based pass/fail, agent vs no-agent baseline
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from lma.agents.trace import RunTrace
 from lma.agents.workers import WorkerUnavailable
 from lma.agents.workflow.session import QuestionOutcome, SessionOptions, run_session
 from lma.config import get_settings
+from lma.evals.golden import Case, CaseScore, load_cases, score, summarise
 from lma.gateway.base import GatewayError
 from lma.gateway.claude_code import AuthError, claude_login_status
 from lma.gateway.gateway import ModelGateway
@@ -56,6 +58,7 @@ DEMO_QUESTION = "Where is order checkout handled and what does it touch across r
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEMO_TARGETS = REPO_ROOT / "demo-targets"
 RUNS_DIR = REPO_ROOT / "runs"
+GOLDEN = REPO_ROOT / "lma" / "evals" / "golden.yaml"
 DEMO_QUESTIONS = [
     "What touches the orders table, across all repos?",
     "Trace checkout: what happens end to end?",
@@ -452,6 +455,117 @@ def _run_workflow(project: str, questions: list[str], opts: SessionOptions) -> N
         trace.path.relative_to(REPO_ROOT) if trace.path.is_relative_to(REPO_ROOT) else trace.path
     )
     console.print(f"[dim]trace saved to {shown} (wall {wall}s)[/]")
+
+
+def _eval_printer(rec: dict[str, Any]) -> None:
+    if rec["event"] == "question":
+        console.print(f"[dim]… {escape(rec['question'][:90])}[/]")
+    elif rec["event"] == "citation_check" and not rec["passed"]:
+        console.print(f"  [yellow]citation check rejected attempt {rec['attempt']}; retrying[/]")
+
+
+def _run_eval_cases(
+    cases: list[Case], opts: SessionOptions, trace: RunTrace
+) -> list[dict[str, Any]]:
+    s = get_settings()
+    rows: list[dict[str, Any]] = []
+    for project in dict.fromkeys(c.project for c in cases):
+        group = [c for c in cases if c.project == project]
+
+        qs = [c.question for c in group]
+        outcomes = asyncio.run(run_session(s, project, qs, trace, opts))
+        for case, o in zip(group, outcomes, strict=True):
+            st = o.state
+            briefing = "\n".join(ln for b in st.get("briefing", []) for ln in b["lines"])
+            agent = score(case, st.get("answer") or "", bool(st.get("accepted")))
+            base = score(case, briefing)
+            rows.append({
+                "id": case.id, "project": case.project, "tags": list(case.tags),
+                "question": case.question, "agent_pass": agent.passed,
+                "agent_failures": agent.failures, "baseline_pass": base.passed,
+                "baseline_failures": base.failures, "attempts": st.get("attempts"),
+                "citations": st.get("citations", {}), "seconds": round(o.seconds, 1),
+                "tokens": o.totals.get("total_tokens"), "tool_calls": o.totals.get("tool_calls"),
+                "cost_usd_api_equivalent": o.totals.get("cost_usd"),
+                "models": o.totals.get("models"), "answer": st.get("answer"),
+            })  # fmt: skip
+            mark = "[green]PASS[/]" if agent.passed else "[red]FAIL[/]"
+            console.print(f"  {mark} {case.id} ({o.seconds:.1f}s)"
+                          + (f" [red]{escape('; '.join(agent.failures))}[/]" if agent.failures
+                             else ""))  # fmt: skip
+    return rows
+
+
+@app.command("eval")
+def eval_golden(
+    cases_file: Annotated[Path, typer.Option("--cases", exists=True, dir_okay=False)] = GOLDEN,
+    only: Annotated[
+        list[str] | None, typer.Option("--only", help="case id, project or tag (repeatable)")
+    ] = None,
+    worker: WorkerOpt = None,
+    model: ModelOpt = None,
+    checkpointer: CheckpointOpt = None,
+    out: Annotated[
+        Path | None, typer.Option(help="results JSON (default runs/eval-<ts>.json)")
+    ] = None,
+) -> None:
+    """Golden set: each case runs through the workflow; code-based checks score the answer
+    and, as a no-agent baseline, the deterministic graph briefing alone."""
+    cases = load_cases(cases_file)
+    if only:
+        cases = [c for c in cases if c.id in only or c.project in only or set(c.tags) & set(only)]
+    if not cases:
+        console.print("[yellow]no cases selected[/]")
+        raise typer.Exit(1)
+    trace = RunTrace(RUNS_DIR, _eval_printer)
+    opts = SessionOptions(worker=worker, model=model, checkpointer=checkpointer, cwd=RUNS_DIR)
+    t0 = time.monotonic()
+    try:
+        rows = _run_eval_cases(cases, opts, trace)
+    except WorkerUnavailable as e:
+        console.print(f"[yellow]skipped: {escape(str(e))}[/]")
+        raise typer.Exit(0) from e
+    except AuthError as e:
+        console.print(f"[red]AUTH: {escape(str(e))}[/]")
+        raise typer.Exit(3) from e
+    except (GatewayError, ServiceUnavailable, OperationalError) as e:
+        console.print(f"[red]{type(e).__name__}: {escape(str(e))}; run `make up` / `lma doctor`[/]")
+        raise typer.Exit(2) from e
+    wall = round(time.monotonic() - t0, 1)
+
+    def _summary(key: str) -> dict[str, Any]:
+        return summarise([CaseScore(r["id"], r[key]) for r in rows])
+
+    tags = sorted({t for r in rows for t in r["tags"]})
+    by_tag = {t: {"agent": sum(r["agent_pass"] for r in rows if t in r["tags"]),
+                  "baseline": sum(r["baseline_pass"] for r in rows if t in r["tags"]),
+                  "total": sum(t in r["tags"] for r in rows)} for t in tags}  # fmt: skip
+    table = Table(title=f"golden set ({len(rows)} cases, {wall}s)")
+    for col in ("case", "tags", "agent", "baseline (no agent)", "tries", "s", "tokens"):
+        table.add_column(col)
+    for r in rows:
+        table.add_row(r["id"], ",".join(r["tags"]), "PASS" if r["agent_pass"] else "FAIL",
+                      "pass" if r["baseline_pass"] else "fail", str(r["attempts"]),
+                      f"{r['seconds']:.1f}", f"{r['tokens'] or 0:,}")  # fmt: skip
+    console.print(table)
+    agent, base = _summary("agent_pass"), _summary("baseline_pass")
+    console.print(f"[bold]agent {agent['passed']}/{agent['total']}[/] · no-agent baseline "
+                  f"{base['passed']}/{base['total']} · by tag: "
+                  + ", ".join(f"{t} {v['agent']}/{v['total']} (base {v['baseline']})"
+                              for t, v in by_tag.items()))  # fmt: skip
+    stamp = time.strftime("%Y%m%dT%H%M%S")
+    dest = out or RUNS_DIR / f"eval-{stamp}.json"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    trace_rel = (
+        trace.path.relative_to(REPO_ROOT) if trace.path.is_relative_to(REPO_ROOT) else trace.path
+    )
+    dest.write_text(json.dumps({
+        "cases_file": str(cases_file.relative_to(REPO_ROOT) if cases_file.is_relative_to(REPO_ROOT)
+                          else cases_file),
+        "trace": str(trace_rel), "seconds": wall, "agent": agent, "baseline": base,
+        "by_tag": by_tag, "cases": rows,
+    }, indent=1, default=str))  # fmt: skip
+    console.print(f"[dim]results {dest} · trace {trace_rel}[/]")
 
 
 @app.command()
