@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass, field
 from typing import Literal
@@ -9,6 +10,10 @@ from typing import Literal
 import sqlglot
 from sqlglot import exp
 from sqlglot.errors import ParseError, TokenError
+
+# sqlglot warns on every statement it can only parse as a generic Command; we already fall
+# back to the regex path and record lower confidence, so its warnings are noise.
+logging.getLogger("sqlglot").setLevel(logging.ERROR)
 
 # Stands in for any non-literal part of a query built in code ($var, CONST, call()).
 PLACEHOLDER = "__lma_var__"
@@ -56,8 +61,13 @@ class DdlResult:
     procedures: list[tuple[str, int]]  # (name, line)
 
 
+# UI text such as "Delete products from this manufacturer?" or "Select a file from the list."
+# Code writes SQL keywords in lower or upper case; prose starts with a capitalised word.
+_PROSE_START = re.compile(r"^\s*\(?\s*[A-Z][a-z]+\s+[a-z]")
+
+
 def looks_like_sql(text: str) -> bool:
-    return bool(_SQL_SHAPE.match(text))
+    return bool(_SQL_SHAPE.match(text)) and not _PROSE_START.match(text)
 
 
 def _table_name(t: exp.Table) -> str:

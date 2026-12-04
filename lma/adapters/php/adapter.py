@@ -13,7 +13,7 @@ from __future__ import annotations
 import hashlib
 import posixpath
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -136,10 +136,23 @@ class RawDispatch:
 
 
 @dataclass
+class RawSql:
+    """A query (or a table-helper call) that uses constants: resolved once the repo's
+    constants are known, e.g. `"select ... from " . TABLE_PRODUCTS`."""
+
+    caller: str
+    parts: list[Part]
+    evidence: Evidence
+    helper: str | None = None  # table-helper function name (first arg = table)
+    access: str = "W"  # helper access: R | W
+
+
+@dataclass
 class ConstDef:
     name: str
     value: str | None
     evidence: Evidence
+    parts: list[Part] = field(default_factory=list)  # e.g. [Const(DIR_WS_INCLUDES), Lit('x/')]
 
 
 @dataclass
@@ -154,6 +167,7 @@ class PhpFileResult:
     http: list[RawHttp] = field(default_factory=list)
     dispatch: list[RawDispatch] = field(default_factory=list)
     constants: list[ConstDef] = field(default_factory=list)
+    sql: list[RawSql] = field(default_factory=list)
     is_web_entry: bool = False
     is_cli_script: bool = False
     parse_errors: int = 0
@@ -215,8 +229,10 @@ class _FileParser:
         db: str,
         is_third_party: bool,
         is_generated: bool,
+        table_helpers: Mapping[str, str] | None = None,
     ) -> None:
         self.repo, self.path, self.src = repo, path, src
+        self.table_helpers = {k.lower(): v for k, v in (table_helpers or {}).items()}
         self.commit_sha, self.db = commit_sha, db
         self.namespace = ""
         self.g = IRGraph()
@@ -525,7 +541,7 @@ class _FileParser:
             value = render(vparts) if is_fully_literal(vparts) else None
             if value is None and args[1].type in ("integer", "float", "boolean"):
                 value = self.text(args[1])
-            self.result.constants.append(ConstDef(cname, value, self.ev(n)))
+            self.result.constants.append(ConstDef(cname, value, self.ev(n), vparts))
             node = IRNode(
                 kind=K.CONFIG_KEY,
                 key=f"{self.repo}:const:{cname}",
@@ -538,6 +554,10 @@ class _FileParser:
             )
             self.g.add_node(node)
             return
+        if lname in self.table_helpers and args:
+            access = self.table_helpers[lname]
+            raw = RawSql(scope.func_uid, self.eval_parts(args[0]), self.ev(n), lname, access)
+            self.result.sql.append(raw)
         if lname == "getenv" and args and args[0].type == "string":
             self.config_key(scope, "env", self.string_value(args[0]), n, "read")
         elif lname == "curl_init" and args:
@@ -704,47 +724,12 @@ class _FileParser:
         parts = self.eval_parts(n)
         if not parts or not isinstance(parts[0], Lit):
             return
-        sql = render(parts)
-        call = _PROC_CALL.match(sql)
-        if call:
-            proc = IRNode(
-                kind=K.STORED_PROC,
-                key=f"{self.db}:{call.group(1).lower()}",
-                name=call.group(1).lower(),
-                props={"db": self.db},
-            )
-            self.g.add_node(proc)
-            self.g.add_edge(Edge(kind=EdgeKind.CALLS, src=scope.func_uid, dst=proc.uid,
-                                 evidence=self.ev(n), props={"via": "sql CALL"}))  # fmt: skip
+        if any(isinstance(p, Const) for p in parts):
+            # table names often live in constants defined in another file: resolve later
+            if looks_like_sql(render(parts)) or _PROC_CALL.match(render(parts)):
+                self.result.sql.append(RawSql(scope.func_uid, parts, self.ev(n)))
             return
-        if not looks_like_sql(sql):
-            return
-        analysis = analyse_query(sql)
-        literal = is_fully_literal(parts)
-        for ta in analysis.tables:
-            if ta.dynamic:
-                continue  # table name itself unknown: surfaced via the function's props
-            table = IRNode(
-                kind=K.DB_TABLE,
-                key=table_key(self.db, ta.table),
-                name=ta.table,
-                props={"db": self.db},
-            )
-            self.g.add_node(table)
-            conf = Confidence.STATIC if analysis.parsed else Confidence.DYNAMIC
-            self.g.add_edge(
-                Edge(
-                    kind=EdgeKind.WRITES if ta.access == "W" else EdgeKind.READS,
-                    src=scope.func_uid,
-                    dst=table.uid,
-                    confidence=conf,
-                    evidence=self.ev(n),
-                    props={"sql_literal": literal},
-                )
-            )
-        if any(ta.dynamic for ta in analysis.tables):
-            fn = self.g.nodes[scope.func_uid]
-            fn.props["dynamic_table_sql"] = True
+        emit_sql(self.g, self.db, scope.func_uid, parts, self.ev(n))
 
     # -- finalise --
     def finish(self, root: Node) -> PhpFileResult:
@@ -780,6 +765,62 @@ class _FileParser:
             self.g.add_node(ep)
             self.g.add_edge(Edge(kind=EdgeKind.EXPOSES, src=res.main_uid, dst=ep.uid))
         return res
+
+
+def emit_sql(g: IRGraph, db: str, caller: str, parts: list[Part], evidence: Evidence) -> int:
+    """READS/WRITES (or CALLS for `CALL proc`) edges for one query. Returns edges added."""
+    sql = render(parts)
+    call = _PROC_CALL.match(sql)
+    if call:
+        proc = IRNode(
+            kind=K.STORED_PROC,
+            key=f"{db}:{call.group(1).lower()}",
+            name=call.group(1).lower(),
+            props={"db": db},
+        )
+        g.add_node(proc)
+        g.add_edge(Edge(kind=EdgeKind.CALLS, src=caller, dst=proc.uid, evidence=evidence,
+                        props={"via": "sql CALL"}))  # fmt: skip
+        return 1
+    if not looks_like_sql(sql):
+        return 0
+    analysis = analyse_query(sql)
+    literal = is_fully_literal(parts)
+    added = 0
+    for ta in analysis.tables:
+        if ta.dynamic:
+            continue  # table name itself unknown: surfaced via the function's props
+        add_table_edge(g, db, caller, ta.table, ta.access, evidence,
+                       Confidence.STATIC if analysis.parsed else Confidence.DYNAMIC,
+                       {"sql_literal": literal})  # fmt: skip
+        added += 1
+    if any(ta.dynamic for ta in analysis.tables) and caller in g.nodes:
+        g.nodes[caller].props["dynamic_table_sql"] = True
+    return added
+
+
+def add_table_edge(
+    g: IRGraph,
+    db: str,
+    caller: str,
+    table: str,
+    access: str,
+    evidence: Evidence,
+    confidence: Confidence,
+    props: dict[str, str | int | float | bool | list[str] | None],
+) -> None:
+    node = IRNode(kind=K.DB_TABLE, key=table_key(db, table), name=table, props={"db": db})
+    g.add_node(node)
+    g.add_edge(
+        Edge(
+            kind=EdgeKind.WRITES if access == "W" else EdgeKind.READS,
+            src=caller,
+            dst=node.uid,
+            confidence=confidence,
+            evidence=evidence,
+            props=dict(props),
+        )
+    )
 
 
 def _unescape(esc: str) -> str:
@@ -836,9 +877,11 @@ def parse_php(
     db: str = "default",
     is_third_party: bool = False,
     is_generated: bool = False,
+    table_helpers: Mapping[str, str] | None = None,
 ) -> PhpFileResult:
     tree = Parser(PHP_LANGUAGE).parse(src)
-    fp = _FileParser(repo, path, src, content_hash, commit_sha, db, is_third_party, is_generated)
+    fp = _FileParser(repo, path, src, content_hash, commit_sha, db, is_third_party, is_generated,
+                     table_helpers)  # fmt: skip
     main_scope = _Scope(func_uid=fp.result.main_uid, cls=None, is_main=True)
     fp.walk(tree.root_node, main_scope)
     fp.finish_scope(main_scope)

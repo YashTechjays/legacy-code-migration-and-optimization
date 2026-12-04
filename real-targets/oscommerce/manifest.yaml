@@ -1,0 +1,26 @@
+# Real open-source legacy PHP: osCommerce 2.3.4 (2014, GPL-2.0), github.com/osCommerce/oscommerce2.
+# Three related apps that are deployed separately but share one MySQL database:
+#   storefront (catalog/), admin panel (catalog/admin/) and web installer (catalog/install/).
+# Fetched read-only into workspaces/ (gitignored) by `lma fetch real-targets/oscommerce`;
+# nothing from it is committed here. Ground truth for spot checks: EXPECTED.md.
+project: oscommerce
+description: osCommerce 2.3.4 storefront + admin + installer (real OSS, PHP 4/5 era, mysql_*)
+migration_path: {backend: B3, frontend: F1}   # not used by discovery
+repos:
+  - name: storefront
+    source: {type: git, url: "https://github.com/osCommerce/oscommerce2.git", ref: v2.3.4,
+             commit: 329d51a0c82f83940fde632183c3487b6eced4bb, subdir: catalog}
+    exclude: [admin, install]
+    language: php
+  - name: admin
+    source: {type: git, url: "https://github.com/osCommerce/oscommerce2.git", ref: v2.3.4,
+             commit: 329d51a0c82f83940fde632183c3487b6eced4bb, subdir: catalog/admin}
+    language: php
+  - name: install
+    source: {type: git, url: "https://github.com/osCommerce/oscommerce2.git", ref: v2.3.4,
+             commit: 329d51a0c82f83940fde632183c3487b6eced4bb, subdir: catalog/install}
+    language: php
+databases:
+  - {name: default, dialect: mysql, schema_files: ["install:oscommerce.sql"]}
+# osCommerce's own DB helper: tep_db_perform(TABLE_ORDERS, $data, 'insert'|'update').
+table_helpers: {tep_db_perform: W}

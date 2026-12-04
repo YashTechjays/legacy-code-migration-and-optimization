@@ -61,13 +61,15 @@ def build_project(manifest: Manifest) -> tuple[IRGraph, BuildReport]:
     for db in manifest.databases:
         for rel in db.schema_files:
             text = manifest.resolve(rel).read_text(encoding="utf-8", errors="replace")
+            schema_repo, schema_path = manifest.schema_ref(rel)
             ddl = parse_ddl(text, db.dialect)
             for t in ddl.tables:
                 tn = Node(
                     kind=NodeKind.DB_TABLE,
                     key=table_key(db.name, t.name),
                     name=t.name,
-                    path=rel,
+                    repo=schema_repo,
+                    path=schema_path,
                     line_start=t.line,
                     line_end=t.line,
                     props={"db": db.name, "in_schema": True},
@@ -88,7 +90,8 @@ def build_project(manifest: Manifest) -> tuple[IRGraph, BuildReport]:
                         kind=NodeKind.STORED_PROC,
                         key=f"{db.name}:{name}",
                         name=name,
-                        path=rel,
+                        repo=schema_repo,
+                        path=schema_path,
                         line_start=line,
                         line_end=line,
                         props={"db": db.name},
@@ -115,7 +118,7 @@ def build_project(manifest: Manifest) -> tuple[IRGraph, BuildReport]:
         )
         g.add_node(repo_node)
         g.add_edge(Edge(kind=EdgeKind.CONTAINS, src=project.uid, dst=repo_node.uid))
-        files = scan_repo(spec.name, root)
+        files = scan_repo(spec.name, root, spec.exclude)
         results: list[PhpFileResult] = []
         for f in files:
             if f.language == "php":
@@ -128,6 +131,7 @@ def build_project(manifest: Manifest) -> tuple[IRGraph, BuildReport]:
                     db=default_db,
                     is_third_party=f.is_third_party,
                     is_generated=f.is_generated,
+                    table_helpers=manifest.table_helpers,
                 )
                 results.append(res)
                 g.merge(res.graph)
@@ -149,7 +153,7 @@ def build_project(manifest: Manifest) -> tuple[IRGraph, BuildReport]:
                 g.add_edge(Edge(kind=EdgeKind.CONTAINS, src=repo_node.uid, dst=fnode.uid))
         php_paths = {r.path for r in results}
         syms = build_symbols(spec.name, results, php_paths)
-        stats = resolve_repo(results, syms, g)
+        stats = resolve_repo(results, syms, g, default_db)
         constants[spec.name] = syms.constants
         all_http.extend((spec.name, h) for r in results for h in r.http)
         php_by_repo[spec.name] = results
@@ -185,7 +189,8 @@ def build_project(manifest: Manifest) -> tuple[IRGraph, BuildReport]:
     _query_stats(other_files["query_stats"], default_db, g)
 
     # 4. Cross-repo linking
-    link_stats = link_http(all_http, constants, g)
+    hosts = {r.name: r.hosts for r in manifest.repos if r.hosts}
+    link_stats = link_http(all_http, constants, g, hosts)
 
     # 5. Report
     for table in g.by_kind(NodeKind.DB_TABLE):

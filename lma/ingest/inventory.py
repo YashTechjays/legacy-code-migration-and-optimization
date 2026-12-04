@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import subprocess
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -41,11 +42,14 @@ def _language(p: Path) -> str:
     return "other"
 
 
-def scan_repo(repo: str, root: Path) -> list[SourceFile]:
+def scan_repo(repo: str, root: Path, exclude: Sequence[str] = ()) -> list[SourceFile]:
     files: list[SourceFile] = []
+    skip = [tuple(Path(e).parts) for e in exclude]
     for p in sorted(root.rglob("*")):
         rel_parts = p.relative_to(root).parts
         if any(part in SKIP_DIRS for part in rel_parts) or not p.is_file():
+            continue
+        if any(rel_parts[: len(e)] == e for e in skip):
             continue
         lang = _language(p)
         if lang == "other":

@@ -1,4 +1,5 @@
-"""Repo-wide resolution of raw adapter facts: calls, includes, dispatch handlers.
+"""Repo-wide resolution of raw adapter facts: calls, includes, dispatch handlers, and SQL
+whose table names come from constants.
 
 Anything that cannot be resolved is kept: as a placeholder node (props.resolved=False)
 reached by an UNRESOLVED edge, or as `external_calls` on the caller (builtins/unknown).
@@ -17,10 +18,16 @@ from lma.adapters.php.adapter import (
     Part,
     PhpFileResult,
     RawCall,
+    RawSql,
+    add_table_edge,
+    emit_sql,
     file_key,
     function_key,
+    is_fully_literal,
+    render,
 )
 from lma.ir import Confidence, Edge, EdgeKind, Evidence, IRGraph, Node, NodeKind, uid
+from lma.ir.models import PropValue
 
 
 @dataclass
@@ -35,6 +42,7 @@ class RepoSymbols:
 
 def build_symbols(repo: str, results: list[PhpFileResult], all_files: set[str]) -> RepoSymbols:
     syms = RepoSymbols(repo=repo, files=all_files)
+    pending: dict[str, list[Part]] = {}
     for r in results:
         for n in r.graph.nodes.values():
             if n.kind != NodeKind.FUNCTION or n.props.get("is_file_main"):
@@ -50,6 +58,19 @@ def build_symbols(repo: str, results: list[PhpFileResult], all_files: set[str]) 
                     syms.functions[_short(qname).lower()].append(n.uid)
         for c in r.constants:
             syms.constants.setdefault(c.name, c.value)
+            if c.value is None and c.parts:
+                pending.setdefault(c.name, c.parts)
+    # define('DIR_WS_CLASSES', DIR_WS_INCLUDES . 'classes/'): resolve chains of constants
+    for _ in range(5):
+        progress = False
+        for name, parts in list(pending.items()):
+            sub = substitute_constants(parts, syms.constants)
+            if syms.constants.get(name) is None and is_fully_literal(sub):
+                syms.constants[name] = render(sub)
+                del pending[name]
+                progress = True
+        if not progress:
+            break
     return syms
 
 
@@ -64,9 +85,13 @@ class ResolveStats:
     calls_unresolved: int = 0
     includes_resolved: int = 0
     includes_unresolved: int = 0
+    sql_with_constants: int = 0  # queries/helper calls that used constants
+    sql_tables_via_constants: int = 0  # table edges found after substituting them
 
 
-def resolve_repo(results: list[PhpFileResult], syms: RepoSymbols, g: IRGraph) -> ResolveStats:
+def resolve_repo(
+    results: list[PhpFileResult], syms: RepoSymbols, g: IRGraph, db: str = "default"
+) -> ResolveStats:
     stats = ResolveStats()
     external: dict[str, set[str]] = defaultdict(set)
     for r in results:
@@ -74,6 +99,8 @@ def resolve_repo(results: list[PhpFileResult], syms: RepoSymbols, g: IRGraph) ->
             _resolve_call(call, syms, g, stats, external)
         for inc in r.includes:
             _resolve_include(r, inc.parts, inc.raw, inc.evidence, syms, g, stats)
+        for q in r.sql:
+            _resolve_sql(q, syms, g, db, stats)
         for d in r.dispatch:
             handlers = [
                 t
@@ -89,6 +116,35 @@ def resolve_repo(results: list[PhpFileResult], syms: RepoSymbols, g: IRGraph) ->
         if node is not None:
             node.props["external_calls"] = sorted(names)
     return stats
+
+
+def substitute_constants(parts: list[Part], constants: dict[str, str | None]) -> list[Part]:
+    out: list[Part] = []
+    for p in parts:
+        value = constants.get(p.name) if isinstance(p, Const) else None
+        out.append(Lit(value) if value is not None else p)
+    merged: list[Part] = []
+    for p in out:
+        if merged and isinstance(p, Lit) and isinstance(merged[-1], Lit):
+            merged[-1] = Lit(merged[-1].text + p.text)
+        else:
+            merged.append(p)
+    return merged
+
+
+def _resolve_sql(q: RawSql, syms: RepoSymbols, g: IRGraph, db: str, stats: ResolveStats) -> None:
+    stats.sql_with_constants += 1
+    parts = substitute_constants(q.parts, syms.constants)
+    if q.helper is None:
+        stats.sql_tables_via_constants += emit_sql(g, db, q.caller, parts, q.evidence)
+        return
+    name = render(parts).strip().strip("`").lower()
+    if is_fully_literal(parts) and name.replace("_", "").isalnum():
+        add_table_edge(g, db, q.caller, name, q.access, q.evidence, Confidence.STATIC,
+                       {"via": q.helper})  # fmt: skip
+        stats.sql_tables_via_constants += 1
+    elif q.caller in g.nodes:
+        g.nodes[q.caller].props["dynamic_table_sql"] = True
 
 
 def _resolve_call(
@@ -165,14 +221,24 @@ def _resolve_include(
     stats: ResolveStats,
 ) -> None:
     file_dir = posixpath.dirname(r.path)
+    parts = substitute_constants(parts, syms.constants)
     target = _include_target(parts, file_dir, syms)
+    conf = Confidence.STATIC
+    props: dict[str, PropValue] = {}
+    if target is None and len(parts) > 1 and isinstance(parts[0], Const):
+        # DIR_FS_CATALOG . 'includes/x.php': the base dir is only known at runtime, the
+        # rest of the path is literal -> match by suffix, flagged as an inference.
+        target = _include_target(parts[1:], "", syms)
+        conf, props = Confidence.DYNAMIC, {"base_dir_constant": parts[0].name}
     if target is not None:
         g.add_edge(
             Edge(
                 kind=EdgeKind.INCLUDES,
                 src=r.file_uid,
                 dst=uid(NodeKind.FILE, file_key(syms.repo, target)),
+                confidence=conf,
                 evidence=evidence,
+                props=props,
             )
         )
         stats.includes_resolved += 1

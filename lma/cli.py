@@ -148,6 +148,9 @@ def analyse(
     _print_report(report, loaded)
 
 
+MAX_LISTED = 12
+
+
 def _print_ingest(g: IRGraph, report: BuildReport, loaded: dict[str, int] | None) -> None:
     c = ingest_counts(g)
     t = Table(title=f"lma ingest: project {report.project!r}", show_header=False)
@@ -163,14 +166,26 @@ def _print_ingest(g: IRGraph, report: BuildReport, loaded: dict[str, int] | None
     for k, v in rows:
         t.add_row(k, str(v))
     console.print(t)
-    for e in g.edges_of(EdgeKind.CALLS_HTTP):
+    http, unresolved = g.edges_of(EdgeKind.CALLS_HTTP), g.edges_of(EdgeKind.UNRESOLVED)
+    for e in http[:MAX_LISTED]:
         ev = e.evidence.cite() if e.evidence else "?"
         console.print(f"  [cyan]HTTP[/] {g.nodes[e.src].name} -> {g.nodes[e.dst].name}"
                       f"  ({g.nodes[e.dst].repo})  {escape(ev)}")  # fmt: skip
-    for e in g.edges_of(EdgeKind.UNRESOLVED):
+    for e in unresolved[:MAX_LISTED]:
         ev = e.evidence.cite() if e.evidence else "?"
         console.print(f"  [yellow]UNRESOLVED[/] {g.nodes[e.src].name} -> "
                       f"{g.nodes[e.dst].name} ({e.props.get('reason')})  {escape(ev)}")  # fmt: skip
+    hidden = max(0, len(http) - MAX_LISTED) + max(0, len(unresolved) - MAX_LISTED)
+    if hidden:
+        console.print(f"  [dim]... {hidden} more (lma links -p {report.project})[/]")
+    for name, st in report.repos.items():
+        if name.startswith("_") or not st.get("php_files"):
+            continue
+        console.print(f"  [dim]{name}: {st['php_files']} PHP files, {st.get('parse_errors', 0)} "
+                      f"parse errors, calls {st.get('calls_resolved', 0)} resolved / "
+                      f"{st.get('calls_unresolved', 0)} unresolved, includes "
+                      f"{st.get('includes_resolved', 0)} / {st.get('includes_unresolved', 0)}, "
+                      f"SQL via constants {st.get('sql_tables_via_constants', 0)}[/]")  # fmt: skip
     where = f"loaded into Neo4j {loaded}" if loaded else "not loaded (--no-load)"
     console.print(f"[dim]parse+link {report.duration_s}s; {where}[/]")
 
@@ -183,12 +198,34 @@ def ingest(
     """Parse every repo under ROOT (manifest.yaml if present) into the project graph."""
     t0 = time.monotonic()
     try:
-        g, report, loaded = asyncio.run(_load(discover_manifest(root), load))
+        manifest = discover_manifest(root, get_settings().lma_workspace_root)
+        g, report, loaded = asyncio.run(_load(manifest, load))
     except ServiceUnavailable as e:
         console.print("[red]Neo4j is not reachable: run `make up`[/]")
         raise typer.Exit(2) from e
+    except FileNotFoundError as e:
+        console.print(f"[red]{escape(str(e))}[/]")
+        raise typer.Exit(2) from e
     _print_ingest(g, report, loaded)
     console.print(f"[dim]total {time.monotonic() - t0:.2f}s[/]")
+
+
+@app.command()
+def fetch(root: Annotated[Path, typer.Argument(exists=True, file_okay=False)]) -> None:
+    """Clone the manifest's git repos (shallow, pinned) into the workspace. Read-only after."""
+    from lma.ingest.git import GitError, fetch_repos
+
+    manifest = discover_manifest(root, get_settings().lma_workspace_root)
+    try:
+        results = fetch_repos(manifest)
+    except GitError as e:
+        console.print(f"[red]{escape(str(e))}[/]")
+        raise typer.Exit(2) from e
+    if not results:
+        console.print("no git repos in the manifest")
+    for r in results:
+        state = "cloned" if r.cloned else "already there"
+        console.print(f"  {r.url} @ {r.ref} -> {r.path}  [dim]{r.commit_sha[:12]} ({state})[/]")
 
 
 @app.command()
