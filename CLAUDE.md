@@ -42,6 +42,27 @@ target generators come after the knowledge graph is solid.
 Full research and design rationale: docs/research-brief.md
 (Section 25 of the brief = edge-case coverage matrix; design must honour it.)
 
+## Demo slice (current priority)
+Live demo tomorrow (10 min, live tool-call traces, no slides). Full Week 1 plan is paused.
+Build ONE small end-to-end slice; keep all existing tests passing; small tested commits.
+- demo-targets/: synthetic shop-web (PHP, mysql_*, checkout writes `orders`, calls
+  billing-api over HTTP), billing-api (/api/invoice: reads `orders`, writes `invoices`),
+  reports (cron: reads `orders` + `invoices`); one unresolvable variable-function call;
+  expected answers in demo-targets/EXPECTED.md (seed for Week 3 evals).
+- `lma ingest demo-targets/` -> Neo4j; prints repos, files, functions, endpoints, tables,
+  cross-repo links, UNRESOLVED edges. Linking: HTTP call -> endpoint, shared tables.
+- Read-only MCP server, 4 tools: search_code, get_neighbourhood, find_db_usage,
+  find_cross_repo_links; every result carries repo/path/lines.
+- Agent: Claude Agent SDK using only those tools; answers only from tool results, cites
+  repo/path:line, says "unknown" rather than guess.
+- Live trace (tool, args, result size, latency ms; tokens + time per question), saved to
+  runs/<timestamp>.jsonl. `make demo` = ingest + 3 questions (orders table, checkout trace,
+  dynamic call must be reported as unresolvable).
+- Guardrails: read-only tools; uncited answer rejected and retried once; secrets redacted
+  before any model call.
+- Auth: Agent SDK uses the local Claude Code login (no ANTHROPIC_API_KEY in .env or shell);
+  gateway config can switch to API key / Bedrock later. Script: docs/demo-script.md.
+
 ## Core principles
 1. The knowledge graph is the memory. Never rely on model context to "hold" a codebase.
 2. Deterministic first: parsers extract facts; LLMs only interpret and summarise.
