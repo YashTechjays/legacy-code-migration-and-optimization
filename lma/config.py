@@ -2,15 +2,23 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import quote
 
+from dotenv import dotenv_values
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+REPO_ROOT = Path(__file__).resolve().parents[1]
+# cwd-relative first, then the repo's own .env, so subprocesses (e.g. the MCP server
+# started by a worker from another directory) find the same settings.
+ENV_FILES = (".env", str(REPO_ROOT / ".env"))
+
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(env_file=ENV_FILES, env_file_encoding="utf-8", extra="ignore")
 
     neo4j_uri: str = "bolt://localhost:7687"
     neo4j_user: str = "neo4j"
@@ -32,7 +40,45 @@ class Settings(BaseSettings):
     lma_max_cost_usd_per_run: float = 2.0
     lma_max_agent_turns: int = 12
 
+    # Workflow (LangGraph) + workers. Worker per node: claude_sdk | generic | none
+    # (none = deterministic node, no LLM). JSON in env, e.g.
+    # LMA_NODE_WORKERS='{"answerer": "generic"}' (merged over the defaults below).
+    lma_node_workers: dict[str, str] = {}
+    lma_generic_model: str = ""  # e.g. openai:gpt-5.1, gemini:gemini-3-pro, ollama:qwen3
+    lma_checkpointer: str = "postgres"  # postgres | memory
+
     lma_workspace_root: Path = Path("./workspaces")
+
+
+DEFAULT_NODE_WORKERS = {
+    "planner": "none",
+    "cartographer": "none",
+    "contract": "none",
+    "answerer": "claude_sdk",
+}
+
+
+def node_workers(s: Settings) -> dict[str, str]:
+    return {**DEFAULT_NODE_WORKERS, **s.lma_node_workers}
+
+
+def postgres_dsn(s: Settings) -> str:
+    pw = quote(s.postgres_password.get_secret_value(), safe="")
+    return (
+        f"postgresql://{s.postgres_user}:{pw}@{s.postgres_host}:{s.postgres_port}/{s.postgres_db}"
+    )
+
+
+def lookup_secret(name: str) -> str | None:
+    """A provider key from the shell or `.env` (cwd or repo root); None when absent/empty."""
+    value = os.environ.get(name)
+    if not value:
+        for f in ENV_FILES:
+            if Path(f).is_file():
+                value = dotenv_values(f).get(name) or value
+                if value:
+                    break
+    return value or None
 
 
 @lru_cache(maxsize=1)

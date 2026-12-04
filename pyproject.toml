@@ -26,6 +26,12 @@ dependencies = [
     "mcp>=1.2",
     "claude-agent-sdk>=0.1",
     "anthropic>=0.40",
+    "langgraph>=1.2.25",
+    "langgraph-checkpoint-postgres>=3.2.1",
+    "langchain-core>=1.9.0",
+    "langchain-mcp-adapters>=0.3.2",
+    "langchain-openai>=1.8.6",
+    "langchain-anthropic>=1.8.0",
 ]
 
 [project.scripts]

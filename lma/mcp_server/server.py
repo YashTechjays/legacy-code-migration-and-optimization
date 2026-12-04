@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import asynccontextmanager
 from typing import Any, TypeVar
 
-from mcp.server.mcpserver import MCPServer
+from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from lma.config import get_settings
@@ -24,7 +24,7 @@ ALL_TOOLS = (
     "search_code", "get_symbol", "get_callers", "get_callees", "get_neighbourhood",
     "trace_feature", "find_db_usage", "find_cross_repo_links", "list_endpoints", "read_source",
 )  # fmt: skip
-READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
+READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
 
 INSTRUCTIONS = (
     "Knowledge graph of a legacy multi-repo system. All tools are read-only and return "
@@ -37,20 +37,20 @@ INSTRUCTIONS = (
 DEMO_TOOLS = ("search_code", "get_neighbourhood", "find_db_usage", "find_cross_repo_links")
 
 
-def build_server(project_id: str, only: Sequence[str] | None = None) -> MCPServer[Any]:
+def build_server(project_id: str, only: Sequence[str] | None = None) -> FastMCP[Any]:
     """`only` restricts the exposed tools (e.g. DEMO_TOOLS); default exposes all of them."""
     store = GraphStore.from_settings(get_settings())
     tools = GraphTools(store, project_id)
 
     @asynccontextmanager
-    async def lifespan(_: MCPServer[Any]) -> AsyncIterator[None]:
+    async def lifespan(_: FastMCP[Any]) -> AsyncIterator[None]:
         try:
             yield None
         finally:
             await store.close()
 
-    server: MCPServer[Any] = MCPServer(
-        name=f"lma-{project_id}", instructions=INSTRUCTIONS, lifespan=lifespan
+    server: FastMCP[Any] = FastMCP(
+        name=f"lma-{project_id}", instructions=INSTRUCTIONS, lifespan=lifespan, log_level="WARNING"
     )
     unknown = set(only or ()) - set(ALL_TOOLS)
     if unknown:
