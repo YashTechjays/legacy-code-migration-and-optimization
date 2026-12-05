@@ -325,6 +325,7 @@ def register(app: typer.Typer) -> None:
     app.command("modeb")(modeb)
     app.command("deliver")(deliver)
     app.command("data-dryrun")(data_dryrun)
+    app.command("optimize")(optimize)
 
 
 def env(
@@ -475,3 +476,64 @@ def data_dryrun(
     console.print(md)
     if not r.get("ok"):
         raise typer.Exit(1)
+
+
+def optimize(
+    target: Annotated[Path, typer.Argument(exists=True, help="target folder or manifest.yaml")],
+    report: Annotated[str, typer.Option(help="report name (see analyze_report)")],
+    candidate: Annotated[
+        list[Path] | None, typer.Option(help="a rewrite script to evaluate (repeatable)")
+    ] = None,
+    worker: Annotated[str, typer.Option(help="rewrite agent: claude | none")] = "claude",
+    model: Annotated[str | None, typer.Option(help="model for the rewrite agent")] = None,
+    orders: Annotated[int, typer.Option(help="synthetic rows in the main table")] = 20_000,
+    runs: Annotated[int, typer.Option(help="timed runs per probe (after a warm-up)")] = 3,
+    budget: Annotated[float, typer.Option(help="USD cap for the rewrite agent")] = 3.0,
+) -> None:
+    """Optimization after parity: evaluate rewrites and indexes on a sandbox (identical
+    results + measured speed-up), write reviewed scripts. Never touches a client database."""
+    from lma.graph.store import GraphStore
+    from lma.mcp_server.tools import GraphTools
+    from lma.optimize.run import OptConfig, optimize_report, render_optimization
+    from lma.optimize.sandbox import Scale
+    from lma.planning.run import load_target
+
+    s = get_settings()
+    m = load_target(target, s.lma_workspace_root)
+
+    async def analysis() -> dict[str, Any]:
+        store = GraphStore.from_settings(s)
+        try:
+            await store.check()
+            out: dict[str, Any] = await GraphTools(store, m.project).analyze_report(report)
+            return out
+        finally:
+            await store.close()
+
+    a = asyncio.run(analysis())
+    if not a.get("results"):
+        console.print(f"[red]{escape('; '.join(a.get('notes') or ['no analysis']))}[/]")
+        raise typer.Exit(2)
+    w = None
+    if worker == "claude":
+        from lma.agents.workers.claude_fix import ClaudeFixWorker
+
+        w = ClaudeFixWorker(s, model=model, profile="sql")
+        for msg in w.prepare():
+            console.print(f"[yellow]{escape(msg)}[/]")
+    elif worker != "none":
+        raise typer.BadParameter("--worker must be claude or none")
+    cfg = OptConfig(scale=Scale(orders=orders), runs=runs, budget_usd=budget)
+    r = asyncio.run(
+        optimize_report(
+            m,
+            a["results"]["report"]["name"],
+            a["results"],
+            worker=w,
+            rewrite_files=candidate or [],
+            cfg=cfg,
+            log=_printer,
+        )
+    )
+    console.print(render_optimization(r))
+    console.print(f"written: {(m.workspace_root / m.project / 'optimize' / r['report']).resolve()}")

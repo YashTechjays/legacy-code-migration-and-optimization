@@ -36,6 +36,8 @@ from lma.migrate.prompts import FIX_SYSTEM, FIX_TASK, GOALS, render_context
 from lma.migrate.worker import FixResult, FixTask
 from lma.modeb.prompts import MODEB_SYSTEM, MODEB_TASK
 from lma.modeb.tools import TOOL_SPECS as MODEB_TOOLS
+from lma.optimize.prompts import OPT_SYSTEM, OPT_TASK
+from lma.optimize.tools import TOOL_SPECS as OPT_TOOLS
 
 SERVER = "unit"
 _STR = {"type": "string"}
@@ -120,10 +122,20 @@ def _render_modeb(task: FixTask, tools: Any) -> str:
     )
 
 
+def _render_sql(task: FixTask, tools: Any) -> str:
+    return OPT_TASK.format(
+        report=task.unit_name,
+        objects=task.unit_path,
+        attempt=task.attempt,
+        context=render_context(task.context),
+    )
+
+
 # profile -> (tool specs, system prompt, task renderer)
 PROFILES: dict[str, tuple[list[tuple[str, str, dict[str, Any], list[str]]], str, Any]] = {
     "dotnet": (TOOLS, FIX_SYSTEM, _render_dotnet),
     "modeb": (MODEB_TOOLS, MODEB_SYSTEM, _render_modeb),
+    "sql": (OPT_TOOLS, OPT_SYSTEM, _render_sql),
 }
 
 
