@@ -139,12 +139,12 @@ class GraphStore:
         """rows: {id, props}. Adds/overwrites those properties; returns nodes matched."""
         n = 0
         for chunk in _chunks(rows):
-            res = await self.query(
-                "UNWIND $rows AS r MATCH (n:Node {project_id: $p, id: r.id}) SET n += r.props "
+            result = await self.driver.execute_query(  # a write: not query(), which reads
+                "UNWIND $rows AS r MATCH (n:Node {uid: $p + '|' + r.id}) SET n += r.props "
                 "RETURN count(n) AS c",
-                p=project_id, rows=list(chunk),
-            )  # fmt: skip
-            n += int(res[0]["c"]) if res else 0
+                {"p": project_id, "rows": list(chunk)},
+            )
+            n += int(result.records[0]["c"]) if result.records else 0
         return n
 
     async def set_edge_props(self, project_id: str, kind: EdgeKind,
