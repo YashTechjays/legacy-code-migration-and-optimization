@@ -11,6 +11,7 @@
   Deterministic first: the legacy diff is 3-way applied to the migrated files; the agent
   is called only when that does not apply, or when build / tests fail afterwards. Checks
   run again (build, covering tests, guards against the NEW legacy baseline).
+- verified test projects covering a ported unit are run again ("retest").
 - in progress: restarted from the updated migration branch (the "rebase").
 - schema changes (*.sql, EF migrations, .edmx) are never ported automatically: they go
   to a person.
@@ -40,7 +41,7 @@ SCHEMA_DIRS = ("migrations/",)
 class CatchupItem:
     unit: str | None  # unit id (None: a file no unit owns)
     name: str
-    action: str  # carry | port | restart | schema | unowned
+    action: str  # carry | port | restart | retest | schema | unowned
     files: list[str] = field(default_factory=list)
     status_before: str | None = None
     outcome: str = ""
@@ -159,7 +160,10 @@ async def plan_catchup(
             (u.id, action), CatchupItem(u.id, u.name, action, status_before=st)
         )
         item.files.append(rel)
-    plan.items = sorted(groups.values(), key=lambda i: (i.action != "carry", i.name))
+    order = {u.id: u.order for u in units}  # carry first, then ports leaves first
+    plan.items = sorted(
+        groups.values(), key=lambda i: (i.action != "carry", order.get(i.unit or "", -1), i.name)
+    )
     return plan
 
 
@@ -230,6 +234,26 @@ async def run_catchup(mig: Migrator, plan: CatchupPlan) -> CatchupPlan:
         job = await mig.port_change(u, patch, i.files, plan.head)
         i.outcome = job.status
         failed = failed or job.status == "failed"
+    # 3. retest: verified test projects covering a ported unit run again (their code did
+    # not change, the code under test did); their credit restores the ported unit's rung 2
+    ported = {i.unit for i in plan.items if i.action in ("port", "restart")}
+    jobs = {j.unit: j for j in await mig.store.list(mig.project)}
+    for t in mig.units:
+        if not t.is_test or t.id in ported or not ported & set(t.deps):
+            continue
+        if t.id not in jobs or jobs[t.id].status not in FINISHED:
+            continue
+        item = CatchupItem(t.id, t.name, "retest", status_before=jobs[t.id].status)
+        job = await mig.port_change(t, "", [], plan.head)
+        item.outcome = job.status
+        failed = failed or job.status == "failed"
+        plan.items.append(item)
+    # covering tests may have credited a ported unit afterwards: report the final status
+    for i in plan.items:
+        if i.action in ("port", "retest") and i.unit is not None:
+            job = await mig.store.get(mig.project, mig.units[0].repo, i.unit)
+            if job is not None:
+                i.outcome = job.status
     if not failed:
         git(["branch", "-f", CAUGHT_UP, plan.head], ws.mirror)
     return plan

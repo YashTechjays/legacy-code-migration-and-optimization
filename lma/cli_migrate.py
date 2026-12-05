@@ -199,7 +199,10 @@ def catchup(
     repo: Annotated[str | None, typer.Option(help="the .NET repo, if there are several")] = None,
     worker: Annotated[str, typer.Option(help="fix worker: claude | none")] = "claude",
     model: Annotated[str | None, typer.Option(help="model for the fix worker")] = None,
-    plan_only: Annotated[bool, typer.Option(help="show the plan, change nothing")] = False,
+    plan_only: Annotated[
+        bool,
+        typer.Option(help="sync lma/legacy and show the plan; the migration branch is not touched"),
+    ] = False,
     unit_budget: Annotated[float, typer.Option(help="USD cap per unit")] = 3.0,
     run_budget: Annotated[float, typer.Option(help="USD cap per run")] = 20.0,
     store: Annotated[str, typer.Option(help="job table: postgres | memory")] = "postgres",

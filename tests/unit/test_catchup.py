@@ -96,10 +96,13 @@ def test_catchup_carries_ports_and_flags_schema(tmp_path: Path) -> None:
     migrated_csproj = git(["show", f"{MIGRATION}:Shop.Core/Shop.Core.csproj"], mirror)
     assert "net10.0" in migrated_csproj and 'Include="Tax.cs"' in migrated_csproj
     assert "legacy fix" in git(["show", f"{MIGRATION}:Shop.Web/Checkout.aspx.cs"], mirror)
-    assert next(i for i in plan.items if i.name == "Shop.Core").outcome in {"compiles", "verified"}
+    # the fake sandbox passes the covering tests, which credit the port: final status shown
+    assert next(i for i in plan.items if i.name == "Shop.Core").outcome == "verified"
     # the schema change waits for a person, so the caught-up marker does not move
     assert git(["rev-parse", CAUGHT_UP], mirror).strip() != head
     assert "a person" in next(i for i in plan.items if i.action == "schema").outcome
+    retest = next(i for i in plan.items if i.action == "retest")
+    assert (retest.name, retest.outcome) == ("Shop.Core.Tests", "verified")
     md = render_catchup(plan.as_dict())
     assert "| Shop.Core | port |" in md and "| schema |" in md
 

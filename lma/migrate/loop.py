@@ -255,10 +255,13 @@ class Migrator:
         added = _carry_compile_items(self.legacy_repo(), repo, u.path)
         self.ws.commit(tree, f"catch-up: legacy change for {u.name} (to {legacy_head[:8]})")
         up = UpgradeResult(u.name)
-        up.notes.append(f"catch-up to legacy {legacy_head[:12]}: files {', '.join(files)}")
+        up.notes.append(
+            f"catch-up to legacy {legacy_head[:12]}: "
+            + (f"files {', '.join(files)}" if files else "re-run after a change it covers")
+        )
         if added:
             up.notes.append(f"new compile items carried into the project: {', '.join(added)}")
-        extra: dict[str, Any] = {"catchup_patch": patch[:8000]}
+        extra: dict[str, Any] = {"catchup_patch": patch[:8000]} if patch else {}
         if conflict:
             extra["notes"] = [
                 "the legacy change did not apply cleanly: port it by hand (diff below)"
