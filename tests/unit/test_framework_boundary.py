@@ -6,7 +6,18 @@ import ast
 from pathlib import Path
 
 LMA = Path(__file__).resolve().parents[2] / "lma"
-CORE = ["ir", "ingest", "adapters", "graph", "mcp_server", "gateway", "paths", "targets", "evals"]
+CORE = [
+    "ir",
+    "ingest",
+    "adapters",
+    "graph",
+    "mcp_server",
+    "gateway",
+    "paths",
+    "targets",
+    "evals",
+    "planning",
+]
 FORBIDDEN = ("langgraph", "langchain", "langchain_core", "claude_agent_sdk")
 
 

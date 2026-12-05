@@ -10,6 +10,9 @@ lma demo [dir]                       ingest demo-targets/, then ask the 3 demo q
 lma doctor                           pre-demo checks (Neo4j, project, Claude login)
 lma eval                             golden set: code-based pass/fail, agent vs no-agent baseline
 lma ui                               demo web page on http://127.0.0.1:8420 (live runs + evidence)
+lma fetch <dir> [--packages]         clone the manifest's git repos (+ NuGet packages)
+lma triage <dir> --solution <sln>    .NET triage: reuse/refactor/rewrite per project + hotspots
+lma verify-graph <dir>               call edges vs the compiler, second build, Neo4j read-back
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import sys
 import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -44,7 +48,7 @@ from lma.graph.build import BuildReport, build_project
 from lma.graph.store import GraphStore
 from lma.graph.summary import ingest_counts
 from lma.ingest.manifest import Manifest, discover_manifest, load_manifest
-from lma.ir import EdgeKind, IRGraph
+from lma.ir import EdgeKind, IRGraph, NodeKind
 from lma.log import configure_logging
 from lma.mcp_server.tools import GraphTools
 
@@ -167,6 +171,9 @@ def _print_ingest(g: IRGraph, report: BuildReport, loaded: dict[str, int] | None
     ]  # fmt: skip
     if c.views or c.stored_procs or c.reports:
         rows.insert(5, ("views / procs / reports", f"{c.views} / {c.stored_procs} / {c.reports}"))
+    modules, packages = g.by_kind(NodeKind.MODULE), g.by_kind(NodeKind.PACKAGE)
+    if modules:
+        rows.insert(3, (".NET projects / packages", f"{len(modules)} / {len(packages)}"))
     for k, v in rows:
         t.add_row(k, str(v))
     console.print(t)
@@ -226,8 +233,18 @@ def ingest(
 
 
 @app.command()
-def fetch(root: Annotated[Path, typer.Argument(exists=True, file_okay=False)]) -> None:
-    """Clone the manifest's git repos (shallow, pinned) into the workspace. Read-only after."""
+def fetch(
+    root: Annotated[Path, typer.Argument(exists=True, file_okay=False)],
+    packages: Annotated[
+        bool,
+        typer.Option(
+            "--packages",
+            help="also download the NuGet packages the .NET projects declare "
+            "(network: the NuGet feed only; lib/ folders only)",
+        ),
+    ] = False,
+) -> None:
+    """Clone the manifest's git repos (pinned) into the workspace. Read-only after."""
     from lma.ingest.git import GitError, fetch_repos
 
     manifest = discover_manifest(root, get_settings().lma_workspace_root)
@@ -241,6 +258,29 @@ def fetch(root: Annotated[Path, typer.Argument(exists=True, file_okay=False)]) -
     for r in results:
         state = "cloned" if r.cloned else "already there"
         console.print(f"  {r.url} @ {r.ref} -> {r.path}  [dim]{r.commit_sha[:12]} ({state})[/]")
+    if packages:
+        _restore_packages(manifest)
+
+
+def _restore_packages(manifest: Manifest) -> None:
+    from lma.adapters.dotnet.projects import load_projects
+    from lma.adapters.dotnet.semantic import packages_dir_for
+    from lma.ingest.nuget import restore
+
+    wanted = {(k.id, k.version) for spec in manifest.repos if spec.language == "dotnet"
+              for p in load_projects(manifest.repo_root(spec)) for k in p.packages
+              if k.version}  # fmt: skip
+    if not wanted:
+        console.print("no NuGet packages declared")
+        return
+    feed = get_settings().lma_nuget_url
+    dest = packages_dir_for(manifest)
+    console.print(f"NuGet: {len(wanted)} packages from {feed} -> {dest}")
+    res = restore(wanted, dest, feed)
+    console.print(f"  restored {len(res.restored)}, already there {len(res.already)}, "
+                  f"failed {len(res.failed)}")  # fmt: skip
+    for label, why in sorted(res.failed.items())[:MAX_LISTED]:
+        console.print(f"  [yellow]failed[/] {escape(label)}: {escape(why)}")
 
 
 @app.command()
@@ -589,6 +629,137 @@ def ui(
         threading.Timer(1.2, webbrowser.open, args=(url,)).start()
     uvicorn.run(create_app(get_settings()), host="127.0.0.1", port=port, loop="asyncio",
                 log_level="warning")  # fmt: skip
+
+
+@app.command()
+def triage(
+    target: Annotated[Path, typer.Argument(exists=True, help="target folder or manifest.yaml")],
+    solution: Annotated[
+        str | None, typer.Option(help="repo-relative .sln (default: every .csproj in the repo)")
+    ] = None,
+    repo: Annotated[str | None, typer.Option(help="the .NET repo, if there are several")] = None,
+    since: Annotated[str | None, typer.Option(help="churn window, e.g. 2018-01-01")] = None,
+    rewrite_pct: float = 50.0,
+    reuse_max_pct: float = 5.0,
+    write: Annotated[bool, typer.Option(help="write the results onto the graph")] = True,
+    explain: Annotated[str | None, typer.Option(help="print the tags behind one project")] = None,
+) -> None:
+    """Triage one .NET solution: reuse / refactor / rewrite per project, measured, + hotspots."""
+    from lma.adapters.dotnet.sidecar import SidecarUnavailable
+    from lma.planning.run import run_triage, write_triage_to_graph
+    from lma.planning.triage import Thresholds
+
+    s = get_settings()
+    cmd = "lma triage " + " ".join(sys.argv[2:])
+    try:
+        result, jpath, mpath = run_triage(
+            target, solution=solution, repo=repo, since=since,
+            thresholds=Thresholds(rewrite_pct=rewrite_pct, reuse_max_pct=reuse_max_pct),
+            workspace_root=s.lma_workspace_root, image=s.lma_roslyn_image, runs_dir=RUNS_DIR,
+            command=cmd)  # fmt: skip
+    except (ValueError, FileNotFoundError, SidecarUnavailable) as e:
+        console.print(f"[red]{escape(str(e))}[/]")
+        raise typer.Exit(2) from e
+    _print_triage(result, explain)
+    if write:
+
+        async def _write() -> dict[str, int]:
+            store = GraphStore.from_settings(s)
+            try:
+                return await write_triage_to_graph(store, result)
+            finally:
+                await store.close()
+
+        try:
+            n = asyncio.run(_write())
+            console.print(f"[dim]graph: {n['modules']} modules, {n['functions']} functions, "
+                          f"{n['classes']} classes updated[/]")  # fmt: skip
+        except ServiceUnavailable:
+            console.print("[yellow]Neo4j not reachable: results not written to the graph[/]")
+    console.print(f"report: {mpath}\njson:   {jpath}")
+
+
+def _print_triage(r: dict[str, Any], explain: str | None) -> None:
+    t = Table(title=f"triage {r['project']}/{r['repo']} {r['solution'] or ''}")
+    for col in ("project", "type", "lines", "rewrite", "refactor", "reuse", "bucket", "human",
+                "bind", "conf"):  # fmt: skip
+        t.add_column(col)
+    for p in r["projects"]:
+        cov = "n/a" if p["bind_coverage"] is None else f"{p['bind_coverage'] * 100:.1f}%"
+        t.add_row(p["name"], p["project_type"], str(sum(p["lines"].values())),
+                  f"{p['pct']['rewrite']}%", f"{p['pct']['refactor']}%", f"{p['pct']['reuse']}%",
+                  p["bucket"], ",".join(p["human_reasons"]) or "-", cov,
+                  p["confidence"])  # fmt: skip
+    console.print(t)
+    sm = r["summary"]
+    console.print(f"buckets {sm['buckets']}  lines {sm['lines_pct']}  needs human "
+                  f"{sm['needs_human']}/{sm['projects']}")  # fmt: skip
+    h = r["hotspots"]
+    console.print(f"hotspots ({', '.join(h['metrics'])}; churn: {h['churn_note']}), "
+                  f"{len(h['cycles'])} class cycles:")  # fmt: skip
+    for c in h["classes"][:10]:
+        console.print(f"  {c['score']:.3f}  {c['name']}  in {c['fan_in']} out {c['fan_out']} "
+                      f"cycle {c['scc_size']} churn {c['churn_commits']}")  # fmt: skip
+    for n in r["notes"]:
+        console.print(f"[yellow]note:[/] {escape(n)}")
+    if explain:
+        p = next((p for p in r["projects"] if p["name"] == explain), None)
+        if p is None:
+            console.print(f"[red]no project {explain!r}[/]")
+            return
+        for x in p["reasons"]:
+            console.print(f"  {x['tag']} ({x['cls']}): {x['lines']} lines, {x['units']} units, "
+                          f"e.g. {', '.join(x['examples'])}")  # fmt: skip
+        for fid, tags in p["function_tags"].items():
+            if tags:
+                console.print(f"    {fid.split(':', 2)[-1]}: {', '.join(tags)}")
+
+
+@app.command("verify-graph")
+def verify_graph(
+    target: Annotated[Path, typer.Argument(exists=True, help="target folder or manifest.yaml")],
+    repo: Annotated[str | None, typer.Option(help="only this .NET repo")] = None,
+    solution: Annotated[str | None, typer.Option(help="repo-relative .sln")] = None,
+    rebuild: Annotated[bool, typer.Option(help="build the graph twice and diff")] = True,
+    neo4j: Annotated[bool, typer.Option(help="diff against Neo4j and write verdicts")] = True,
+) -> None:
+    """Verify the graph: C# call edges vs the compiler, a second build, the Neo4j copy."""
+    from lma.adapters.dotnet.sidecar import SidecarUnavailable
+    from lma.graph.verify.run import run_verify
+
+    s = get_settings()
+    cmd = "lma verify-graph " + " ".join(sys.argv[2:])
+
+    async def _go() -> tuple[dict[str, Any], Path, Path]:
+        store = GraphStore.from_settings(s) if neo4j else None
+        try:
+            return await run_verify(target, repo=repo, solution=solution, rebuild=rebuild,
+                                    store=store, workspace_root=s.lma_workspace_root,
+                                    image=s.lma_roslyn_image, runs_dir=RUNS_DIR,
+                                    command=cmd)  # fmt: skip
+        finally:
+            if store is not None:
+                await store.close()
+
+    try:
+        result, jpath, mpath = asyncio.run(_go())
+    except ServiceUnavailable as e:
+        console.print("[red]Neo4j is not reachable: run `make up`, or pass --no-neo4j[/]")
+        raise typer.Exit(2) from e
+    except (ValueError, FileNotFoundError, SidecarUnavailable, RuntimeError) as e:
+        console.print(f"[red]{escape(str(e))}[/]")
+        raise typer.Exit(2) from e
+    for c in result["compiler"]:
+        share = "n/a" if c["confirmed_share"] is None else f"{c['confirmed_share'] * 100:.1f}%"
+        console.print(f"{c['repo']}: CALLS checked {c['checked']}, confirmed {share} "
+                      f"({c['counts']}), missing {len(c['missing'])}, UNRESOLVED resolvable "
+                      f"{len(c['unresolved_resolvable'])}/{c['unresolved_total']}")  # fmt: skip
+    for d in result["rebuild"]:
+        console.print(f"{d['label']}: {d['differences']} differences "
+                      f"(nodes {d['nodes']}, edges {d['edges']})")  # fmt: skip
+    for n in result["notes"]:
+        console.print(f"[yellow]note:[/] {escape(n)}")
+    console.print(f"report: {mpath}\njson:   {jpath}")
 
 
 @app.command()

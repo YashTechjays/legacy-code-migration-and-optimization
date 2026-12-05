@@ -134,3 +134,45 @@ class GraphStore:
         )
         log.info("graph_loaded", project=project_id, **counts[0])
         return {"nodes": int(counts[0]["nodes"]), "edges": int(counts[0]["edges"])}
+
+    async def set_node_props(self, project_id: str, rows: list[dict[str, Any]]) -> int:
+        """rows: {id, props}. Adds/overwrites those properties; returns nodes matched."""
+        n = 0
+        for chunk in _chunks(rows):
+            res = await self.query(
+                "UNWIND $rows AS r MATCH (n:Node {project_id: $p, id: r.id}) SET n += r.props "
+                "RETURN count(n) AS c",
+                p=project_id, rows=list(chunk),
+            )  # fmt: skip
+            n += int(res[0]["c"]) if res else 0
+        return n
+
+    async def set_edge_props(self, project_id: str, kind: EdgeKind,
+                             rows: list[dict[str, Any]]) -> int:  # fmt: skip
+        """rows: {src, dst, props} (node ids). Returns edges matched."""
+        cypher = _q(
+            "UNWIND $rows AS r MATCH (a:Node {uid: $p + '|' + r.src})"
+            f"-[e:{kind.value}]->(b:Node {{uid: $p + '|' + r.dst}}) SET e += r.props "
+            "RETURN count(e) AS c"
+        )
+        n = 0
+        for chunk in _chunks(rows):
+            result = await self.driver.execute_query(cypher, {"p": project_id, "rows": list(chunk)})
+            n += int(result.records[0]["c"]) if result.records else 0
+        return n
+
+    async def export_project(self, project_id: str) -> tuple[list[dict[str, Any]],
+                                                             list[dict[str, Any]]]:  # fmt: skip
+        """Every node (id + properties) and edge (type, src id, dst id + properties)."""
+        nodes = await self.query(
+            "MATCH (n:Node {project_id: $p}) RETURN n.id AS id, properties(n) AS props",
+            p=project_id,
+        )
+        edges = await self.query(
+            "MATCH (a:Node {project_id: $p})-[e]->(b:Node) "
+            "RETURN a.id AS src, type(e) AS type, b.id AS dst, properties(e) AS props",
+            p=project_id,
+        )
+        return ([{**r["props"], "id": r["id"]} for r in nodes],
+                [{**r["props"], "type": r["type"], "src": r["src"], "dst": r["dst"]}
+                 for r in edges])  # fmt: skip

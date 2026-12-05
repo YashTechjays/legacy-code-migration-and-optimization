@@ -1,0 +1,55 @@
+# B1 (.NET Framework -> .NET 10) rule pack, triage part.
+#   rewrite:  no .NET 10 equivalent; a person redesigns it (and reviews it: human_review)
+#   refactor: a mapped replacement exists; the code changes, the design stays
+# Anything a rule does not name is decided by measurement: a framework type that exists in
+# .NET 10 (or Windows Desktop) is reuse; one that does not is refactor ("unmapped-api"); a
+# NuGet package type is reuse if the package ships a .NET Standard 2.x / .NET 5+ build.
+version: "1"
+types:   # metadata type-name prefix; the longest match wins
+  - {prefix: System.Web.UI, class: rewrite, tag: webforms, replacement: "Razor Pages / Blazor (F2) or React (F1)"}
+  - {prefix: System.Web.Services, class: rewrite, tag: asmx, replacement: "ASP.NET Core Web API (REST) or CoreWCF"}
+  - {prefix: System.ServiceModel.ServiceHost, class: rewrite, tag: wcf-server, replacement: "CoreWCF, gRPC or REST"}
+  - {prefix: System.ServiceModel.Activation, class: rewrite, tag: wcf-server, replacement: "CoreWCF, gRPC or REST"}
+  - {prefix: System.ServiceModel.Web.WebServiceHost, class: rewrite, tag: wcf-server, replacement: "ASP.NET Core Web API"}
+  - {prefix: System.Runtime.Remoting, class: rewrite, tag: remoting, replacement: "gRPC / REST; no .NET 10 remoting"}
+  - {prefix: System.EnterpriseServices, class: rewrite, tag: enterprise-services, replacement: "System.Transactions + explicit services"}
+  - {prefix: System.Workflow, class: rewrite, tag: wf, replacement: "CoreWF or a workflow engine"}
+  - {prefix: System.Activities, class: rewrite, tag: wf, replacement: "CoreWF or a workflow engine"}
+  - {prefix: System.Web.Mvc, class: refactor, tag: aspnet-mvc, replacement: "ASP.NET Core MVC"}
+  - {prefix: System.Web.Http, class: refactor, tag: aspnet-webapi, replacement: "ASP.NET Core controllers"}
+  - {prefix: System.Web.WebPages, class: refactor, tag: aspnet-mvc, replacement: "ASP.NET Core Razor"}
+  - {prefix: System.Web.Optimization, class: refactor, tag: bundling, replacement: "build-time bundling (e.g. WebOptimizer)"}
+  - {prefix: System.Web.Routing, class: refactor, tag: system-web, replacement: "ASP.NET Core routing"}
+  - {prefix: System.Web, class: refactor, tag: system-web, replacement: "ASP.NET Core (HttpContext, middleware); System.Web adapters for a strangler"}
+  - {prefix: Microsoft.Owin, class: refactor, tag: owin, replacement: "ASP.NET Core middleware"}
+  - {prefix: Owin, class: refactor, tag: owin, replacement: "ASP.NET Core middleware"}
+  - {prefix: System.Data.Entity, class: refactor, tag: ef6, replacement: "EF Core 10"}
+  - {prefix: System.Data.Objects, class: refactor, tag: ef6, replacement: "EF Core 10"}
+  - {prefix: System.Data.SqlClient, class: refactor, tag: sqlclient, replacement: "Microsoft.Data.SqlClient"}
+  - {prefix: System.Configuration.ConfigurationManager, class: refactor, tag: config, replacement: "appsettings.json + IConfiguration"}
+  - {prefix: System.Configuration.ConnectionStringSettings, class: refactor, tag: config, replacement: "appsettings.json + IConfiguration"}
+  - {prefix: System.Web.Configuration, class: refactor, tag: config, replacement: "appsettings.json + IConfiguration"}
+  - {prefix: System.Runtime.Serialization.Formatters.Binary, class: refactor, tag: binaryformatter, replacement: "System.Text.Json or a safe serializer (BinaryFormatter is removed)"}
+  - {prefix: System.ServiceModel, class: refactor, tag: wcf, replacement: "CoreWCF (server contracts) or System.ServiceModel.* client packages"}
+  - {prefix: System.Windows.Forms, class: refactor, tag: winforms, replacement: "WinForms on .NET 10 (Windows only)"}
+  - {prefix: System.Drawing, class: refactor, tag: system-drawing, replacement: "System.Drawing.Common (Windows only) or ImageSharp/SkiaSharp"}
+  - {prefix: System.Runtime.InteropServices.ComTypes, class: refactor, tag: com-interop, replacement: "review COM use"}
+files:   # C# file kinds (code-behind)
+  - {suffix: .aspx.cs, class: rewrite, tag: webforms}
+  - {suffix: .ascx.cs, class: rewrite, tag: webforms}
+  - {suffix: .master.cs, class: rewrite, tag: webforms}
+  - {suffix: .asmx.cs, class: rewrite, tag: asmx}
+  - {suffix: .svc.cs, class: rewrite, tag: wcf-server}
+  - {suffix: .ashx.cs, class: refactor, tag: http-handler}
+markup:  # non-C# files, counted by line
+  - {suffix: .aspx, class: rewrite, tag: webforms}
+  - {suffix: .ascx, class: rewrite, tag: webforms}
+  - {suffix: .master, class: rewrite, tag: webforms}
+  - {suffix: .asmx, class: rewrite, tag: asmx}
+  - {suffix: .svc, class: rewrite, tag: wcf-server}
+  - {suffix: .ashx, class: refactor, tag: http-handler}
+  - {suffix: .cshtml, class: refactor, tag: razor}
+  - {suffix: .vbhtml, class: refactor, tag: razor}
+  - {suffix: web.config, class: refactor, tag: config}
+  - {suffix: app.config, class: refactor, tag: config}
+human_review: [webforms, asmx, wcf-server, remoting, enterprise-services, wf, com-interop, binary-reference]
