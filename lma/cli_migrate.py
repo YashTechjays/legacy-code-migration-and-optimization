@@ -223,3 +223,43 @@ def migrate_status(
 def register(app: typer.Typer) -> None:
     app.command("migrate")(migrate)
     app.command("migrate-status")(migrate_status)
+    app.command("env")(env)
+
+
+def env(
+    target: Annotated[Path, typer.Argument(exists=True, help="target folder or manifest.yaml")],
+    build: Annotated[
+        bool, typer.Option(help="docker build missing recipe images (network)")
+    ] = False,
+    smoke: Annotated[bool, typer.Option(help="run the smoke test where an image exists")] = True,
+) -> None:
+    """Environment resolver: runtime per repo, fallback-ladder rung, label, stand-ins."""
+    from datetime import UTC, datetime
+
+    from lma.envresolver.resolve import render_env, resolve_project
+    from lma.planning.run import load_target
+
+    s = get_settings()
+    m = load_target(target, s.lma_workspace_root)
+    rs = resolve_project(m, build=build, smoke=smoke)
+    md = render_env(m.project, rs)
+    RUNS_DIR.mkdir(parents=True, exist_ok=True)
+    stem = f"env-{m.project}-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
+    (RUNS_DIR / f"{stem}.json").write_text(json.dumps([r.as_dict() for r in rs], indent=1))
+    (RUNS_DIR / f"{stem}.md").write_text(md)
+    t = Table(title=f"environments {m.project}")
+    for col in ("repo", "language", "rung", "label", "image", "stand-ins", "smoke"):
+        t.add_column(col)
+    for r in rs:
+        sm = "-" if r.smoke is None else ("passed" if r.smoke["ok"] else "FAILED")
+        t.add_row(
+            r.repo,
+            str(r.profile.get("language")),
+            f"{r.rung} {r.rung_name}",
+            r.label,
+            r.image or "-",
+            str(len(r.stand_ins)),
+            sm,
+        )
+    console.print(t)
+    console.print(f"report: {RUNS_DIR / (stem + '.md')}")

@@ -1,0 +1,17 @@
+# Runtime catalogue (CLAUDE.md "Environment Resolver"). One entry per runtime we can run.
+# `recipe` is a Dockerfile in recipes/ (built locally by `lma env <target> --build`;
+# the build is the only step with network). `host` says what the runtime needs to run.
+version: "1"
+php:
+  # version -> recipe; extensions each recipe has compiled in
+  "5.6": {recipe: php56.Dockerfile, image: "lma-php:5.6", extensions: [mysql, pdo_mysql, mysqli, curl, json]}
+  "7.4": {recipe: php74.Dockerfile, image: "lma-php:7.4", extensions: [pdo_mysql, mysqli, curl, json]}
+  "8.3": {recipe: php83.Dockerfile, image: "lma-php:8.3", extensions: [pdo_mysql, mysqli, curl, json]}
+dotnet:
+  # .NET Framework builds and runs only on Windows (open decision: no Windows host yet)
+  netfx: {host: windows, image: "mcr.microsoft.com/dotnet/framework/sdk:4.8", note: "Windows containers only"}
+  "10.0": {image: "mcr.microsoft.com/dotnet/sdk:10.0"}
+python:
+  "3.12": {recipe: python312.Dockerfile, image: "lma-python:3.12"}
+services:
+  mysql: {image: "mariadb:11.4", note: "stand-in for MySQL 5.x/8.x (synthetic data only)"}
