@@ -1,0 +1,56 @@
+{
+ "command": "lma catchup <scratch>/catchup-target/manifest.yaml --solution Shop.sln --unit-budget 1.5 --run-budget 4",
+ "plan_only": false,
+ "project": "catchup-demo",
+ "repo": "shop",
+ "cost_usd": 0.0,
+ "base": "b8b04793ab20e61726a6e96975196ddc59379906",
+ "head": "60f981ffdce43f5204747538edafb4f46d514d7d",
+ "commits": [
+  "60f981f legacy update (local tree migrate-solution)"
+ ],
+ "items": [
+  {
+   "unit": "Shop.Web/Shop.Web.csproj",
+   "name": "Shop.Web",
+   "action": "carry",
+   "files": [
+    "Shop.Web/Checkout.aspx.cs"
+   ],
+   "status_before": "gated",
+   "outcome": "carried over"
+  },
+  {
+   "unit": null,
+   "name": "(schema)",
+   "action": "schema",
+   "files": [
+    "db/002_add_tax.sql"
+   ],
+   "status_before": null,
+   "outcome": "schema change: a person must review it (never ported automatically)"
+  },
+  {
+   "unit": "Shop.Core/Shop.Core.csproj",
+   "name": "Shop.Core",
+   "action": "port",
+   "files": [
+    "Shop.Core/DiscountPolicy.cs",
+    "Shop.Core/Shop.Core.csproj",
+    "Shop.Core/Tax.cs"
+   ],
+   "status_before": "verified",
+   "outcome": "compiles"
+  },
+  {
+   "unit": "Shop.Core.Tests/Shop.Core.Tests.csproj",
+   "name": "Shop.Core.Tests",
+   "action": "port",
+   "files": [
+    "Shop.Core.Tests/PriceCalculatorTests.cs"
+   ],
+   "status_before": "verified",
+   "outcome": "verified"
+  }
+ ]
+}

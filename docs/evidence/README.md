@@ -16,3 +16,9 @@ Quick look:
 jq -c 'select(.event=="citation_check") | {attempt, passed, total, valid}' docs/evidence/make-demo-run.jsonl
 jq -c 'select(.event=="tool_call") | {tool, ms: .latency_ms}' docs/evidence/make-demo-run.jsonl
 ```
+
+## End to end (2026-12-06)
+
+`end-to-end/`: run reports for Mode A, Mode B, catch-up (both modes), delivery (PR
+bundles, strangler check, data dry runs) and optimization. Local paths were stripped.
+Summary and limits: [`../end-to-end.md`](../end-to-end.md).

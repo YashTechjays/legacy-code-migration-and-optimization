@@ -13,7 +13,7 @@ database is kept at first.
 The agent is a verification machine, not a translator. No migrated unit is accepted on
 the model's say-so. Build the checks before the worker that they check.
 
-## Current state (as of 6 Dec 2026, after build-order items 1-2; verify against the code)
+## Current state (as of 6 Dec 2026, build-order items 1-6 built; verify against the code)
 Built:
 - PHP adapter (tree-sitter-php), SQL parsing (sqlglot), crontab / htaccess / report
   adapters, all emitting the common IR.
@@ -52,12 +52,29 @@ Built:
 - Demo web page (`make ui`, FastAPI in lma/api, static page in lma/ui/demo): live
   workflow trace, cited source, scorecard, graph view. Binds to 127.0.0.1 only.
 - lma/paths: catalogue of the 5 migration paths; B1 has a triage rule pack only.
-- Decision log: DECISIONS.md.
-Not built (packages exist but are empty or skeletal): envresolver, summarise, targets,
-migration rule packs (B1 has triage rules only), Week 3 eval scale (50+ cases,
-two-model runs), graph-verification second-model spot-check and runtime comparison,
-verification engine (ladder), migration workers, catch-up on legacy commits,
-optimization execution, memory, delivery.
+- Decision log: DECISIONS.md (D18-D24 cover the items below).
+- Environment resolver (lma/envresolver): runtime per repo from code, catalogue + Docker
+  recipes (lma-php:5.6/8.3, lma-python:3.12), fallback ladder, labels (`lma env`).
+- Verification (lma/verification): 7-rung ladder, guards (incl. rule-pack policy such as
+  BinaryFormatter), evidence report per unit (JSON + Markdown).
+- Mode A / B1 (lma/migrate): units per .csproj leaves first, mirror + branches, .NET 10
+  Docker sandbox, deterministic upgrade then ClaudeFixWorker, Postgres job table, merge
+  queue, LangGraph migrate workflow with approval gate (`lma migrate`).
+- Mode B / B3 (lma/modeb): endpoint spec, recording on the legacy runtime (synthetic,
+  boundary-aware seed), FastAPI output repo, replay incl. hidden cases (`lma modeb`).
+- Catch-up (lma/migrate/catchup.py): refs lma/legacy, lma/ported, lma/caught-up; carry /
+  port / retest / restart / schema-to-a-person (`lma catchup`); Mode B by file hashes
+  (`lma modeb --changed-only`).
+- Memory (lma/memory): project memory + code-free cross-project playbook.
+- Delivery (lma/delivery): PR bundles with series check, strangler nginx config replayed
+  in Docker, YARP config, data-script sandbox dry run (`lma deliver`, `lma data-dryrun`).
+- Optimization execution (lma/optimize): parity gate, rewrite (agent `sql` profile) /
+  index / combined candidates on a sandbox; identical results + measured speed-up
+  (`lma optimize`). Results: docs/end-to-end.md, docs/evidence/end-to-end/.
+Not built: summarise, targets (B2, F1, F2), Mode B session priming / HTTP stubs, YARP route
+extraction for .NET web units, Windows host runs (rungs 3/6 for Mode A), second model
+(rung 5, graph spot-check), Week 3 eval scale (50+ cases, two-model runs), optimization
+steps after index (summary table, cache, pre-generation, async job: recommendations).
 
 ## Commands
 - First run: `cp .env.example .env` (fill in locally), `make install`, `make up`.
@@ -73,6 +90,12 @@ optimization execution, memory, delivery.
   <entry>` (no model) | `lma analyse <manifest.yaml>` | `lma mcp -p <project>` (stdio
   MCP server) | `lma tool -p <project> <tool> '<json>'` (one tool call, no model)
 - `make demo ARGS="--worker generic --model <name>"` reruns on another model.
+- `lma env <target> [--build]` | `lma migrate <target> --solution S [--worker claude|none]
+  [--approve Unit] [--only Unit]` | `lma migrate-status -p <project>` | `lma catchup
+  <target> --solution S [--plan-only] [--accept-schema --approver NAME]` | `lma modeb
+  <target> --repo R [--changed-only]` | `lma deliver <target> --repo R [--mode A]` |
+  `lma data-dryrun <target> script.sql --database DB` | `lma optimize <target> --report R
+  [--candidate f.sql] [--worker none]`. All write reports to runs/ and workspaces/.
 - `make demo` and `make ui` unset ANTHROPIC_API_KEY / ANTHROPIC_AUTH_TOKEN.
 - Auth: ClaudeSDKWorker uses the local Claude Code login for development (no
   ANTHROPIC_API_KEY in .env or shell). Client work needs commercial API access.
@@ -255,7 +278,13 @@ lma/
   adapters/      # php/, dotnet/, sql/, crontab, htaccess, reports
   graph/         # schema, loader, queries (Neo4j), verify/ (graph verification)
   envresolver/   # runtime detection, catalogue, fallback ladder
-  planning/      # triage report, coupling hotspots (later: work units, ordering)
+  planning/      # triage report, coupling hotspots
+  migrate/       # Mode A loop, units, workspace (mirror/branches), sandbox, jobs, catch-up
+  verification/  # ladder, guards, evidence reports
+  modeb/         # Mode B: spec, Docker stack, recording, replay, compare, tools
+  memory/        # project memory + cross-project playbook
+  delivery/      # PR bundles, strangler routes (nginx/YARP) + check, data dry runs
+  optimize/      # sandbox benchmark, candidate evaluation, SQL rewrite agent tools
   paths/         # migration path definitions (rule packs + profiles)
   targets/       # target generators
   summarise/     # hierarchical summaries, caching

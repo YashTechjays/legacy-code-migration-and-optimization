@@ -243,9 +243,133 @@ Format: **Decision** · options considered · why · trade-offs · evidence.
   - eshop-ntier: 84.6%. Its 8 unverifiable edges are files on disk that no project compiles.
 - **Evidence:** `docs/evidence/graph-verification/`.
 
+## D18 · 2026-12-06 · Open decisions settled with safe defaults for the end-to-end build
+- **Graph store:** Neo4j stays (no switch without a decision).
+- **No Windows host:** legacy .NET Framework code is read, never built or run. Mode A builds
+  and tests the MIGRATED code in `mcr.microsoft.com/dotnet/sdk:10.0` (Linux). Package restore
+  has network access; build and test run with `--network none`.
+- **No second model:** ladder rung 5 is reported as not run.
+- **Recording and benchmarks:** synthetic data only. No traffic recording or database
+  snapshot from a client.
+- **Public base images pulled from Docker Hub / MCR:** `mariadb:11.4`, `php:5.6-cli`,
+  `php:8.3-cli` and `python:3.12-slim` (bases of the `lma-php` / `lma-python` recipes),
+  `nginx:1.27-alpine` (strangler check) and `mcr.microsoft.com/dotnet/sdk:10.0`. Every
+  container runs offline, except the NuGet restore step.
+
+## D19 · 2026-12-06 · Mode A (B1) loop: one unit per project, verification ladder, guards, memory
+- **Units:** one `.csproj` each, leaves first, gated by triage (Web Forms, WCF server, COM ->
+  a person).
+- **Isolation:** work happens on a mirror, never the client checkout. Branches:
+  `lma/cutoff`, `lma/legacy`, `lma/migration`, `lma/unit/<slug>`. Merge queue onto
+  `lma/migration`.
+- **Fix loop:**
+  - deterministic upgrade (rule pack) first; the fix agent only on what is left;
+  - caps on attempts, turns and USD, and a no-progress stop.
+- **Status:**
+  - verified = rung 1 (builds) + rung 2 (the existing tests covering the unit pass,
+    unchanged);
+  - a verified test project credits rung 2 to the units it covers.
+- **Guards:** methods lost, compile list shrunk, tests weakened or skipped, `#if false`,
+  blanket pragmas, and the rule-pack **policy** (BinaryFormatter, the Formatters compat
+  package, new NotImplementedException). A fired guard means needs-review.
+- **Job table:** Postgres. A job's commit must exist on the migration branch, or the job
+  is re-run.
+- **Memory:**
+  - project memory in `workspaces/<p>/memory`;
+  - a code-free cross-project playbook keyed by rule-pack gap with hashed project ids,
+    learning only from verified agent fixes.
+
+## D20 · 2026-12-06 · Environment resolver
+- **Detection:** runtime per repo, from code. PHP version bounds come from code patterns
+  (e.g. `mysql_*` => PHP 5), plus extensions, env vars and externals. .NET comes from
+  project files.
+- **Image choice:** the catalogue picks the OLDEST PHP in range.
+- **Fallback ladder rungs:** exact -> nearest + repair -> stand-ins -> client only -> read only.
+- **Recipes:** working setups are saved to `workspaces/_catalogue/recipes.json`.
+- **Results:** the demo repos run on PHP 5.6 with stand-ins. The .NET Framework targets are
+  "client only" (D18).
+
+## D21 · 2026-12-06 · Mode B (B3 PHP -> FastAPI): spec, record, replay with hidden cases
+- **Spec per endpoint:** comes from the graph and the source (inputs, tables, response,
+  includes). Endpoints needing session priming or HTTP stubs are gated.
+- **Recording:** on the resolved legacy runtime against a synthetic seed. The database is
+  reset per case.
+- **Hidden cases:** every 3rd case is hidden from the agent and replayed afterwards (overfit
+  check).
+- **Comparison is strict:** JSON types count, the database diff counts, and only
+  timestamps are normalised.
+- **Boundary-aware seed:** numbers the code compares with add seed rows at and just above
+  the boundary, plus cases that hit them. Found on a catch-up run where the new branch went
+  unexercised.
+- **Output:** a separate repo per legacy repo; the agent writes only under `app/`.
+- **Guards:** hard-coded responses, unwritten tables, overfitting.
+
+## D22 · 2026-12-06 · Catch-up on legacy commits
+- **Refs:**
+  - `lma/ported`: the legacy commit the migrated code matches;
+  - `lma/caught-up`: code AND schema dealt with.
+  - Code keeps flowing while a schema change waits for a person (`lma catchup
+    --accept-schema --approver`, recorded in project memory).
+- **Per changed file:**
+  - **carry:** the unit is not migrated yet; the legacy change is applied as is.
+  - **port:** 3-way apply + new compile items, then the same fix loop, guards (against
+    the NEW legacy baseline) and ladder.
+  - **retest:** the covering test projects run again.
+  - **restart:** a unit still in progress is restarted.
+  - **schema:** goes to a person.
+- **Mode B:** sha256 of each endpoint's legacy files is kept in the evidence. Changed
+  endpoints are re-recorded and the existing port is replayed; the agent is called only on
+  a mismatch. `--changed-only` skips the rest (status `unchanged`, never re-marked
+  verified).
+
+## D23 · 2026-12-06 · Delivery: PR bundles, strangler routing, data dry runs
+- **Bundles:** one per unit (Mode A) or endpoint (Mode B): patch, PR.md (evidence,
+  review points, rollback), evidence.json.
+  - Only `verified` is ready; compiles / needs-review are DRAFT; the rest is listed as not
+    delivered.
+  - The Mode A diff base is `lma/ported`, so a PR never carries legacy changes.
+- **Series check:** the patches, applied in order on the base, must reproduce the migrated
+  tree exactly, and reverted in reverse order must give the base back.
+- **Strangler routing:**
+  - Only verified endpoints are routed to the new app.
+  - The generated nginx config is run in Docker in front of legacy and the new app, and
+    every recording is replayed through it (upstream checked).
+  - The YARP config is generated but not exercised (no .NET web unit verified; route
+    extraction not built).
+- **Data scripts:** dry-run only on a synthetic MariaDB sandbox (row counts, CHECKSUM TABLE,
+  columns). Production runs stay with a person.
+
+## D24 · 2026-12-06 · Optimization execution after parity
+- **Gate:** the report's entry code must be verified (Mode B evidence), otherwise
+  `blocked`.
+- **Candidates, in ladder order:**
+  - rewrite: by the agent (`sql` profile, which cannot change data, tables or indexes) or a
+    file;
+  - the analysis's index DDL;
+  - both together.
+- **Sandbox:**
+  - MariaDB, the legacy SQL objects, 20k synthetic orders with an edge layer (NULLs,
+    many-to-one keys, orphans, zero / negative amounts, timestamps on month starts and on
+    NOW() - k months +/- 1 s);
+  - NOW() frozen;
+  - timings taken inside the container.
+- **Accept only if:**
+  - every probe gives identical results (exact decimal text; row order where the legacy
+    SQL sorts);
+  - base tables are unchanged;
+  - total time drops by >= 1.2x and no probe regresses.
+- **Output:** reviewed scripts + evidence. The later ladder steps (summary table, cache,
+  pre-generation, async job) stay recommendations: they need client decisions.
+- **Measured (demo):** rewrite 277x, indexes 50x, both 302x. A rewrite without the legacy
+  multiplicity quirk was 55x faster and rejected on results.
+
 ---
 
 ## Open decisions (for Week 2)
+- Windows host for running legacy .NET Framework apps (unlocks rungs 3 and 6 for Mode A, D18).
+- Second model for rung 5 (Gemini pending client approval, D18).
+- Session priming and HTTP stubs for Mode B recording (unblocks gated endpoints, D21).
+- Route extraction for migrated .NET web projects so YARP routes migrated pages (D23).
 - Triage project buckets on MVC-heavy solutions: keep "rewrite ≥ 50%, reuse < 5%" (87 of 88 Orchard
   projects are refactor), or add a finer bucket (D16).
 - Take CALLS edges from the semantic mode at ingest when packages are restored (targets Orchard's

@@ -113,6 +113,31 @@ uv run lma verify-graph real-targets/orchard          # CALLS vs Roslyn, second 
   - 99.6% of 17,953 CALLS edges confirmed; rebuild diff 0.
 - Details, limits and the bugs this found: [`docs/triage-and-verification.md`](docs/triage-and-verification.md). Evidence: `docs/evidence/triage/`, `docs/evidence/graph-verification/`.
 
+## Migrate, catch up, deliver, optimize
+
+```bash
+uv run lma env demo-targets --build                       # runtime per repo, Docker recipes
+uv run lma migrate tests/fixtures/dotnet/migrate-solution.manifest.yaml --solution Shop.sln  # Mode A: .NET -> .NET 10
+uv run lma modeb demo-targets --repo billing-api          # Mode B: PHP -> FastAPI, recorded behaviour
+uv run lma catchup <target> --solution Shop.sln           # port legacy commits made after the cutoff
+uv run lma deliver demo-targets --repo billing-api        # PR bundles + strangler config replayed via nginx
+uv run lma data-dryrun demo-targets script.sql --database shop   # data script on a sandbox copy only
+uv run lma optimize demo-targets --report monthly_revenue # after parity: identical results + speed-up
+```
+- **Verification:** a unit or endpoint is verified only on checks that ran.
+  - Mode A: it builds on .NET 10 and the existing tests pass unchanged.
+  - Mode B: every recorded case, hidden ones included, gives the same response and the
+    same database changes.
+  - Otherwise it says compiles, needs-review, gated or failed.
+- **Measured:**
+  - Fixture: 3 projects verified, 1 compiles, Web Forms gated; $0.18.
+  - eShopLegacyMVC: compiles on .NET 10 only (no tests exist); $1.96.
+  - Demo endpoints: 2 verified (9/9 and 6/6 cases), session endpoint gated.
+  - Catch-up ported a legacy rule change with no agent call.
+  - The monthly revenue report ran 277x faster in the sandbox with identical results; a
+    subtly wrong rewrite was rejected.
+- Details and limits: [`docs/end-to-end.md`](docs/end-to-end.md). Evidence: `docs/evidence/end-to-end/`.
+
 ## Real legacy repos (fetched read-only into `workspaces/`, never committed)
 
 ```bash

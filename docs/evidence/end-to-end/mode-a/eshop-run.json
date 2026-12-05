@@ -1,0 +1,77 @@
+{
+ "kind": "migration-run",
+ "project": "eshop-legacy",
+ "repo": "eshop-mvc",
+ "solution": "eShopLegacyMVC.sln",
+ "path": "B1 .NET Framework -> .NET 10",
+ "legacy_commit": "63bc9ec4414d7e281dc9f9d7bdcf70030950457d",
+ "cutoff": "63bc9ec4414d7e281dc9f9d7bdcf70030950457d",
+ "migration_head": "c3adaf9f7cd42f0edcfcc554a74b553a8c9f2e2a",
+ "workspace": "workspaces/eshop-legacy/migration/eshop-mvc",
+ "started_at": "2026-12-05T21:10:53+00:00",
+ "finished_at": "2026-12-05T21:18:25+00:00",
+ "command": "lma migrate real-targets/eshop-legacy --repo eshop-mvc --solution eShopLegacyMVC.sln --max-attempts 2 --unit-budget 4 --run-budget 12",
+ "worker": {
+  "backend": "claude_sdk",
+  "model": "claude-opus-5-5"
+ },
+ "cost_usd": 1.9611,
+ "counts": {
+  "compiles": 3
+ },
+ "units": [
+  {
+   "order": 0,
+   "name": "eShopLegacy.Utilities",
+   "path": "eShopLegacy.Utilities/eShopLegacy.Utilities.csproj",
+   "kind": "library",
+   "test": false,
+   "bucket": "refactor",
+   "gate": [],
+   "status": "compiles",
+   "attempts": 1,
+   "cost_usd": 0.0786,
+   "detail": "rung 1 compile passed",
+   "evidence": "workspaces/eshop-legacy/migration/eshop-mvc/evidence/eshoplegacy-utilities.json",
+   "commit": "1a2ceebf737c4783533d5ba2dd94245a90555b6a",
+   "approved_by": null
+  },
+  {
+   "order": 1,
+   "name": "eShopLegacyMVC",
+   "path": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+   "kind": "mvc",
+   "test": false,
+   "bucket": "refactor",
+   "gate": [],
+   "status": "compiles",
+   "attempts": 1,
+   "cost_usd": 1.8825,
+   "detail": "rung 1 compile passed",
+   "evidence": "workspaces/eshop-legacy/migration/eshop-mvc/evidence/eshoplegacymvc.json",
+   "commit": "ee05fcef7fc0848570b504b6aa85ca2a153fd098",
+   "approved_by": null
+  },
+  {
+   "order": 2,
+   "name": "eShopPorted",
+   "path": "eShopPorted/eShopPorted.csproj",
+   "kind": "library",
+   "test": false,
+   "bucket": "refactor",
+   "gate": [],
+   "status": "compiles",
+   "attempts": 0,
+   "cost_usd": 0.0,
+   "detail": "rung 1 compile passed",
+   "evidence": "workspaces/eshop-legacy/migration/eshop-mvc/evidence/eshopported.json",
+   "commit": "c3adaf9f7cd42f0edcfcc554a74b553a8c9f2e2a",
+   "approved_by": null
+  }
+ ],
+ "thread": "migrate-eshop-legacy-e55308d7",
+ "memory": {
+  "learned": 0,
+  "promoted": 0
+ }
+}

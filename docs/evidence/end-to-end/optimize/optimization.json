@@ -1,0 +1,411 @@
+{
+ "kind": "optimization",
+ "project": "demo",
+ "report": "monthly_revenue",
+ "generated_at": "2026-12-05T22:06:03+00:00",
+ "prompt_version": "opt-v1",
+ "frozen_now": "2026-11-30 12:00:00",
+ "scale": {
+  "users": 500,
+  "orders": 20000,
+  "months": 30,
+  "invoice_share": 80,
+  "extra": {}
+ },
+ "candidates": [
+  {
+   "id": "rewrite",
+   "kind": "rewrite",
+   "title": "Set-based rewrite of sp_monthly_revenue_report, v_monthly_revenue",
+   "sql": "-- v_monthly_revenue: one pass over orders (+ invoices) instead of a correlated subquery per month.\n-- Rows are read from the first day of the window's first month so open_invoices can still count the\n-- whole calendar month (legacy behaviour); the other measures only count rows inside the 24-month window.\nCREATE OR REPLACE VIEW v_monthly_revenue AS\nSELECT DATE_FORMAT(o.created_at, '%Y-%m') AS month,\n       COUNT(CASE WHEN o.created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH) THEN 1 END) AS order_count,\n       SUM(CASE WHEN o.created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH) THEN o.total END) AS revenue,\n       SUM(CASE WHEN o.created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH)\n                THEN CASE WHEN i.status = 'paid' THEN i.amount ELSE 0 END END) AS paid_amount,\n       COUNT(CASE WHEN i.status = 'open' THEN 1 END) AS open_invoices\nFROM orders o\nLEFT JOIN (SELECT DISTINCT id, order_id, status, amount FROM invoices) i  -- materialized + auto-keyed on order_id\n       ON i.order_id = o.id\nWHERE o.created_at >= CAST(DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 24 MONTH), '%Y-%m-01') AS DATETIME)\nGROUP BY DATE_FORMAT(o.created_at, '%Y-%m')\nHAVING COUNT(CASE WHEN o.created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH) THEN 1 END) > 0;\n\nDROP PROCEDURE IF EXISTS sp_monthly_revenue_report;\nDELIMITER //\nCREATE PROCEDURE sp_monthly_revenue_report(IN p_year INT)\nBEGIN\n  DECLARE v_cut DATETIME;       -- legacy view window start (NOW() - 24 months)\n  DECLARE v_cut_month DATETIME; -- first day of the window's first month\n  DECLARE v_ys DATETIME;        -- start of p_year\n  DECLARE v_ye DATETIME;        -- start of p_year + 1\n  DECLARE v_lo DATETIME;        -- first day read for per-month counts\n\n  SET v_cut = DATE_SUB(NOW(), INTERVAL 24 MONTH);\n  SET v_cut_month = CAST(DATE_FORMAT(v_cut, '%Y-%m-01') AS DATETIME);\n  SET v_ys = CAST(MAKEDATE(p_year, 1) AS DATETIME);\n  SET v_ye = v_ys + INTERVAL 1 YEAR;\n  SET v_lo = IF(v_cut_month > v_ys, v_cut_month, v_ys);\n\n  SELECT CAST(t.month AS CHAR(7))           AS month,\n         CAST(t.revenue AS DECIMAL(12,2))   AS revenue,\n         CAST(t.paid AS DECIMAL(12,2))      AS paid,\n         t.open_invoices                    AS open_invoices,\n         t.customers                        AS customers\n  FROM (\n    SELECT DATE_FORMAT(o.created_at, '%Y-%m') AS month,\n           COUNT(CASE WHEN o.created_at >= v_cut THEN 1 END) AS in_window,\n           SUM(CASE WHEN o.created_at >= v_cut THEN o.total END) AS revenue,\n           SUM(CASE WHEN o.created_at >= v_cut\n                    THEN CASE WHEN i.status = 'paid' THEN i.amount ELSE 0 END END) AS paid,\n           COUNT(CASE WHEN i.status = 'open' THEN 1 END) AS open_invoices,\n           COUNT(DISTINCT o.user_id) AS customers\n    FROM orders o\n    LEFT JOIN (SELECT DISTINCT id, order_id, status, amount FROM invoices) i\n           ON i.order_id = o.id\n    WHERE o.created_at >= v_lo AND o.created_at < v_ye\n    GROUP BY DATE_FORMAT(o.created_at, '%Y-%m')\n  ) t\n  WHERE t.in_window > 0\n  ORDER BY t.month;\nEND //\nDELIMITER ;\n",
+   "source": "agent",
+   "ladder_step": "rewrite"
+  },
+  {
+   "id": "index",
+   "kind": "index",
+   "title": "Indexes for the join and date-range columns",
+   "sql": "CREATE INDEX ix_invoices_order_id_status ON invoices (order_id, status);\nCREATE INDEX ix_orders_created_at ON orders (created_at);\n",
+   "source": "analysis",
+   "ladder_step": "index"
+  },
+  {
+   "id": "combined",
+   "kind": "combined",
+   "title": "Set-based rewrite of sp_monthly_revenue_report, v_monthly_revenue + indexes",
+   "sql": "-- v_monthly_revenue: one pass over orders (+ invoices) instead of a correlated subquery per month.\n-- Rows are read from the first day of the window's first month so open_invoices can still count the\n-- whole calendar month (legacy behaviour); the other measures only count rows inside the 24-month window.\nCREATE OR REPLACE VIEW v_monthly_revenue AS\nSELECT DATE_FORMAT(o.created_at, '%Y-%m') AS month,\n       COUNT(CASE WHEN o.created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH) THEN 1 END) AS order_count,\n       SUM(CASE WHEN o.created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH) THEN o.total END) AS revenue,\n       SUM(CASE WHEN o.created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH)\n                THEN CASE WHEN i.status = 'paid' THEN i.amount ELSE 0 END END) AS paid_amount,\n       COUNT(CASE WHEN i.status = 'open' THEN 1 END) AS open_invoices\nFROM orders o\nLEFT JOIN (SELECT DISTINCT id, order_id, status, amount FROM invoices) i  -- materialized + auto-keyed on order_id\n       ON i.order_id = o.id\nWHERE o.created_at >= CAST(DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 24 MONTH), '%Y-%m-01') AS DATETIME)\nGROUP BY DATE_FORMAT(o.created_at, '%Y-%m')\nHAVING COUNT(CASE WHEN o.created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH) THEN 1 END) > 0;\n\nDROP PROCEDURE IF EXISTS sp_monthly_revenue_report;\nDELIMITER //\nCREATE PROCEDURE sp_monthly_revenue_report(IN p_year INT)\nBEGIN\n  DECLARE v_cut DATETIME;       -- legacy view window start (NOW() - 24 months)\n  DECLARE v_cut_month DATETIME; -- first day of the window's first month\n  DECLARE v_ys DATETIME;        -- start of p_year\n  DECLARE v_ye DATETIME;        -- start of p_year + 1\n  DECLARE v_lo DATETIME;        -- first day read for per-month counts\n\n  SET v_cut = DATE_SUB(NOW(), INTERVAL 24 MONTH);\n  SET v_cut_month = CAST(DATE_FORMAT(v_cut, '%Y-%m-01') AS DATETIME);\n  SET v_ys = CAST(MAKEDATE(p_year, 1) AS DATETIME);\n  SET v_ye = v_ys + INTERVAL 1 YEAR;\n  SET v_lo = IF(v_cut_month > v_ys, v_cut_month, v_ys);\n\n  SELECT CAST(t.month AS CHAR(7))           AS month,\n         CAST(t.revenue AS DECIMAL(12,2))   AS revenue,\n         CAST(t.paid AS DECIMAL(12,2))      AS paid,\n         t.open_invoices                    AS open_invoices,\n         t.customers                        AS customers\n  FROM (\n    SELECT DATE_FORMAT(o.created_at, '%Y-%m') AS month,\n           COUNT(CASE WHEN o.created_at >= v_cut THEN 1 END) AS in_window,\n           SUM(CASE WHEN o.created_at >= v_cut THEN o.total END) AS revenue,\n           SUM(CASE WHEN o.created_at >= v_cut\n                    THEN CASE WHEN i.status = 'paid' THEN i.amount ELSE 0 END END) AS paid,\n           COUNT(CASE WHEN i.status = 'open' THEN 1 END) AS open_invoices,\n           COUNT(DISTINCT o.user_id) AS customers\n    FROM orders o\n    LEFT JOIN (SELECT DISTINCT id, order_id, status, amount FROM invoices) i\n           ON i.order_id = o.id\n    WHERE o.created_at >= v_lo AND o.created_at < v_ye\n    GROUP BY DATE_FORMAT(o.created_at, '%Y-%m')\n  ) t\n  WHERE t.in_window > 0\n  ORDER BY t.month;\nEND //\nDELIMITER ;\n\nCREATE INDEX ix_invoices_order_id_status ON invoices (order_id, status);\nCREATE INDEX ix_orders_created_at ON orders (created_at);\n",
+   "source": "agent",
+   "ladder_step": "rewrite+index"
+  }
+ ],
+ "verdicts": [
+  {
+   "candidate": "rewrite",
+   "status": "accepted",
+   "why": [],
+   "parity": {
+    "sp_monthly_revenue_report(2026)": true,
+    "sp_monthly_revenue_report(2025)": true,
+    "sp_monthly_revenue_report(2024)": true,
+    "sp_monthly_revenue_report(1999)": true,
+    "v_monthly_revenue": true
+   },
+   "timings": {
+    "sp_monthly_revenue_report(2026)": {
+     "legacy_ms": [
+      2384.85,
+      2412.0,
+      2395.06
+     ],
+     "candidate_ms": [
+      10.05,
+      8.42,
+      8.23
+     ],
+     "legacy_median": 2395.06,
+     "candidate_median": 8.42
+    },
+    "sp_monthly_revenue_report(2025)": {
+     "legacy_ms": [
+      2631.28,
+      2673.02,
+      2650.31
+     ],
+     "candidate_ms": [
+      9.55,
+      9.07,
+      8.81
+     ],
+     "legacy_median": 2650.31,
+     "candidate_median": 9.07
+    },
+    "sp_monthly_revenue_report(2024)": {
+     "legacy_ms": [
+      239.78,
+      250.42,
+      238.71
+     ],
+     "candidate_ms": [
+      5.27,
+      5.46,
+      5.24
+     ],
+     "legacy_median": 239.78,
+     "candidate_median": 5.27
+    },
+    "sp_monthly_revenue_report(1999)": {
+     "legacy_ms": [
+      2.21,
+      2.29,
+      2.18
+     ],
+     "candidate_ms": [
+      1.67,
+      1.58,
+      1.58
+     ],
+     "legacy_median": 2.21,
+     "candidate_median": 1.58
+    },
+    "v_monthly_revenue": {
+     "legacy_ms": [
+      5160.41,
+      5147.9,
+      5141.86
+     ],
+     "candidate_ms": [
+      13.33,
+      14.29,
+      13.33
+     ],
+     "legacy_median": 5147.9,
+     "candidate_median": 13.33
+    },
+    "total": {
+     "legacy_median_ms": 10435.3,
+     "candidate_median_ms": 37.7
+    }
+   },
+   "speedup": 277.02,
+   "scale": {
+    "users": 500,
+    "orders": 20000,
+    "months": 30,
+    "invoice_share": 80,
+    "extra": {}
+   }
+  },
+  {
+   "candidate": "index",
+   "status": "accepted",
+   "why": [],
+   "parity": {
+    "sp_monthly_revenue_report(2026)": true,
+    "sp_monthly_revenue_report(2025)": true,
+    "sp_monthly_revenue_report(2024)": true,
+    "sp_monthly_revenue_report(1999)": true,
+    "v_monthly_revenue": true
+   },
+   "timings": {
+    "sp_monthly_revenue_report(2026)": {
+     "legacy_ms": [
+      2565.31,
+      2548.38,
+      2539.99
+     ],
+     "candidate_ms": [
+      65.94,
+      64.17,
+      67.92
+     ],
+     "legacy_median": 2548.38,
+     "candidate_median": 65.94
+    },
+    "sp_monthly_revenue_report(2025)": {
+     "legacy_ms": [
+      2780.99,
+      2768.85,
+      3485.39
+     ],
+     "candidate_ms": [
+      68.25,
+      68.27,
+      67.87
+     ],
+     "legacy_median": 2780.99,
+     "candidate_median": 68.25
+    },
+    "sp_monthly_revenue_report(2024)": {
+     "legacy_ms": [
+      255.98,
+      251.28,
+      252.02
+     ],
+     "candidate_ms": [
+      12.91,
+      12.64,
+      12.89
+     ],
+     "legacy_median": 252.02,
+     "candidate_median": 12.89
+    },
+    "sp_monthly_revenue_report(1999)": {
+     "legacy_ms": [
+      2.23,
+      2.17,
+      2.15
+     ],
+     "candidate_ms": [
+      2.18,
+      2.18,
+      2.16
+     ],
+     "legacy_median": 2.17,
+     "candidate_median": 2.18
+    },
+    "v_monthly_revenue": {
+     "legacy_ms": [
+      5438.82,
+      5396.66,
+      5409.87
+     ],
+     "candidate_ms": [
+      70.83,
+      70.23,
+      70.62
+     ],
+     "legacy_median": 5409.87,
+     "candidate_median": 70.62
+    },
+    "total": {
+     "legacy_median_ms": 10993.4,
+     "candidate_median_ms": 219.9
+    }
+   },
+   "speedup": 50.0,
+   "scale": {
+    "users": 500,
+    "orders": 20000,
+    "months": 30,
+    "invoice_share": 80,
+    "extra": {}
+   }
+  },
+  {
+   "candidate": "combined",
+   "status": "accepted",
+   "why": [],
+   "parity": {
+    "sp_monthly_revenue_report(2026)": true,
+    "sp_monthly_revenue_report(2025)": true,
+    "sp_monthly_revenue_report(2024)": true,
+    "sp_monthly_revenue_report(1999)": true,
+    "v_monthly_revenue": true
+   },
+   "timings": {
+    "sp_monthly_revenue_report(2026)": {
+     "legacy_ms": [
+      2416.88,
+      2404.02,
+      2409.43
+     ],
+     "candidate_ms": [
+      8.46,
+      8.63,
+      8.42
+     ],
+     "legacy_median": 2409.43,
+     "candidate_median": 8.46
+    },
+    "sp_monthly_revenue_report(2025)": {
+     "legacy_ms": [
+      2600.27,
+      2606.11,
+      3790.99
+     ],
+     "candidate_ms": [
+      8.45,
+      9.75,
+      8.52
+     ],
+     "legacy_median": 2606.11,
+     "candidate_median": 8.52
+    },
+    "sp_monthly_revenue_report(2024)": {
+     "legacy_ms": [
+      241.08,
+      240.91,
+      240.31
+     ],
+     "candidate_ms": [
+      3.93,
+      3.82,
+      3.79
+     ],
+     "legacy_median": 240.91,
+     "candidate_median": 3.82
+    },
+    "sp_monthly_revenue_report(1999)": {
+     "legacy_ms": [
+      2.15,
+      2.16,
+      2.14
+     ],
+     "candidate_ms": [
+      0.11,
+      0.11,
+      0.1
+     ],
+     "legacy_median": 2.15,
+     "candidate_median": 0.11
+    },
+    "v_monthly_revenue": {
+     "legacy_ms": [
+      5203.07,
+      5235.66,
+      5231.18
+     ],
+     "candidate_ms": [
+      13.95,
+      13.8,
+      13.39
+     ],
+     "legacy_median": 5231.18,
+     "candidate_median": 13.8
+    },
+    "total": {
+     "legacy_median_ms": 10489.8,
+     "candidate_median_ms": 34.7
+    }
+   },
+   "speedup": 302.21,
+   "scale": {
+    "users": 500,
+    "orders": 20000,
+    "months": 30,
+    "invoice_share": 80,
+    "extra": {}
+   }
+  }
+ ],
+ "cost_usd": 0.3182,
+ "gate": {
+  "ok": true,
+  "detail": "reports/web/monthly_revenue.php verified (reports-monthly-revenue-php.json)"
+ },
+ "objects": {
+  "sp_monthly_revenue_report": "reports/sql/sp_monthly_revenue_report.sql",
+  "v_monthly_revenue": "reports/sql/v_monthly_revenue.sql"
+ },
+ "probes": [
+  {
+   "id": "sp_monthly_revenue_report(2026)",
+   "sql": "CALL `sp_monthly_revenue_report`(2026)",
+   "ordered": true
+  },
+  {
+   "id": "sp_monthly_revenue_report(2025)",
+   "sql": "CALL `sp_monthly_revenue_report`(2025)",
+   "ordered": true
+  },
+  {
+   "id": "sp_monthly_revenue_report(2024)",
+   "sql": "CALL `sp_monthly_revenue_report`(2024)",
+   "ordered": true
+  },
+  {
+   "id": "sp_monthly_revenue_report(1999)",
+   "sql": "CALL `sp_monthly_revenue_report`(1999)",
+   "ordered": true
+  },
+  {
+   "id": "v_monthly_revenue",
+   "sql": "SELECT * FROM `v_monthly_revenue`",
+   "ordered": false
+  }
+ ],
+ "notes": [],
+ "agent": {
+  "attempts": [
+   {
+    "n": 1,
+    "cost_usd": 0.31815709999999997,
+    "turns": 8,
+    "tool_calls": 7,
+    "model": "claude-opus-5-5",
+    "error": null,
+    "summary": "The rewrite passed the check: results match legacy on all 5 probes (the procedure for 2026, 2025, 2024 and 1999, plus the view), and it's about 54\u00d7 faster (471 ms \u2192 8.7 ms median). This was on the sandbox's synthetic data (4,000 orders), so it still needs a benchmark at production volume.\n\n**What changed**\n- **`v_monthly_revenue`**: the open-invoice count is no longer a separate subquery run once per month. A single grouped pass over orders and invoices now computes all four measures. Dates are compared as raw `created_at` ranges, so an index on that column could be used (none exists yet).\n- **`sp_monthly_revenue_report`**: the cursor loop, the temp table, the per-month customer query and `SELECT *` are gone. It's now one grouped `SELECT` over a date range (from the later of the year start and the window's first month, to the next year start), sorted by `month`. Name and signature (`IN p_year INT`) are unchanged.\n\n**Legacy quirks kept on purpose**\n- **Open invoices in the first month:** the legacy count covers the whole calendar month, not just the part inside the 24-month window. So the query reads from the first day of that month. Order count, revenue and paid amount only count rows inside the window, and the first month only appears if it has in-window orders.\n- **Customers per month:** still counts distinct users across the whole month, not limited to the window.\n- **Orders with more than one invoice:** the left join is still row-level, so these orders still count more than once in `order_count` and `revenue`, as in legacy.\n- **Output types:** the procedure casts to the legacy temp-table types (`DECIMAL(12,2)` for revenue and paid), so the text output, including decimal places, is identical.\n\n**What a reviewer should look at**\n1. **Invoice subquery:** the join uses `SELECT DISTINCT id, order_id, status, amount FROM invoices`. Since `id` is unique, `DISTINCT` doesn't change the rows. It makes MariaDB build that subquery's result once and index it on `order_id`. This is what removed the unindexed nested-loop join. A real index on `invoices.order_id` (and `orders.created_at`) would be cleaner and would let this become a plain join, but adding indexes was out of scope here.\n2. **The procedure no longer reads the view.** It repeats the view's logic with a tighter date range. If someone changes the view later, the procedure must change with it.\n3. **Edge cases not covered by the probes:** `MAKEDATE(p_year, 1)` is assumed to be valid for every year the report is called with. It is for normal years; years \u2264 0 or very large years weren't tested."
+   }
+  ],
+  "backend": "claude_sdk",
+  "model": "claude-opus-5-5"
+ },
+ "status": "accepted candidates",
+ "scripts": [
+  "workspaces/demo/optimize/monthly_revenue/01-rewrite.sql",
+  "workspaces/demo/optimize/monthly_revenue/02-index.sql",
+  "workspaces/demo/optimize/monthly_revenue/03-combined.sql"
+ ],
+ "remaining_ladder": [
+  {
+   "step": "materialized_view",
+   "title": "Summary table per month with incremental refresh",
+   "why_not_executed": "needs a client / product decision (freshness policy, infrastructure, UX); recommendation only"
+  },
+  {
+   "step": "cache",
+   "title": "Redis result cache keyed by report + params + user/role/tenant",
+   "why_not_executed": "needs a client / product decision (freshness policy, infrastructure, UX); recommendation only"
+  },
+  {
+   "step": "pre_generate",
+   "title": "Pre-generate closed periods to blob storage (CSV/Parquet/PDF)",
+   "why_not_executed": "needs a client / product decision (freshness policy, infrastructure, UX); recommendation only"
+  },
+  {
+   "step": "async_job",
+   "title": "Run the remaining live part as an async job with progress + notify",
+   "why_not_executed": "needs a client / product decision (freshness policy, infrastructure, UX); recommendation only"
+  }
+ ]
+}

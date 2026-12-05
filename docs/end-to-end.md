@@ -1,0 +1,141 @@
+# End to end: migrate, verify, catch up, deliver, optimize
+
+This page records what the agent does after triage and graph verification, with the
+numbers measured in this repo on 2026-12-06. The worker was ClaudeSDKWorker on the local
+Claude Code login (no API key), model claude-opus-5-5. Every number links to a
+report in `docs/evidence/end-to-end/`. All data was synthetic or from public repos.
+
+The rule throughout: a unit is accepted only on checks that actually ran.
+"Compiles" is not "verified". Anything a person must decide (Web Forms, schema changes,
+the later optimization steps) stops and waits for that person.
+
+## Pipeline
+
+| Stage | Command | What it proves |
+|---|---|---|
+| Environment | `lma env <target> [--build]` | runtime per repo, from code; label: fully runs / runs with stand-ins / client only / read only |
+| Mode A (B1 .NET -> .NET 10) | `lma migrate <target> --solution S` | per project, leaves first: builds on .NET 10 (rung 1), the existing tests that cover it pass unchanged (rung 2), guards clean |
+| Mode B (B3 PHP -> FastAPI) | `lma modeb <target> --repo R` | per endpoint: identical responses and database changes on recorded cases, including hidden ones (rungs 3, 4) |
+| Catch-up | `lma catchup` / `lma modeb --changed-only` | legacy commits after the cutoff are carried, ported or re-recorded; schema waits for a person |
+| Delivery | `lma deliver <target> --repo R [--mode A]` | PR bundles that reproduce the migration exactly and revert cleanly; strangler config replayed through nginx |
+| Data scripts | `lma data-dryrun <target> script.sql` | row counts and checksums before and after, on a sandbox only |
+| Optimization | `lma optimize <target> --report R` | identical results and a measured speed-up on a sandbox; only after parity |
+
+## Measured results
+
+### Mode A (B1)
+Fixture `tests/fixtures/dotnet/migrate-solution` ([report](evidence/end-to-end/mode-a/fixture-run.md)):
+- Shop.Core, Shop.Export and Shop.Core.Tests are **verified**: they build on .NET 10, and the
+  legacy NUnit tests pass unchanged.
+- Shop.Data **compiles**: no test covers it.
+- Shop.Web is **gated** (Web Forms).
+- One agent attempt for Shop.Export: $0.18. The agent wrote a JavaScriptSerializer shim.
+
+eShopLegacyMVC, a public repo ([report](evidence/end-to-end/mode-a/eshop-run.md)):
+- All 3 projects **compile** on .NET 10 (MVC 5 -> ASP.NET Core: 68 -> 0 build errors).
+- Agent cost: $1.96.
+- Nothing is verified, because the repo has no tests.
+- The agent kept BinaryFormatter. Running the policy guard added afterwards over that
+  migrated branch flags Utilities (BinaryFormatter, plus the unsupported Formatters
+  compatibility package). A re-run would mark it needs-review.
+
+### Mode B (B3)
+Demo targets ([billing-api](evidence/end-to-end/mode-b/demo-billing-api-20261205T212305Z.md),
+[reports](evidence/end-to-end/mode-b/demo-reports-20261205T212412Z.md),
+[shop-web](evidence/end-to-end/mode-b/demo-shop-web-20261205T212414Z.md)):
+- /api/invoice **verified**, 9/9 cases (3 hidden), $0.19.
+- /monthly_revenue.php **verified**, 6/6 cases (2 hidden), $0.15.
+- /checkout.php **gated**: it uses the session and calls another service over HTTP.
+
+### Catch-up
+Mode A, scratch copy of the fixture ([plan and outcome](evidence/end-to-end/catchup/mode-a-2-catchup.md)):
+
+The legacy commit after the cutoff changed the discount threshold, added Tax.cs with two
+new tests, made a Web Forms hotfix and added a schema script. Outcomes:
+- **Ported deterministically, no agent call:** the 3-way apply plus the new compile item
+  carried into the SDK-style project. The covering tests ran 8/8 (6 before the change).
+- **Shop.Web hotfix:** carried as is.
+- **Schema script:** waits for a person (`--accept-schema`).
+- **Refs:** `lma/ported` moved; `lma/caught-up` did not.
+
+Mode B, scratch copy of the demo ([runs 1-6](evidence/end-to-end/catchup/)):
+1. Initial port: 9/9, $0.19.
+2. Legacy change (invoices over 100 become `pending`; the response adds `amount`):
+   - the old port failed 9/9 on the new recording;
+   - one agent attempt fixed it: 9/9, $0.13.
+3. `--changed-only` skips the unchanged endpoint.
+4. Boundary-aware seed (added after this run showed that no seed row crossed 100): 11/11,
+   including 100.00 -> open and 100.01 -> pending.
+5. Mutation `>= 100`: **failed** 10/11 (as intended).
+6. Restored: 11/11.
+
+### Delivery
+- **Mode B billing-api** ([README](evidence/end-to-end/delivery/mode-b-billing-api.md)):
+  - 2 bundles (service skeleton, /api/invoice).
+  - Series check: the bundles reproduce the output repo exactly and revert cleanly.
+  - Through the generated [nginx config](evidence/end-to-end/delivery/strangler.nginx.conf)
+    in Docker: 11/11 recorded cases identical, all served by `migrated`.
+- **reports:** 6/6 through the proxy.
+- **shop-web:** the gated /checkout.php reached legacy.
+- **Mode A fixture** ([README](evidence/end-to-end/delivery/mode-a-shop.md)):
+  - 4 bundles; Shop.Data is a DRAFT ([PR](evidence/end-to-end/delivery/mode-a-sample-draft-PR.md)).
+  - The diff base is `lma/ported`, so no PR mixes in the legacy changes.
+  - The pending schema script is listed as not delivered.
+- **Data dry runs**:
+  - [add a column](evidence/end-to-end/data/add-tax.md): the column shows as added and the
+    checksum as changed.
+  - [purge](evidence/end-to-end/data/purge.md): flags lost rows in invoices.
+
+### Optimization
+Report monthly_revenue (demo). The parity gate passed: /monthly_revenue.php is verified.
+[README](evidence/end-to-end/optimize/README.md), [json](evidence/end-to-end/optimize/optimization.json).
+
+Sandbox:
+- 20,000 synthetic orders, NOW() frozen at 2026-11-30 12:00:00.
+- An edge layer: 501 orders with several invoices, 321 orphan invoices, NULLs, 13 orders
+  exactly on the 24-month cutoff, zero and negative totals.
+- 5 probes: the stored procedure for 4 years, plus the view. Median of 3 timed runs after
+  a warm-up.
+
+| Candidate | Source | Result | Legacy ms | Candidate ms | Speed-up |
+|---|---|---|---:|---:|---:|
+| Set-based rewrite of the procedure and the view | agent, 1 attempt, $0.32 | accepted | 10,435 | 38 | 277x |
+| Indexes from the analysis | analysis | accepted | 10,993 | 220 | 50x |
+| Rewrite + indexes | both | accepted | 10,490 | 35 | 302x |
+
+Negative control: the same rewrite with the multiplicity quirk removed
+([script](evidence/end-to-end/optimize/negative-control-rewrite-mutant.sql)) was 55x faster
+but **rejected**: 2026-01 revenue 41,568.05 vs legacy 44,292.96.
+
+These are sandbox numbers on synthetic data, not a production benchmark. The scripts are
+for a person to review and apply. The agent never connects to a client database.
+
+## Tests
+- `make verify`: ruff, mypy --strict, 251 unit tests (no Docker, no model).
+- `make test-int` (Docker):
+  - the .NET 10 sandbox;
+  - the Mode B stack: a naive port and an overfitted port are both rejected;
+  - delivery: the strangler routes by evidence (a failed port stays on legacy and still
+    replays identically), and the data dry run catches lost rows and script errors;
+  - optimization: indexes accepted; an equivalent cursor removal keeps parity but is
+    rejected as not faster; a rewrite without the quirk is rejected on results.
+
+## What does not work yet (stated, not hidden)
+- **.NET runtime behaviour:**
+  - No recorded-traffic or UI parity (rungs 3 and 6): legacy .NET Framework apps need a
+    Windows host, which is an open decision.
+  - eShop therefore only compiles.
+  - The YARP config is generated with a legacy fallback only; route extraction for
+    migrated .NET web projects is not built.
+- **Mode B:**
+  - Endpoints that use the session or call other services are gated: no session priming
+    or HTTP stubs yet.
+  - Only the B3 path (PHP -> FastAPI) is built. B2 (.NET -> FastAPI), F1 and F2 are not.
+- **Not run:** the second-model review (rung 5) needs an approved second model, an open
+  decision.
+- **Optimization:**
+  - Executes only the rewrite and index steps of the ladder. Summary tables, cache,
+    pre-generation and async jobs stay recommendations.
+  - Probe values exist only for year and integer parameters.
+- **Data dry runs:** MySQL / MariaDB only. SQL Server scripts go to a person.
+- **Bootcamp eval scale:** the Week 3 eval scale (50+ cases, two models) is not done.

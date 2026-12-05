@@ -1,0 +1,113 @@
+{
+ "kind": "migration-run",
+ "project": "migrate-solution",
+ "repo": "shop",
+ "solution": "Shop.sln",
+ "path": "B1 .NET Framework -> .NET 10",
+ "legacy_commit": "779ce381cf6e010c2c55b0e2be834dc56dc978a1",
+ "cutoff": "9f8d2fff3a80100da90c281737c1f76ea9aba3f4",
+ "migration_head": "da3bcd32289ab85d468be3b58b53c361fbbc59ec",
+ "workspace": "workspaces/migrate-solution/migration/shop",
+ "started_at": "2026-12-05T21:08:04+00:00",
+ "finished_at": "2026-12-05T21:09:12+00:00",
+ "command": "lma migrate tests/fixtures/dotnet/migrate-solution.manifest.yaml --solution Shop.sln",
+ "worker": {
+  "backend": "claude_sdk",
+  "model": "claude-opus-5-5"
+ },
+ "cost_usd": 0.1763,
+ "counts": {
+  "verified": 3,
+  "compiles": 1,
+  "gated": 1
+ },
+ "units": [
+  {
+   "order": 0,
+   "name": "Shop.Core",
+   "path": "Shop.Core/Shop.Core.csproj",
+   "kind": "library",
+   "test": false,
+   "bucket": "reuse",
+   "gate": [],
+   "status": "verified",
+   "attempts": 0,
+   "cost_usd": 0.0,
+   "detail": "rung 1 compile passed, rung 2 tests passed",
+   "evidence": "workspaces/migrate-solution/migration/shop/evidence/shop-core.json",
+   "commit": "991c6c91d8642277c9b4ac8ec8eaa70ac6d867ac",
+   "approved_by": null
+  },
+  {
+   "order": 1,
+   "name": "Shop.Data",
+   "path": "Shop.Data/Shop.Data.csproj",
+   "kind": "library",
+   "test": false,
+   "bucket": "refactor",
+   "gate": [],
+   "status": "compiles",
+   "attempts": 0,
+   "cost_usd": 0.0,
+   "detail": "rung 1 compile passed",
+   "evidence": "workspaces/migrate-solution/migration/shop/evidence/shop-data.json",
+   "commit": "2a371328d56e81f9c307745581bd1ba13ec78e1e",
+   "approved_by": null
+  },
+  {
+   "order": 2,
+   "name": "Shop.Export",
+   "path": "Shop.Export/Shop.Export.csproj",
+   "kind": "library",
+   "test": false,
+   "bucket": "refactor",
+   "gate": [],
+   "status": "verified",
+   "attempts": 1,
+   "cost_usd": 0.1763,
+   "detail": "rung 1 compile passed, rung 2 tests passed",
+   "evidence": "workspaces/migrate-solution/migration/shop/evidence/shop-export.json",
+   "commit": "2297adea3b52288fe2cc6a02f2c948aa0c4034ab",
+   "approved_by": null
+  },
+  {
+   "order": 3,
+   "name": "Shop.Core.Tests",
+   "path": "Shop.Core.Tests/Shop.Core.Tests.csproj",
+   "kind": "test",
+   "test": true,
+   "bucket": "reuse",
+   "gate": [],
+   "status": "verified",
+   "attempts": 0,
+   "cost_usd": 0.0,
+   "detail": "rung 1 compile passed, rung 2 tests passed",
+   "evidence": "workspaces/migrate-solution/migration/shop/evidence/shop-core-tests.json",
+   "commit": "da3bcd32289ab85d468be3b58b53c361fbbc59ec",
+   "approved_by": null
+  },
+  {
+   "order": 4,
+   "name": "Shop.Web",
+   "path": "Shop.Web/Shop.Web.csproj",
+   "kind": "webforms",
+   "test": false,
+   "bucket": "refactor",
+   "gate": [
+    "webforms"
+   ],
+   "status": "gated",
+   "attempts": 0,
+   "cost_usd": 0.0,
+   "detail": "needs a person: webforms",
+   "evidence": null,
+   "commit": null,
+   "approved_by": null
+  }
+ ],
+ "thread": "migrate-migrate-solution-db2d2cef",
+ "memory": {
+  "learned": 1,
+  "promoted": 1
+ }
+}
