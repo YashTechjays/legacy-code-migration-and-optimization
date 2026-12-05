@@ -185,9 +185,71 @@ Format: **Decision** · options considered · why · trade-offs · evidence.
 - **Found while building it:** checkpoint thread ids collided across projects in one trace (`5febe4d`).
 - **Evidence:** `lma/evals/`, `tests/unit/test_golden_eval.py`, `docs/evidence/evals/README.md`.
 
+## D14 · 2026-12-06 · Orchard CMS 1.x as the triage target; eshop-legacy as regression
+- **Options:** eshop-legacy, Orchard 1.x, or DNN Platform.
+- **Why Orchard** (approved by Yash, "Go"):
+  - 88 projects in one solution, all on .NET Framework v4.8.
+  - Old-style csproj files and `packages.config`.
+  - 11,875 commits of history, which churn needs.
+  - BSD-3 licence.
+- **Why not the others:**
+  - eshop-legacy targets v4.6.1-v4.7.2, has 1-3 projects per solution, and our clone is shallow. It stays as the regression target.
+  - DNN is about 950 MB. Saved for a later scale test.
+- **Evidence:** `real-targets/orchard/` (manifest pinned at `5953441c0b9e`, hand-checked `EXPECTED.md`).
+
+## D15 · 2026-12-06 · Compilation inputs: net48 reference assemblies, restored NuGet lib/, MSBuild-on-Windows rules
+- **Inputs:**
+  - Triage and verification compile each project with Roslyn against the .NET Framework 4.8 reference assemblies baked into the sidecar image. 4.x targets compile against 4.8, a superset.
+  - The projects' own project references.
+  - NuGet `lib/` DLLs restored by `lma fetch --packages`. The restore uses the network to the feed only, over https, with a safe unzip of `lib/` only and a size cap. Analysis itself stays `--network none`, read-only.
+- **No Windows host needed:** reading needs no build.
+- **Rules learned on Orchard** (each covered by a test):
+  - Desktop assembly unification, for portable libraries.
+  - NuGet's folder rules (`lib/4.5`, `lib/net`, `portable-net4+...`).
+  - Case-insensitive paths, and upper-case `.CS` / `.DLL`.
+  - A ProjectReference that does not resolve is recorded, never dropped.
+- **Cache:** the semantic result is cached per commit, compile plan and sidecar image id.
+- **Evidence:** `docs/triage-and-verification.md` ("Bugs found by running on Orchard").
+
+## D16 · 2026-12-06 · Triage measured in lines; project buckets by threshold; rule pack B1 v2
+- **Measure:** each line belongs to the innermost method or type; markup files count all their lines.
+- **Classification:** a line takes the most severe class among its tags: rewrite > refactor > reuse.
+  - **Tags** come from the external APIs bound by Roslyn, and from the rule pack: `lma/paths/b1_dotnet10/triage_rules.yaml`.
+  - **Not in the rule pack:** whether a framework type exists in .NET 10 is measured against the .NET 10 reference packs. A package counts as portable if it ships a netstandard2.x or net5+ `lib/`.
+- **Buckets:**
+  - rewrite if rewrite ≥ 50% of lines
+  - reuse if refactor + rewrite < 5%
+  - otherwise refactor
+  - Both thresholds are flags.
+- **Confidence:** low if bind coverage < 90%, packages are missing, project references are missing, or there is no semantic data.
+- **Human review:** Web Forms, ASMX, WCF server, Remoting, Enterprise Services, WF, COM and binary-only references.
+- **Rule pack v2:** `System.Web.UI.HtmlTextWriter*` and `OutputCacheLocation/Parameters` are refactor, not Web Forms. On Orchard they had flagged 2 projects wrongly.
+- **Hotspots:**
+  - Score: the class-level mean percentile of fan-in, fan-out, cycle size and churn commits. Churn is left out, and said so, when it was not measured.
+  - The top 10% are marked for review.
+- **Observed:** on Orchard, 87 of 88 projects are "refactor". The line split (48.2% refactor, 51.6% reuse) carries the information. A finer project bucket is an open question.
+
+## D17 · 2026-12-06 · Graph verification: compiler check, second build, Neo4j read-back
+- **Compiler check:** every CALLS edge is re-resolved by Roslyn with the D15 inputs.
+  - **Contradicted:** a different or external target at the evidence line, or a merged duplicate name.
+  - **Unverifiable:** the call does not bind, or the file is in no compiled project.
+  - Missing edges and resolvable UNRESOLVED edges are reported. **The graph is not changed.**
+- **Rebuild diff:** a second build in a fresh process with another hash seed, diffed canonically.
+- **Read-back diff:** Neo4j against the IR.
+- **Verdicts** are written onto the CALLS edges (`verify`, `verify_detail`, `verify_run`).
+- **Left out:** the second-model spot-check (no second model approved) and runtime comparison (nothing runs).
+- **Results:**
+  - Orchard: 99.6% of 17,953 CALLS edges confirmed. 52 contradicted, mostly extension-method overloads. 1,201 missing. Rebuild diff 0, read-back 0.
+  - eshop-ntier: 84.6%. Its 8 unverifiable edges are files on disk that no project compiles.
+- **Evidence:** `docs/evidence/graph-verification/`.
+
 ---
 
 ## Open decisions (for Week 2)
+- Triage project buckets on MVC-heavy solutions: keep "rewrite ≥ 50%, reuse < 5%" (87 of 88 Orchard
+  projects are refactor), or add a finer bucket (D16).
+- Take CALLS edges from the semantic mode at ingest when packages are restored (targets Orchard's
+  1,201 missing and 52 contradicted edges; D17).
 - Prompt or graph rule for plug-in dispatch answers ("which modules run is configuration"): the one
   golden-set miss (osc-orders).
 - Generating hierarchical code summaries with an LLM, cached by `content_hash`: model per node and cost cap.

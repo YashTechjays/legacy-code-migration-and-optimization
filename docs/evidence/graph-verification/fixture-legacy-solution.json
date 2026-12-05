@@ -1,0 +1,131 @@
+{
+ "kind": "verify",
+ "project": "legacy-solution",
+ "generated_at": "2026-12-05T20:38:47+00:00",
+ "command": "lma verify-graph tests/fixtures/dotnet/legacy-solution.manifest.yaml --no-neo4j",
+ "compiler": [
+  {
+   "repo": "shop",
+   "checked": 8,
+   "counts": {
+    "confirmed": 7,
+    "contradicted": 1,
+    "unverifiable": 0
+   },
+   "edges": [
+    {
+     "src": "Function:shop:Shop.Core.DiscountPolicy::Apply",
+     "dst": "Function:shop:Shop.Core.PriceCalculator::Round",
+     "status": "confirmed",
+     "path": "Shop.Core/DiscountPolicy.cs",
+     "line": 8,
+     "detail": ""
+    },
+    {
+     "src": "Function:shop:Shop.Core.PriceCalculator::Total",
+     "dst": "Function:shop:Shop.Core.DiscountPolicy::Apply",
+     "status": "confirmed",
+     "path": "Shop.Core/PriceCalculator.cs",
+     "line": 12,
+     "detail": ""
+    },
+    {
+     "src": "Function:shop:Shop.Data.OrderStore::Save",
+     "dst": "Function:shop:Shop.Data.OrderStore::ConnectionString",
+     "status": "confirmed",
+     "path": "Shop.Data/OrderStore.cs",
+     "line": 16,
+     "detail": ""
+    },
+    {
+     "src": "Function:shop:Shop.Data.OrderStore::Total",
+     "dst": "Function:shop:Shop.Data.OrderStore::ConnectionString",
+     "status": "confirmed",
+     "path": "Shop.Data/OrderStore.cs",
+     "line": 29,
+     "detail": ""
+    },
+    {
+     "src": "Function:shop:Shop.Services.OrderService::GetTotal",
+     "dst": "Function:shop:Shop.Data.OrderStore::Total",
+     "status": "confirmed",
+     "path": "Shop.Services/OrderService.svc.cs",
+     "line": 11,
+     "detail": ""
+    },
+    {
+     "src": "Function:shop:Shop.Web.Checkout::Page_Load",
+     "dst": "Function:shop:Shop.Common.Text::Slug",
+     "status": "contradicted",
+     "path": "Shop.Web/Checkout.aspx.cs",
+     "line": 17,
+     "detail": "resolves to Shop.Common.Text::Slug declared in Shop.Web/Text.cs; the graph's node is in Shop.Core/Text.cs (one name defined more than once, merged into one node)"
+    },
+    {
+     "src": "Function:shop:Shop.Web.Checkout::Page_Load",
+     "dst": "Function:shop:Shop.Core.PriceCalculator::Total",
+     "status": "confirmed",
+     "path": "Shop.Web/Checkout.aspx.cs",
+     "line": 16,
+     "detail": ""
+    },
+    {
+     "src": "Function:shop:Shop.Web.Checkout::Page_Load",
+     "dst": "Function:shop:Shop.Data.OrderStore::Save",
+     "status": "confirmed",
+     "path": "Shop.Web/Checkout.aspx.cs",
+     "line": 18,
+     "detail": ""
+    }
+   ],
+   "missing": [],
+   "missing_no_node": 0,
+   "unresolved_resolvable": [],
+   "unresolved_total": 0,
+   "not_checked": {
+    "CONTAINS": 41,
+    "DEPENDS_ON": 16,
+    "EXPOSES": 2,
+    "READS": 1,
+    "WRITES": 1
+   },
+   "confirmed_share": 0.875,
+   "commit": "ab55d0b1cf639f8f5e43f8f9990bd41e48e0c296"
+  }
+ ],
+ "rebuild": [
+  {
+   "label": "build A (seed 11) vs build B (seed 29)",
+   "nodes": [
+    45,
+    45
+   ],
+   "edges": [
+    70,
+    70
+   ],
+   "counts": {
+    "nodes_only_in_first": 0,
+    "nodes_only_in_second": 0,
+    "nodes_changed": 0,
+    "edges_only_in_first": 0,
+    "edges_only_in_second": 0,
+    "edges_changed": 0
+   },
+   "examples": {},
+   "notes": [],
+   "differences": 0
+  }
+ ],
+ "notes": [
+  "shop: NuGet packages not restored: run `lma fetch <target> --packages`"
+ ],
+ "graph": {
+  "CALLS": 8,
+  "CONTAINS": 42,
+  "DEPENDS_ON": 16,
+  "EXPOSES": 2,
+  "READS": 1,
+  "WRITES": 1
+ }
+}

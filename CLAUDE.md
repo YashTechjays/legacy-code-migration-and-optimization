@@ -13,17 +13,20 @@ database is kept at first.
 The agent is a verification machine, not a translator. No migrated unit is accepted on
 the model's say-so. Build the checks before the worker that they check.
 
-## Current state (as of commit dca4a1d, 5 Dec 2026; verify against the code)
+## Current state (as of 6 Dec 2026, after build-order items 1-2; verify against the code)
 Built:
 - PHP adapter (tree-sitter-php), SQL parsing (sqlglot), crontab / htaccess / report
   adapters, all emitting the common IR.
 - .NET adapter: Roslyn sidecar (`infra/sidecars/roslyn`, runs in Docker, read-only,
   no network, no build needed) + `lma/adapters/dotnet`. Extracts types, methods,
   MVC / Web API / Web Forms / ASMX / WCF routes, SQL and EF6 table usage, HTTP client
-  calls. Call resolution is semantic but in-source only: one compilation of all .cs
-  files with just the core library referenced (no project, framework or NuGet
-  references). .csproj files are only used as app roots for URLs; projects, project
-  references and packages are not in the graph yet.
+  calls. Graph CALLS edges come from one compilation of all .cs files with just the
+  core library referenced (in-source only). .sln / .csproj / packages.config are
+  parsed (lma/adapters/dotnet/projects.py): Module and Package nodes with DEPENDS_ON
+  edges are in the graph. Sidecar semantic mode (`--plan`): one compilation per project
+  against .NET Framework 4.8 reference assemblies, project references and NuGet lib/
+  DLLs restored by `lma fetch --packages`; used by triage and graph verification
+  (D15), cached per commit + plan + image.
 - Neo4j graph, cross-repo linking (HTTP call -> endpoint, shared tables), UNRESOLVED
   edges stored and surfaced.
 - Read-only MCP server, 11 tools (see Agent tools). The workflow workers are limited
@@ -33,17 +36,28 @@ Built:
 - Guardrails: read-only tools, citation check (uncited answer rejected, retried once),
   secret redaction before any model call, trace per run in runs/<timestamp>.jsonl.
 - Targets with expected answers: demo-targets/ (3 synthetic PHP repos),
-  real-targets/oscommerce, real-targets/eshop-legacy. Results: docs/real-repo-run.md.
+  real-targets/oscommerce, real-targets/eshop-legacy, real-targets/orchard (88-project
+  .NET 4.8 solution, full history), tests/fixtures/dotnet/legacy-solution. Results:
+  docs/real-repo-run.md, docs/triage-and-verification.md.
+- Triage (build order 1): `lma triage` (lma/planning) - reuse / refactor / rewrite per
+  project in measured lines, rule pack lma/paths/b1_dotnet10 (v2), bind-coverage
+  confidence, human-review flags, class hotspots (fan-in/out, cycles, git churn);
+  written to runs/ and onto the graph (D16).
+- Graph verification (build order 2): `lma verify-graph` (lma/graph/verify) - CALLS
+  edges vs Roslyn with real references, second build diff, Neo4j read-back diff;
+  verdicts on the CALLS edges (D17). Evidence: docs/evidence/triage/,
+  docs/evidence/graph-verification/.
 - Golden set: 13 cases over the 3 targets (lma/evals/golden.yaml), code-based scoring
   against a no-agent baseline, `lma eval`. Results in docs/evidence/evals/.
 - Demo web page (`make ui`, FastAPI in lma/api, static page in lma/ui/demo): live
   workflow trace, cited source, scorecard, graph view. Binds to 127.0.0.1 only.
-- lma/paths: catalogue of the 5 migration paths (metadata only, no rule packs).
+- lma/paths: catalogue of the 5 migration paths; B1 has a triage rule pack only.
 - Decision log: DECISIONS.md.
 Not built (packages exist but are empty or skeletal): envresolver, summarise, targets,
-path rule packs, Week 3 eval scale (50+ cases, two-model runs), graph verification,
-triage report, hotspot score, verification engine, migration workers, catch-up on
-legacy commits, optimization execution, memory, delivery.
+migration rule packs (B1 has triage rules only), Week 3 eval scale (50+ cases,
+two-model runs), graph-verification second-model spot-check and runtime comparison,
+verification engine (ladder), migration workers, catch-up on legacy commits,
+optimization execution, memory, delivery.
 
 ## Commands
 - First run: `cp .env.example .env` (fill in locally), `make install`, `make up`.
@@ -53,6 +67,8 @@ legacy commits, optimization execution, memory, delivery.
 - `make roslyn` builds the sidecar image; `make roslyn-fixture` re-records test fixtures.
 - `uv run lma doctor` | `uv run lma fetch <target>` | `uv run lma ingest <target>` |
   `uv run lma ask -p <project> "<question>"` | `make demo` | `make ui`
+- `uv run lma fetch <target> --packages` (NuGet lib/ restore) | `uv run lma triage
+  <target> --solution <sln> [--repo r] [--explain P]` | `uv run lma verify-graph <target>`
 - `uv run lma eval` (golden set) | `lma links -p <project>` | `lma trace -p <project>
   <entry>` (no model) | `lma analyse <manifest.yaml>` | `lma mcp -p <project>` (stdio
   MCP server) | `lma tool -p <project> <tool> '<json>'` (one tool call, no model)
@@ -237,8 +253,9 @@ lma/
   ingest/        # connectors, workspace manifest
   ir/            # common IR
   adapters/      # php/, dotnet/, sql/, crontab, htaccess, reports
-  graph/         # schema, loader, queries (Neo4j)
+  graph/         # schema, loader, queries (Neo4j), verify/ (graph verification)
   envresolver/   # runtime detection, catalogue, fallback ladder
+  planning/      # triage report, coupling hotspots (later: work units, ordering)
   paths/         # migration path definitions (rule packs + profiles)
   targets/       # target generators
   summarise/     # hierarchical summaries, caching

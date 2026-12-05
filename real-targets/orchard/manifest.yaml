@@ -1,0 +1,14 @@
+# Real open-source legacy .NET: Orchard CMS 1.x (BSD-3-Clause), an ASP.NET MVC 5 + Web API 2
+# application on .NET Framework 4.8 with ~90 old-style projects in one solution and a long
+# git history. Main target for `lma triage` and `lma verify-graph` (build order 1-2; D14).
+# Fetched read-only with full history (for churn) by
+#   uv run lma fetch real-targets/orchard --packages
+# `--packages` restores the NuGet lib/ folders from packages.config (network to the feed
+# only); analysis itself runs offline in the Roslyn sidecar.
+project: orchard
+description: Orchard CMS 1.x, .NET Framework 4.8 MVC 5 (real OSS)
+repos:
+  - name: orchard
+    source: {type: git, url: "https://github.com/OrchardCMS/Orchard.git",
+             ref: dev, commit: '5953441c0b9ed91db83c7cd824aa13016f3c7940', history: full}
+    language: dotnet

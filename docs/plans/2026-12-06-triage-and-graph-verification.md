@@ -318,3 +318,21 @@ No new store: all of this goes through `GraphStore`.
    decision. Confirm.
 5. **Windows build host (open decision):** nothing here needs one, and I am not
    assuming one.
+
+## Status (2026-12-06): done, with these deviations
+
+Results: `docs/triage-and-verification.md`. Decisions: D14 to D17.
+
+- **CLI form.** `lma triage` and `lma verify-graph` take a target directory or a manifest
+  file (`lma triage real-targets/orchard --solution src/Orchard.sln`), not `-p <project>`.
+  A project id alone does not say where the source is.
+- **Check 4.** `lma ingest` reports 89 Modules, not 88: ingest covers every `.csproj` in
+  the repo, and one (`Orchard.Messaging.Tests`) is not in `src/Orchard.sln`. Triage with
+  `--solution` covers exactly the 88 (`real-targets/orchard/EXPECTED.md`).
+- **Fixture.** There is no Web API 2 project, because it would need a NuGet package in the
+  fixture. Shop.Data covers the refactor bucket instead.
+- **Fixture hand counts.** Two hand counts in `EXPECTED.md` were wrong and were corrected,
+  with a dated note: OrderStore spans lines 7-37, and Web.config has 10 lines. The buckets
+  did not change.
+- **Unplanned fixes.** Running on Orchard found 7 problems, listed in
+  `docs/triage-and-verification.md`. All are fixed, with tests.

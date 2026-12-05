@@ -95,6 +95,24 @@ Live script with timings and fallbacks: `docs/demo-script.md`. Ground truth:
 `demo-targets/EXPECTED.md`. The older acme walkthrough (`tests/fixtures/acme`, API-key
 gateway) is in `docs/demo-runbook.md`.
 
+## .NET triage and graph verification
+
+```bash
+make roslyn && make up
+uv run lma fetch real-targets/orchard --packages      # Orchard CMS 1.x: full history + NuGet lib/
+uv run lma ingest real-targets/orchard
+uv run lma triage real-targets/orchard --solution src/Orchard.sln   # reuse / refactor / rewrite + hotspots
+uv run lma verify-graph real-targets/orchard          # CALLS vs Roslyn, second build, Neo4j read-back
+```
+- **`lma triage`:** per project, the measured share of lines to reuse, refactor or rewrite for .NET 10, each with file:line reasons.
+  - Also reports bind coverage, confidence and human-review flags.
+  - Ranks coupling hotspots by fan-in, fan-out, cycles and git churn.
+- **`lma verify-graph`:** reports the share of call edges the compiler confirms, and whether a rebuild and the Neo4j copy match.
+- **Orchard results:**
+  - 88 projects, 0 compiler errors, 48.2% refactor / 51.6% reuse by lines, 8 projects for human review.
+  - 99.6% of 17,953 CALLS edges confirmed; rebuild diff 0.
+- Details, limits and the bugs this found: [`docs/triage-and-verification.md`](docs/triage-and-verification.md). Evidence: `docs/evidence/triage/`, `docs/evidence/graph-verification/`.
+
 ## Real legacy repos (fetched read-only into `workspaces/`, never committed)
 
 ```bash

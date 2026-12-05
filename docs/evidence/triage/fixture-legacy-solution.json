@@ -1,0 +1,428 @@
+{
+ "kind": "triage",
+ "project": "legacy-solution",
+ "repo": "shop",
+ "solution": "Shop.sln",
+ "commit": "ab55d0b1cf639f8f5e43f8f9990bd41e48e0c296",
+ "generated_at": "2026-12-05T20:38:44+00:00",
+ "command": "lma triage tests/fixtures/dotnet/legacy-solution.manifest.yaml --solution Shop.sln --no-write",
+ "rules_version": "2",
+ "thresholds": {
+  "rewrite_pct": 50.0,
+  "reuse_max_pct": 5.0,
+  "min_bind": 0.9
+ },
+ "notes": [
+  "NuGet packages not restored: run `lma fetch <target> --packages`"
+ ],
+ "summary": {
+  "projects": 4,
+  "buckets": {
+   "refactor": 1,
+   "reuse": 1,
+   "rewrite": 2
+  },
+  "buckets_pct": {
+   "refactor": 25.0,
+   "reuse": 25.0,
+   "rewrite": 50.0
+  },
+  "lines": {
+   "rewrite": 40,
+   "refactor": 42,
+   "reuse": 47
+  },
+  "lines_pct": {
+   "rewrite": 31.0,
+   "refactor": 32.6,
+   "reuse": 36.4
+  },
+  "needs_human": 2,
+  "low_confidence": 1
+ },
+ "projects": [
+  {
+   "name": "Shop.Core",
+   "path": "Shop.Core/Shop.Core.csproj",
+   "project_type": "library",
+   "tfm": "v4.8",
+   "lines": {
+    "rewrite": 0,
+    "refactor": 0,
+    "reuse": 35
+   },
+   "pct": {
+    "rewrite": 0.0,
+    "refactor": 0.0,
+    "reuse": 100.0
+   },
+   "bucket": "reuse",
+   "needs_human": false,
+   "human_reasons": [],
+   "human_notes": [],
+   "reasons": [],
+   "bound": 27,
+   "unbound": 0,
+   "bind_coverage": 1.0,
+   "compile_errors": 0,
+   "confidence": "high",
+   "confidence_notes": [],
+   "missing_packages": [],
+   "errors": [],
+   "function_tags": {
+    "Function:shop:Shop.Common.Text::Slug": [],
+    "Function:shop:Shop.Core.DiscountPolicy::Apply": [],
+    "Function:shop:Shop.Core.PriceCalculator::Round": [],
+    "Function:shop:Shop.Core.PriceCalculator::Total": []
+   }
+  },
+  {
+   "name": "Shop.Data",
+   "path": "Shop.Data/Shop.Data.csproj",
+   "project_type": "library",
+   "tfm": "v4.8",
+   "lines": {
+    "rewrite": 0,
+    "refactor": 26,
+    "reuse": 5
+   },
+   "pct": {
+    "rewrite": 0.0,
+    "refactor": 83.9,
+    "reuse": 16.1
+   },
+   "bucket": "refactor",
+   "needs_human": false,
+   "human_reasons": [],
+   "human_notes": [],
+   "reasons": [
+    {
+     "tag": "sqlclient",
+     "cls": "refactor",
+     "lines": 22,
+     "units": 2,
+     "examples": [
+      "Shop.Data/OrderStore.cs:L14",
+      "Shop.Data/OrderStore.cs:L27"
+     ],
+     "replacement": "Microsoft.Data.SqlClient"
+    },
+    {
+     "tag": "config",
+     "cls": "refactor",
+     "lines": 4,
+     "units": 1,
+     "examples": [
+      "Shop.Data/OrderStore.cs:L9"
+     ],
+     "replacement": "appsettings.json + IConfiguration"
+    }
+   ],
+   "bound": 43,
+   "unbound": 0,
+   "bind_coverage": 1.0,
+   "compile_errors": 0,
+   "confidence": "high",
+   "confidence_notes": [],
+   "missing_packages": [],
+   "errors": [],
+   "function_tags": {
+    "Function:shop:Shop.Data.OrderStore::ConnectionString": [
+     "config"
+    ],
+    "Function:shop:Shop.Data.OrderStore::Save": [
+     "sqlclient"
+    ],
+    "Function:shop:Shop.Data.OrderStore::Total": [
+     "sqlclient"
+    ]
+   }
+  },
+  {
+   "name": "Shop.Services",
+   "path": "Shop.Services/Shop.Services.csproj",
+   "project_type": "wcf-service",
+   "tfm": "v4.8",
+   "lines": {
+    "rewrite": 15,
+    "refactor": 6,
+    "reuse": 0
+   },
+   "pct": {
+    "rewrite": 71.4,
+    "refactor": 28.6,
+    "reuse": 0.0
+   },
+   "bucket": "rewrite",
+   "needs_human": true,
+   "human_reasons": [
+    "wcf-server"
+   ],
+   "human_notes": [],
+   "reasons": [
+    {
+     "tag": "wcf-server",
+     "cls": "rewrite",
+     "lines": 15,
+     "units": 3,
+     "examples": [
+      "Shop.Services/OrderService.svc:L1",
+      "Shop.Services/OrderService.svc.cs:L5",
+      "Shop.Services/OrderService.svc.cs:L9"
+     ],
+     "replacement": "CoreWCF, gRPC or REST"
+    },
+    {
+     "tag": "wcf",
+     "cls": "refactor",
+     "lines": 6,
+     "units": 2,
+     "examples": [
+      "Shop.Services/IOrderService.cs:L5",
+      "Shop.Services/IOrderService.cs:L8"
+     ],
+     "replacement": "CoreWCF (server contracts) or System.ServiceModel.* client packages"
+    }
+   ],
+   "bound": 11,
+   "unbound": 0,
+   "bind_coverage": 1.0,
+   "compile_errors": 0,
+   "confidence": "high",
+   "confidence_notes": [],
+   "missing_packages": [],
+   "errors": [],
+   "function_tags": {
+    "Function:shop:Shop.Services.IOrderService::GetTotal": [
+     "wcf"
+    ],
+    "Function:shop:Shop.Services.OrderService::GetTotal": [
+     "wcf-server"
+    ]
+   }
+  },
+  {
+   "name": "Shop.Web",
+   "path": "Shop.Web/Shop.Web.csproj",
+   "project_type": "webforms",
+   "tfm": "v4.8",
+   "lines": {
+    "rewrite": 25,
+    "refactor": 10,
+    "reuse": 7
+   },
+   "pct": {
+    "rewrite": 59.5,
+    "refactor": 23.8,
+    "reuse": 16.7
+   },
+   "bucket": "rewrite",
+   "needs_human": true,
+   "human_reasons": [
+    "binary-reference",
+    "webforms"
+   ],
+   "human_notes": [
+    "binary-only reference Acme.Legacy (lib/Acme.Legacy.dll, not in the repo)"
+   ],
+   "reasons": [
+    {
+     "tag": "webforms",
+     "cls": "rewrite",
+     "lines": 25,
+     "units": 3,
+     "examples": [
+      "Shop.Web/Checkout.aspx:L1",
+      "Shop.Web/Checkout.aspx.cs:L11",
+      "Shop.Web/Checkout.aspx.cs:L13"
+     ],
+     "replacement": "Razor Pages / Blazor (F2) or React (F1)"
+    },
+    {
+     "tag": "config",
+     "cls": "refactor",
+     "lines": 10,
+     "units": 1,
+     "examples": [
+      "Shop.Web/Web.config:L1"
+     ],
+     "replacement": "appsettings.json + IConfiguration"
+    },
+    {
+     "tag": "system-web",
+     "cls": "refactor",
+     "lines": 9,
+     "units": 1,
+     "examples": [
+      "Shop.Web/Checkout.aspx.cs:L13"
+     ],
+     "replacement": "ASP.NET Core (HttpContext, middleware); System.Web adapters for a strangler"
+    }
+   ],
+   "bound": 34,
+   "unbound": 2,
+   "bind_coverage": 0.9444,
+   "compile_errors": 4,
+   "confidence": "low",
+   "confidence_notes": [
+    "1 package(s) not compiled against: Newtonsoft.Json 13.0.3 (not restored)"
+   ],
+   "missing_packages": [
+    "Newtonsoft.Json 13.0.3 (not restored)"
+   ],
+   "errors": [],
+   "function_tags": {
+    "Function:shop:Shop.Common.Text::Slug": [],
+    "Function:shop:Shop.Web.Checkout::Page_Load": [
+     "system-web",
+     "webforms"
+    ]
+   }
+  }
+ ],
+ "hotspots": {
+  "classes": [
+   {
+    "uid": "Class:shop:Shop.Core.PriceCalculator",
+    "name": "Shop.Core.PriceCalculator",
+    "repo": "shop",
+    "path": "Shop.Core/PriceCalculator.cs",
+    "line": 7,
+    "module": "Shop.Core",
+    "fan_in": 2,
+    "fan_out": 1,
+    "scc_size": 2,
+    "churn_commits": null,
+    "churn_lines": null,
+    "score": 0.857,
+    "review": true
+   },
+   {
+    "uid": "Class:shop:Shop.Core.DiscountPolicy",
+    "name": "Shop.Core.DiscountPolicy",
+    "repo": "shop",
+    "path": "Shop.Core/DiscountPolicy.cs",
+    "line": 3,
+    "module": "Shop.Core",
+    "fan_in": 1,
+    "fan_out": 1,
+    "scc_size": 2,
+    "churn_commits": null,
+    "churn_lines": null,
+    "score": 0.762,
+    "review": false
+   },
+   {
+    "uid": "Class:shop:Shop.Web.Checkout",
+    "name": "Shop.Web.Checkout",
+    "repo": "shop",
+    "path": "Shop.Web/Checkout.aspx.cs",
+    "line": 11,
+    "module": "Shop.Web",
+    "fan_in": 0,
+    "fan_out": 3,
+    "scc_size": 1,
+    "churn_commits": null,
+    "churn_lines": null,
+    "score": 0.524,
+    "review": false
+   },
+   {
+    "uid": "Class:shop:Shop.Data.OrderStore",
+    "name": "Shop.Data.OrderStore",
+    "repo": "shop",
+    "path": "Shop.Data/OrderStore.cs",
+    "line": 7,
+    "module": "Shop.Data",
+    "fan_in": 2,
+    "fan_out": 0,
+    "scc_size": 1,
+    "churn_commits": null,
+    "churn_lines": null,
+    "score": 0.5,
+    "review": false
+   },
+   {
+    "uid": "Class:shop:Shop.Services.OrderService",
+    "name": "Shop.Services.OrderService",
+    "repo": "shop",
+    "path": "Shop.Services/OrderService.svc.cs",
+    "line": 5,
+    "module": "Shop.Services",
+    "fan_in": 0,
+    "fan_out": 1,
+    "scc_size": 1,
+    "churn_commits": null,
+    "churn_lines": null,
+    "score": 0.429,
+    "review": false
+   },
+   {
+    "uid": "Class:shop:Shop.Common.Text",
+    "name": "Shop.Common.Text",
+    "repo": "shop",
+    "path": "Shop.Core/Text.cs",
+    "line": 3,
+    "module": "Shop.Core",
+    "fan_in": 1,
+    "fan_out": 0,
+    "scc_size": 1,
+    "churn_commits": null,
+    "churn_lines": null,
+    "score": 0.405,
+    "review": false
+   },
+   {
+    "uid": "Class:shop:Shop.Core.Order",
+    "name": "Shop.Core.Order",
+    "repo": "shop",
+    "path": "Shop.Core/Order.cs",
+    "line": 5,
+    "module": "Shop.Core",
+    "fan_in": 0,
+    "fan_out": 0,
+    "scc_size": 1,
+    "churn_commits": null,
+    "churn_lines": null,
+    "score": 0.262,
+    "review": false
+   },
+   {
+    "uid": "Class:shop:Shop.Services.IOrderService",
+    "name": "Shop.Services.IOrderService",
+    "repo": "shop",
+    "path": "Shop.Services/IOrderService.cs",
+    "line": 5,
+    "module": "Shop.Services",
+    "fan_in": 0,
+    "fan_out": 0,
+    "scc_size": 1,
+    "churn_commits": null,
+    "churn_lines": null,
+    "score": 0.262,
+    "review": false
+   }
+  ],
+  "cycles": [
+   [
+    "Shop.Core.DiscountPolicy",
+    "Shop.Core.PriceCalculator"
+   ]
+  ],
+  "metrics": [
+   "fan_in",
+   "fan_out",
+   "scc_size"
+  ],
+  "churn_measured": false,
+  "churn_note": "local tree: no git history for this repo",
+  "review_share": 0.1,
+  "extra": {}
+ },
+ "semantic": {
+  "framework": "net48",
+  "projects_compiled": 4,
+  "external_types": 17,
+  "packages_restored": false
+ }
+}
