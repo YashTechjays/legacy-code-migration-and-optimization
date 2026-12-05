@@ -10,7 +10,15 @@ import pytest
 from lma.graph.build import build_project
 from lma.ingest.manifest import load_manifest
 from lma.modeb.compare import compare_all, compare_case
-from lma.modeb.run import SKELETON, guards, output_repo, perf, visible_spec
+from lma.modeb.run import (
+    SKELETON,
+    changed_since,
+    guards,
+    legacy_hashes,
+    output_repo,
+    perf,
+    visible_spec,
+)
 from lma.modeb.spec import build_spec, endpoints, make_cases, seed_rows, table_columns
 from lma.modeb.tools import ModeBTools
 
@@ -129,3 +137,35 @@ def test_output_repo_skeleton_and_tools(tmp_path: Path, demo: Any) -> None:
         in t.call("write_file", {"path": "app/x.py", "content": "[REDACTED:secret]"})["error"]
     )
     assert t.call("read_spec", {})["spec"]["route"] == "/api/invoice"
+
+
+def test_catchup_hashes_find_changed_legacy_files(demo: Any, tmp_path: Path) -> None:
+    m, _ = demo
+    s = _spec(demo, "billing-api")
+    root = m.repo_root(next(r for r in m.repos if r.name == "billing-api"))
+    now = legacy_hashes(root, s)
+    assert set(now) == {"api/invoice.php", "inc/db.php"}
+    assert changed_since(None, now) is None  # never ported: nothing to compare with
+    assert changed_since({"legacy_files": now}, now) == []
+    old = now | {"inc/db.php": "0" * 64}
+    assert changed_since({"legacy_files": old}, now) == ["inc/db.php"]
+
+
+def test_boundaries_add_seed_rows_and_cases() -> None:
+    from lma.modeb.spec import _BOUNDARY, _COMMENT, EndpointSpec
+
+    code = _COMMENT.sub(
+        "",
+        "$s = $t > 100 ? 'a' : 'b'; // < 7 is a comment\n"
+        "$x = array('k' => 5); $o->p; if (250.5 <= $y) {}",
+    )
+    assert [a or b for a, b in _BOUNDARY.findall(code)] == ["100", "250.5"]
+    cols = {"orders": [("id", "INT"), ("user_id", "INT"), ("total", "DECIMAL(10,2)")]}
+    rows = seed_rows(cols, boundaries=["100"])
+    assert len(rows) == 5
+    assert rows[3].endswith("VALUES (4, 1, 100.00)") and rows[4].endswith("VALUES (5, 2, 100.01)")
+    s = EndpointSpec("p", "r", "/x", "x.php", "^x$", "ANY", inputs={"POST": ["id"]})
+    s.boundaries = ["100"]
+    cases = {c.id: c for c in make_cases(s)}
+    assert cases["post-b0a"].form == {"id": "4"} and cases["post-b0b"].form == {"id": "5"}
+    assert cases["post-0"].hidden is False and cases["post-2"].hidden is True  # unchanged

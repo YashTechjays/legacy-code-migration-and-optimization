@@ -22,6 +22,14 @@ from lma.ir import IRGraph
 _INPUT = re.compile(r"\$_(GET|POST|REQUEST|COOKIE|SESSION|SERVER)\[\s*['\"](\w+)['\"]\s*\]")
 _HEADER = re.compile(r"header\(\s*['\"]([^'\"]+)['\"]")
 _DBNAME = re.compile(r"dbname=(\w+)|mysql_select_db\(\s*['\"](\w+)['\"]")
+# numeric literals the code compares against (`$total > 100`, `100 <= $x`); `=>` / `->`
+# are not comparisons
+_BOUNDARY = re.compile(
+    r"(?<![=\-<>])(?:<=|>=|<|>|===|!==|==|!=)\s*(-?\d+(?:\.\d+)?)\b"
+    r"|\b(-?\d+(?:\.\d+)?)\s*(?:<=|>=|<(?![<?])|>(?!=)|===|!==|==|!=)"
+)
+MAX_BOUNDARIES = 4
+_COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*|#[^\n]*", re.S)
 _INT_CAST = re.compile(r"\(int\)\s*\$_(GET|POST|REQUEST)\[\s*['\"](\w+)['\"]\s*\]")
 
 
@@ -54,6 +62,7 @@ class EndpointSpec:
     externals: list[str] = field(default_factory=list)
     session: bool = False
     files: list[str] = field(default_factory=list)  # legacy files the endpoint runs
+    boundaries: list[str] = field(default_factory=list)  # numbers the code compares with
     cases: list[Case] = field(default_factory=list)
     unsupported: list[str] = field(default_factory=list)
 
@@ -118,6 +127,10 @@ def build_spec(
             spec.inputs[kind].append(name)
     spec.int_inputs = sorted({n for _, n in _INT_CAST.findall(text)})
     spec.headers = sorted(set(_HEADER.findall(text)))
+    code = _COMMENT.sub("", text)
+    spec.boundaries = list(dict.fromkeys(a or b for a, b in _BOUNDARY.findall(code)))[
+        :MAX_BOUNDARIES
+    ]
     spec.response = (
         "json" if "json_encode" in text or any("json" in h for h in spec.headers) else "html"
     )
@@ -154,6 +167,9 @@ def _normal(p: str) -> str:
     return "/".join(parts)
 
 
+SEED_N = 3  # base rows per table
+
+
 def make_cases(spec: EndpointSpec) -> list[Case]:
     """Deterministic cases from the inputs: typical, missing, wrong type, PHP type juggling.
     Every third distinct case is hidden from the agent."""
@@ -177,6 +193,12 @@ def make_cases(spec: EndpointSpec) -> list[Case]:
             cases.append(Case(f"post-{i}", "POST", path, form=form, why=why))
         cases.append(Case("post-missing", "POST", path, form={}, why="input missing"))
         cases.append(Case("get-no-input", "GET", path, why="GET without POST data"))
+        for k, b in enumerate(spec.boundaries):  # seed rows SEED_N+1.. hold the boundaries
+            for j, why in enumerate(("at", "just above")):
+                form = {name: str(SEED_N + 1 + 2 * k + j), **{o: "1" for o in posts[1:]}}
+                cases.append(
+                    Case(f"post-b{k}{'ab'[j]}", "POST", path, form=form, why=f"row {why} {b}")
+                )
     elif gets:
         name = gets[0]
         today = date.today()
@@ -218,14 +240,22 @@ def table_columns(schema_sql: str) -> dict[str, list[tuple[str, str]]]:
 
 
 def seed_rows(
-    tables: dict[str, list[tuple[str, str]]], n: int = 3, today: date | None = None
+    tables: dict[str, list[tuple[str, str]]],
+    n: int = 3,
+    today: date | None = None,
+    boundaries: list[str] | None = None,
 ) -> list[str]:
     """Synthetic rows (never client data): ids 1..n, *_id columns point at existing rows,
-    dates in the last weeks, statuses cycling through common values."""
+    dates in the last weeks, statuses cycling through common values. For every boundary
+    the endpoint compares with, two more rows: numbers at the boundary and just above."""
     today = today or date.today()
+    extra: list[tuple[float, bool]] = [
+        (float(b), above) for b in (boundaries or []) for above in (False, True)
+    ]
     stmts = []
     for t, cols in tables.items():
-        for i in range(1, n + 1):
+        for i in range(1, n + len(extra) + 1):
+            edge = extra[i - n - 1] if i > n else None
             vals = []
             for name, typ in cols:
                 ty, low = typ.upper(), name.lower()
@@ -234,9 +264,10 @@ def seed_rows(
                 elif low.endswith("_id"):
                     vals.append(str((i - 1) % n + 1))
                 elif ty.startswith(("INT", "BIGINT", "SMALLINT", "TINYINT")):
-                    vals.append(str(i * 10))
+                    vals.append(str(int(edge[0]) + edge[1] if edge else i * 10))
                 elif ty.startswith(("DECIMAL", "NUMERIC", "FLOAT", "DOUBLE")):
-                    vals.append(f"{i * 12.5 + 0.25:.2f}")
+                    v = edge[0] + 0.01 * edge[1] if edge else i * 12.5 + 0.25
+                    vals.append(f"{v:.2f}")
                 elif ty.startswith(("DATETIME", "TIMESTAMP")):
                     vals.append(f"'{(today - timedelta(days=7 * i)).isoformat()} 10:0{i}:00'")
                 elif ty.startswith("DATE"):

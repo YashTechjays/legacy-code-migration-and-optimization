@@ -10,7 +10,7 @@ from typing import Any
 
 from lma.ingest.manifest import Manifest
 from lma.modeb.compare import compare_all
-from lma.modeb.spec import EndpointSpec, seed_rows, table_columns
+from lma.modeb.spec import SEED_N, EndpointSpec, seed_rows, table_columns
 from lma.modeb.stack import PY_IMAGE, SOCKET_DIR, Stack, StackError
 
 _SQL_OBJECT = re.compile(
@@ -46,7 +46,7 @@ class Harness:
     stack: Stack
     database: str = "app"
     tables: list[str] | None = None
-    seed: list[str] | None = None
+    cols: dict[str, list[tuple[str, str]]] | None = None
     sql_sources: list[str] | None = None
 
     def start(self, database: str) -> None:
@@ -59,17 +59,21 @@ class Harness:
             for db in self.manifest.databases
             for f in db.schema_files
         )
-        cols = table_columns(schema)
-        self.tables = list(cols)
-        self.seed = seed_rows(cols)
+        self.cols = table_columns(schema)
+        self.tables = list(self.cols)
         self.stack.start_db(database, self.work / "init.sql")
 
-    def _payload(self, spec: EndpointSpec, port: int, hidden: bool) -> dict[str, Any]:
+    def seed_for(self, spec: EndpointSpec) -> list[str]:
+        return seed_rows(self.cols or {}, SEED_N, boundaries=spec.boundaries)
+
+    def _payload(
+        self, spec: EndpointSpec, port: int, hidden: bool, seed: list[str]
+    ) -> dict[str, Any]:
         cases = [c.__dict__ for c in spec.cases if hidden or not c.hidden]
         return {
             "database": self.database,
             "tables": self.tables,
-            "seed": self.seed,
+            "seed": seed,
             "base_url": f"http://127.0.0.1:{port}",
             "cases": cases,
         }
@@ -80,7 +84,8 @@ class Harness:
         work = self.work / f"legacy-{spec.slug}"
         app = self.stack.start_php(image, src, {spec.pattern: spec.script}, env, work)
         try:
-            out = self.stack.drive(app, work, self._payload(spec, 8000, hidden=True))
+            seed = self.seed_for(spec)
+            out = self.stack.drive(app, work, self._payload(spec, 8000, True, seed))
         finally:
             errors = (
                 (work / "php-errors.log").read_text(errors="replace")
@@ -96,7 +101,7 @@ class Harness:
             "image": image,
             "results": out["results"],
             "php_errors": errors[-4000:],
-            "seed": self.seed,
+            "seed": seed,
             "tables": self.tables,
             "sql_sources": self.sql_sources,
         }
@@ -113,7 +118,9 @@ class Harness:
         }
         app = self.stack.start_python(app_dir, env)
         try:
-            out = self.stack.drive(app, work, self._payload(spec, 8001, hidden=hidden), timeout=300)
+            out = self.stack.drive(
+                app, work, self._payload(spec, 8001, hidden, recording["seed"]), timeout=300
+            )
         except StackError as e:
             logs = self.stack.logs(app)
             self.stack.stop_app(app)

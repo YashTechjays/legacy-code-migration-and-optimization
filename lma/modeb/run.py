@@ -14,6 +14,7 @@ Per endpoint (the work unit):
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import statistics
@@ -78,6 +79,7 @@ class ModeBConfig:
     run_budget_usd: float = 15.0
     only: set[str] | None = None  # routes
     perf_tolerance: float = 1.5  # new p50 may be up to 1.5x legacy (+20 ms) before it flags
+    changed_only: bool = False  # catch-up: skip endpoints verified on the same legacy files
 
 
 @dataclass
@@ -113,6 +115,34 @@ def _commit(root: Path, msg: str) -> str | None:
         return None
     git(["commit", "-q", "-m", msg], root)
     return git(["rev-parse", "HEAD"], root).strip()
+
+
+def legacy_hashes(root: Path, spec: EndpointSpec) -> dict[str, str]:
+    """sha256 of every legacy file the endpoint runs (script + includes)."""
+    out = {}
+    for f in spec.files:
+        p = root / f
+        out[f] = hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else "missing"
+    return out
+
+
+def previous_evidence(evidence_dir: Path, slug: str) -> dict[str, Any] | None:
+    p = evidence_dir / f"{slug}.json"
+    if not p.is_file():
+        return None
+    try:
+        prev: dict[str, Any] = json.loads(p.read_text())
+    except json.JSONDecodeError:
+        return None
+    return prev
+
+
+def changed_since(prev: dict[str, Any] | None, now: dict[str, str]) -> list[str] | None:
+    """Legacy files changed since the last port (None: no earlier port to compare with)."""
+    if not prev or "legacy_files" not in prev:
+        return None
+    old: dict[str, str] = prev["legacy_files"]
+    return sorted(f for f in set(old) | set(now) if old.get(f) != now.get(f))
 
 
 def visible_spec(spec: EndpointSpec, recording: dict[str, Any]) -> dict[str, Any]:
@@ -173,6 +203,8 @@ async def migrate_endpoint(
     spent: list[float],
     evidence_dir: Path,
     log: Log,
+    legacy_files: dict[str, str] | None = None,
+    changed: list[str] | None = None,
 ) -> EndpointOutcome:
     vis = visible_spec(spec, recording)
     tools = ModeBTools(
@@ -221,14 +253,20 @@ async def migrate_endpoint(
             "visible": len(vis["cases"]),
             "hidden": sum(c.hidden for c in spec.cases),
         }
+        if changed:
+            ctx["notes"] = [
+                "catch-up: the legacy code changed since this endpoint was last ported "
+                f"({', '.join(changed)}); the recordings are new. Read the legacy files "
+                "again and port just the behaviour change."
+            ]
         if n > 1:
             vis_fail = [c for c in rep.get("cases", []) if not c["hidden"] and not c["ok"]]
             ctx["failures"] = vis_fail[:10] or rep.get("error") or chk.get("log")
             if rep.get("hidden_failed"):
-                ctx["notes"] = [
+                ctx.setdefault("notes", []).append(
                     f"{len(rep['hidden_failed'])} hidden case(s) failed: make the code "
                     "general (PHP semantics), not tuned to the visible cases"
-                ]
+                )
         if prev is not None:
             ctx["previous"] = prev.error or prev.summary
         task = FixTask(
@@ -326,6 +364,8 @@ async def migrate_endpoint(
         },
         "attempts": attempts,
         "stop_reason": stop,
+        "legacy_files": legacy_files or {},
+        "catchup_changed": changed,
         "build": {"ok": chk["ok"], "errors": [], "warnings": []},
         "tests": None,
         "changed_files": git(["ls-files", "app"], out).split(),
@@ -387,10 +427,28 @@ async def run_modeb(
             if s.unsupported:
                 outcomes.append(EndpointOutcome(s.route, "gated", "; ".join(s.unsupported)))
                 log("unit_gated", {"unit": s.route, "reasons": s.unsupported})
-        if runnable:
-            harness.start(runnable[0].database)
         env = {v: "lma-stand-in" for v in res.profile.get("env_vars", [])}
+        todo: list[tuple[EndpointSpec, dict[str, str], list[str] | None]] = []
         for s in runnable:
+            hashes = legacy_hashes(root, s)
+            prev = previous_evidence(evidence_dir, s.slug)
+            s_changed = changed_since(prev, hashes)
+            if cfg.changed_only and prev and prev.get("status") == "verified" and not s_changed:
+                outcomes.append(
+                    EndpointOutcome(
+                        s.route,
+                        "unchanged",
+                        f"verified at {prev.get('generated_at')}; legacy files unchanged, "
+                        "not re-run",
+                        str(evidence_dir / f"{s.slug}.json"),
+                    )
+                )
+                log("unit_unchanged", {"unit": s.route})
+                continue
+            todo.append((s, hashes, s_changed))
+        if todo:
+            harness.start(todo[0][0].database)
+        for s, hashes, s_changed in todo:
             log("unit_start", {"unit": s.route, "cases": len(s.cases)})
             rec = harness.record(s, res.image, root, env)
             (base / "recordings").mkdir(parents=True, exist_ok=True)
@@ -415,6 +473,8 @@ async def run_modeb(
                     spent=spent,
                     evidence_dir=evidence_dir,
                     log=log,
+                    legacy_files=hashes,
+                    changed=s_changed,
                 )
             )
     finally:

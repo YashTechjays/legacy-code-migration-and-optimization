@@ -358,8 +358,13 @@ def modeb(
     max_attempts: int = 3,
     unit_budget: Annotated[float, typer.Option(help="USD cap per endpoint")] = 3.0,
     run_budget: Annotated[float, typer.Option(help="USD cap per run")] = 15.0,
+    changed_only: Annotated[
+        bool, typer.Option(help="catch-up: skip endpoints verified on unchanged legacy files")
+    ] = False,
 ) -> None:
-    """Mode B (B3): record legacy PHP endpoints, generate FastAPI, replay and verify."""
+    """Mode B (B3): record legacy PHP endpoints, generate FastAPI, replay and verify.
+    Re-running is the catch-up: endpoints are re-recorded and the existing port replayed;
+    the agent is called only where the new recording no longer matches."""
     from datetime import UTC, datetime
 
     from lma.modeb.run import ModeBConfig, render_modeb, run_modeb
@@ -382,6 +387,7 @@ def modeb(
         unit_budget_usd=unit_budget,
         run_budget_usd=run_budget,
         only=set(endpoint) if endpoint else None,
+        changed_only=changed_only,
     )
     try:
         result = asyncio.run(run_modeb(m, repo, worker=w, cfg=cfg, log=_printer))
