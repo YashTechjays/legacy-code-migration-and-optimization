@@ -26,6 +26,7 @@ from typing import Any
 
 DB_IMAGE = "mariadb:11.4"
 PY_IMAGE = "lma-python:3.12"
+PROXY_IMAGE = "nginx:1.27-alpine"
 SOCKET_DIR = "/run/mysqld"
 LIMITS = ["--memory", "1g", "--cpus", "1", "--pids-limit", "256"]
 
@@ -204,7 +205,11 @@ class Stack:
         self.containers.append(name)
         return name
 
-    def start_python(self, app_dir: Path, env: dict[str, str], port: int = 8001) -> str:
+    def start_python(
+        self, app_dir: Path, env: dict[str, str], port: int = 8001, network: str = "none"
+    ) -> str:
+        """The migrated app. `network` = container:<name> shares that container's loopback
+        (the strangler check runs legacy, new app and proxy side by side, still offline)."""
         name = self._name("target")
         envs = [x for k, v in env.items() for x in ("-e", f"{k}={v}")]
         docker(
@@ -214,7 +219,7 @@ class Stack:
                 "--name",
                 name,
                 "--network",
-                "none",
+                network,
                 *LIMITS,
                 *envs,
                 "-v",
@@ -236,6 +241,26 @@ class Stack:
                 str(port),
                 "--log-level",
                 "warning",
+            ]
+        )
+        self.containers.append(name)
+        return name
+
+    def start_proxy(self, conf: Path, network: str) -> str:
+        """nginx with the generated strangler config, sharing `network` (container:<name>)."""
+        name = self._name("proxy")
+        docker(
+            [
+                "run",
+                "-d",
+                "--name",
+                name,
+                "--network",
+                network,
+                *LIMITS,
+                "-v",
+                f"{conf.resolve()}:/etc/nginx/conf.d/default.conf:ro",
+                PROXY_IMAGE,
             ]
         )
         self.containers.append(name)
@@ -369,6 +394,7 @@ with httpx.Client(base_url=base, timeout=30, follow_redirects=False) as cl:
         results.append({"id": case["id"], "status": r.status_code,
                         "content_type": r.headers.get("content-type", "").split(";")[0].strip(),
                         "location": r.headers.get("location"), "body": r.text[:20000],
-                        "db_diff": diff, "ms": ms})
+                        "db_diff": diff, "ms": ms,
+                        "upstream": r.headers.get("x-lma-upstream")})
 print(json.dumps({"results": results}))
 '''

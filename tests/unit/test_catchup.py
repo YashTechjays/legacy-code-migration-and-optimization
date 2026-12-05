@@ -11,6 +11,8 @@ from lma.adapters.dotnet.projects import load_projects, parse_solution
 from lma.ingest.manifest import load_manifest
 from lma.migrate.catchup import (
     CAUGHT_UP,
+    PORTED,
+    accept_schema,
     plan_catchup,
     render_catchup,
     run_catchup,
@@ -98,13 +100,22 @@ def test_catchup_carries_ports_and_flags_schema(tmp_path: Path) -> None:
     assert "legacy fix" in git(["show", f"{MIGRATION}:Shop.Web/Checkout.aspx.cs"], mirror)
     # the fake sandbox passes the covering tests, which credit the port: final status shown
     assert next(i for i in plan.items if i.name == "Shop.Core").outcome == "verified"
-    # the schema change waits for a person, so the caught-up marker does not move
+    # code is ported; the schema change waits for a person, so caught-up does not move
+    assert git(["rev-parse", PORTED], mirror).strip() == head
     assert git(["rev-parse", CAUGHT_UP], mirror).strip() != head
     assert "a person" in next(i for i in plan.items if i.action == "schema").outcome
     retest = next(i for i in plan.items if i.action == "retest")
     assert (retest.name, retest.outcome) == ("Shop.Core.Tests", "verified")
     md = render_catchup(plan.as_dict())
     assert "| Shop.Core | port |" in md and "| schema |" in md
+
+    # a second catch-up does not port the code again: only the schema is still pending
+    again = asyncio.run(plan_catchup(mig.ws, mig.units, mig.store, mig.project))
+    assert [(i.action, i.files) for i in again.items] == [("schema", ["db/002_add_tax.sql"])]
+    sha = accept_schema(mig.ws, again.items[0].files, "reviewer")
+    assert sha and git(["rev-parse", CAUGHT_UP], mirror).strip() == head
+    assert "ADD tax" in git(["show", f"{MIGRATION}:db/002_add_tax.sql"], mirror)
+    assert asyncio.run(plan_catchup(mig.ws, mig.units, mig.store, mig.project)).items == []
 
 
 def test_nothing_to_catch_up(tmp_path: Path) -> None:

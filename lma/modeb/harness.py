@@ -102,6 +102,7 @@ class Harness:
             "results": out["results"],
             "php_errors": errors[-4000:],
             "seed": seed,
+            "cases": [c.__dict__ for c in spec.cases],
             "tables": self.tables,
             "sql_sources": self.sql_sources,
         }

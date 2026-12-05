@@ -206,13 +206,18 @@ def catchup(
     unit_budget: Annotated[float, typer.Option(help="USD cap per unit")] = 3.0,
     run_budget: Annotated[float, typer.Option(help="USD cap per run")] = 20.0,
     store: Annotated[str, typer.Option(help="job table: postgres | memory")] = "postgres",
+    accept_schema: Annotated[
+        bool, typer.Option(help="a person reviewed the pending schema scripts: carry them")
+    ] = False,
+    approver: Annotated[str, typer.Option(help="name recorded with --accept-schema")] = "",
 ) -> None:
     """Catch up the migration with legacy commits made after the cutoff (Mode A).
     Git targets: run `lma fetch <target>` first to pull the new legacy commits."""
     from datetime import UTC, datetime
 
     from lma.adapters.dotnet.sidecar import SidecarUnavailable
-    from lma.memory.playbook import playbook_for
+    from lma.memory.playbook import Memory, playbook_for
+    from lma.migrate.catchup import accept_schema as accept
     from lma.migrate.catchup import plan_catchup, render_catchup, run_catchup, sync_legacy
     from lma.migrate.loop import LoopConfig, Migrator, sidecar_indexer
     from lma.migrate.run import plan_migration, write_run
@@ -252,6 +257,16 @@ def catchup(
         head = sync_legacy(plan.manifest, plan.spec, plan.ws)
         cp = await plan_catchup(plan.ws, plan.units, jobs_store, plan.manifest.project)
         console.print(f"legacy head {head[:12]}; {len(cp.commits)} new commit(s)")
+        if accept_schema:
+            if not approver:
+                raise typer.BadParameter("--accept-schema needs --approver <name>")
+            files = [f for i in cp.items if i.action == "schema" for f in i.files]
+            sha = accept(plan.ws, files, approver)
+            Memory(s.lma_workspace_root.resolve(), plan.manifest.project).record_decision(
+                "accept-schema", ", ".join(files) or "(none)", approver
+            )
+            console.print(f"schema scripts carried: {sha or 'nothing pending'}")
+            cp = await plan_catchup(plan.ws, plan.units, jobs_store, plan.manifest.project)
         if not plan_only and cp.items:
             why = sandbox.available()
             if why:
@@ -308,6 +323,8 @@ def register(app: typer.Typer) -> None:
     app.command("catchup")(catchup)
     app.command("env")(env)
     app.command("modeb")(modeb)
+    app.command("deliver")(deliver)
+    app.command("data-dryrun")(data_dryrun)
 
 
 def env(
@@ -401,3 +418,60 @@ def modeb(
     (RUNS_DIR / f"{stem}.md").write_text(md)
     console.print(md)
     console.print(f"report: {RUNS_DIR / (stem + '.md')}")
+
+
+def deliver(
+    target: Annotated[Path, typer.Argument(exists=True, help="target folder or manifest.yaml")],
+    repo: Annotated[str, typer.Option(help="the repo to deliver")],
+    mode: Annotated[str, typer.Option(help="A (.NET -> .NET 10) | B (PHP -> FastAPI)")] = "B",
+    strangler: Annotated[bool, typer.Option(help="Mode B: run the proxy check")] = True,
+    store: Annotated[str, typer.Option(help="Mode A job table: postgres | memory")] = "postgres",
+) -> None:
+    """PR bundles (patch + evidence + rollback) and strangler routing; never pushes."""
+    from lma.delivery.run import deliver_modea, deliver_modeb, delivery_dir, render_delivery
+    from lma.planning.run import load_target
+
+    m = load_target(target, get_settings().lma_workspace_root)
+    if repo not in {r.name for r in m.repos}:
+        raise typer.BadParameter(f"no repo {repo!r} in {m.project}")
+
+    async def jobs() -> list[Any]:
+        rows: list[Any] = await _store(store).list(m.project, repo)
+        return rows
+
+    r = (
+        deliver_modea(m, repo, asyncio.run(jobs()))
+        if mode.upper() == "A"
+        else deliver_modeb(m, repo, strangler=strangler)
+    )
+    console.print(render_delivery(r))
+    console.print(f"written: {delivery_dir(m, repo)}")
+    ok = r["bundles"]["series_check"].get("ok", True) and (
+        r["strangler"] is None or r["strangler"].get("ok")
+    )
+    if not ok:
+        raise typer.Exit(1)
+
+
+def data_dryrun(
+    target: Annotated[Path, typer.Argument(exists=True, help="target folder or manifest.yaml")],
+    script: Annotated[Path, typer.Argument(exists=True, help="the .sql script")],
+    database: Annotated[str, typer.Option(help="database name the app uses")] = "app",
+) -> None:
+    """Run a data / schema script on a synthetic sandbox copy (never a client database)."""
+    from datetime import UTC, datetime
+
+    from lma.delivery.data import dry_run, render_dry_run
+    from lma.planning.run import load_target
+
+    m = load_target(target, get_settings().lma_workspace_root)
+    work = (m.workspace_root / m.project / "delivery").resolve()
+    r = dry_run(m, script, database, work)
+    md = render_dry_run(r)
+    stem = f"data-dryrun-{m.project}-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
+    RUNS_DIR.mkdir(parents=True, exist_ok=True)
+    (RUNS_DIR / f"{stem}.json").write_text(json.dumps(r, indent=1, default=str))
+    (RUNS_DIR / f"{stem}.md").write_text(md)
+    console.print(md)
+    if not r.get("ok"):
+        raise typer.Exit(1)
