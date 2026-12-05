@@ -186,6 +186,7 @@ def parse_project(root: Path, path: str, index: dict[str, str] | None = None) ->
             "ProjectTypeGuids",
             "DefineConstants",
             "EnableDefaultCompileItems",
+            "EnableDefaultItems",
         }:
             props.setdefault(tag, el.text.strip())
     if props.get("AssemblyName") and "$(" not in props["AssemblyName"]:
@@ -236,7 +237,9 @@ def parse_project(root: Path, path: str, index: dict[str, str] | None = None) ->
             info.com_references.append(inc)
 
     files = set(_expand(index, pdir, compile_inc, info))
-    default_items = props.get("EnableDefaultCompileItems", "true").lower() != "false"
+    # MSBuild: EnableDefaultCompileItems defaults to EnableDefaultItems
+    all_default = props.get("EnableDefaultItems", "true")
+    default_items = props.get("EnableDefaultCompileItems", all_default).lower() != "false"
     if info.sdk_style and default_items:
         files |= {f for f in _under(index, pdir) if f.lower().endswith(".cs")}
     rm = [(_inside(pdir, r) or "").lower() for r in compile_rm]
@@ -247,7 +250,7 @@ def parse_project(root: Path, path: str, index: dict[str, str] | None = None) ->
         and not any(r and fnmatch.fnmatchcase(f.lower(), r) for r in rm)
     )
     markup = set(_expand(index, pdir, content, info))
-    if info.sdk_style:
+    if info.sdk_style and all_default.lower() != "false":
         markup |= set(_under(index, pdir))
     info.content = sorted(m for m in markup if _is_markup(m))
     info.project_type = _project_type(info)

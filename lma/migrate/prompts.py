@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from lma.gateway.redact import redact
+
 FIX_VERSION = "fixer-v1"
 
 FIX_SYSTEM = """You are a .NET migration engineer. You port ONE legacy .NET Framework project
@@ -71,6 +73,13 @@ def render_context(ctx: dict[str, Any]) -> str:
     if ctx.get("playbook"):
         parts.append(
             "Fixes that worked before (verified):\n" + "\n".join(f"- {p}" for p in ctx["playbook"])
+        )
+    if ctx.get("catchup_patch"):
+        parts.append(
+            "Legacy change to port into the migrated code (diff of the legacy code since the "
+            "last catch-up; keep the migrated style, port the behaviour change):\n```diff\n"
+            + redact(str(ctx["catchup_patch"])).text[:8000]
+            + "\n```"
         )
     if ctx.get("previous"):
         parts.append("Previous attempt ended with: " + str(ctx["previous"])[:1500])

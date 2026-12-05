@@ -36,7 +36,7 @@ from lma.migrate.sandbox import DotnetSandbox, StepResult, TestRun
 from lma.migrate.tools import UnitTools, summarize_build
 from lma.migrate.units import Unit, blocked_by
 from lma.migrate.worker import FixResult, FixTask, FixWorker
-from lma.migrate.workspace import MIGRATION, MigrationWorkspace, git
+from lma.migrate.workspace import MIGRATION, MigrationWorkspace, git, git_ok
 from lma.paths.b1_dotnet10.upgrade import UpgradeResult, package_map, upgrade_project
 from lma.verification.evidence import write_evidence
 from lma.verification.guards import GuardReport, compare, method_index, policy_hits
@@ -232,6 +232,51 @@ class Migrator:
         p = self.projects[u.id]
         up = upgrade_project(repo, p, is_test=u.is_test, portable=self.portable)
         self.ws.commit(tree, f"B1 deterministic upgrade: {u.name}\n\nrule pack b1_dotnet10")
+        return await self._fix_and_finish(u, job, tree, up, {})
+
+    async def port_change(self, u: Unit, patch: str, files: list[str], legacy_head: str) -> Job:
+        """Catch-up for a migrated unit: apply the legacy change (3-way), carry new compile
+        items into the SDK-style project, then the same fix loop and checks as a migration."""
+        job = await self._job(u)
+        job.status, job.branch = "in-progress", f"lma/unit/{u.slug}"
+        await self.store.put(job)
+        tree = self.ws.worktree(u.slug, fresh=True)
+        repo = self.ws.repo_dir(tree)
+        code_patch, conflict = _split_project_files(patch, u.path), ""
+        p = tree / ".lma-catchup.patch"
+        if code_patch.strip():
+            p.write_text(code_patch)
+            if not git_ok(["apply", "--3way", "--whitespace=nowarn", str(p)], tree):
+                conflict = (
+                    git(["apply", "--check", "--3way", str(p)], tree, check=False) or "conflict"
+                )
+                git(["checkout", "--", "."], tree, check=False)
+            p.unlink(missing_ok=True)
+        added = _carry_compile_items(self.legacy_repo(), repo, u.path)
+        self.ws.commit(tree, f"catch-up: legacy change for {u.name} (to {legacy_head[:8]})")
+        up = UpgradeResult(u.name)
+        up.notes.append(f"catch-up to legacy {legacy_head[:12]}: files {', '.join(files)}")
+        if added:
+            up.notes.append(f"new compile items carried into the project: {', '.join(added)}")
+        extra: dict[str, Any] = {"catchup_patch": patch[:8000]}
+        if conflict:
+            extra["notes"] = [
+                "the legacy change did not apply cleanly: port it by hand (diff below)"
+            ]
+        if self.worker is not None and conflict:
+            self.log("catchup_conflict", {"unit": u.name})
+        return await self._fix_and_finish(u, job, tree, up, extra, force_agent=bool(conflict))
+
+    async def _fix_and_finish(
+        self,
+        u: Unit,
+        job: Job,
+        tree: Path,
+        up: UpgradeResult,
+        extra: dict[str, Any],
+        force_agent: bool = False,
+    ) -> Job:
+        repo = self.ws.repo_dir(tree)
         det_commit = git(["rev-parse", "HEAD"], tree).strip()
         scope = [u.dir or "."]
         if u.is_test:  # a failing test may point at the code under test
@@ -248,6 +293,8 @@ class Migrator:
         )
 
         check = self._check(tools, u)
+        if force_agent and check.ok:
+            check = Check(StepResult("catch-up", False, 1, 0.0, log="legacy change not applied"))
         attempts: list[dict[str, Any]] = []
         stop = ""
         unit_cost = 0.0
@@ -272,7 +319,7 @@ class Migrator:
                 kind=u.kind,
                 goal="tests" if u.is_test else "build",
                 attempt=n,
-                context=self._context(check, up, u, prev),
+                context=self._context(check, up, u, prev) | extra,
                 max_turns=self.cfg.max_turns,
                 budget_usd=round(budget, 2),
             )
@@ -587,3 +634,40 @@ def _tests_ev(t: TestRun, projects: list[str]) -> dict[str, Any]:
         "baseline": "legacy tests not run: .NET Framework needs a Windows build host "
         "(open decision); the test code itself is the baseline (guards)",
     }
+
+
+def _split_project_files(patch: str, project: str) -> str:
+    """The patch without the hunks for the project file (an old-style .csproj diff does not
+    apply to the SDK-style one; new compile items are carried separately)."""
+    out, keep = [], True
+    for chunk in re.split(r"(?m)^(?=diff --git )", patch):
+        if not chunk.strip():
+            continue
+        head = chunk.splitlines()[0]
+        keep = not head.lower().endswith(project.lower())
+        if keep:
+            out.append(chunk)
+    return "".join(out)
+
+
+def _carry_compile_items(legacy_repo: Path, repo: Path, project: str) -> list[str]:
+    """Compile items the NEW legacy project has and the migrated project lacks: added as
+    explicit <Compile Include> items (default items are off in migrated projects)."""
+    try:
+        new_legacy = set(parse_project(legacy_repo, project).files)
+        migrated = set(parse_project(repo, project).files)
+    except Exception:
+        return []
+    missing = sorted(f for f in new_legacy - migrated if f.endswith(".cs"))
+    if not missing:
+        return []
+    pdir = posixpath.dirname(project)
+    path = repo / project
+    text = path.read_text(encoding="utf-8")
+    items = "".join(
+        f'    <Compile Include="{posixpath.relpath(f, pdir).replace("/", chr(92))}" />\n'
+        for f in missing
+    )
+    text = text.replace("</Project>", f"  <ItemGroup>\n{items}  </ItemGroup>\n</Project>", 1)
+    path.write_text(text, encoding="utf-8")
+    return missing

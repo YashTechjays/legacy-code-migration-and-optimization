@@ -193,6 +193,85 @@ def _print_jobs(r: dict[str, Any]) -> None:
     console.print(t)
 
 
+def catchup(
+    target: Annotated[Path, typer.Argument(exists=True, help="target folder or manifest.yaml")],
+    solution: Annotated[str | None, typer.Option(help="repo-relative .sln")] = None,
+    repo: Annotated[str | None, typer.Option(help="the .NET repo, if there are several")] = None,
+    worker: Annotated[str, typer.Option(help="fix worker: claude | none")] = "claude",
+    model: Annotated[str | None, typer.Option(help="model for the fix worker")] = None,
+    plan_only: Annotated[bool, typer.Option(help="show the plan, change nothing")] = False,
+    unit_budget: Annotated[float, typer.Option(help="USD cap per unit")] = 3.0,
+    run_budget: Annotated[float, typer.Option(help="USD cap per run")] = 20.0,
+    store: Annotated[str, typer.Option(help="job table: postgres | memory")] = "postgres",
+) -> None:
+    """Catch up the migration with legacy commits made after the cutoff (Mode A).
+    Git targets: run `lma fetch <target>` first to pull the new legacy commits."""
+    from datetime import UTC, datetime
+
+    from lma.adapters.dotnet.sidecar import SidecarUnavailable
+    from lma.memory.playbook import playbook_for
+    from lma.migrate.catchup import plan_catchup, render_catchup, run_catchup, sync_legacy
+    from lma.migrate.loop import LoopConfig, Migrator, sidecar_indexer
+    from lma.migrate.run import plan_migration, write_run
+    from lma.migrate.sandbox import DotnetSandbox
+
+    s = get_settings()
+    try:
+        plan = plan_migration(
+            target,
+            solution=solution,
+            repo=repo,
+            workspace_root=s.lma_workspace_root,
+            image=s.lma_roslyn_image,
+        )
+    except (ValueError, FileNotFoundError, SidecarUnavailable) as e:
+        console.print(f"[red]{escape(str(e))}[/]")
+        raise typer.Exit(2) from e
+    sandbox = DotnetSandbox()
+    jobs_store = _store(store)
+    mig = Migrator(
+        project=plan.manifest.project,
+        ws=plan.ws,
+        units=plan.units,
+        projects=plan.projects,
+        store=jobs_store,
+        sandbox=sandbox,
+        worker=None if plan_only else _worker(worker, model),
+        indexer=sidecar_indexer(s.lma_roslyn_image),
+        cfg=LoopConfig(unit_budget_usd=unit_budget, run_budget_usd=run_budget),
+        portable=plan.portable,
+        playbook=playbook_for(s.lma_workspace_root.resolve(), plan.manifest.project),
+        log=_printer,
+    )
+
+    async def go() -> None:
+        t0 = datetime.now(UTC)
+        head = sync_legacy(plan.manifest, plan.spec, plan.ws)
+        cp = await plan_catchup(plan.ws, plan.units, jobs_store, plan.manifest.project)
+        console.print(f"legacy head {head[:12]}; {len(cp.commits)} new commit(s)")
+        if not plan_only and cp.items:
+            why = sandbox.available()
+            if why:
+                console.print(f"[red]sandbox unavailable: {escape(why)}[/]")
+                raise typer.Exit(2)
+            await run_catchup(mig, cp)
+        result = {
+            "command": "lma catchup " + " ".join(sys.argv[2:]),
+            "plan_only": plan_only,
+            "project": plan.manifest.project,
+            "repo": plan.spec.name,
+            "cost_usd": mig.spent,
+            **cp.as_dict(),
+        }
+        jpath, mpath = write_run(
+            RUNS_DIR, f"catchup-{plan.manifest.project}", t0, result, render_catchup
+        )
+        console.print(render_catchup(result))
+        console.print(f"report: {mpath}\njson:   {jpath}")
+
+    asyncio.run(go())
+
+
 def migrate_status(
     project: Annotated[str, typer.Option("--project", "-p", envvar="LMA_PROJECT")],
     store: Annotated[str, typer.Option(help="postgres | memory")] = "postgres",
@@ -223,6 +302,7 @@ def migrate_status(
 def register(app: typer.Typer) -> None:
     app.command("migrate")(migrate)
     app.command("migrate-status")(migrate_status)
+    app.command("catchup")(catchup)
     app.command("env")(env)
     app.command("modeb")(modeb)
 

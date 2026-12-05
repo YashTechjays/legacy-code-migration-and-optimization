@@ -4,6 +4,7 @@ workspace, run the Mode A loop, write a run report (runs/migrate-<project>-<ts>.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -108,13 +109,17 @@ async def run_migration(
 
 
 def write_run(
-    runs_dir: Path, prefix: str, t0: datetime, result: dict[str, Any]
+    runs_dir: Path,
+    prefix: str,
+    t0: datetime,
+    result: dict[str, Any],
+    render: Callable[[dict[str, Any]], str] | None = None,
 ) -> tuple[Path, Path]:
     runs_dir.mkdir(parents=True, exist_ok=True)
     stem = f"{prefix}-{t0.strftime('%Y%m%dT%H%M%SZ')}"
     jpath, mpath = runs_dir / f"{stem}.json", runs_dir / f"{stem}.md"
     jpath.write_text(json.dumps(result, indent=1, default=str))
-    mpath.write_text(render_run(result))
+    mpath.write_text((render or render_run)(result))
     return jpath, mpath
 
 

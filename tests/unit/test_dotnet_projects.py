@@ -247,3 +247,15 @@ def test_paths_resolve_case_insensitively_like_msbuild_on_windows(tmp_path: Path
     # reports it as missing instead of compiling without it in silence
     plan = semantic_plan([p], src_root="/src", packages_dir=None).plan
     assert plan["projects"][0]["project_refs"] == ["Lib.Warmup", "Gone"]
+
+
+def test_enable_default_items_false_turns_off_default_compile_items(tmp_path: Path) -> None:
+    (tmp_path / "A").mkdir()
+    (tmp_path / "A" / "A.csproj").write_text(
+        '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><EnableDefaultItems>false'
+        '</EnableDefaultItems></PropertyGroup><ItemGroup><Compile Include="X.cs" />'
+        "</ItemGroup></Project>"
+    )
+    for n in ("X.cs", "Y.cs"):
+        (tmp_path / "A" / n).write_text("class C {}")
+    assert parse_project(tmp_path, "A/A.csproj").files == ["A/X.cs"]
