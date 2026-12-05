@@ -1,0 +1,5 @@
+# The fixture .NET Framework 4.8 solution (synthetic, ours): triage, hotspots and graph
+# verification. Expected results: legacy-solution/EXPECTED.md. Needs `make roslyn`.
+project: legacy-solution
+repos:
+  - {name: shop, source: {type: local, path: legacy-solution}, language: dotnet}

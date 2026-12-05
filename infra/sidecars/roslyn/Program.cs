@@ -13,6 +13,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 const int ProtocolVersion = 1;
 
+// Semantic mode: per-project compilations with real references (Semantic.cs)
+if (args.Length > 0 && args[0] == "--plan")
+    return Semantic.Run(Console.In, Console.OpenStandardOutput());
+
 var root = Path.GetFullPath(args.Length > 0 ? args[0] : "/src");
 var skipDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "bin", "obj", ".git", "packages", "node_modules" };
 var paths = Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
@@ -286,7 +290,7 @@ static class Extractor
         return text is not null && literal ? text.Split('.').Last() : null;
     }
 
-    static string QualifiedName(IMethodSymbol s)
+    internal static string QualifiedName(IMethodSymbol s)
     {
         var type = s.ContainingType;
         var typeName = type.ContainingType is null ? type.Name : $"{type.ContainingType.Name}.{type.Name}";

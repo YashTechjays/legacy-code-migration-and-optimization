@@ -1,0 +1,443 @@
+{
+ "version": 1,
+ "files": [
+  {
+   "path": "Shop.Core/DiscountPolicy.cs",
+   "lines": 12,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "DiscountPolicy",
+     "namespace": "Shop.Core",
+     "kind": "class",
+     "line_start": 3,
+     "line_end": 10,
+     "bases": [],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "Apply",
+       "line_start": 5,
+       "line_end": 9,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "calc",
+        "amount"
+       ],
+       "calls": [
+        {
+         "target": "Shop.Core.PriceCalculator::Round",
+         "line": 8
+        }
+       ],
+       "external_calls": [],
+       "http": [],
+       "sql": [],
+       "ef": []
+      }
+     ]
+    }
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Shop.Core/Order.cs",
+   "lines": 13,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "Order",
+     "namespace": "Shop.Core",
+     "kind": "class",
+     "line_start": 5,
+     "line_end": 11,
+     "bases": [],
+     "attributes": [],
+     "methods": []
+    }
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Shop.Core/PriceCalculator.cs",
+   "lines": 21,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "PriceCalculator",
+     "namespace": "Shop.Core",
+     "kind": "class",
+     "line_start": 7,
+     "line_end": 19,
+     "bases": [],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "Total",
+       "line_start": 9,
+       "line_end": 13,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "order"
+       ],
+       "calls": [
+        {
+         "target": "Shop.Core.DiscountPolicy::Apply",
+         "line": 12
+        }
+       ],
+       "external_calls": [
+        "Sum"
+       ],
+       "http": [],
+       "sql": [],
+       "ef": []
+      },
+      {
+       "name": "Round",
+       "line_start": 15,
+       "line_end": 18,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "amount"
+       ],
+       "calls": [],
+       "external_calls": [
+        "Round"
+       ],
+       "http": [],
+       "sql": [],
+       "ef": []
+      }
+     ]
+    }
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Shop.Core/Text.cs",
+   "lines": 11,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "Text",
+     "namespace": "Shop.Common",
+     "kind": "class",
+     "line_start": 3,
+     "line_end": 9,
+     "bases": [],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "Slug",
+       "line_start": 5,
+       "line_end": 8,
+       "is_public": true,
+       "is_static": true,
+       "attributes": [],
+       "parameters": [
+        "value"
+       ],
+       "calls": [],
+       "external_calls": [
+        "Replace",
+        "ToLowerInvariant",
+        "Trim"
+       ],
+       "http": [],
+       "sql": [],
+       "ef": []
+      }
+     ]
+    }
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Shop.Data/OrderStore.cs",
+   "lines": 39,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "OrderStore",
+     "namespace": "Shop.Data",
+     "kind": "class",
+     "line_start": 7,
+     "line_end": 37,
+     "bases": [],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "ConnectionString",
+       "line_start": 9,
+       "line_end": 12,
+       "is_public": false,
+       "is_static": true,
+       "attributes": [],
+       "parameters": [],
+       "calls": [],
+       "external_calls": [],
+       "http": [],
+       "sql": [],
+       "ef": []
+      },
+      {
+       "name": "Save",
+       "line_start": 14,
+       "line_end": 25,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "order"
+       ],
+       "calls": [
+        {
+         "target": "Shop.Data.OrderStore::ConnectionString",
+         "line": 16
+        }
+       ],
+       "external_calls": [
+        "AddWithValue",
+        "ExecuteNonQuery",
+        "Open"
+       ],
+       "http": [],
+       "sql": [
+        {
+         "text": "INSERT INTO orders (id, customer, total) VALUES (@id, @c, @t)",
+         "literal": true,
+         "line": 17
+        }
+       ],
+       "ef": []
+      },
+      {
+       "name": "Total",
+       "line_start": 27,
+       "line_end": 36,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "id"
+       ],
+       "calls": [
+        {
+         "target": "Shop.Data.OrderStore::ConnectionString",
+         "line": 29
+        }
+       ],
+       "external_calls": [
+        "AddWithValue",
+        "ExecuteScalar",
+        "Open"
+       ],
+       "http": [],
+       "sql": [
+        {
+         "text": "SELECT total FROM orders WHERE id = @id",
+         "literal": true,
+         "line": 30
+        }
+       ],
+       "ef": []
+      }
+     ]
+    }
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Shop.Services/IOrderService.cs",
+   "lines": 12,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "IOrderService",
+     "namespace": "Shop.Services",
+     "kind": "interface",
+     "line_start": 5,
+     "line_end": 10,
+     "bases": [],
+     "attributes": [
+      {
+       "name": "ServiceContract",
+       "args": [],
+       "named": {},
+       "line": 5
+      }
+     ],
+     "methods": [
+      {
+       "name": "GetTotal",
+       "line_start": 8,
+       "line_end": 9,
+       "is_public": false,
+       "is_static": false,
+       "attributes": [
+        {
+         "name": "OperationContract",
+         "args": [],
+         "named": {},
+         "line": 8
+        }
+       ],
+       "parameters": [
+        "orderId"
+       ],
+       "calls": [],
+       "external_calls": [],
+       "http": [],
+       "sql": [],
+       "ef": []
+      }
+     ]
+    }
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Shop.Services/OrderService.svc.cs",
+   "lines": 20,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "OrderService",
+     "namespace": "Shop.Services",
+     "kind": "class",
+     "line_start": 5,
+     "line_end": 18,
+     "bases": [
+      "IOrderService"
+     ],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "GetTotal",
+       "line_start": 9,
+       "line_end": 17,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "orderId"
+       ],
+       "calls": [
+        {
+         "target": "Shop.Data.OrderStore::Total",
+         "line": 11
+        }
+       ],
+       "external_calls": [],
+       "http": [],
+       "sql": [],
+       "ef": []
+      }
+     ]
+    }
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Shop.Web/Checkout.aspx.cs",
+   "lines": 24,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "Checkout",
+     "namespace": "Shop.Web",
+     "kind": "class",
+     "line_start": 11,
+     "line_end": 22,
+     "bases": [
+      "Page"
+     ],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "Page_Load",
+       "line_start": 13,
+       "line_end": 21,
+       "is_public": false,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "sender",
+        "e"
+       ],
+       "calls": [
+        {
+         "target": "Shop.Core.PriceCalculator::Total",
+         "line": 16
+        },
+        {
+         "target": "Shop.Common.Text::Slug",
+         "line": 17
+        },
+        {
+         "target": "Shop.Data.OrderStore::Save",
+         "line": 18
+        }
+       ],
+       "external_calls": [
+        "Charge",
+        "SerializeObject",
+        "Write"
+       ],
+       "http": [],
+       "sql": [],
+       "ef": []
+      }
+     ]
+    }
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Shop.Web/Text.cs",
+   "lines": 11,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "Text",
+     "namespace": "Shop.Common",
+     "kind": "class",
+     "line_start": 3,
+     "line_end": 9,
+     "bases": [],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "Slug",
+       "line_start": 5,
+       "line_end": 8,
+       "is_public": true,
+       "is_static": true,
+       "attributes": [],
+       "parameters": [
+        "value"
+       ],
+       "calls": [],
+       "external_calls": [
+        "Replace",
+        "ToLowerInvariant",
+        "Trim"
+       ],
+       "http": [],
+       "sql": [],
+       "ef": []
+      }
+     ]
+    }
+   ],
+   "ef_tables": []
+  }
+ ]
+}

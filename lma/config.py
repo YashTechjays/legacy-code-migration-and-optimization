@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     # .NET adapter: Roslyn sidecar image (`make roslyn`), or a local command instead of Docker
     lma_roslyn_image: str = "lma-roslyn:1"
     lma_roslyn_cmd: str | None = None
+    # `lma fetch --packages` only: the NuGet v3 flat-container feed (a client's internal mirror)
+    lma_nuget_url: str = "https://api.nuget.org/v3-flatcontainer"
 
 
 DEFAULT_NODE_WORKERS = {

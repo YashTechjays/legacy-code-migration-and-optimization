@@ -29,3 +29,25 @@ def test_sidecar_output_matches_recording() -> None:
     live = run_sidecar(FIXTURE / "legacy-orders")
     golden = json.loads((FIXTURE / "legacy-orders.sidecar.json").read_text())
     assert live == golden, "sidecar output changed: re-record with `make roslyn-fixture`"
+
+
+@pytest.mark.skipif(not _image_exists("lma-roslyn:1"), reason="run `make roslyn` first")
+def test_semantic_mode_matches_recording() -> None:
+    """Per-project compilations with real references, no network, repo mounted read-only."""
+    import sys
+
+    sys.path.insert(0, str(FIXTURE))
+    from record_semantic import record  # type: ignore[import-not-found]
+
+    golden = json.loads((FIXTURE / "legacy-solution.semantic.json").read_text())
+    assert json.loads(json.dumps(record(), sort_keys=True)) == golden, (
+        "semantic output changed: re-record with `make roslyn-fixture`"
+    )
+
+
+def test_semantic_command_is_offline_and_read_only(tmp_path: Path) -> None:
+    from lma.adapters.dotnet.sidecar import semantic_command
+
+    argv = semantic_command(Path("/repo"), tmp_path, "lma-roslyn:1")
+    assert argv[argv.index("--network") + 1] == "none"
+    assert "/repo:/src:ro" in argv and f"{tmp_path}:/pkgs:ro" in argv

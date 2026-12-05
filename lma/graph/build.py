@@ -14,6 +14,8 @@ from typing import Any
 from lma.adapters.common import endpoint_key, file_key, main_key, table_key
 from lma.adapters.crontab import match_script, parse_crontab
 from lma.adapters.dotnet.adapter import convert as convert_dotnet
+from lma.adapters.dotnet.projects import load_projects
+from lma.adapters.dotnet.projects import to_ir as projects_to_ir
 from lma.adapters.dotnet.sidecar import SidecarUnavailable, run_sidecar
 from lma.adapters.htaccess import parse_htaccess
 from lma.adapters.php.adapter import (
@@ -488,6 +490,13 @@ def _dotnet_repo(
     if not cs:
         return {}
     repo_uid = uid(NodeKind.REPO, repo)
+    # projects (.csproj), their references and packages: XML only, works without the sidecar
+    projects = load_projects(root)
+    pg = projects_to_ir(repo, projects, sha)
+    g.merge(pg)
+    proj_stats = {"modules": len(projects),
+                  "packages": len(pg.by_kind(NodeKind.PACKAGE)),
+                  "project_errors": sum(len(p.errors) for p in projects)}  # fmt: skip
     try:
         data = runner(root)
     except SidecarUnavailable as e:
@@ -498,7 +507,7 @@ def _dotnet_repo(
                         props={"language": "csharp", "parsed": False})  # fmt: skip
             g.add_node(node)
             g.add_edge(Edge(kind=EdgeKind.CONTAINS, src=repo_uid, dst=node.uid))
-        return {"cs_files": len(cs), "dotnet_error": str(e)}
+        return {"cs_files": len(cs), "dotnet_error": str(e), **proj_stats}
     hashes = {f.path: f.content_hash for f in cs}
     # each .csproj folder is an app root: Web Forms / .svc URLs are relative to it
     web_roots = sorted({p.parent.relative_to(root).as_posix().removeprefix(".")
@@ -510,4 +519,4 @@ def _dotnet_repo(
     for n in res.graph.by_kind(NodeKind.FILE):
         g.add_edge(Edge(kind=EdgeKind.CONTAINS, src=repo_uid, dst=n.uid))
     all_http.extend((repo, h) for h in res.http)
-    return dict(res.stats)
+    return {**res.stats, **proj_stats}

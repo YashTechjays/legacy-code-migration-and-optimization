@@ -58,13 +58,15 @@ class LocalSource(BaseModel):
 
 
 class GitSource(BaseModel):
-    """A git repo cloned (shallow, read-only) by `lma fetch` into the workspace."""
+    """A git repo cloned (read-only) by `lma fetch` into the workspace: shallow by default,
+    the whole history with `history: full` (needed for churn in hotspots)."""
 
     type: Literal["git"] = "git"
     url: str
     ref: str = "HEAD"  # branch, tag or commit
     commit: str | None = None  # optional pin: fetch fails if `ref` no longer points here
     subdir: str | None = None  # the repo is this folder of the clone (monorepos)
+    history: Literal["shallow", "full"] = "shallow"  # full: whole history (git churn)
 
     @field_validator("url")
     @classmethod

@@ -2,6 +2,8 @@
 
 Default: the `lma-roslyn:1` Docker image, with the repo mounted read-only and no network:
     docker run --rm --pull never --network none -v <repo>:/src:ro lma-roslyn:1 /src
+Semantic mode (per-project compilations with real references; see projects.semantic_plan):
+    docker run -i ... -v <repo>:/src:ro [-v <packages>:/pkgs:ro] lma-roslyn:1 --plan < plan
 `LMA_ROSLYN_CMD` can name a local command instead (e.g. a published `lma-roslyn` binary);
 the repo path is appended as its last argument. Build the image with `make roslyn`.
 """
@@ -31,12 +33,35 @@ def sidecar_command(root: Path, image: str, cmd: str | None) -> list[str]:
             "-v", f"{root}:/src:ro", image, "/src"]  # fmt: skip
 
 
+def semantic_command(root: Path, packages_dir: Path | None, image: str) -> list[str]:
+    mounts = ["-v", f"{root}:/src:ro"]
+    if packages_dir is not None:
+        mounts += ["-v", f"{packages_dir}:/pkgs:ro"]
+    return ["docker", "run", "-i", "--rm", "--pull", "never", "--network", "none", *mounts,
+            image, "--plan"]  # fmt: skip
+
+
 def run_sidecar(root: Path, image: str = "lma-roslyn:1", cmd: str | None = None) -> dict[str, Any]:
-    argv = sidecar_command(root.resolve(), image, cmd)
+    return _run(sidecar_command(root.resolve(), image, cmd), image)
+
+
+def run_semantic(root: Path, plan: dict[str, Any], packages_dir: Path | None = None,
+                 image: str = "lma-roslyn:1") -> dict[str, Any]:  # fmt: skip
+    """Semantic mode. `plan` uses the container paths (/src, /pkgs, /refs)."""
+    pkgs = packages_dir.resolve() if packages_dir is not None and packages_dir.is_dir() else None
+    argv = semantic_command(root.resolve(), pkgs, image)
+    data = _run(argv, image, stdin=json.dumps(plan).encode())
+    if data.get("mode") != "semantic":
+        raise SidecarUnavailable("sidecar has no semantic mode: rebuild it with `make roslyn`")
+    return data
+
+
+def _run(argv: list[str], image: str, stdin: bytes | None = None) -> dict[str, Any]:
     if shutil.which(argv[0]) is None:
         raise SidecarUnavailable(f"{argv[0]!r} not found: install Docker, or set LMA_ROSLYN_CMD")
     try:
-        out = subprocess.run(argv, capture_output=True, timeout=TIMEOUT_S, check=False)  # noqa: S603
+        out = subprocess.run(argv, input=stdin, capture_output=True, timeout=TIMEOUT_S,  # noqa: S603
+                             check=False)  # fmt: skip
     except subprocess.TimeoutExpired as e:
         raise SidecarUnavailable(f"Roslyn sidecar timed out after {TIMEOUT_S}s") from e
     if out.returncode != 0:

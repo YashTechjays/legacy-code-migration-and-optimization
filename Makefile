@@ -44,3 +44,5 @@ roslyn:    ## Build the .NET (Roslyn) parser sidecar image, lma-roslyn:1 (Docker
 
 roslyn-fixture: roslyn  ## Re-record the sidecar output the .NET unit tests use
 	docker run --rm --pull never --network none -v "$(CURDIR)/tests/fixtures/dotnet/legacy-orders:/src:ro" lma-roslyn:1 /src | python3 -m json.tool --indent 1 > tests/fixtures/dotnet/legacy-orders.sidecar.json
+	docker run --rm --pull never --network none -v "$(CURDIR)/tests/fixtures/dotnet/legacy-solution:/src:ro" lma-roslyn:1 /src | python3 -m json.tool --indent 1 > tests/fixtures/dotnet/legacy-solution.sidecar.json
+	uv run python tests/fixtures/dotnet/record_semantic.py

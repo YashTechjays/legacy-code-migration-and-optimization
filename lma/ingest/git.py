@@ -74,10 +74,14 @@ def fetch_repos(manifest: Manifest) -> list[FetchResult]:
             tmp.mkdir(parents=True)
             _git(["init", "-q"], tmp)
             _git(["remote", "add", "origin", "--", src.url], tmp)
-            _git(["fetch", "-q", "--depth", "1", "origin", "--", src.ref], tmp)
+            depth = [] if src.history == "full" else ["--depth", "1"]
+            _git(["fetch", "-q", *depth, "origin", "--", src.ref], tmp)
             _git(["checkout", "-q", "--detach", "FETCH_HEAD"], tmp)
             tmp.rename(dest)
             cloned = True
+        elif src.history == "full" and _git(["rev-parse", "--is-shallow-repository"],
+                                            dest) == "true":  # fmt: skip
+            _git(["fetch", "-q", "--unshallow", "origin", "--", src.ref], dest)  # history only
         sha = _git(["rev-parse", "HEAD"], dest)
         if src.commit and not sha.startswith(src.commit):
             raise GitError(f"{src.url}@{src.ref} is {sha[:12]}, manifest pins {src.commit[:12]}")

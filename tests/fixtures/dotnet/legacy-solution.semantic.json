@@ -1,0 +1,595 @@
+{
+ "external": {
+  "System.Collections.Generic.List`1": {
+   "assembly": "mscorlib",
+   "net10": true,
+   "origin": "framework",
+   "package": null
+  },
+  "System.Configuration.ConfigurationManager": {
+   "assembly": "System.Configuration",
+   "net10": true,
+   "origin": "framework",
+   "package": null
+  },
+  "System.Configuration.ConnectionStringSettings": {
+   "assembly": "System.Configuration",
+   "net10": true,
+   "origin": "framework",
+   "package": null
+  },
+  "System.Data.SqlClient.SqlCommand": {
+   "assembly": "System.Data",
+   "net10": false,
+   "origin": "framework",
+   "package": null
+  },
+  "System.Data.SqlClient.SqlConnection": {
+   "assembly": "System.Data",
+   "net10": false,
+   "origin": "framework",
+   "package": null
+  },
+  "System.Data.SqlClient.SqlParameterCollection": {
+   "assembly": "System.Data",
+   "net10": false,
+   "origin": "framework",
+   "package": null
+  },
+  "System.Decimal": {
+   "assembly": "mscorlib",
+   "net10": true,
+   "origin": "framework",
+   "package": null
+  },
+  "System.EventArgs": {
+   "assembly": "mscorlib",
+   "net10": true,
+   "origin": "framework",
+   "package": null
+  },
+  "System.Linq.Enumerable": {
+   "assembly": "System.Core",
+   "net10": true,
+   "origin": "framework",
+   "package": null
+  },
+  "System.Math": {
+   "assembly": "mscorlib",
+   "net10": true,
+   "origin": "framework",
+   "package": null
+  },
+  "System.MidpointRounding": {
+   "assembly": "mscorlib",
+   "net10": true,
+   "origin": "framework",
+   "package": null
+  },
+  "System.ServiceModel.OperationContractAttribute": {
+   "assembly": "System.ServiceModel",
+   "net10": false,
+   "origin": "framework",
+   "package": null
+  },
+  "System.ServiceModel.ServiceContractAttribute": {
+   "assembly": "System.ServiceModel",
+   "net10": false,
+   "origin": "framework",
+   "package": null
+  },
+  "System.String": {
+   "assembly": "mscorlib",
+   "net10": true,
+   "origin": "framework",
+   "package": null
+  },
+  "System.Web.HttpRequest": {
+   "assembly": "System.Web",
+   "net10": false,
+   "origin": "framework",
+   "package": null
+  },
+  "System.Web.HttpResponse": {
+   "assembly": "System.Web",
+   "net10": false,
+   "origin": "framework",
+   "package": null
+  },
+  "System.Web.UI.Page": {
+   "assembly": "System.Web",
+   "net10": false,
+   "origin": "framework",
+   "package": null
+  }
+ },
+ "framework": "net48",
+ "mode": "semantic",
+ "projects": [
+  {
+   "bound": 27,
+   "error_ids": {},
+   "error_samples": {},
+   "errors": 0,
+   "files": 4,
+   "invocations": [
+    {
+     "caller": "Shop.Core.DiscountPolicy::Apply",
+     "line": 8,
+     "path": "Shop.Core/DiscountPolicy.cs",
+     "status": "src",
+     "target": "Shop.Core.PriceCalculator::Round",
+     "target_path": "Shop.Core/PriceCalculator.cs"
+    },
+    {
+     "caller": "Shop.Core.PriceCalculator::Total",
+     "line": 11,
+     "path": "Shop.Core/PriceCalculator.cs",
+     "status": "ext",
+     "target": "System.Linq.Enumerable::Sum",
+     "target_path": null
+    },
+    {
+     "caller": "Shop.Core.PriceCalculator::Total",
+     "line": 12,
+     "path": "Shop.Core/PriceCalculator.cs",
+     "status": "src",
+     "target": "Shop.Core.DiscountPolicy::Apply",
+     "target_path": "Shop.Core/DiscountPolicy.cs"
+    },
+    {
+     "caller": "Shop.Core.PriceCalculator::Round",
+     "line": 17,
+     "path": "Shop.Core/PriceCalculator.cs",
+     "status": "ext",
+     "target": "System.Math::Round",
+     "target_path": null
+    },
+    {
+     "caller": "Shop.Common.Text::Slug",
+     "line": 7,
+     "path": "Shop.Core/Text.cs",
+     "status": "ext",
+     "target": "System.String::Replace",
+     "target_path": null
+    },
+    {
+     "caller": "Shop.Common.Text::Slug",
+     "line": 7,
+     "path": "Shop.Core/Text.cs",
+     "status": "ext",
+     "target": "System.String::ToLowerInvariant",
+     "target_path": null
+    },
+    {
+     "caller": "Shop.Common.Text::Slug",
+     "line": 7,
+     "path": "Shop.Core/Text.cs",
+     "status": "ext",
+     "target": "System.String::Trim",
+     "target_path": null
+    }
+   ],
+   "missing_files": [],
+   "missing_project_refs": [],
+   "missing_references": [],
+   "name": "Shop.Core",
+   "path": "Shop.Core/Shop.Core.csproj",
+   "types": [
+    {
+     "decl_ext": [],
+     "line_end": 10,
+     "line_start": 3,
+     "member_ext": [],
+     "methods": [
+      {
+       "ext": [
+        "System.Decimal"
+       ],
+       "line_end": 9,
+       "line_start": 5,
+       "name": "Apply"
+      }
+     ],
+     "name": "Shop.Core.DiscountPolicy",
+     "path": "Shop.Core/DiscountPolicy.cs"
+    },
+    {
+     "decl_ext": [],
+     "line_end": 11,
+     "line_start": 5,
+     "member_ext": [
+      "System.Collections.Generic.List`1"
+     ],
+     "methods": [],
+     "name": "Shop.Core.Order",
+     "path": "Shop.Core/Order.cs"
+    },
+    {
+     "decl_ext": [],
+     "line_end": 19,
+     "line_start": 7,
+     "member_ext": [],
+     "methods": [
+      {
+       "ext": [
+        "System.Decimal",
+        "System.Linq.Enumerable"
+       ],
+       "line_end": 13,
+       "line_start": 9,
+       "name": "Total"
+      },
+      {
+       "ext": [
+        "System.Math",
+        "System.MidpointRounding"
+       ],
+       "line_end": 18,
+       "line_start": 15,
+       "name": "Round"
+      }
+     ],
+     "name": "Shop.Core.PriceCalculator",
+     "path": "Shop.Core/PriceCalculator.cs"
+    },
+    {
+     "decl_ext": [],
+     "line_end": 9,
+     "line_start": 3,
+     "member_ext": [],
+     "methods": [
+      {
+       "ext": [
+        "System.String"
+       ],
+       "line_end": 8,
+       "line_start": 5,
+       "name": "Slug"
+      }
+     ],
+     "name": "Shop.Common.Text",
+     "path": "Shop.Core/Text.cs"
+    }
+   ],
+   "unbound": 0
+  },
+  {
+   "bound": 43,
+   "error_ids": {},
+   "error_samples": {},
+   "errors": 0,
+   "files": 1,
+   "invocations": [
+    {
+     "caller": "Shop.Data.OrderStore::Save",
+     "line": 16,
+     "path": "Shop.Data/OrderStore.cs",
+     "status": "src",
+     "target": "Shop.Data.OrderStore::ConnectionString",
+     "target_path": "Shop.Data/OrderStore.cs"
+    },
+    {
+     "caller": "Shop.Data.OrderStore::Save",
+     "line": 19,
+     "path": "Shop.Data/OrderStore.cs",
+     "status": "ext",
+     "target": "System.Data.SqlClient.SqlParameterCollection::AddWithValue",
+     "target_path": null
+    },
+    {
+     "caller": "Shop.Data.OrderStore::Save",
+     "line": 20,
+     "path": "Shop.Data/OrderStore.cs",
+     "status": "ext",
+     "target": "System.Data.SqlClient.SqlParameterCollection::AddWithValue",
+     "target_path": null
+    },
+    {
+     "caller": "Shop.Data.OrderStore::Save",
+     "line": 21,
+     "path": "Shop.Data/OrderStore.cs",
+     "status": "ext",
+     "target": "System.Data.SqlClient.SqlParameterCollection::AddWithValue",
+     "target_path": null
+    },
+    {
+     "caller": "Shop.Data.OrderStore::Save",
+     "line": 22,
+     "path": "Shop.Data/OrderStore.cs",
+     "status": "ext",
+     "target": "System.Data.SqlClient.SqlConnection::Open",
+     "target_path": null
+    },
+    {
+     "caller": "Shop.Data.OrderStore::Save",
+     "line": 23,
+     "path": "Shop.Data/OrderStore.cs",
+     "status": "ext",
+     "target": "System.Data.SqlClient.SqlCommand::ExecuteNonQuery",
+     "target_path": null
+    },
+    {
+     "caller": "Shop.Data.OrderStore::Total",
+     "line": 29,
+     "path": "Shop.Data/OrderStore.cs",
+     "status": "src",
+     "target": "Shop.Data.OrderStore::ConnectionString",
+     "target_path": "Shop.Data/OrderStore.cs"
+    },
+    {
+     "caller": "Shop.Data.OrderStore::Total",
+     "line": 32,
+     "path": "Shop.Data/OrderStore.cs",
+     "status": "ext",
+     "target": "System.Data.SqlClient.SqlParameterCollection::AddWithValue",
+     "target_path": null
+    },
+    {
+     "caller": "Shop.Data.OrderStore::Total",
+     "line": 33,
+     "path": "Shop.Data/OrderStore.cs",
+     "status": "ext",
+     "target": "System.Data.SqlClient.SqlConnection::Open",
+     "target_path": null
+    },
+    {
+     "caller": "Shop.Data.OrderStore::Total",
+     "line": 34,
+     "path": "Shop.Data/OrderStore.cs",
+     "status": "ext",
+     "target": "System.Data.SqlClient.SqlCommand::ExecuteScalar",
+     "target_path": null
+    }
+   ],
+   "missing_files": [],
+   "missing_project_refs": [],
+   "missing_references": [],
+   "name": "Shop.Data",
+   "path": "Shop.Data/Shop.Data.csproj",
+   "types": [
+    {
+     "decl_ext": [],
+     "line_end": 37,
+     "line_start": 7,
+     "member_ext": [],
+     "methods": [
+      {
+       "ext": [
+        "System.Configuration.ConfigurationManager",
+        "System.Configuration.ConnectionStringSettings"
+       ],
+       "line_end": 12,
+       "line_start": 9,
+       "name": "ConnectionString"
+      },
+      {
+       "ext": [
+        "System.Data.SqlClient.SqlCommand",
+        "System.Data.SqlClient.SqlConnection",
+        "System.Data.SqlClient.SqlParameterCollection"
+       ],
+       "line_end": 25,
+       "line_start": 14,
+       "name": "Save"
+      },
+      {
+       "ext": [
+        "System.Data.SqlClient.SqlCommand",
+        "System.Data.SqlClient.SqlConnection",
+        "System.Data.SqlClient.SqlParameterCollection"
+       ],
+       "line_end": 36,
+       "line_start": 27,
+       "name": "Total"
+      }
+     ],
+     "name": "Shop.Data.OrderStore",
+     "path": "Shop.Data/OrderStore.cs"
+    }
+   ],
+   "unbound": 0
+  },
+  {
+   "bound": 11,
+   "error_ids": {},
+   "error_samples": {},
+   "errors": 0,
+   "files": 2,
+   "invocations": [
+    {
+     "caller": "Shop.Services.OrderService::GetTotal",
+     "line": 11,
+     "path": "Shop.Services/OrderService.svc.cs",
+     "status": "src",
+     "target": "Shop.Data.OrderStore::Total",
+     "target_path": "Shop.Data/OrderStore.cs"
+    }
+   ],
+   "missing_files": [],
+   "missing_project_refs": [],
+   "missing_references": [],
+   "name": "Shop.Services",
+   "path": "Shop.Services/Shop.Services.csproj",
+   "types": [
+    {
+     "decl_ext": [
+      "System.ServiceModel.ServiceContractAttribute"
+     ],
+     "line_end": 10,
+     "line_start": 5,
+     "member_ext": [],
+     "methods": [
+      {
+       "ext": [
+        "System.ServiceModel.OperationContractAttribute"
+       ],
+       "line_end": 9,
+       "line_start": 8,
+       "name": "GetTotal"
+      }
+     ],
+     "name": "Shop.Services.IOrderService",
+     "path": "Shop.Services/IOrderService.cs"
+    },
+    {
+     "decl_ext": [],
+     "line_end": 18,
+     "line_start": 5,
+     "member_ext": [],
+     "methods": [
+      {
+       "ext": [
+        "System.Decimal"
+       ],
+       "line_end": 17,
+       "line_start": 9,
+       "name": "GetTotal"
+      }
+     ],
+     "name": "Shop.Services.OrderService",
+     "path": "Shop.Services/OrderService.svc.cs"
+    }
+   ],
+   "unbound": 0
+  },
+  {
+   "bound": 34,
+   "error_ids": {
+    "CS0103": 2,
+    "CS0246": 2
+   },
+   "error_samples": {
+    "CS0103": "The name 'Gateway' does not exist in the current context",
+    "CS0246": "The type or namespace name 'Acme' could not be found (are you missing a using directive or an assembly reference?)"
+   },
+   "errors": 4,
+   "files": 2,
+   "invocations": [
+    {
+     "caller": "Shop.Web.Checkout::Page_Load",
+     "line": 16,
+     "path": "Shop.Web/Checkout.aspx.cs",
+     "status": "src",
+     "target": "Shop.Core.PriceCalculator::Total",
+     "target_path": "Shop.Core/PriceCalculator.cs"
+    },
+    {
+     "caller": "Shop.Web.Checkout::Page_Load",
+     "line": 17,
+     "path": "Shop.Web/Checkout.aspx.cs",
+     "status": "src",
+     "target": "Shop.Common.Text::Slug",
+     "target_path": "Shop.Web/Text.cs"
+    },
+    {
+     "caller": "Shop.Web.Checkout::Page_Load",
+     "line": 18,
+     "path": "Shop.Web/Checkout.aspx.cs",
+     "status": "src",
+     "target": "Shop.Data.OrderStore::Save",
+     "target_path": "Shop.Data/OrderStore.cs"
+    },
+    {
+     "caller": "Shop.Web.Checkout::Page_Load",
+     "line": 19,
+     "path": "Shop.Web/Checkout.aspx.cs",
+     "status": "none",
+     "target": null,
+     "target_path": null
+    },
+    {
+     "caller": "Shop.Web.Checkout::Page_Load",
+     "line": 20,
+     "path": "Shop.Web/Checkout.aspx.cs",
+     "status": "ambiguous",
+     "target": null,
+     "target_path": null
+    },
+    {
+     "caller": "Shop.Web.Checkout::Page_Load",
+     "line": 20,
+     "path": "Shop.Web/Checkout.aspx.cs",
+     "status": "none",
+     "target": null,
+     "target_path": null
+    },
+    {
+     "caller": "Shop.Common.Text::Slug",
+     "line": 7,
+     "path": "Shop.Web/Text.cs",
+     "status": "ext",
+     "target": "System.String::Replace",
+     "target_path": null
+    },
+    {
+     "caller": "Shop.Common.Text::Slug",
+     "line": 7,
+     "path": "Shop.Web/Text.cs",
+     "status": "ext",
+     "target": "System.String::ToLowerInvariant",
+     "target_path": null
+    },
+    {
+     "caller": "Shop.Common.Text::Slug",
+     "line": 7,
+     "path": "Shop.Web/Text.cs",
+     "status": "ext",
+     "target": "System.String::Trim",
+     "target_path": null
+    }
+   ],
+   "missing_files": [],
+   "missing_project_refs": [],
+   "missing_references": [],
+   "name": "Shop.Web",
+   "path": "Shop.Web/Shop.Web.csproj",
+   "types": [
+    {
+     "decl_ext": [
+      "System.Web.UI.Page"
+     ],
+     "line_end": 22,
+     "line_start": 11,
+     "member_ext": [],
+     "methods": [
+      {
+       "ext": [
+        "System.EventArgs",
+        "System.String",
+        "System.Web.HttpRequest",
+        "System.Web.HttpResponse",
+        "System.Web.UI.Page"
+       ],
+       "line_end": 21,
+       "line_start": 13,
+       "name": "Page_Load"
+      }
+     ],
+     "name": "Shop.Web.Checkout",
+     "path": "Shop.Web/Checkout.aspx.cs"
+    },
+    {
+     "decl_ext": [],
+     "line_end": 9,
+     "line_start": 3,
+     "member_ext": [],
+     "methods": [
+      {
+       "ext": [
+        "System.String"
+       ],
+       "line_end": 8,
+       "line_start": 5,
+       "name": "Slug"
+      }
+     ],
+     "name": "Shop.Common.Text",
+     "path": "Shop.Web/Text.cs"
+    }
+   ],
+   "unbound": 2
+  }
+ ],
+ "version": 1
+}
