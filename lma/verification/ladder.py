@@ -75,12 +75,18 @@ class Ladder:
         return [asdict(r) for r in self.rungs]
 
 
-def status_for(ladder: Ladder, guards_fired: list[str]) -> str:
-    c, t = ladder.rung(1), ladder.rung(2)
+def status_for(ladder: Ladder, guards_fired: list[str], required: tuple[int, ...] = (1, 2)) -> str:
+    """`required`: the rungs that make a unit verified on its path (Mode A: compile + the
+    existing tests; Mode B: compile + recorded behaviour + database diff)."""
+    c = ladder.rung(1)
     if not c.ran or not c.passed:
         return "failed"
-    if t.ran and not t.passed:
+    if any(ladder.rung(n).ran and not ladder.rung(n).passed for n in required):
         return "failed"
     if guards_fired:
         return "needs-review"
-    return "verified" if t.ran and t.passed else "compiles"
+    return (
+        "verified"
+        if all(ladder.rung(n).ran and ladder.rung(n).passed for n in required)
+        else "compiles"
+    )

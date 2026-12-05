@@ -47,6 +47,7 @@ class GuardReport:
     test_files_changed: list[str] = field(default_factory=list)
     code_switched_off: list[str] = field(default_factory=list)
     allowed_missing: list[str] = field(default_factory=list)  # listed, but excused by a rule
+    policy: list[str] = field(default_factory=list)  # rule-pack policy hits (need a person)
 
     @property
     def fired(self) -> list[str]:
@@ -61,6 +62,8 @@ class GuardReport:
             out.append(f"{len(self.test_files_changed)} test file(s) changed")
         if self.code_switched_off:
             out.append(f"code switched off: {'; '.join(self.code_switched_off[:3])}")
+        if self.policy:
+            out.append(f"rule-pack policy: {'; '.join(self.policy[:3])}")
         return out
 
     def as_dict(self) -> dict[str, Any]:
@@ -142,6 +145,33 @@ def compare(
         if _blanket_pragmas(new) > _blanket_pragmas(old or ""):
             rep.code_switched_off.append(f"{f}: new blanket #pragma warning disable")
     return rep
+
+
+def policy_hits(
+    rules: list[dict[str, Any]],
+    legacy_root: Path,
+    migrated_root: Path,
+    sources: list[str],
+    project_file: str,
+) -> list[str]:
+    """Rule-pack policy on the migrated unit: APIs and packages that must not survive a
+    migration without a person (e.g. BinaryFormatter). `new_only` rules fire only on hits
+    the legacy file did not have."""
+    out = []
+    for r in rules:
+        rx = re.compile(r["pattern"])
+        files = [project_file] if r.get("files") == "csproj" else sources
+        for f in files:
+            new = _read(migrated_root / f)
+            if new is None:
+                continue
+            n_new = len(rx.findall(new))
+            if r.get("new_only"):
+                n_new -= len(rx.findall(_read(legacy_root / f) or ""))
+            if n_new > 0:
+                out.append(f"{r['id']} in {f}: {r['reason']}")
+                break
+    return out
 
 
 def _blanket_pragmas(text: str) -> int:

@@ -81,3 +81,11 @@ frameworks:   # lower-case assembly name -> action (anything not listed and in .
 
 rewrites:   # deterministic source rewrites (syntactic, whole identifiers only)
   - {when_package: Microsoft.Data.SqlClient, from: "System.Data.SqlClient", to: "Microsoft.Data.SqlClient"}
+
+policy:   # checked on every migrated unit; a hit sends the unit to a person (needs-review)
+  - {id: binaryformatter, pattern: '\bBinaryFormatter\b',
+     reason: "BinaryFormatter kept: insecure and removed from .NET 9+ (works only with the unsupported compatibility package); agree the wire format, then replace it"}
+  - {id: formatters-compat-package, pattern: 'Include="System\.Runtime\.Serialization\.Formatters"', files: csproj,
+     reason: "System.Runtime.Serialization.Formatters compatibility package: unsupported, for migration only"}
+  - {id: not-implemented, pattern: 'throw\s+new\s+(?:NotImplementedException|PlatformNotSupportedException)\s*\(',
+     new_only: true, reason: "new NotImplemented/PlatformNotSupported throw: logic may have been switched off"}

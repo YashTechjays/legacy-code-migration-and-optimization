@@ -1,0 +1,253 @@
+"""Behaviour spec per endpoint (Mode B): deterministic facts from the graph and the source,
+the synthetic seed, the cases (some hidden from the agent), and later the recordings.
+
+Facts: route + legacy script, request inputs (superglobals read), tables read / written
+(the graph's READS / WRITES edges), response shape (headers set, JSON or HTML), external
+calls, session use. No model: the model only writes the new code from spec + source.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import asdict, dataclass, field
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Any
+
+import sqlglot
+from sqlglot import exp
+
+from lma.ir import IRGraph
+
+_INPUT = re.compile(r"\$_(GET|POST|REQUEST|COOKIE|SESSION|SERVER)\[\s*['\"](\w+)['\"]\s*\]")
+_HEADER = re.compile(r"header\(\s*['\"]([^'\"]+)['\"]")
+_DBNAME = re.compile(r"dbname=(\w+)|mysql_select_db\(\s*['\"](\w+)['\"]")
+_INT_CAST = re.compile(r"\(int\)\s*\$_(GET|POST|REQUEST)\[\s*['\"](\w+)['\"]\s*\]")
+
+
+@dataclass
+class Case:
+    id: str
+    method: str
+    path: str
+    query: dict[str, str] = field(default_factory=dict)
+    form: dict[str, str] = field(default_factory=dict)
+    hidden: bool = False  # held out: never shown to the agent, only used to verify
+    why: str = ""
+
+
+@dataclass
+class EndpointSpec:
+    project: str
+    repo: str
+    route: str  # public path, e.g. /api/invoice
+    script: str  # legacy file, repo-relative
+    pattern: str  # rewrite pattern routing to the script
+    method: str
+    inputs: dict[str, list[str]] = field(default_factory=dict)  # GET/POST/SESSION -> names
+    int_inputs: list[str] = field(default_factory=list)
+    reads: list[str] = field(default_factory=list)
+    writes: list[str] = field(default_factory=list)
+    headers: list[str] = field(default_factory=list)
+    response: str = "html"  # json | html
+    database: str = "app"
+    externals: list[str] = field(default_factory=list)
+    session: bool = False
+    files: list[str] = field(default_factory=list)  # legacy files the endpoint runs
+    cases: list[Case] = field(default_factory=list)
+    unsupported: list[str] = field(default_factory=list)
+
+    @property
+    def slug(self) -> str:
+        return re.sub(r"[^a-z0-9]+", "-", f"{self.repo}-{self.route}".lower()).strip("-")
+
+    def as_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def endpoints(g: IRGraph, repo: str) -> list[tuple[str, str, str]]:
+    """(route, script, pattern) per HTTP endpoint of the repo. A rewrite rule wins over the
+    raw script path it targets."""
+    out: dict[str, tuple[str, str, str]] = {}
+    for nid, n in g.nodes.items():
+        if not nid.startswith("Endpoint:") or n.repo != repo:
+            continue
+        if n.props.get("endpoint_kind") != "http":
+            continue
+        route = n.name.split(" ", 1)[1]
+        target = str(n.props.get("target") or n.path)
+        pattern = str(n.props.get("rewrite_pattern") or "^" + re.escape(route.lstrip("/")) + "$")
+        if target not in out or n.props.get("rewrite_pattern"):
+            out[target] = (route, target, pattern)
+    return sorted(out.values())
+
+
+def _included(root: Path, script: str) -> list[str]:
+    """The script plus what it requires (static paths only), transitively."""
+    seen: list[str] = []
+    todo = [script]
+    inc = re.compile(
+        r"(?:require|include)(?:_once)?\s*\(?\s*(__DIR__\s*\.\s*|dirname\(__FILE__\)\s*\.\s*)?"
+        r"['\"]([^'\"]+\.php)['\"]"
+    )
+    while todo:
+        f = todo.pop()
+        if f in seen or not (root / f).is_file():
+            continue
+        seen.append(f)
+        base = Path(f).parent
+        for m in inc.finditer((root / f).read_text(encoding="utf-8", errors="replace")):
+            rel = m.group(2).lstrip("/")
+            # __DIR__-relative, or relative to the script's folder (PHP's cwd for php -S)
+            todo.append(_normal((base / rel).as_posix()))
+            if not m.group(1):
+                todo.append(_normal((Path(script).parent / rel).as_posix()))
+    return seen
+
+
+def build_spec(
+    project: str, repo: str, root: Path, g: IRGraph, route: str, script: str, pattern: str
+) -> EndpointSpec:
+    files = [str(Path(f)) for f in _included(root, script)]
+    files = [f for f in dict.fromkeys(_normal(f) for f in files) if (root / f).is_file()]
+    text = "\n".join((root / f).read_text(encoding="utf-8", errors="replace") for f in files)
+    spec = EndpointSpec(project, repo, route, script, pattern, "ANY", files=files)
+    for kind, name in _INPUT.findall(text):
+        spec.inputs.setdefault(kind, [])
+        if name not in spec.inputs[kind]:
+            spec.inputs[kind].append(name)
+    spec.int_inputs = sorted({n for _, n in _INT_CAST.findall(text)})
+    spec.headers = sorted(set(_HEADER.findall(text)))
+    spec.response = (
+        "json" if "json_encode" in text or any("json" in h for h in spec.headers) else "html"
+    )
+    m = _DBNAME.search(text)
+    if m:
+        spec.database = m.group(1) or m.group(2)
+    spec.session = "session_start" in text or "SESSION" in spec.inputs
+    if spec.session:
+        spec.unsupported.append("reads $_SESSION: needs session priming (not recorded yet)")
+    if "curl_" in text:
+        spec.externals.append("HTTP via curl")
+        spec.unsupported.append("calls another service over HTTP: needs a recorded stub")
+    if re.search(r"\bmail\s*\(", text):
+        spec.externals.append("mail()")
+    fn_ids = {nid for nid, n in g.nodes.items() if n.repo == repo and n.path in files}
+    for e in g.edges.values():
+        if e.src in fn_ids and e.kind.value in ("READS", "WRITES"):
+            table = e.dst.split(":")[-1]
+            (spec.reads if e.kind.value == "READS" else spec.writes).append(table)
+    spec.reads = sorted(set(spec.reads))
+    spec.writes = sorted(set(spec.writes))
+    return spec
+
+
+def _normal(p: str) -> str:
+    parts: list[str] = []
+    for x in p.replace("\\", "/").split("/"):
+        if x in ("", "."):
+            continue
+        if x == ".." and parts:
+            parts.pop()
+        else:
+            parts.append(x)
+    return "/".join(parts)
+
+
+def make_cases(spec: EndpointSpec) -> list[Case]:
+    """Deterministic cases from the inputs: typical, missing, wrong type, PHP type juggling.
+    Every third distinct case is hidden from the agent."""
+    path = spec.route
+    cases: list[Case] = []
+    gets = spec.inputs.get("GET", []) + spec.inputs.get("REQUEST", [])
+    posts = spec.inputs.get("POST", [])
+    if posts:
+        name = posts[0]
+        vals = [
+            ("1", "existing row"),
+            ("2", "another existing row"),
+            ("999", "no such row"),
+            ("abc", "not a number"),
+            ("2x", "numeric prefix (PHP juggling)"),
+            ("3", "third row"),
+            ("-1", "negative"),
+        ]
+        for i, (v, why) in enumerate(vals):
+            form = {name: v, **{o: "1" for o in posts[1:]}}
+            cases.append(Case(f"post-{i}", "POST", path, form=form, why=why))
+        cases.append(Case("post-missing", "POST", path, form={}, why="input missing"))
+        cases.append(Case("get-no-input", "GET", path, why="GET without POST data"))
+    elif gets:
+        name = gets[0]
+        today = date.today()
+        vals = [
+            (str(today.year), "current year"),
+            (str(today.year - 1), "last year"),
+            ("1999", "year with no data"),
+            ("abc", "not a number"),
+            (f"{today.year}x", "numeric prefix"),
+        ]
+        for i, (v, why) in enumerate(vals):
+            cases.append(Case(f"get-{i}", "GET", path, query={name: v}, why=why))
+        cases.append(Case("get-missing", "GET", path, why="input missing (default)"))
+    else:
+        cases.append(Case("get", "GET", path, why="plain request"))
+        cases.append(Case("post", "POST", path, form={"x": "1"}, why="unexpected POST"))
+    for i, c in enumerate(cases):
+        c.hidden = i % 3 == 2
+    return cases
+
+
+# ---------------------------------------------------------------- synthetic seed
+def table_columns(schema_sql: str) -> dict[str, list[tuple[str, str]]]:
+    out: dict[str, list[tuple[str, str]]] = {}
+    for stmt in sqlglot.parse(schema_sql, read="mysql"):
+        if not isinstance(stmt, exp.Create) or stmt.kind != "TABLE":
+            continue
+        schema = stmt.this
+        if not isinstance(schema, exp.Schema):
+            continue
+        name = schema.this.name
+        cols = []
+        for c in schema.expressions:
+            if isinstance(c, exp.ColumnDef):
+                kind = c.args.get("kind")
+                cols.append((c.name, kind.sql("mysql") if kind is not None else "TEXT"))
+        out[name] = cols
+    return out
+
+
+def seed_rows(
+    tables: dict[str, list[tuple[str, str]]], n: int = 3, today: date | None = None
+) -> list[str]:
+    """Synthetic rows (never client data): ids 1..n, *_id columns point at existing rows,
+    dates in the last weeks, statuses cycling through common values."""
+    today = today or date.today()
+    stmts = []
+    for t, cols in tables.items():
+        for i in range(1, n + 1):
+            vals = []
+            for name, typ in cols:
+                ty, low = typ.upper(), name.lower()
+                if low == "id":
+                    vals.append(str(i))
+                elif low.endswith("_id"):
+                    vals.append(str((i - 1) % n + 1))
+                elif ty.startswith(("INT", "BIGINT", "SMALLINT", "TINYINT")):
+                    vals.append(str(i * 10))
+                elif ty.startswith(("DECIMAL", "NUMERIC", "FLOAT", "DOUBLE")):
+                    vals.append(f"{i * 12.5 + 0.25:.2f}")
+                elif ty.startswith(("DATETIME", "TIMESTAMP")):
+                    vals.append(f"'{(today - timedelta(days=7 * i)).isoformat()} 10:0{i}:00'")
+                elif ty.startswith("DATE"):
+                    vals.append(f"'{(today - timedelta(days=7 * i)).isoformat()}'")
+                elif "status" in low:
+                    vals.append("'" + ["open", "paid", "pending"][(i - 1) % 3] + "'")
+                elif "email" in low:
+                    vals.append(f"'user{i}@example.test'")
+                else:
+                    vals.append(f"'{low}-{i}'")
+            names = ", ".join(f"`{c}`" for c, _ in cols)
+            # synthetic literals generated above from the schema, never from user input
+            stmts.append(f"INSERT INTO `{t}` ({names}) VALUES ({', '.join(vals)})")  # noqa: S608
+    return stmts

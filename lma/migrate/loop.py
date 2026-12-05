@@ -37,9 +37,9 @@ from lma.migrate.tools import UnitTools, summarize_build
 from lma.migrate.units import Unit, blocked_by
 from lma.migrate.worker import FixResult, FixTask, FixWorker
 from lma.migrate.workspace import MIGRATION, MigrationWorkspace, git
-from lma.paths.b1_dotnet10.upgrade import UpgradeResult, upgrade_project
+from lma.paths.b1_dotnet10.upgrade import UpgradeResult, package_map, upgrade_project
 from lma.verification.evidence import write_evidence
-from lma.verification.guards import GuardReport, compare, method_index
+from lma.verification.guards import GuardReport, compare, method_index, policy_hits
 from lma.verification.ladder import Ladder, Rung, status_for
 
 # (repo root, unit folder, repo-relative files) -> {"Type::Method": arity}
@@ -468,6 +468,7 @@ class Migrator:
                 "test_files_changed",
                 "code_switched_off",
                 "allowed_missing",
+                "policy",
             ):
                 getattr(total, k).extend(pre + v for v in getattr(rep, k))
         return total
@@ -494,6 +495,13 @@ class Migrator:
         else:
             note = "method check did not run: no indexer"
         rep = compare(legacy, repo, u.files, migrated_files, lm, mm)
+        rep.policy = policy_hits(
+            package_map().get("policy", []),
+            legacy,
+            repo,
+            [f for f in migrated_files if f.endswith(".cs")],
+            u.path,
+        )
         if note:
             rep.missing_methods.append(note)
         return rep

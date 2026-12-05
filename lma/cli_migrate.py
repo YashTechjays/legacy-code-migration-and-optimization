@@ -224,6 +224,7 @@ def register(app: typer.Typer) -> None:
     app.command("migrate")(migrate)
     app.command("migrate-status")(migrate_status)
     app.command("env")(env)
+    app.command("modeb")(modeb)
 
 
 def env(
@@ -262,4 +263,52 @@ def env(
             sm,
         )
     console.print(t)
+    console.print(f"report: {RUNS_DIR / (stem + '.md')}")
+
+
+def modeb(
+    target: Annotated[Path, typer.Argument(exists=True, help="target folder or manifest.yaml")],
+    repo: Annotated[str, typer.Option(help="the PHP repo to migrate")],
+    endpoint: Annotated[list[str] | None, typer.Option(help="route (repeatable)")] = None,
+    worker: Annotated[str, typer.Option(help="claude | none")] = "claude",
+    model: Annotated[str | None, typer.Option(help="model for the generator")] = None,
+    max_attempts: int = 3,
+    unit_budget: Annotated[float, typer.Option(help="USD cap per endpoint")] = 3.0,
+    run_budget: Annotated[float, typer.Option(help="USD cap per run")] = 15.0,
+) -> None:
+    """Mode B (B3): record legacy PHP endpoints, generate FastAPI, replay and verify."""
+    from datetime import UTC, datetime
+
+    from lma.modeb.run import ModeBConfig, render_modeb, run_modeb
+    from lma.modeb.stack import StackError
+    from lma.planning.run import load_target
+
+    s = get_settings()
+    m = load_target(target, s.lma_workspace_root)
+    w = None
+    if worker == "claude":
+        from lma.agents.workers.claude_fix import ClaudeFixWorker
+
+        w = ClaudeFixWorker(s, model=model, profile="modeb")
+        for msg in w.prepare():
+            console.print(f"[yellow]{escape(msg)}[/]")
+    elif worker != "none":
+        raise typer.BadParameter("--worker must be claude or none")
+    cfg = ModeBConfig(
+        max_attempts=max_attempts,
+        unit_budget_usd=unit_budget,
+        run_budget_usd=run_budget,
+        only=set(endpoint) if endpoint else None,
+    )
+    try:
+        result = asyncio.run(run_modeb(m, repo, worker=w, cfg=cfg, log=_printer))
+    except (ValueError, StackError) as e:
+        console.print(f"[red]{escape(str(e))}[/]")
+        raise typer.Exit(2) from e
+    RUNS_DIR.mkdir(parents=True, exist_ok=True)
+    stem = f"modeb-{m.project}-{repo}-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
+    (RUNS_DIR / f"{stem}.json").write_text(json.dumps(result, indent=1, default=str))
+    md = render_modeb(result)
+    (RUNS_DIR / f"{stem}.md").write_text(md)
+    console.print(md)
     console.print(f"report: {RUNS_DIR / (stem + '.md')}")

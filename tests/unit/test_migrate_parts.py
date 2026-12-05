@@ -301,3 +301,33 @@ def test_workspace_branches_worktrees_and_merge(tmp_path: Path) -> None:
 def test_connection_string_passwords_are_redacted() -> None:
     r = redact('connectionString="Server=x;User Id=a;Password=hunter2;" pwd = s3cr3t ;')
     assert "hunter2" not in r.text and "s3cr3t" not in r.text and r.count == 2
+
+
+def test_policy_guard_flags_binaryformatter_and_new_not_implemented(tmp_path: Path) -> None:
+    from lma.paths.b1_dotnet10.upgrade import package_map
+    from lma.verification.guards import policy_hits
+
+    old, new = tmp_path / "old", tmp_path / "new"
+    _w(old, "P/S.cs", "class S { void A() { throw new NotImplementedException(); } }")
+    _w(
+        new,
+        "P/S.cs",
+        "class S { void A() { throw new NotImplementedException(); } void B() { new BinaryFormatter(); } }",
+    )
+    _w(
+        new,
+        "P/P.csproj",
+        '<PackageReference Include="System.Runtime.Serialization.Formatters" Version="10.0.0" />',
+    )
+    hits = policy_hits(package_map()["policy"], old, new, ["P/S.cs"], "P/P.csproj")
+    assert [h.split(" ")[0] for h in hits] == ["binaryformatter", "formatters-compat-package"]
+    _w(
+        new,
+        "P/S.cs",
+        "class S { void A() { throw new NotImplementedException(); } void B() { throw new NotImplementedException(); } }",
+    )
+    _w(new, "P/P.csproj", "<Project />")
+    assert [
+        h.split(" ")[0]
+        for h in policy_hits(package_map()["policy"], old, new, ["P/S.cs"], "P/P.csproj")
+    ] == ["not-implemented"]

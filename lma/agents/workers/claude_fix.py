@@ -33,8 +33,9 @@ from lma.config import Settings
 from lma.gateway.base import GatewayError
 from lma.gateway.claude_code import LOGIN_HINT, AuthError, agent_env
 from lma.migrate.prompts import FIX_SYSTEM, FIX_TASK, GOALS, render_context
-from lma.migrate.tools import UnitTools
 from lma.migrate.worker import FixResult, FixTask
+from lma.modeb.prompts import MODEB_SYSTEM, MODEB_TASK
+from lma.modeb.tools import TOOL_SPECS as MODEB_TOOLS
 
 SERVER = "unit"
 _STR = {"type": "string"}
@@ -94,7 +95,41 @@ def _schema(props: dict[str, Any], required: list[str]) -> dict[str, Any]:
     return {"type": "object", "properties": props, "required": required}
 
 
-def build_server(tools: UnitTools) -> Any:
+def _render_dotnet(task: FixTask, tools: Any) -> str:
+    return FIX_TASK.format(
+        unit_name=task.unit_name,
+        kind=task.kind,
+        unit_path=task.unit_path,
+        attempt=task.attempt,
+        goal_text=GOALS[task.goal],
+        scope=", ".join(tools.scope),
+        context=render_context(task.context),
+    )
+
+
+def _render_modeb(task: FixTask, tools: Any) -> str:
+    c = task.context
+    return MODEB_TASK.format(
+        route=task.unit_name,
+        script=task.unit_path,
+        repo=task.kind,
+        attempt=task.attempt,
+        visible=c.get("visible", "?"),
+        hidden=c.get("hidden", "?"),
+        context=render_context(c),
+    )
+
+
+# profile -> (tool specs, system prompt, task renderer)
+PROFILES: dict[str, tuple[list[tuple[str, str, dict[str, Any], list[str]]], str, Any]] = {
+    "dotnet": (TOOLS, FIX_SYSTEM, _render_dotnet),
+    "modeb": (MODEB_TOOLS, MODEB_SYSTEM, _render_modeb),
+}
+
+
+def build_server(
+    tools: Any, specs: list[tuple[str, str, dict[str, Any], list[str]]] = TOOLS
+) -> Any:
     def make(name: str, desc: str, props: dict[str, Any], req: list[str]) -> Any:
         @tool(name, desc, _schema(props, req))
         async def handler(args: dict[str, Any]) -> dict[str, Any]:
@@ -104,26 +139,32 @@ def build_server(tools: UnitTools) -> Any:
 
         return handler
 
-    return create_sdk_mcp_server(SERVER, tools=[make(*t) for t in TOOLS])
+    return create_sdk_mcp_server(SERVER, tools=[make(*t) for t in specs])
 
 
 class ClaudeFixWorker:
     backend = "claude_sdk"
 
     def __init__(
-        self, settings: Settings, model: str | None = None, effort: str | None = None
+        self,
+        settings: Settings,
+        model: str | None = None,
+        effort: str | None = None,
+        profile: str = "dotnet",
     ) -> None:
         self.settings = settings
         self.model = model or settings.lma_default_model
         self.effort = effort or settings.lma_effort
+        self.profile = profile
+        self.specs, self.system, self.render = PROFILES[profile]
         self._env: dict[str, str] | None = None
 
     def prepare(self) -> list[str]:
         self._env, warnings = agent_env(self.settings)
         return warnings
 
-    def _options(self, task: FixTask, tools: UnitTools) -> ClaudeAgentOptions:
-        allowed = [f"mcp__{SERVER}__{t[0]}" for t in TOOLS]
+    def _options(self, task: FixTask, tools: Any) -> ClaudeAgentOptions:
+        allowed = [f"mcp__{SERVER}__{t[0]}" for t in self.specs]
 
         async def pre(data: HookInput, _id: str | None, _: HookContext) -> HookJSONOutput:
             if str(data.get("tool_name", "")) not in allowed:
@@ -141,32 +182,24 @@ class ClaudeFixWorker:
         return ClaudeAgentOptions(
             model=self.model,
             effort=self.effort,  # type: ignore[arg-type]
-            system_prompt=FIX_SYSTEM,
+            system_prompt=self.system,
             tools=[],
             allowed_tools=allowed,
-            mcp_servers={SERVER: build_server(tools)},
+            mcp_servers={SERVER: build_server(tools, self.specs)},
             strict_mcp_config=True,
             setting_sources=[],
             hooks={"PreToolUse": [HookMatcher(matcher=None, hooks=[pre])]},
             max_turns=task.max_turns,
             max_budget_usd=task.budget_usd,
             env=self._env or {},
-            cwd=str(tools.tree),
+            cwd=str(getattr(tools, "tree", None) or getattr(tools, "out", ".")),
         )
 
-    async def fix(self, task: FixTask, tools: UnitTools) -> FixResult:
+    async def fix(self, task: FixTask, tools: Any) -> FixResult:
         res = FixResult(model=self.model)
         t0 = time.monotonic()
-        calls0 = len(tools.log.calls)
-        prompt = FIX_TASK.format(
-            unit_name=task.unit_name,
-            kind=task.kind,
-            unit_path=task.unit_path,
-            attempt=task.attempt,
-            goal_text=GOALS[task.goal],
-            scope=", ".join(tools.scope),
-            context=render_context(task.context),
-        )
+        calls0 = len(_calls(tools))
+        prompt = self.render(task, tools)
         texts: list[str] = []
         try:
             async with ClaudeSDKClient(self._options(task, tools)) as client:
@@ -198,6 +231,11 @@ class ClaudeFixWorker:
         except Exception as e:
             res.error = f"{type(e).__name__}: {e}"[:500]
         res.summary = "\n".join(texts).strip()[:4000]
-        res.tool_calls = len(tools.log.calls) - calls0
+        res.tool_calls = len(_calls(tools)) - calls0
         res.seconds = round(time.monotonic() - t0, 1)
         return res
+
+
+def _calls(tools: Any) -> list[Any]:
+    log = getattr(tools, "log", None)
+    return list(log.calls) if log is not None else list(getattr(tools, "calls", []))

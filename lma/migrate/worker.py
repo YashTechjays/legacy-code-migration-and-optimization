@@ -44,7 +44,7 @@ class FixWorker(Protocol):
     backend: str
     model: str
 
-    async def fix(self, task: FixTask, tools: UnitTools) -> FixResult: ...
+    async def fix(self, task: FixTask, tools: Any) -> FixResult: ...
 
 
 Edit = Callable[[UnitTools, FixTask], Awaitable[None] | None]

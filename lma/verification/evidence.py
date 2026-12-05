@@ -57,6 +57,7 @@ def render(ev: dict[str, Any]) -> str:
         ("test_files_changed", "test files changed"),
         ("code_switched_off", "code switched off"),
         ("allowed_missing", "missing but excused by a rule"),
+        ("policy", "rule-pack policy"),
     ):
         if g.get(k):
             out.append(f"- {label}: " + ", ".join(f"`{x}`" for x in g[k][:20]))
