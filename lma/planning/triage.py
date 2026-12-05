@@ -242,9 +242,15 @@ def _one(
     if cover is not None and cover < th.min_bind:
         conf_notes.append(f"bind coverage {cover:.1%} < {th.min_bind:.0%}")
     if missing:
-        conf_notes.append(f"{len(missing)} package(s) not restored")
+        conf_notes.append(f"{len(missing)} package(s) not compiled against: {', '.join(missing)}")
     if sp is not None and sp.get("missing_files"):
         conf_notes.append(f"{len(sp['missing_files'])} listed file(s) missing")
+    if sp is not None and sp.get("missing_project_refs"):
+        conf_notes.append(
+            f"project reference(s) not compiled: {', '.join(sp['missing_project_refs'])}"
+        )
+    if sp is not None and sp.get("missing_references"):
+        conf_notes.append(f"{len(sp['missing_references'])} reference DLL(s) not found")
     pct = _pct(lines)
     return ProjectTriage(
         name=p.name,

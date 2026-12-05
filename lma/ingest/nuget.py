@@ -36,6 +36,8 @@ FRAMEWORK_LIBS = [
     "net40",
     "net35",
     "net20",
+    "net",  # lib/net: unversioned .NET Framework
+    "portable-net4",  # a portable profile that includes .NET Framework 4.x
     "netstandard2.0",
     "netstandard1.6",
     "netstandard1.3",
@@ -62,16 +64,47 @@ def package_dir(packages_dir: Path, pkg_id: str, version: str) -> Path | None:
     return d if d.is_dir() else None
 
 
+_BARE_VERSION = re.compile(r"^\d+(\.\d+)*$")
+_NET4 = re.compile(r"^net4\d*$")
+
+
+def lib_folder_key(name: str) -> str:
+    """A lib/ folder name as NuGet reads it, for the FRAMEWORK_LIBS lookup:
+    net40-client -> net40, 4.5 -> net45 (a bare version is .NET Framework),
+    portable-net4+sl5+wp8 -> portable-net4 when a member is .NET Framework 4.x."""
+    n = name.lower()
+    if n.startswith("portable-"):
+        members = n.removeprefix("portable-").split("+")
+        return "portable-net4" if any(_NET4.match(m) for m in members) else n
+    n = n.split("-")[0]
+    if _BARE_VERSION.match(n):
+        n = "net" + n.replace(".", "")
+    return n
+
+
 def _lib_dirs(pkg: Path) -> dict[str, Path]:
     lib = pkg / "lib"
     if not lib.is_dir():
         return {}
-    out = {}
-    for d in lib.iterdir():
+    out: dict[str, Path] = {}
+    for d in sorted(lib.iterdir()):  # sorted: net45 before net45-full
         if d.is_dir():
-            # portable-net45+win8 style folders: take the first member
-            out[d.name.lower().split("+")[0].removeprefix("portable-")] = d
+            out.setdefault(lib_folder_key(d.name), d)
     return out
+
+
+def _dlls(d: Path) -> list[Path]:
+    return sorted(f for f in d.iterdir() if f.is_file() and f.suffix.lower() == ".dll")
+
+
+def lib_assemblies(pkg: Path) -> int:
+    """DLLs anywhere under lib/ (0: a build- or tools-only package, nothing to reference)."""
+    lib = pkg / "lib"
+    return (
+        sum(1 for f in lib.rglob("*") if f.is_file() and f.suffix.lower() == ".dll")
+        if lib.is_dir()
+        else 0
+    )
 
 
 def best_lib(pkg: Path) -> tuple[str, list[Path]] | None:
@@ -80,10 +113,10 @@ def best_lib(pkg: Path) -> tuple[str, list[Path]] | None:
     dirs = _lib_dirs(pkg)
     for fw in FRAMEWORK_LIBS:
         if fw in dirs:
-            dlls = sorted(dirs[fw].glob("*.dll"))
+            dlls = _dlls(dirs[fw])
             if dlls:
                 return fw, dlls
-    root = sorted((pkg / "lib").glob("*.dll")) if (pkg / "lib").is_dir() else []
+    root = _dlls(pkg / "lib") if (pkg / "lib").is_dir() else []
     return ("lib", root) if root else None
 
 

@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from lma.adapters.dotnet.projects import ProjectInfo, load_projects, parse_solution, semantic_plan
-from lma.adapters.dotnet.sidecar import run_semantic
+from lma.adapters.dotnet.sidecar import image_id, run_semantic
 from lma.ingest.inventory import commit_sha
 from lma.ingest.manifest import GitSource, Manifest, RepoSpec
 from lma.ingest.nuget import is_portable, package_dir
@@ -55,6 +55,23 @@ def dotnet_repos(manifest: Manifest, repo: str | None = None) -> list[RepoSpec]:
     return specs
 
 
+def cache_path(
+    manifest: Manifest, repo: str, sha: str | None, plan: dict[str, Any], image: str | None
+) -> Path | None:
+    """Cache file for one repo commit, compile plan and sidecar image; None if any is
+    unknown (a rebuilt sidecar must not be answered from an older image's output)."""
+    if not sha or not image:
+        return None
+    key = json.dumps({"plan": plan, "image": image}, sort_keys=True)
+    digest = hashlib.sha256(key.encode()).hexdigest()[:12]
+    return (
+        manifest.workspace_root
+        / manifest.project
+        / ".lma"
+        / f"semantic-{repo}-{sha[:12]}-{digest}.json"
+    )
+
+
 def analyse_repo(
     manifest: Manifest,
     spec: RepoSpec,
@@ -72,18 +89,12 @@ def analyse_repo(
     notes = []
     if packages is None and any(p.packages for p in projects):
         notes.append("NuGet packages not restored: run `lma fetch <target> --packages`")
-    digest = hashlib.sha256(json.dumps(pr.plan, sort_keys=True).encode()).hexdigest()[:12]
     cache = (
-        (
-            manifest.workspace_root
-            / manifest.project
-            / ".lma"
-            / f"semantic-{spec.name}-{(sha or '')[:12]}-{digest}.json"
-        )
-        if sha and isinstance(spec.source, GitSource)
+        cache_path(manifest, spec.name, sha, pr.plan, image_id(image))
+        if use_cache and isinstance(spec.source, GitSource)
         else None
     )  # local trees change: no cache
-    if use_cache and cache is not None and cache.is_file():
+    if cache is not None and cache.is_file():
         data = json.loads(cache.read_text())
         return DotnetAnalysis(
             spec.name,

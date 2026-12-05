@@ -4,9 +4,16 @@
 # Anything a rule does not name is decided by measurement: a framework type that exists in
 # .NET 10 (or Windows Desktop) is reuse; one that does not is refactor ("unmapped-api"); a
 # NuGet package type is reuse if the package ships a .NET Standard 2.x / .NET 5+ build.
-version: "1"
+version: "2"
 types:   # metadata type-name prefix; the longest match wins
   - {prefix: System.Web.UI, class: rewrite, tag: webforms, replacement: "Razor Pages / Blazor (F2) or React (F1)"}
+  # System.Web.UI types outside the Web Forms page model (v2): mapped replacements exist
+  - {prefix: System.Web.UI.HtmlTextWriter, class: refactor, tag: system-web, replacement: "TextWriter / IHtmlContent / TagBuilder"}
+  - {prefix: System.Web.UI.HtmlTextWriterTag, class: refactor, tag: system-web, replacement: "TagBuilder"}
+  - {prefix: System.Web.UI.HtmlTextWriterAttribute, class: refactor, tag: system-web, replacement: "TagBuilder"}
+  - {prefix: System.Web.UI.HtmlTextWriterStyle, class: refactor, tag: system-web, replacement: "TagBuilder"}
+  - {prefix: System.Web.UI.OutputCacheLocation, class: refactor, tag: system-web, replacement: "ResponseCacheLocation (ASP.NET Core response / output caching)"}
+  - {prefix: System.Web.UI.OutputCacheParameters, class: refactor, tag: system-web, replacement: "ASP.NET Core output caching policies"}
   - {prefix: System.Web.Services, class: rewrite, tag: asmx, replacement: "ASP.NET Core Web API (REST) or CoreWCF"}
   - {prefix: System.ServiceModel.ServiceHost, class: rewrite, tag: wcf-server, replacement: "CoreWCF, gRPC or REST"}
   - {prefix: System.ServiceModel.Activation, class: rewrite, tag: wcf-server, replacement: "CoreWCF, gRPC or REST"}

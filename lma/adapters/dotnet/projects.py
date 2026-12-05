@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from lma.adapters.common import file_key
-from lma.ingest.nuget import best_lib, package_dir
+from lma.ingest.nuget import best_lib, lib_assemblies, package_dir
 from lma.ir import Edge, EdgeKind, IRGraph, Node, NodeKind, uid
 
 SKIP_DIRS = {"bin", "obj", ".git", "packages", "node_modules", ".vs"}
@@ -114,8 +114,21 @@ def find_projects(root: Path) -> list[str]:
     return [f for f in _walk(root, "") if f.lower().endswith(".csproj")]
 
 
-def parse_solution(root: Path, sln: str) -> list[str]:
+def repo_index(root: Path) -> dict[str, str]:
+    """Lower-cased repo-relative path -> the path as it is on disk. MSBuild on Windows
+    ignores case (`..\\Orchard.WarmUp\\x.csproj` finds `Orchard.Warmup/x.csproj`), so
+    every path read from a .sln or .csproj is resolved through this index."""
+    return {f.lower(): f for f in _walk(root, "")}
+
+
+def _under(index: dict[str, str], folder: str) -> list[str]:
+    pre = folder.lower().rstrip("/") + "/" if folder else ""
+    return sorted(v for k, v in index.items() if k.startswith(pre))
+
+
+def parse_solution(root: Path, sln: str, index: dict[str, str] | None = None) -> list[str]:
     """Repo-relative paths of the C# projects a .sln lists (solution folders are skipped)."""
+    index = repo_index(root) if index is None else index
     sln_path = _inside("", sln)
     if sln_path is None or not (root / sln_path).is_file():
         raise ValueError(f"solution {sln!r} is not a file inside the repo")
@@ -126,7 +139,7 @@ def parse_solution(root: Path, sln: str) -> list[str]:
         if rel.lower().endswith(".csproj"):
             p = _inside(base, rel)
             if p is not None:
-                out.append(p)
+                out.append(index.get(p.lower(), p))
     return out
 
 
@@ -139,10 +152,11 @@ def _package_from_folder(folder: str, known: list[PackageRef]) -> tuple[str, str
     return (m.group("id"), m.group("version")) if m else None
 
 
-def _packages_config(root: Path, pdir: str) -> list[PackageRef]:
-    cfg = root / pdir / "packages.config" if pdir else root / "packages.config"
-    if not cfg.is_file():
+def _packages_config(root: Path, pdir: str, index: dict[str, str]) -> list[PackageRef]:
+    rel = index.get(posixpath.join(pdir, "packages.config").lower())
+    if rel is None:
         return []
+    cfg = root / rel
     out = []
     for el in ET.parse(cfg).getroot().iter():  # noqa: S314
         if _local(el.tag) == "package" and el.get("id") and el.get("version"):
@@ -150,8 +164,9 @@ def _packages_config(root: Path, pdir: str) -> list[PackageRef]:
     return out
 
 
-def parse_project(root: Path, path: str) -> ProjectInfo:
+def parse_project(root: Path, path: str, index: dict[str, str] | None = None) -> ProjectInfo:
     """One .csproj. Problems are recorded in `errors`; nothing raises for a bad project."""
+    index = repo_index(root) if index is None else index
     info = ProjectInfo(name=posixpath.splitext(posixpath.basename(path))[0], path=path)
     try:
         xml = ET.parse(root / path).getroot()  # noqa: S314
@@ -189,7 +204,7 @@ def parse_project(root: Path, path: str) -> ProjectInfo:
         if d.strip() and "$(" not in d
     ]
     pdir = posixpath.dirname(path)
-    info.packages = _packages_config(root, pdir)
+    info.packages = _packages_config(root, pdir, index)
 
     compile_inc: list[str] = []
     compile_rm: list[str] = []
@@ -205,10 +220,13 @@ def parse_project(root: Path, path: str) -> ProjectInfo:
             ref = _inside(pdir, inc)
             if ref is None:
                 info.errors.append(f"project reference outside the repo: {inc}")
+            elif ref.lower() in index:
+                info.project_refs.append(index[ref.lower()])
             else:
                 info.project_refs.append(ref)
+                info.errors.append(f"project reference not found: {inc}")
         elif tag == "Reference" and inc:
-            info.references.append(_reference(root, pdir, el, inc, info))
+            info.references.append(_reference(root, pdir, el, inc, info, index))
         elif tag == "PackageReference" and inc:
             version = el.get("Version") or next(
                 (c.text.strip() for c in el if _local(c.tag) == "Version" and c.text), ""
@@ -217,23 +235,27 @@ def parse_project(root: Path, path: str) -> ProjectInfo:
         elif tag == "COMReference" and inc:
             info.com_references.append(inc)
 
-    files = set(_expand(root, pdir, compile_inc, info))
+    files = set(_expand(index, pdir, compile_inc, info))
     default_items = props.get("EnableDefaultCompileItems", "true").lower() != "false"
     if info.sdk_style and default_items:
-        files |= {f for f in _walk(root, pdir) if f.endswith(".cs")}
-    rm = [(_inside(pdir, r) or "") for r in compile_rm]
+        files |= {f for f in _under(index, pdir) if f.lower().endswith(".cs")}
+    rm = [(_inside(pdir, r) or "").lower() for r in compile_rm]
     info.files = sorted(
-        f for f in files if f.endswith(".cs") and not any(r and fnmatch.fnmatch(f, r) for r in rm)
+        f
+        for f in files
+        if f.lower().endswith(".cs")
+        and not any(r and fnmatch.fnmatchcase(f.lower(), r) for r in rm)
     )
-    markup = set(_expand(root, pdir, content, info))
+    markup = set(_expand(index, pdir, content, info))
     if info.sdk_style:
-        markup |= set(_walk(root, pdir))
+        markup |= set(_under(index, pdir))
     info.content = sorted(m for m in markup if _is_markup(m))
     info.project_type = _project_type(info)
     return info
 
 
-def _expand(root: Path, base: str, includes: list[str], info: ProjectInfo) -> list[str]:
+def _expand(index: dict[str, str], base: str, includes: list[str], info: ProjectInfo) -> list[str]:
+    """Include items -> files on disk (case-insensitive, as MSBuild on Windows)."""
     out = []
     for inc in includes:
         if "$(" in inc:
@@ -243,9 +265,10 @@ def _expand(root: Path, base: str, includes: list[str], info: ProjectInfo) -> li
             info.errors.append(f"include outside the repo: {inc}")
             continue
         if any(c in p for c in "*?"):
-            out += [f for f in _walk(root, "") if fnmatch.fnmatch(f, p)]
-        elif (root / p).is_file():
-            out.append(p)
+            pat = p.lower()
+            out += [v for k, v in index.items() if fnmatch.fnmatchcase(k, pat)]
+        elif p.lower() in index:
+            out.append(index[p.lower()])
     return out
 
 
@@ -254,7 +277,9 @@ def _is_markup(path: str) -> bool:
     return posixpath.splitext(name)[1] in MARKUP or name in CONFIG_NAMES
 
 
-def _reference(root: Path, pdir: str, el: ET.Element, inc: str, info: ProjectInfo) -> Reference:
+def _reference(
+    root: Path, pdir: str, el: ET.Element, inc: str, info: ProjectInfo, index: dict[str, str]
+) -> Reference:
     name = inc.split(",")[0].strip()
     hint = next((c.text.strip() for c in el if _local(c.tag) == "HintPath" and c.text), None)
     if hint is None:
@@ -268,8 +293,10 @@ def _reference(root: Path, pdir: str, el: ET.Element, inc: str, info: ProjectInf
         if pkg and not any(p.id.lower() == pkg[0].lower() for p in info.packages):
             info.packages.append(PackageRef(pkg[0], pkg[1], "HintPath"))
         return Reference(name, "package", hint, f"{pkg[0]}/{pkg[1]}" if pkg else None)
-    exists = rel is not None and (root / rel).is_file()
-    return Reference(name, "binary", rel or hint, None, exists)
+    actual = index.get(rel.lower()) if rel is not None else None
+    if actual is None and rel is not None and (root / rel).is_file():
+        actual = rel  # e.g. a DLL under bin/, which the index skips
+    return Reference(name, "binary", actual or rel or hint, None, actual is not None)
 
 
 def _project_type(p: ProjectInfo) -> str:
@@ -299,11 +326,14 @@ def _project_type(p: ProjectInfo) -> str:
 
 def load_projects(root: Path, only: list[str] | None = None) -> list[ProjectInfo]:
     """Every .csproj in the repo (or `only` these), sorted by path."""
-    paths = only if only is not None else find_projects(root)
+    index = repo_index(root)
+    paths = (
+        only if only is not None else [v for v in index.values() if v.lower().endswith(".csproj")]
+    )
     out = []
     for p in sorted(set(paths)):
-        if (root / p).is_file():
-            out.append(parse_project(root, p))
+        if p.lower() in index:
+            out.append(parse_project(root, index[p.lower()], index))
         else:
             out.append(
                 ProjectInfo(
@@ -412,7 +442,7 @@ def to_ir(repo: str, projects: list[ProjectInfo], commit_sha: str | None = None)
 @dataclass
 class PlanResult:
     plan: dict[str, Any]
-    missing_packages: dict[str, list[str]]  # project -> ["Id 1.2.3", ...]
+    missing_packages: dict[str, list[str]]  # project -> ["Id 1.2.3 (why)", ...]
 
 
 def semantic_plan(
@@ -431,10 +461,16 @@ def semantic_plan(
         refs: list[dict[str, str | None]] = []
         for k in p.packages:
             d = package_dir(packages_dir, k.id, k.version) if packages_dir else None
-            lib = best_lib(d) if d is not None else None
-            if lib is None or d is None or packages_dir is None:
-                missing.setdefault(p.name, []).append(f"{k.id} {k.version}")
+            if d is None or packages_dir is None:
+                missing.setdefault(p.name, []).append(f"{k.id} {k.version} (not restored)")
                 continue
+            lib = best_lib(d)
+            if lib is None:
+                if lib_assemblies(d):  # assemblies, but none a net48 project can use
+                    missing.setdefault(p.name, []).append(
+                        f"{k.id} {k.version} (no .NET Framework lib)"
+                    )
+                continue  # else build/tools-only: nothing to reference
             for dll in lib[1]:
                 rel = dll.relative_to(packages_dir).as_posix()
                 refs.append(
@@ -453,7 +489,11 @@ def semantic_plan(
                 "path": p.path,
                 "files": p.files,
                 "references": refs,
-                "project_refs": [names[x] for x in p.project_refs if x in names],
+                # a reference outside this plan stays by name: the sidecar reports it missing
+                "project_refs": [
+                    names.get(x, posixpath.splitext(posixpath.basename(x))[0])
+                    for x in p.project_refs
+                ],
                 "defines": p.defines,
             }
         )

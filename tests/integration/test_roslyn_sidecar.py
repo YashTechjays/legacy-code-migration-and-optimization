@@ -51,3 +51,10 @@ def test_semantic_command_is_offline_and_read_only(tmp_path: Path) -> None:
     argv = semantic_command(Path("/repo"), tmp_path, "lma-roslyn:1")
     assert argv[argv.index("--network") + 1] == "none"
     assert "/repo:/src:ro" in argv and f"{tmp_path}:/pkgs:ro" in argv
+
+
+def test_upper_case_extension_is_csharp(tmp_path: Path) -> None:
+    # MSBuild on Windows compiles Foo.CS; Orchard.Blogs has four such files
+    (tmp_path / "A.CS").write_text("namespace U { class A { void M() { N(); } void N() {} } }\n")
+    out = run_sidecar(tmp_path)
+    assert [f["path"] for f in out["files"]] == ["A.CS"]

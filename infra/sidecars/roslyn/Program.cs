@@ -19,7 +19,9 @@ if (args.Length > 0 && args[0] == "--plan")
 
 var root = Path.GetFullPath(args.Length > 0 ? args[0] : "/src");
 var skipDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "bin", "obj", ".git", "packages", "node_modules" };
-var paths = Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
+// case-insensitive like MSBuild on Windows: Foo.CS is C# too
+var enumeration = new EnumerationOptions { RecurseSubdirectories = true, MatchCasing = MatchCasing.CaseInsensitive };
+var paths = Directory.EnumerateFiles(root, "*.cs", enumeration)
     .Select(p => Path.GetRelativePath(root, p).Replace('\\', '/'))
     .Where(rel => !rel.Split('/').Any(skipDirs.Contains))
     .OrderBy(rel => rel, StringComparer.Ordinal)

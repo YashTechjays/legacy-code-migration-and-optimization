@@ -14,7 +14,9 @@ from lma.adapters.dotnet.projects import (
     semantic_plan,
     to_ir,
 )
-from lma.ingest.nuget import best_lib, is_portable, normalize_version, package_dir
+from lma.adapters.dotnet.semantic import cache_path
+from lma.ingest.manifest import load_manifest
+from lma.ingest.nuget import best_lib, is_portable, lib_assemblies, normalize_version, package_dir
 from lma.ir import EdgeKind, NodeKind
 
 ROOT = Path(__file__).parents[1] / "fixtures" / "dotnet" / "legacy-solution"
@@ -119,7 +121,7 @@ def test_sdk_style_globs_cs_files(tmp_path: Path) -> None:
 
 def test_semantic_plan_lists_missing_packages(projects: dict[str, object], tmp_path: Path) -> None:
     pr = semantic_plan(list(projects.values()), src_root="/src", packages_dir=None)  # type: ignore[arg-type]
-    assert pr.missing_packages == {"Shop.Web": ["Newtonsoft.Json 13.0.3"]}
+    assert pr.missing_packages == {"Shop.Web": ["Newtonsoft.Json 13.0.3 (not restored)"]}
     web = next(p for p in pr.plan["projects"] if p["name"] == "Shop.Web")
     assert web["project_refs"] == ["Shop.Core", "Shop.Data"] and web["references"] == []
     # with the package restored, its best lib folder is referenced through /pkgs
@@ -149,3 +151,99 @@ def test_nuget_lookup(tmp_path: Path) -> None:
     assert pkg is not None and best_lib(pkg) is not None and not is_portable(pkg)
     (pkg / "lib" / "netstandard2.0").mkdir()
     assert is_portable(pkg)
+
+
+def _pkg(root: Path, name: str, files: list[str]) -> Path:
+    d = root / name
+    for f in files:
+        (d / f).parent.mkdir(parents=True, exist_ok=True)
+        (d / f).write_bytes(b"MZ")
+    (d / "lib").mkdir(parents=True, exist_ok=True)
+    return d
+
+
+@pytest.mark.parametrize(
+    ("files", "folder", "dll"),
+    [
+        (["lib/net/A.dll"], "net", "A.dll"),  # unversioned .NET Framework folder
+        (["lib/4.5/A.dll"], "net45", "A.dll"),  # bare version = .NET Framework (NuGet)
+        (["lib/net40-client/A.dll"], "net40", "A.dll"),  # profile suffix
+        (["lib/A.DLL"], "lib", "A.DLL"),  # root lib, upper-case extension
+        (["lib/portable-net4+sl5+wp8/A.dll"], "portable-net4", "A.dll"),
+        (["lib/net45/A.dll", "lib/portable-net45+win8/B.dll"], "net45", "A.dll"),
+        (["lib/net20/A.dll", "lib/net45/B.dll"], "net45", "B.dll"),  # highest net4x first
+    ],
+)
+def test_best_lib_follows_nuget_folder_rules(
+    tmp_path: Path, files: list[str], folder: str, dll: str
+) -> None:
+    lib = best_lib(_pkg(tmp_path, "p.1.0.0", files))
+    assert lib is not None and lib[0] == folder and [d.name for d in lib[1]] == [dll]
+
+
+def test_packages_without_usable_lib(tmp_path: Path) -> None:
+    tools = _pkg(tmp_path, "tools.1.0.0", ["lib/_._"])  # build/tools-only package
+    assert best_lib(tools) is None and lib_assemblies(tools) == 0
+    sl = _pkg(tmp_path, "sl.1.0.0", ["lib/sl5/A.dll", "lib/portable-win8+wp8/B.dll"])
+    assert best_lib(sl) is None and lib_assemblies(sl) == 2  # assemblies, none for net48
+
+
+def test_semantic_plan_skips_tools_packages_and_says_why(tmp_path: Path) -> None:
+    proj = parse_project(ROOT, "Shop.Web/Shop.Web.csproj")
+    pkgs = tmp_path / "packages"
+    _pkg(pkgs, "newtonsoft.json.13.0.3", ["lib/_._"])
+    assert semantic_plan([proj], src_root="/src", packages_dir=pkgs).missing_packages == {}
+    (pkgs / "newtonsoft.json.13.0.3" / "lib" / "_._").unlink()
+    _pkg(pkgs, "newtonsoft.json.13.0.3", ["lib/sl5/N.dll"])
+    pr = semantic_plan([proj], src_root="/src", packages_dir=pkgs)
+    assert pr.missing_packages == {"Shop.Web": ["Newtonsoft.Json 13.0.3 (no .NET Framework lib)"]}
+    pr = semantic_plan([proj], src_root="/src", packages_dir=tmp_path / "none")
+    assert pr.missing_packages == {"Shop.Web": ["Newtonsoft.Json 13.0.3 (not restored)"]}
+
+
+def test_semantic_cache_is_keyed_on_commit_plan_and_image() -> None:
+    m = load_manifest(ROOT.parent / "legacy-solution.manifest.yaml")
+    plan = {"projects": [{"name": "A"}]}
+    a = cache_path(m, R, "a" * 40, plan, "sha256:1")
+    assert a is not None and a == cache_path(m, R, "a" * 40, plan, "sha256:1")
+    assert a != cache_path(m, R, "a" * 40, plan, "sha256:2")  # rebuilt sidecar
+    assert a != cache_path(m, R, "b" * 40, plan, "sha256:1")
+    assert a != cache_path(m, R, "a" * 40, {"projects": []}, "sha256:1")
+    assert cache_path(m, R, "a" * 40, plan, None) is None  # image unknown: no cache
+    assert cache_path(m, R, None, plan, "sha256:1") is None
+
+
+def _write(root: Path, rel: str, text: str) -> None:
+    (root / rel).parent.mkdir(parents=True, exist_ok=True)
+    (root / rel).write_text(text)
+
+
+CSPROJ = """<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Compile Include="Sub\\Thing.CS" />
+    <Reference Include="Legacy"><HintPath>..\\LIB\\legacy.dll</HintPath></Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\\Lib.WarmUp\\Lib.Warmup.csproj" />
+    <ProjectReference Include="..\\Gone\\Gone.csproj" />
+  </ItemGroup>
+</Project>"""
+
+
+def test_paths_resolve_case_insensitively_like_msbuild_on_windows(tmp_path: Path) -> None:
+    _write(tmp_path, "App/App.csproj", CSPROJ)
+    _write(tmp_path, "App/sub/thing.cs", "class T {}")
+    _write(tmp_path, "lib/Legacy.dll", "MZ")
+    _write(tmp_path, "Lib.Warmup/Lib.Warmup.csproj", "<Project />")
+    _write(tmp_path, "All.sln", 'Project("{X}") = "App", "APP\\app.csproj", "{1}"\nEndProject\n')
+    assert parse_solution(tmp_path, "All.sln") == ["App/App.csproj"]
+    p = parse_project(tmp_path, "App/App.csproj")
+    assert p.files == ["App/sub/thing.cs"]  # the path as it is on disk
+    assert p.project_refs == ["Lib.Warmup/Lib.Warmup.csproj", "Gone/Gone.csproj"]
+    assert p.errors == ["project reference not found: ..\\Gone\\Gone.csproj"]
+    ref = next(r for r in p.references if r.name == "Legacy")
+    assert (ref.kind, ref.path, ref.exists) == ("binary", "lib/Legacy.dll", True)
+    # a reference to a project outside the plan stays in it, by name, so the sidecar
+    # reports it as missing instead of compiling without it in silence
+    plan = semantic_plan([p], src_root="/src", packages_dir=None).plan
+    assert plan["projects"][0]["project_refs"] == ["Lib.Warmup", "Gone"]

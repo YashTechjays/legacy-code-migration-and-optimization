@@ -3,6 +3,7 @@ output: buckets, measured percentages and human-review flags as EXPECTED.md stat
 
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 
@@ -115,3 +116,31 @@ def test_deterministic(result: dict[str, ProjectTriage]) -> None:
         portable=lambda _pkg: None,
     )
     assert [t.as_dict() for t in again] == [result[t.name].as_dict() for t in again]
+
+
+def test_missing_project_refs_lower_confidence() -> None:
+    sem = copy.deepcopy(SEM)
+    core = next(p for p in sem["projects"] if p["name"] == "Shop.Core")
+    core["missing_project_refs"] = ["Shop.Gone"]
+    projects = load_projects(ROOT, parse_solution(ROOT, "Shop.sln"))
+    rules, th = load_triage_rules(), Thresholds()
+    out = {t.name: t for t in triage_projects(R, ROOT, projects, sem, rules, th)}
+    assert out["Shop.Core"].confidence == "low"
+    assert "project reference(s) not compiled: Shop.Gone" in out["Shop.Core"].confidence_notes
+
+
+@pytest.mark.parametrize(
+    ("full", "cls", "tag"),
+    [
+        ("System.Web.UI.Page", "rewrite", "webforms"),
+        ("System.Web.UI.TemplateControl", "rewrite", "webforms"),
+        ("System.Web.UI.WebControls.GridView", "rewrite", "webforms"),
+        # System.Web.UI utility types are not the Web Forms page model: mapped replacements
+        ("System.Web.UI.HtmlTextWriter", "refactor", "system-web"),
+        ("System.Web.UI.HtmlTextWriterTag", "refactor", "system-web"),
+        ("System.Web.UI.OutputCacheLocation", "refactor", "system-web"),
+    ],
+)
+def test_web_ui_page_model_vs_utility_types(full: str, cls: str, tag: str) -> None:
+    c = load_triage_rules().classify_type(full, {"origin": "framework"}, lambda _p: None)
+    assert (c.cls, c.tag) == (cls, tag)

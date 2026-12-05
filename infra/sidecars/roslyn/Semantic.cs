@@ -88,7 +88,11 @@ static class Semantic
                 else missingProjects.Add(pr);
             }
             var comp = CSharpCompilation.Create(p.name, ptrees, refs,
-                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true)
+                    // csc on .NET Framework unifies retargetable portable references
+                    // (mscorlib 2.0.5.0, Retargetable=Yes) with the 4.x framework; the
+                    // default comparer does not, and every PCL type then fails with CS0012.
+                    .WithAssemblyIdentityComparer(DesktopAssemblyIdentityComparer.Default));
             compilations[p.name] = comp;
             projects.Add(Analyze(p, comp, ptrees, origins, probe, external, missingFiles, missingRefs, missingProjects));
         }

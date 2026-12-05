@@ -56,6 +56,20 @@ def run_semantic(root: Path, plan: dict[str, Any], packages_dir: Path | None = N
     return data
 
 
+def image_id(image: str) -> str | None:
+    """The local image's content id (changes on every `make roslyn`), or None if unknown."""
+    if shutil.which("docker") is None:
+        return None
+    try:
+        out = subprocess.run(  # noqa: S603 - fixed docker argv, no shell
+            ["docker", "image", "inspect", "--format", "{{.Id}}", image],  # noqa: S607
+            capture_output=True, text=True, timeout=30, check=False,
+        )  # fmt: skip
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return out.stdout.strip() or None if out.returncode == 0 else None
+
+
 def _run(argv: list[str], image: str, stdin: bytes | None = None) -> dict[str, Any]:
     if shutil.which(argv[0]) is None:
         raise SidecarUnavailable(f"{argv[0]!r} not found: install Docker, or set LMA_ROSLYN_CMD")
