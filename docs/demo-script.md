@@ -224,6 +224,19 @@ and exits cleanly. Don't run it live unless you've rehearsed it.
 - **Next**: hierarchical summaries, compact tool results, WCF service-reference linking, and
   the 50+ question eval set seeded from the EXPECTED.md files.
 
+## Optional: the web page instead of the terminal
+
+`make ui` opens http://127.0.0.1:8420. Start it after the warm-up `make demo`, in a
+second terminal, and keep the terminal demo as the main path.
+- Same workflow and trace, shown as a diagram and a timeline. Good for the Q3 (dynamic
+  call) and demo-secret (guardrail retry + redaction) cases.
+- Click a citation to show the exact source lines: the strongest "every claim is evidence" moment.
+- Scorecard: agent vs. graph only, with the same checks as `lma eval`. The **Golden set**
+  tab shows 12/13 vs 1/13.
+- If the model is down: pick the case and press **Recorded run** (no model call).
+- Rehearsal on 2026-12-05: demo-dynamic-call 14.1 s, 12/12 citations, pass (baseline fail);
+  demo-secret 28.4 s, attempt 1 rejected, attempt 2 13/13, pass, secrets redacted.
+
 ## If something breaks
 | Symptom | Fix |
 |---|---|
@@ -256,4 +269,5 @@ uv run lma mcp -p demo --demo            # the same 5 tools over stdio MCP (.mcp
 uv run lma tool -p demo <tool> '<json>'  # one tool call through the MCP server, no LLM
 uv run lma doctor                        # Neo4j, Claude Code login, Postgres
 make demo                                # ingest + the 4 demo questions
+make ui                                  # demo web page on http://127.0.0.1:8420
 ```

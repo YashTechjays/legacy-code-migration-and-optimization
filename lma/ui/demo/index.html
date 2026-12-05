@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LMA · Legacy Migration Agent</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231c1b19'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='12' font-weight='700' fill='%23f5f3ee' text-anchor='middle'%3ELMA%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#f5f3ee; --card:#fffdf9; --ink:#1c1b19; --muted:#6b675f; --faint:#a39e94;
+  --line:#e4dfd5; --line2:#d6d0c4;
+  --agent:#0f766e; --agent-bg:#e3f2ef; --base:#b45309; --base-bg:#fbeedd;
+  --tool:#5b4bb7; --tool-bg:#ecebf8; --ok:#15803d; --ok-bg:#e4f4e8; --bad:#b91c1c; --bad-bg:#fbe5e3;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 var(--sans)}
+button{font:inherit;cursor:pointer}
+code,.mono{font-family:var(--mono);font-size:12.5px}
+.wrap{max-width:1480px;margin:0 auto;padding:0 28px 60px}
+
+/* header */
+header{display:flex;align-items:center;gap:18px;padding:18px 28px;border-bottom:1px solid var(--line);
+  background:var(--card);position:sticky;top:0;z-index:5}
+.mark{width:34px;height:34px;border-radius:9px;background:var(--ink);color:var(--paper);display:grid;
+  place-items:center;font:700 13px var(--mono);letter-spacing:.5px}
+.brand h1{margin:0;font-size:16px;letter-spacing:-.2px}
+.brand p{margin:0;color:var(--muted);font-size:12.5px}
+nav{margin-left:28px;display:flex;gap:4px}
+nav button{border:0;background:none;padding:7px 12px;border-radius:7px;color:var(--muted);font-weight:600}
+nav button.on{background:var(--paper);color:var(--ink)}
+.health{margin-left:auto;display:flex;gap:14px;align-items:center;font-size:12.5px;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--faint);margin-right:6px;vertical-align:1px}
+.dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)}
+.chip{border:1px solid var(--line2);border-radius:999px;padding:3px 10px;font:12px var(--mono);color:var(--ink);background:var(--card)}
+
+/* projects */
+.projects{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0 18px}
+.proj{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 16px;text-align:left;
+  display:flex;justify-content:space-between;align-items:center;transition:.15s}
+.proj:hover{border-color:var(--line2)}
+.proj.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.proj b{display:block;font-size:14px}
+.proj span{color:var(--muted);font-size:12.5px}
+.proj .n{font:600 12px var(--mono);color:var(--muted);text-align:right}
+
+/* composer */
+.composer{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.composer textarea{width:100%;border:0;resize:none;font:500 19px/1.4 var(--sans);color:var(--ink);background:none;
+  outline:none;min-height:56px}
+.cases{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+.case{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:4px 9px;font:12px var(--mono);
+  color:var(--ink);display:flex;gap:6px;align-items:center}
+.case.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.case i{font-style:normal;color:var(--faint);font-size:11px}
+.case.on i{color:#cfc9bd}
+.case .p{width:7px;height:7px;border-radius:50%}
+.bar{display:flex;align-items:center;gap:10px;border-top:1px dashed var(--line);padding-top:12px}
+.bar label{font-size:12.5px;color:var(--muted)}
+select,input[type=text]{font:13px var(--sans);border:1px solid var(--line2);border-radius:8px;padding:6px 9px;background:var(--card)}
+.primary{background:var(--ink);color:var(--paper);border:0;border-radius:9px;padding:9px 18px;font-weight:600}
+.primary:disabled{opacity:.45;cursor:default}
+.ghost{background:none;border:1px solid var(--line2);border-radius:9px;padding:8px 14px;color:var(--ink)}
+.ghost:disabled{opacity:.45;cursor:default}
+.spacer{flex:1}
+.timer{font:600 13px var(--mono);color:var(--muted)}
+
+/* expected */
+.expected{margin:14px 0 0;display:none;gap:22px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.expected.show{display:flex}
+.expected b{color:var(--ink);font-weight:600;margin-right:6px}
+.expected code{background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-right:4px;color:var(--ink)}
+
+/* main grid */
+.grid{display:grid;grid-template-columns:minmax(420px,5fr) 7fr;gap:18px;margin-top:18px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.panel h2{margin:0 0 12px;font-size:11.5px;letter-spacing:1.1px;text-transform:uppercase;color:var(--muted);font-weight:700;
+  display:flex;align-items:center;gap:10px}
+.panel h2 .r{margin-left:auto;text-transform:none;letter-spacing:0;font:12px var(--mono)}
+
+/* workflow diagram */
+.flow{display:flex;align-items:stretch;gap:0;margin-bottom:14px}
+.node{flex:1;border:1.5px solid var(--line2);border-radius:10px;padding:9px 10px;background:var(--paper);min-width:0;position:relative}
+.node b{display:block;font-size:13px}
+.node small{display:block;font:11px/1.35 var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.node .ms{font:600 11px var(--mono);color:var(--faint);margin-top:3px}
+.node.active{border-color:var(--agent);background:var(--agent-bg);animation:pulse 1.2s infinite}
+.node.done{border-color:var(--ink);background:var(--card)}
+.node.llm::after{content:"LLM";position:absolute;top:-8px;right:8px;background:var(--agent);color:#fff;font:700 9px var(--mono);
+  padding:1px 5px;border-radius:4px}
+.node.retry{border-color:var(--base)}
+.node.skip{border-style:dashed;opacity:.55}
+.node .badge{position:absolute;bottom:-9px;right:8px;background:var(--base);color:#fff;font:700 9.5px var(--mono);padding:1px 6px;border-radius:4px}
+.arrow{width:22px;display:grid;place-items:center;color:var(--faint);font-size:14px}
+@keyframes pulse{50%{box-shadow:0 0 0 4px rgba(15,118,110,.12)}}
+
+/* timeline */
+.tl{list-style:none;margin:0;padding:0;max-height:560px;overflow:auto;font-size:12.5px}
+.tl li{display:grid;grid-template-columns:54px 1fr;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.tl li:first-child{border-top:0}
+.tl .t{font:11.5px var(--mono);color:var(--faint);padding-top:1px}
+.tl .k{font-weight:600}
+.tl .sub{color:var(--muted);font-size:12px;word-break:break-word}
+.tl .tool .k{color:var(--tool)}
+.tl .args{font:11.5px var(--mono);color:var(--ink);background:var(--tool-bg);border-radius:5px;padding:1px 6px;word-break:break-all}
+.tl .ms{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:3px;font:11px var(--mono);color:var(--muted)}
+.tl .msbar{height:5px;border-radius:3px;background:var(--tool);opacity:.6;min-width:2px}
+.tl .pass .k{color:var(--ok)} .tl .fail .k{color:var(--bad)}
+.tl .route .k{color:var(--muted);font-weight:500}
+.empty{color:var(--faint);font-size:13px;padding:18px 0;text-align:center}
+
+/* answer */
+.verdict{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font:600 12px var(--sans)}
+.verdict.ok{background:var(--ok-bg);color:var(--ok)} .verdict.bad{background:var(--bad-bg);color:var(--bad)}
+.verdict.rec{background:var(--paper);color:var(--muted);border:1px solid var(--line2)}
+.metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0 4px}
+.metric{background:var(--paper);border-radius:9px;padding:7px 10px}
+.metric b{display:block;font:600 16px var(--mono)}
+.metric span{font-size:11px;color:var(--muted)}
+.md{font-size:14px;line-height:1.6;max-height:620px;overflow:auto;padding-right:6px}
+.md h1,.md h2,.md h3,.md h4{font-size:14.5px;margin:14px 0 4px}
+.md p{margin:6px 0} .md ul,.md ol{margin:4px 0;padding-left:20px} .md li{margin:3px 0}
+.md code{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.md pre{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto}
+.md pre code{border:0;padding:0;background:none}
+.md table{border-collapse:collapse;margin:8px 0;font-size:13px}
+.md td,.md th{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+.cite{display:inline-block;border:0;background:var(--agent-bg);color:var(--agent);font:600 11px var(--mono);border-radius:5px;
+  padding:1px 6px;margin:0 1px;vertical-align:1px;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cite:hover{background:var(--agent);color:#fff}
+.banner{border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13px}
+.banner.bad{background:var(--bad-bg);color:var(--bad)} .banner.warn{background:var(--base-bg);color:var(--base)}
+
+/* scorecard */
+.score{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}
+.score th{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line2)}
+.score td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.score td.c{text-align:center;width:120px}
+.tick{font:700 12px var(--mono)} .tick.y{color:var(--ok)} .tick.n{color:var(--bad)} .tick.na{color:var(--faint)}
+.score tfoot td{font-weight:700;border-bottom:0}
+.colA{color:var(--agent)} .colB{color:var(--base)}
+details.brief{margin-top:14px;font-size:12.5px}
+details.brief summary{cursor:pointer;color:var(--muted);font-weight:600}
+details.brief ul{font-family:var(--mono);font-size:11.5px;color:var(--ink);padding-left:16px}
+
+/* drawer */
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,92vw);background:var(--card);border-left:1px solid var(--line2);
+  box-shadow:-20px 0 40px rgba(0,0,0,.08);transform:translateX(102%);transition:transform .2s;z-index:10;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.drawer header{position:static;padding:14px 18px}
+.drawer pre{margin:0;flex:1;overflow:auto;font:12.5px/1.55 var(--mono);padding:10px 0;background:var(--paper)}
+.drawer .ln{display:block;padding:0 18px;white-space:pre}
+.drawer .ln.hl{background:#fff3c4;box-shadow:inset 3px 0 0 var(--base)}
+.drawer .note{padding:8px 18px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+
+/* scoreboard */
+.sb{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:22px}
+.big{display:flex;gap:26px;align-items:baseline;margin:4px 0 14px}
+.big div b{font:700 40px var(--mono);letter-spacing:-1px}
+.big div span{display:block;font-size:12px;color:var(--muted)}
+.tagrow{display:grid;grid-template-columns:150px 1fr 60px;gap:10px;align-items:center;font-size:12.5px;margin:6px 0}
+.track{height:9px;background:var(--paper);border-radius:5px;position:relative;overflow:hidden}
+.track i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.cells{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+.cell{font:11px var(--mono);border-radius:6px;padding:3px 7px}
+.cell.y{background:var(--ok-bg);color:var(--ok)} .cell.n{background:var(--bad-bg);color:var(--bad)}
+.foot{margin-top:26px;color:var(--faint);font-size:12px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="mark">LMA</div>
+  <div class="brand"><h1>Legacy Migration Agent</h1><p>Ask a legacy system a question. Every claim is cited, and every citation is checked.</p></div>
+  <nav><button class="on" data-view="ask">Ask</button><button data-view="scoreboard">Golden set</button></nav>
+  <div class="health" id="health"><span><span class="dot"></span>checking…</span></div>
+</header>
+
+<div class="wrap">
+<section id="view-ask">
+  <div class="projects" id="projects"></div>
+
+  <div class="composer">
+    <textarea id="q" rows="2" placeholder="Ask about this codebase, e.g. What touches the orders table, across all repos?"></textarea>
+    <div class="cases" id="cases"></div>
+    <div class="bar">
+      <label>Worker</label>
+      <select id="worker">
+        <option value="claude_sdk">Claude (Claude Code login)</option>
+        <option value="generic">Generic (any model)</option>
+      </select>
+      <input type="text" id="model" class="hidden" placeholder="openai:gpt-5.1" size="18">
+      <div class="spacer"></div>
+      <span class="timer" id="timer"></span>
+      <button class="ghost" id="recorded" disabled title="Show the answer recorded in the committed golden-set run">Recorded run</button>
+      <button class="primary" id="ask">Ask live ▸</button>
+    </div>
+    <div class="expected" id="expected"></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Workflow <span class="r" id="wfmeta">LangGraph · Postgres checkpoints</span></h2>
+      <div class="flow" id="flow"></div>
+      <h2>Trace <span class="r" id="tracepath"></span></h2>
+      <ul class="tl" id="tl"><li class="empty" style="display:block">Pick a golden case or type a question, then press <b>Ask live</b>.</li></ul>
+    </div>
+    <div>
+      <div class="panel">
+        <h2>Answer <span class="r" id="verdict"></span></h2>
+        <div id="banner"></div>
+        <div class="metrics" id="metrics"></div>
+        <div class="md" id="answer"><div class="empty">The answer appears here. Click a citation to open the source lines it points to.</div></div>
+      </div>
+      <div class="panel" style="margin-top:18px" id="scorepanel">
+        <h2>Scorecard <span class="r">same checks · agent vs graph only (no LLM)</span></h2>
+        <div id="score"><div class="empty">Golden cases are scored against ground truth written before the agent ran.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="view-scoreboard" class="hidden">
+  <div class="sb" id="sb"></div>
+  <p class="foot">Committed runs from docs/evidence/evals/. Re-run with <code>uv run lma eval</code>. The baseline scores the deterministic graph briefing with the same checks, before any model or tool call.</p>
+</section>
+</div>
+
+<aside class="drawer" id="drawer">
+  <header><div><b id="dtitle" class="mono"></b><div class="sub" id="dsub" style="color:var(--muted);font-size:12px"></div></div>
+    <div class="spacer"></div><button class="ghost" id="dclose">Close</button></header>
+  <pre id="dsrc"></pre>
+  <div class="note">Read-only view of the client repository. Secrets are redacted before they leave the server, as they are before any model call.</div>
+</aside>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const NODES = ["planner","cartographer","contract","answerer"];
+const ROLE = {planner:"plans the route", cartographer:"repo facts", contract:"cross-repo links", answerer:"answers with tools"};
+const S = {project:"demo", cases:[], caseId:null, running:false, t0:0, timer:null, maxMs:1, status:null};
+
+/* ---------- markdown (escape first, then a small safe subset) ---------- */
+const CITE = /\[([A-Za-z0-9._-]+)\/([^\]\s:]+):L(\d+)(?:-L(\d+))?\]/g;
+function inline(t){
+  t = esc(t);
+  t = t.replace(/`([^`]+)`/g, (_,c)=>`<code>${c}</code>`);
+  t = t.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|\W)\*([^*\s][^*]*)\*(?=\W|$)/g, "$1<i>$2</i>");
+  t = t.replace(CITE, (m, repo, path, a, b) => {
+    const label = `${path.split("/").pop()}:${a}${b && b!==a ? "-"+b : ""}`;
+    return `<button class="cite" data-repo="${repo}" data-path="${path}" data-a="${a}" data-b="${b||a}" title="${repo}/${path}:L${a}${b?"-L"+b:""}">${label}</button>`;
+  });
+  return t;
+}
+function md(src){
+  const lines = String(src||"").split("\n"); let out = "", i = 0;
+  while (i < lines.length){
+    let l = lines[i];
+    if (/^```/.test(l)){ let buf=[]; i++; while(i<lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]); i++;
+      out += `<pre><code>${esc(buf.join("\n"))}</code></pre>`; continue; }
+    if (/^\s*\|/.test(l)){ let rows=[]; while(i<lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
+      rows = rows.filter(r=>!/^\s*\|[\s:|-]+\|\s*$/.test(r));
+      out += "<table>" + rows.map((r,ri)=>"<tr>"+r.trim().replace(/^\||\|$/g,"").split("|").map(c=>ri?`<td>${inline(c.trim())}</td>`:`<th>${inline(c.trim())}</th>`).join("")+"</tr>").join("") + "</table>"; continue; }
+    const h = l.match(/^(#{1,4})\s+(.*)/); if (h){ out += `<h3>${inline(h[2])}</h3>`; i++; continue; }
+    if (/^\s*([-*]|\d+[.)])\s+/.test(l)){ const ordered = /^\s*\d/.test(l); let items=[];
+      while(i<lines.length && /^\s*([-*]|\d+[.)])\s+/.test(lines[i])){ items.push(lines[i].replace(/^\s*([-*]|\d+[.)])\s+/,"")); i++; }
+      out += `<${ordered?"ol":"ul"}>` + items.map(x=>`<li>${inline(x)}</li>`).join("") + `</${ordered?"ol":"ul"}>`; continue; }
+    if (!l.trim()){ i++; continue; }
+    let buf=[l]; i++; while(i<lines.length && lines[i].trim() && !/^(\s*([-*]|\d+[.)])\s+|#{1,4}\s|```|\s*\|)/.test(lines[i])) buf.push(lines[i++]);
+    out += `<p>${inline(buf.join(" "))}</p>`;
+  }
+  return out;
+}
+
+/* ---------- status, projects, cases ---------- */
+async function loadStatus(){
+  try {
+    const s = await (await fetch("/api/status")).json(); S.status = s;
+    const dot = (ok,label,title) => `<span title="${esc(title||"")}"><span class="dot ${ok?"ok":"bad"}"></span>${label}</span>`;
+    let h = dot(s.neo4j.ok,"Neo4j",s.neo4j.error) + dot(s.postgres.ok,"Postgres",s.postgres.error);
+    if (s.login) h += dot(s.login.ok, "Claude login", s.login.detail);
+    h += `<span class="chip">${esc(s.model)}</span><span class="chip">${esc(s.prompt)}</span>`;
+    $("#health").innerHTML = h;
+    if (s.generic_model) $("#model").value = s.generic_model;
+    renderProjects();
+  } catch(e){ $("#health").innerHTML = `<span><span class="dot bad"></span>server unreachable</span>`; }
+}
+let PROJECTS = [];
+function renderProjects(){
+  const nodes = S.status?.neo4j?.nodes || {};
+  $("#projects").innerHTML = PROJECTS.map(p => `<button class="proj ${p.id===S.project?"on":""}" data-p="${p.id}">
+    <div><b>${esc(p.label)}</b><span>${esc(p.detail)}</span></div>
+    <div class="n">${nodes[p.id] ? nodes[p.id].toLocaleString()+" graph nodes" : (S.status ? "not ingested" : "")}<br>${S.cases.filter(c=>c.project===p.id).length} golden cases</div></button>`).join("");
+}
+function renderCases(){
+  const list = S.cases.filter(c => c.project === S.project);
+  $("#cases").innerHTML = list.map(c => {
+    const r = c.recorded; const col = !r ? "var(--faint)" : r.agent_pass ? "var(--ok)" : "var(--bad)";
+    return `<button class="case ${c.id===S.caseId?"on":""}" data-c="${c.id}" title="${esc(c.question)}">
+      <span class="p" style="background:${col}"></span>${esc(c.id)} <i>${esc(c.tags.join(" · "))}</i></button>`;
+  }).join("");
+  renderExpected();
+}
+function currentCase(){ return S.cases.find(c => c.id === S.caseId) || null; }
+function renderExpected(){
+  const c = currentCase(); const el = $("#expected");
+  $("#recorded").disabled = S.running || !(c && c.recorded);
+  if (!c){ el.classList.remove("show"); el.innerHTML = ""; return; }
+  const e = c.expected; let h = "";
+  if (e.facts.length) h += `<div><b>Must mention</b>${e.facts.map(f=>`<code>${esc(f)}</code>`).join("")}</div>`;
+  if (e.cites.length) h += `<div><b>Must cite</b>${e.cites.map(f=>`<code>${esc(f)}</code>`).join("")}</div>`;
+  if (e.unknown) h += `<div><b>Must say</b><code>unknown</code> rather than guess</div>`;
+  if (e.forbidden) h += `<div><b>Must never contain</b>${e.forbidden} planted secret value(s)</div>`;
+  el.innerHTML = h; el.classList.add("show");
+}
+
+/* ---------- workflow + trace ---------- */
+function resetFlow(labels){
+  $("#flow").innerHTML = NODES.map((n,i) => `${i?'<div class="arrow">→</div>':""}<div class="node ${labels && labels[n] && labels[n]!=="deterministic"?"llm":""}" id="n-${n}">
+    <b>${n}</b><small>${esc(labels ? labels[n] : ROLE[n])}</small><div class="ms" id="ms-${n}">&nbsp;</div></div>`).join("");
+}
+function rel(ts){ return S.t0 ? ((Date.parse(ts) - S.t0)/1000).toFixed(2)+"s" : ""; }
+function addRow(cls, ts, html){
+  const li = document.createElement("li"); li.className = cls;
+  li.innerHTML = `<span class="t">${rel(ts)}</span><div>${html}</div>`;
+  const tl = $("#tl"); tl.appendChild(li); tl.scrollTop = tl.scrollHeight;
+}
+function onEvent(r){
+  const ev = r.event;
+  if (ev === "accepted"){ $("#tracepath").textContent = r.trace; return; }
+  if (ev === "run_start"){ S.t0 = Date.parse(r.ts); resetFlow(r.nodes);
+    $("#wfmeta").textContent = `${r.checkpointer} checkpoints · ${r.provider}`;
+    addRow("route", r.ts, `<span class="k">run started</span> <span class="sub">project ${esc(r.project)}</span>`); return; }
+  if (ev === "node_start"){ const n = $("#n-"+r.node); if (n){ n.classList.remove("done"); n.classList.add("active");
+      if (r.attempt > 1){ n.classList.add("retry"); n.insertAdjacentHTML("beforeend", `<span class="badge">attempt ${r.attempt}</span>`); } }
+    addRow("nd", r.ts, `<span class="k">▶ ${esc(r.node)}</span>${r.attempt?` <span class="sub">attempt ${r.attempt}</span>`:""} <span class="sub">${esc(r.worker)}</span>`); return; }
+  if (ev === "node_end"){ const n = $("#n-"+r.node); if (n){ n.classList.remove("active"); n.classList.add("done"); $("#ms-"+r.node).textContent = fmtMs(r.ms); }
+    addRow("nd", r.ts, `<span class="sub">✓ ${esc(r.node)} in ${fmtMs(r.ms)}: ${esc(r.summary)}</span>`); return; }
+  if (ev === "route"){ addRow("route", r.ts, `<span class="k">→ ${esc(r.to)}</span> <span class="sub">${esc(r.reason)}</span>`); return; }
+  if (ev === "tool_call"){ S.maxMs = Math.max(S.maxMs, r.latency_ms);
+    const w = Math.max(2, Math.round(160 * r.latency_ms / Math.max(S.maxMs, 50)));
+    addRow("tool", r.ts, `<span class="k">${esc(r.tool)}</span> <span class="args">${esc(JSON.stringify(r.args))}</span>
+      <div class="ms"><span class="msbar" style="width:${w}px"></span>${r.latency_ms} ms · ${Number(r.result_chars).toLocaleString()} chars · ${r.evidence} evidence spans${r.redactions?` · <b style="color:var(--tool)">${r.redactions} redacted</b>`:""}${r.error?` · <b style="color:var(--bad)">${esc(r.error)}</b>`:""}</div>`); return; }
+  if (ev === "citation_check"){
+    if (r.passed) addRow("pass", r.ts, `<span class="k">citation check passed</span> <span class="sub">${r.valid}/${r.total} citations match tool evidence</span>`);
+    else addRow("fail", r.ts, `<span class="k">citation check rejected attempt ${r.attempt}</span><div class="sub">${esc(r.problems)}</div>`);
+    return; }
+  if (ev === "result") return renderResult(r);
+  if (ev === "skipped"){ $("#banner").innerHTML = `<div class="banner warn">Skipped: ${esc(r.reason)}</div>`; return; }
+  if (ev === "error"){ $("#banner").innerHTML = `<div class="banner bad"><b>${esc(r.kind)}</b>: ${esc(r.message)}<br>Check <code>uv run lma doctor</code>, or show the recorded run.</div>`; return; }
+}
+const fmtMs = ms => ms >= 1000 ? (ms/1000).toFixed(1)+" s" : Math.round(ms)+" ms";
+
+/* ---------- answer + scorecard ---------- */
+function metric(v, l){ return `<div class="metric"><b>${v}</b><span>${l}</span></div>`; }
+function renderAnswer({answer, accepted, citations, seconds, tokens, tools, cost, attempts, recorded}){
+  const c = citations || {};
+  $("#verdict").innerHTML = recorded ? `<span class="verdict rec">recorded · ${esc(recorded)}</span>` :
+    accepted ? `<span class="verdict ok">✓ verified</span>` : `<span class="verdict bad">✗ unverified</span>`;
+  $("#metrics").innerHTML = metric(seconds!=null?seconds.toFixed(1)+"s":"–","wall time") + metric(tools ?? "–","tool calls")
+    + metric(tokens!=null?(tokens/1000).toFixed(1)+"k":"–","tokens") + metric(cost!=null?"$"+cost.toFixed(3):"–","API-equiv. cost")
+    + metric(c.total!=null?`${c.valid}/${c.total}`:"–","citations valid") + metric(attempts ?? "–","attempts");
+  $("#answer").innerHTML = answer ? md(answer) : `<div class="empty">No answer text.</div>`;
+  if (!accepted && !recorded && answer) $("#banner").innerHTML = `<div class="banner bad">The answer still fails the citation check after one retry: treat it as unverified.</div>`;
+}
+function renderScore(agent, base){
+  if (!agent){ $("#score").innerHTML = `<div class="empty">Free question: no ground truth, so only the citation check applies.</div>`; return; }
+  const bmap = Object.fromEntries((base||[]).map(b => [b.label, b.passed]));
+  const tick = v => v === undefined ? `<span class="tick na">n/a</span>` : v ? `<span class="tick y">✓ pass</span>` : `<span class="tick n">✗ fail</span>`;
+  const aOK = agent.every(x=>x.passed), bOK = base ? base.every(x=>x.passed) : undefined;
+  $("#score").innerHTML = `<table class="score"><thead><tr><th>check</th><th class="c colA">agent</th><th class="c colB">graph only</th></tr></thead><tbody>`
+    + agent.map(x => `<tr><td>${esc(x.label)}</td><td class="c">${tick(x.passed)}</td><td class="c">${base?tick(bmap[x.label]):tick(undefined)}</td></tr>`).join("")
+    + `</tbody><tfoot><tr><td>case result</td><td class="c">${tick(aOK)}</td><td class="c">${base?tick(bOK):tick(undefined)}</td></tr></tfoot></table>`;
+}
+function renderResult(r){
+  const t = r.totals || {};
+  NODES.filter(n => !(r.path||[]).includes(n)).forEach(n => { const el = $("#n-"+n);
+    if (el){ el.classList.add("skip"); $("#ms-"+n).textContent = "skipped by plan"; } });
+  renderAnswer({answer:r.answer, accepted:r.accepted, citations:r.citations, seconds:r.seconds, tokens:t.total_tokens,
+                tools:t.tool_calls, cost:t.cost_usd, attempts:r.attempts});
+  renderScore(r.agent_checks, r.baseline_checks);
+  if (r.briefing?.length) $("#score").insertAdjacentHTML("beforeend",
+    `<details class="brief"><summary>Graph-only briefing (${r.briefing.length} lines, 0 tokens): what the baseline is scored on</summary><ul>${r.briefing.map(l=>`<li>${inline(l)}</li>`).join("")}</ul></details>`);
+  if (r.case_id){ const c = S.cases.find(x=>x.id===r.case_id); if (c){ c.live = r.agent_pass; } }
+}
+
+/* ---------- running ---------- */
+function setRunning(on){
+  S.running = on; $("#ask").disabled = on; $("#ask").textContent = on ? "Running…" : "Ask live ▸";
+  renderExpected(); clearInterval(S.timer);
+  if (on){ const t = Date.now(); S.timer = setInterval(()=>{ $("#timer").textContent = ((Date.now()-t)/1000).toFixed(1)+" s"; }, 100); }
+}
+function clearOutput(){
+  $("#tl").innerHTML = ""; $("#banner").innerHTML = ""; $("#metrics").innerHTML = ""; $("#verdict").innerHTML = "";
+  $("#answer").innerHTML = `<div class="empty">Waiting for the answerer…</div>`; $("#tracepath").textContent = "";
+  $("#score").innerHTML = `<div class="empty">Scored when the answer arrives.</div>`;
+  S.t0 = 0; S.maxMs = 1; resetFlow(null);
+}
+async function ask(){
+  const question = $("#q").value.trim(); if (!question || S.running) return;
+  const c = currentCase(); const worker = $("#worker").value;
+  clearOutput(); setRunning(true); $("#timer").textContent = "";
+  try {
+    const res = await fetch("/api/run", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({project:S.project, question, case_id: c && c.question===question ? c.id : null,
+                            worker, model: worker==="generic" ? $("#model").value.trim() || null : null})});
+    if (!res.ok){ const e = await res.json().catch(()=>({})); onEvent({event:"error", kind:`HTTP ${res.status}`, message: e.error || e.detail || res.statusText}); return; }
+    const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+    for (;;){ const {value, done} = await reader.read(); if (done) break;
+      buf += dec.decode(value, {stream:true}); let k;
+      while ((k = buf.indexOf("\n")) >= 0){ const line = buf.slice(0,k); buf = buf.slice(k+1); if (line.trim()) onEvent(JSON.parse(line)); } }
+  } catch(e){ onEvent({event:"error", kind:"network", message:String(e)}); }
+  finally { setRunning(false); }
+}
+function showRecorded(){
+  const c = currentCase(); if (!c || !c.recorded) return; const r = c.recorded;
+  clearOutput(); resetFlow(null);
+  $("#tl").innerHTML = `<li class="empty" style="display:block">Recorded in <span class="mono">${esc(r.run)}</span>. Press <b>Ask live</b> to watch a fresh run.</li>`;
+  $("#answer").innerHTML = "";
+  renderAnswer({answer:r.answer, accepted:!(r.agent_failures||[]).includes("citation check rejected the answer"), citations:r.citations,
+    seconds:r.seconds, tokens:r.tokens, tools:r.tool_calls, cost:r.cost_usd_api_equivalent, attempts:r.attempts, recorded:r.run});
+  renderScore(r.checks, null);
+  $("#score").insertAdjacentHTML("beforeend", `<p class="sub" style="color:var(--muted);font-size:12px;margin:10px 0 0">Graph-only baseline in that run: <b>${r.baseline_pass?"pass":"fail"}</b>.</p>`);
+}
+
+/* ---------- source drawer ---------- */
+async function openSource(b){
+  const p = new URLSearchParams({project:S.project, repo:b.dataset.repo, path:b.dataset.path, start:b.dataset.a, end:b.dataset.b});
+  $("#dtitle").textContent = `${b.dataset.repo}/${b.dataset.path}`; $("#dsub").textContent = "loading…"; $("#dsrc").innerHTML = "";
+  $("#drawer").classList.add("open");
+  try {
+    const res = await fetch("/api/source?"+p); const s = await res.json();
+    if (!res.ok){ $("#dsub").textContent = s.detail || "not found"; return; }
+    const [a,z] = s.highlight;
+    $("#dsub").textContent = `lines ${a}${z!==a?"–"+z:""} of ${s.total_lines}${s.redactions?` · ${s.redactions} redacted`:""}`;
+    $("#dsrc").innerHTML = s.source.split("\n").map(l => { const n = parseInt(l,10);
+      return `<span class="ln ${n>=a&&n<=z?"hl":""}">${esc(l)}</span>`; }).join("");
+    $("#dsrc").querySelector(".hl")?.scrollIntoView({block:"center"});
+  } catch(e){ $("#dsub").textContent = String(e); }
+}
+
+/* ---------- scoreboard ---------- */
+async function loadScoreboard(){
+  const {runs} = await (await fetch("/api/scoreboard")).json();
+  $("#sb").innerHTML = runs.slice().reverse().map(r => {
+    const tags = Object.entries(r.by_tag||{});
+    return `<div class="panel"><h2>${esc(r.name)} <span class="r">${r.seconds}s for ${r.agent.total} cases</span></h2>
+      <div class="big"><div><b class="colA">${r.agent.passed}/${r.agent.total}</b><span>agent</span></div>
+        <div><b class="colB">${r.baseline.passed}/${r.baseline.total}</b><span>graph only, no LLM</span></div></div>
+      ${tags.map(([t,v]) => `<div class="tagrow"><span>${esc(t)}</span><div class="track">
+        <i style="width:${100*v.agent/v.total}%;background:var(--agent);opacity:.75"></i>
+        <i style="width:${100*v.baseline/v.total}%;background:var(--base)"></i></div><span class="mono">${v.agent}/${v.total}</span></div>`).join("")}
+      <div class="cells">${r.cases.map(c => `<span class="cell ${c.agent_pass?"y":"n"}" title="${c.seconds}s · ${c.attempts} attempt(s)">${esc(c.id)}</span>`).join("")}</div></div>`;
+  }).join("");
+}
+
+/* ---------- wiring ---------- */
+document.addEventListener("click", e => {
+  const p = e.target.closest(".proj"); if (p && !S.running){ S.project = p.dataset.p; S.caseId = null; $("#q").value = ""; renderProjects(); renderCases(); return; }
+  const c = e.target.closest(".case"); if (c){ S.caseId = c.dataset.c; $("#q").value = currentCase().question; renderCases(); return; }
+  const b = e.target.closest(".cite"); if (b){ openSource(b); return; }
+  const n = e.target.closest("nav button"); if (n){ document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on", x===n));
+    $("#view-ask").classList.toggle("hidden", n.dataset.view!=="ask"); $("#view-scoreboard").classList.toggle("hidden", n.dataset.view!=="scoreboard");
+    if (n.dataset.view==="scoreboard") loadScoreboard(); }
+});
+$("#ask").onclick = ask; $("#recorded").onclick = showRecorded;
+$("#dclose").onclick = () => $("#drawer").classList.remove("open");
+document.addEventListener("keydown", e => { if (e.key==="Escape") $("#drawer").classList.remove("open");
+  if (e.key==="Enter" && (e.metaKey||e.ctrlKey)) ask(); });
+$("#worker").onchange = () => $("#model").classList.toggle("hidden", $("#worker").value!=="generic");
+$("#q").addEventListener("input", () => { const c = currentCase(); if (c && $("#q").value.trim()!==c.question){ S.caseId = null; renderCases(); } });
+
+(async () => {
+  resetFlow(null);
+  PROJECTS = (await (await fetch("/api/projects")).json()).projects;
+  S.cases = (await (await fetch("/api/cases")).json()).cases;
+  renderProjects(); renderCases(); loadStatus();
+})();
+</script>
+</body>
+</html>

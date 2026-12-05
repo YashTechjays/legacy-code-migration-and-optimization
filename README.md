@@ -37,6 +37,20 @@ lessons): [`docs/submission.md`](docs/submission.md).** Decision log:
 
 The diagram and the framework rationale are in `docs/submission.md` §2–3.
 
+## Demo web page
+
+```bash
+make ui                            # http://127.0.0.1:8420 (localhost only, no auth)
+```
+- Pick a golden case (or type any question) in one of the 3 projects and press **Ask live**.
+- The page streams the run as it happens: graph nodes, every MCP tool call (args, ms, size,
+  redactions), the citation check and any retry. The trace is saved to `runs/` as usual.
+- Each citation in the answer is a button that opens the cited lines (read-only, redacted).
+- A golden case gets a scorecard: the same checks as `lma eval`, agent vs. graph only (no LLM).
+- **Recorded run** shows the committed eval answer without calling a model (a stage fallback).
+- **Golden set** tab: the committed eval runs (12/13 vs 1/13 baseline).
+- Same workflow, workers and guardrails as `lma ask`. Code: `lma/api/demo.py`, `lma/ui/demo/index.html`.
+
 ## Run the evals
 
 ```bash

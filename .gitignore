@@ -33,3 +33,4 @@ node_modules/
 
 # agent run traces (lma ask / make demo)
 runs/
+.playwright-mcp/

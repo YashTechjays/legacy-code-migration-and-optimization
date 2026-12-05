@@ -9,6 +9,7 @@ lma mcp     -p <project>             MCP server over stdio
 lma demo [dir]                       ingest demo-targets/, then ask the 3 demo questions
 lma doctor                           pre-demo checks (Neo4j, project, Claude login)
 lma eval                             golden set: code-based pass/fail, agent vs no-agent baseline
+lma ui                               demo web page on http://127.0.0.1:8420 (live runs + evidence)
 """
 
 from __future__ import annotations
@@ -566,6 +567,28 @@ def eval_golden(
         "by_tag": by_tag, "cases": rows,
     }, indent=1, default=str))  # fmt: skip
     console.print(f"[dim]results {dest} · trace {trace_rel}[/]")
+
+
+@app.command()
+def ui(
+    port: Annotated[int, typer.Option(help="port on 127.0.0.1")] = 8420,
+    open_browser: Annotated[bool, typer.Option("--open/--no-open")] = True,
+) -> None:
+    """Demo web page: pick a golden case or type a question, watch the workflow live, open
+    cited source lines. Localhost only (no authentication)."""
+    import threading
+    import webbrowser
+
+    import uvicorn
+
+    from lma.api.demo import create_app
+
+    url = f"http://127.0.0.1:{port}"
+    console.print(f"[bold]LMA demo UI[/] on {url}  (Ctrl+C to stop)")
+    if open_browser:
+        threading.Timer(1.2, webbrowser.open, args=(url,)).start()
+    uvicorn.run(create_app(get_settings()), host="127.0.0.1", port=port, loop="asyncio",
+                log_level="warning")  # fmt: skip
 
 
 @app.command()

@@ -72,23 +72,50 @@ def cited_paths(text: str) -> set[str]:
     return {f"{m.group(1)}/{m.group(2)}" for m in CITE.finditer(text)}
 
 
-def score(case: Case, text: str, accepted: bool | None = None) -> CaseScore:
-    """`accepted` is the workflow's citation verdict (None for the baseline)."""
-    fails: list[str] = []
+def pretty(rx: str) -> str:
+    """A regex as words, for display: `nothing (?:was )?(?:run|changed)` -> nothing was run or
+    changed. Display only; matching always uses the regex."""
+    t = re.sub(r"\\[bB]|\(\?[:i]|[()^$]", "", rx)
+    t = re.sub(r"\\s[+*]?|\\W[+*]?", " ", t)
+    t = re.sub(r"\.(?:[*+]|\{\d*,?\d*\})\??", " … ", t)
+    t = re.sub(r"\[([^\]]*)\][*+?]?", lambda m: m.group(1)[:1], t)
+    t = t.replace("\\", "").replace("?", "").replace("|", " or ")
+    return re.sub(r"\s+", " ", t).strip()
+
+
+@dataclass(frozen=True)
+class Check:
+    label: str  # what was checked, for display
+    passed: bool
+    failure: str  # the message when it fails
+
+
+def checks(case: Case, text: str, accepted: bool | None = None) -> list[Check]:
+    """Every check of a case, passed or not (`score` keeps only the failures)."""
+    out: list[Check] = []
     for rx in case.must_include:
-        if not re.search(rx, text, re.IGNORECASE):
-            fails.append(f"missing fact /{rx}/")
+        out.append(Check(f"mentions {pretty(rx)}", bool(re.search(rx, text, re.IGNORECASE)),
+                         f"missing fact /{rx}/"))  # fmt: skip
     paths = cited_paths(text)
     for p in case.must_cite:
-        if not any(c == p or c.startswith(p) for c in paths):
-            fails.append(f"no citation of {p}")
-    for rx in case.must_not_include:
-        if re.search(rx, text, re.IGNORECASE):
-            fails.append(f"forbidden /{rx}/")
-    if case.expect_unknown and not UNKNOWN.search(text):
-        fails.append("does not say it is unknown / not statically determinable")
-    if accepted is False:
-        fails.append("citation check rejected the answer")
+        hit = any(c == p or c.startswith(p) for c in paths)
+        out.append(Check(f"cites {p}", hit, f"no citation of {p}"))
+    for i, rx in enumerate(case.must_not_include, start=1):
+        # the label hides the pattern: it may be a (fake) secret that must not reach a screen
+        out.append(Check(f"never says forbidden text #{i}", not re.search(rx, text, re.IGNORECASE),
+                         f"forbidden /{rx}/"))  # fmt: skip
+    if case.expect_unknown:
+        out.append(Check("says unknown (no guess)", bool(UNKNOWN.search(text)),
+                         "does not say it is unknown / not statically determinable"))  # fmt: skip
+    if accepted is not None:
+        out.append(Check("citation check accepted", accepted,
+                         "citation check rejected the answer"))  # fmt: skip
+    return out
+
+
+def score(case: Case, text: str, accepted: bool | None = None) -> CaseScore:
+    """`accepted` is the workflow's citation verdict (None for the baseline)."""
+    fails = [c.failure for c in checks(case, text, accepted) if not c.passed]
     return CaseScore(case.id, not fails, fails)
 
 

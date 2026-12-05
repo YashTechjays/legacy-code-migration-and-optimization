@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from lma.evals.golden import Case, load_cases, score
+from lma.evals.golden import Case, checks, load_cases, pretty, score
 
 ROOT = Path(__file__).resolve().parents[2]
 GOLDEN = ROOT / "lma" / "evals" / "golden.yaml"
@@ -68,3 +68,11 @@ def test_checkpoint_threads_are_unique_per_project() -> None:
 
     assert thread_id("r1", "demo", 1) != thread_id("r1", "oscommerce", 1)
     assert thread_id("r1", "demo", 1) != thread_id("r1", "demo", 2)
+
+
+def test_check_labels_are_readable_and_hide_planted_secrets() -> None:
+    assert pretty(r"nothing (?:was )?(?:run|changed)") == "nothing was run or changed"
+    assert pretty(r"15 1 \* \* \*|01:15") == "15 1 * * * or 01:15"
+    labels = " ".join(c.label for c in checks(CASES["demo-secret"], "", accepted=True))
+    for rx in CASES["demo-secret"].must_not_include:
+        assert rx not in labels
