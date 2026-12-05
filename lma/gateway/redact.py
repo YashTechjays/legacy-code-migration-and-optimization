@@ -33,6 +33,8 @@ _DEFINE = re.compile(
     r"""(define\s*\(\s*['"]\w*(?:PASS|PWD|SECRET|KEY|TOKEN)\w*['"]\s*,\s*)(['"])([^'"\n]{3,})\2""",
     re.IGNORECASE,
 )
+# .NET / ODBC connection strings: Password=...; Pwd=... (value up to ; or a quote)
+_CONNSTR = re.compile(r"""(\b(?:password|pwd)\s*=\s*)([^;"'<>\s][^;"'<>]*)""", re.IGNORECASE)
 _TOKEN = re.compile(r"[A-Za-z0-9+/_\-=]{32,}")
 
 
@@ -70,6 +72,7 @@ def redact(text: str) -> RedactionResult:
     sub("define", _DEFINE, r"\1\2[REDACTED:secret]\2")
     sub("db_connect", _CONNECT, r"\1\2[REDACTED:secret]\2")
     sub("dsn_password", _DSN, r"\1[REDACTED:secret]\3")
+    sub("connstr_password", _CONNSTR, r"\1[REDACTED:secret]")
 
     def high_entropy(m: re.Match[str]) -> str:
         if _looks_random(m.group(0)):

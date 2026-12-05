@@ -1,0 +1,8 @@
+# Migration fixture: a .NET Framework 4.7.2 solution with tests, for `lma migrate`.
+# EXPECTED.md says what each unit must come out as.
+project: migrate-solution
+description: Migration fixture (B1 Mode A)
+repos:
+  - name: shop
+    source: {type: local, path: migrate-solution}
+    language: dotnet

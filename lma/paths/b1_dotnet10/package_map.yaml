@@ -1,0 +1,83 @@
+# B1 (.NET Framework -> .NET 10) rule pack, deterministic-upgrade part.
+# Used by lma/paths/b1_dotnet10/upgrade.py. Every entry says what the upgrade does with a
+# NuGet package or a framework assembly reference; anything not listed is decided by
+# measurement (a restored package that ships netstandard2.x / net5+ is kept as is) or kept
+# and flagged for the agent / a person. Versions are pinned; `lma migrate` restores them in
+# the sandbox, so a wrong version fails loudly, never silently.
+version: "1"
+
+test_sdk:  # added to every test project
+  - {id: Microsoft.NET.Test.Sdk, version: 17.12.0}
+
+packages:   # lower-case id -> action
+  # test frameworks
+  nunit: {min_keep: "3.0", to: [{id: NUnit, version: 3.14.0}], test_adapter: {id: NUnit3TestAdapter, version: 4.6.0},
+          note: "NUnit 2.x -> 3.14: classic Assert.* APIs kept; ExpectedException/TestCase(Result=...) need code changes"}
+  nunit.runners: {drop: "test runner (replaced by NUnit3TestAdapter + Microsoft.NET.Test.Sdk)"}
+  nunittestadapter: {drop: "replaced by NUnit3TestAdapter"}
+  xunit: {min_keep: "2.0", to: [{id: xunit, version: 2.9.2}], test_adapter: {id: xunit.runner.visualstudio, version: 2.8.2}}
+  xunit.runner.visualstudio: {drop: "re-added at a .NET 10 version"}
+  mstest.testframework: {to: [{id: MSTest.TestFramework, version: 3.6.4}], test_adapter: {id: MSTest.TestAdapter, version: 3.6.4}}
+  mstest.testadapter: {drop: "re-added at a .NET 10 version"}
+  moq: {min_keep: "4.18", to: [{id: Moq, version: 4.20.72}]}
+  castle.core: {min_keep: "5.0", to: [{id: Castle.Core, version: 5.1.1}]}
+  specflow: {drop: "SpecFlow 2.x has no .NET 10 build (Reqnroll is the successor): human review", human: true}
+  # data
+  entityframework: {to: [{id: EntityFramework, version: 6.5.1}],
+                     note: "EF 6.5 runs on .NET 10 (keeps EDMX-free code-first models); EF Core 10 is a later refactor"}
+  system.data.sqlclient: {to: [{id: Microsoft.Data.SqlClient, version: 6.0.1}],
+                           note: "Microsoft.Data.SqlClient defaults to Encrypt=true: check connection strings"}
+  # common libraries
+  newtonsoft.json: {min_keep: "12.0", to: [{id: Newtonsoft.Json, version: 13.0.3}]}
+  autofac: {min_keep: "6.0", to: [{id: Autofac, version: 8.1.0}]}
+  autofac.mvc5: {to: [{id: Autofac.Extensions.DependencyInjection, version: 10.0.0}],
+                 note: "MVC 5 integration -> ASP.NET Core DI integration: registration code changes"}
+  autofac.webapi2: {to: [{id: Autofac.Extensions.DependencyInjection, version: 10.0.0}]}
+  log4net: {min_keep: "2.0.10", to: [{id: log4net, version: 3.0.3}]}
+  automapper: {min_keep: "10.0", to: [{id: AutoMapper, version: 13.0.1}], note: "AutoMapper static API removed after 9.0"}
+  # ASP.NET (System.Web) packages: the shared framework Microsoft.AspNetCore.App replaces them
+  microsoft.aspnet.mvc: {drop: "ASP.NET Core MVC (Microsoft.AspNetCore.App)"}
+  microsoft.aspnet.razor: {drop: "ASP.NET Core Razor"}
+  microsoft.aspnet.webpages: {drop: "ASP.NET Core Razor"}
+  microsoft.aspnet.webapi: {drop: "ASP.NET Core controllers"}
+  microsoft.aspnet.webapi.client: {drop: "System.Net.Http.Json"}
+  microsoft.aspnet.webapi.core: {drop: "ASP.NET Core controllers"}
+  microsoft.aspnet.webapi.webhost: {drop: "ASP.NET Core hosting"}
+  microsoft.aspnet.web.optimization: {drop: "build-time bundling (WebOptimizer): static files"}
+  microsoft.aspnet.telemetrycorrelation: {drop: "built into ASP.NET Core diagnostics"}
+  microsoft.aspnet.friendlyurls: {drop: "Web Forms only"}
+  microsoft.aspnet.scriptmanager.msajax: {drop: "Web Forms only"}
+  microsoft.aspnet.scriptmanager.webforms: {drop: "Web Forms only"}
+  microsoft.web.infrastructure: {drop: "System.Web plumbing"}
+  microsoft.codedom.providers.dotnetcompilerplatform: {drop: "Roslyn for ASP.NET runtime compilation: not needed"}
+  microsoft.net.compilers: {drop: "the .NET 10 SDK ships the compiler"}
+  webgrease: {drop: "bundling"}
+  antlr: {drop: "WebGrease dependency"}
+  microsoft.applicationinsights.web: {drop: "Microsoft.ApplicationInsights.AspNetCore (add when telemetry is migrated)"}
+  # client-side content packages: files stay in the project, the package entry goes
+  jquery: {drop: "static content (files kept)"}
+  jquery.validation: {drop: "static content (files kept)"}
+  microsoft.jquery.unobtrusive.validation: {drop: "static content (files kept)"}
+  bootstrap: {drop: "static content (files kept)"}
+  modernizr: {drop: "static content (files kept)"}
+  respond: {drop: "static content (files kept)"}
+  # OWIN
+  microsoft.owin: {drop: "ASP.NET Core middleware: refactor", human: false}
+  owin: {drop: "ASP.NET Core middleware: refactor"}
+
+frameworks:   # lower-case assembly name -> action (anything not listed and in .NET 10: dropped)
+  system.configuration: {to: [{id: System.Configuration.ConfigurationManager, version: 9.0.0}]}
+  system.runtime.caching: {to: [{id: System.Runtime.Caching, version: 9.0.0}]}
+  system.servicemodel: {to: [{id: System.ServiceModel.Http, version: 8.1.0}, {id: System.ServiceModel.Primitives, version: 8.1.0}],
+                        note: "WCF client only; a WCF server is gated for a person"}
+  system.drawing: {to: [{id: System.Drawing.Common, version: 9.0.0}], note: "System.Drawing.Common is Windows-only on .NET 10"}
+  system.web.extensions: {missing: "JavaScriptSerializer / ASP.NET AJAX: no .NET 10 equivalent (System.Text.Json)"}
+  system.web: {missing: "System.Web: ASP.NET Core (web projects get Microsoft.AspNetCore.App)"}
+  system.web.services: {missing: "ASMX: gated for a person"}
+  system.enterpriseservices: {missing: "COM+: gated for a person"}
+  system.runtime.remoting: {missing: "Remoting: gated for a person"}
+  microsoft.visualstudio.qualitytools.unittestframework:
+    {to: [{id: MSTest.TestFramework, version: 3.6.4}], test_adapter: {id: MSTest.TestAdapter, version: 3.6.4}}
+
+rewrites:   # deterministic source rewrites (syntactic, whole identifiers only)
+  - {when_package: Microsoft.Data.SqlClient, from: "System.Data.SqlClient", to: "Microsoft.Data.SqlClient"}

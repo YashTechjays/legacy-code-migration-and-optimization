@@ -17,6 +17,13 @@ CORE = [
     "targets",
     "evals",
     "planning",
+    "migrate",
+    "verification",
+    "memory",
+    "envresolver",
+    "delivery",
+    "modeb",
+    "optimize",
 ]
 FORBIDDEN = ("langgraph", "langchain", "langchain_core", "claude_agent_sdk")
 

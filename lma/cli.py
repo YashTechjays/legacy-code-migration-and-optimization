@@ -921,5 +921,9 @@ def demo_acme(
         ask(project=report.project, question=question, engine="gateway", as_json=False)
 
 
+from lma.cli_migrate import register as _register_migrate  # noqa: E402
+
+_register_migrate(app)
+
 if __name__ == "__main__":
     app()

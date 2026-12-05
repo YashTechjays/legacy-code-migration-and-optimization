@@ -1,0 +1,225 @@
+"""CLI for the execution layer: `lma migrate`, `lma migrate-status` (registered on the
+main app in lma/cli.py)."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import sys
+import uuid
+from pathlib import Path
+from typing import Annotated, Any
+
+import typer
+from rich.console import Console
+from rich.markup import escape
+from rich.table import Table
+
+from lma.config import get_settings
+
+console = Console()
+REPO_ROOT = Path(__file__).resolve().parents[1]
+RUNS_DIR = REPO_ROOT / "runs"
+
+
+def _store(kind: str) -> Any:
+    from lma.config import postgres_dsn
+    from lma.migrate.jobs import MemoryJobStore, PostgresJobStore
+
+    if kind == "memory":
+        return MemoryJobStore()
+    if kind != "postgres":
+        raise typer.BadParameter("--store must be postgres or memory")
+    return PostgresJobStore(postgres_dsn(get_settings()))
+
+
+def _worker(kind: str, model: str | None) -> Any:
+    if kind == "none":
+        return None
+    if kind != "claude":
+        raise typer.BadParameter("--worker must be claude or none")
+    from lma.agents.workers.claude_fix import ClaudeFixWorker
+
+    w = ClaudeFixWorker(get_settings(), model=model)
+    for msg in w.prepare():
+        console.print(f"[yellow]{escape(msg)}[/]")
+    return w
+
+
+def _printer(event: str, data: dict[str, Any]) -> None:
+    if event == "tool":
+        err = f" [red]{escape(str(data['error'])[:120])}[/]" if data.get("error") else ""
+        console.print(f"[dim]    {data['tool']} {escape(json.dumps(data['args'])[:100])}{err}[/]")
+        return
+    colour = {
+        "unit_end": "bold",
+        "unit_gated": "yellow",
+        "unit_blocked": "yellow",
+        "unit_crash": "red",
+        "unit_credit": "green",
+    }.get(event, "cyan")
+    console.print(f"[{colour}]{event}[/] {escape(json.dumps(data, default=str)[:300])}")
+
+
+def migrate(
+    target: Annotated[Path, typer.Argument(exists=True, help="target folder or manifest.yaml")],
+    solution: Annotated[str | None, typer.Option(help="repo-relative .sln")] = None,
+    repo: Annotated[str | None, typer.Option(help="the .NET repo, if there are several")] = None,
+    worker: Annotated[str, typer.Option(help="fix worker: claude | none")] = "claude",
+    model: Annotated[str | None, typer.Option(help="model for the fix worker")] = None,
+    max_attempts: int = 3,
+    max_turns: int = 60,
+    unit_budget: Annotated[float, typer.Option(help="USD cap per unit")] = 3.0,
+    run_budget: Annotated[float, typer.Option(help="USD cap per run")] = 20.0,
+    approve: Annotated[
+        list[str] | None, typer.Option(help="unit name approved by a person (repeatable)")
+    ] = None,
+    approver: Annotated[str, typer.Option(help="name recorded with --approve")] = "operator",
+    gates: Annotated[bool, typer.Option(help="ask at each gated unit (interactive)")] = False,
+    only: Annotated[list[str] | None, typer.Option(help="unit name to run (repeatable)")] = None,
+    force: Annotated[bool, typer.Option(help="re-run finished units")] = False,
+    store: Annotated[str, typer.Option(help="job table: postgres | memory")] = "postgres",
+    checkpointer: Annotated[str, typer.Option(help="postgres | memory")] = "postgres",
+    thread: Annotated[str | None, typer.Option(help="resume this workflow thread")] = None,
+) -> None:
+    """Mode A (B1): migrate a .NET Framework solution to .NET 10, unit by unit, with checks."""
+    from lma.adapters.dotnet.sidecar import SidecarUnavailable
+    from lma.agents.workflow.checkpoint import open_checkpointer
+    from lma.agents.workflow.migrate_graph import build_migrate_workflow, run_migrate_workflow
+    from lma.memory.playbook import Memory, playbook_for, record_outcomes
+    from lma.migrate.loop import LoopConfig, Migrator, sidecar_indexer
+    from lma.migrate.run import plan_migration, report, write_run
+    from lma.migrate.sandbox import DotnetSandbox
+
+    s = get_settings()
+    sandbox = DotnetSandbox()
+    why = sandbox.available()
+    if why:
+        console.print(f"[red]sandbox unavailable: {escape(why)}[/]")
+        raise typer.Exit(2)
+    try:
+        plan = plan_migration(
+            target,
+            solution=solution,
+            repo=repo,
+            workspace_root=s.lma_workspace_root,
+            image=s.lma_roslyn_image,
+        )
+    except (ValueError, FileNotFoundError, SidecarUnavailable) as e:
+        console.print(f"[red]{escape(str(e))}[/]")
+        raise typer.Exit(2) from e
+    console.print(f"workspace: {plan.ws.root}\nunits (leaves first):")
+    for u in plan.units:
+        gate = f" [yellow]gate: {', '.join(u.gate_reasons)}[/]" if u.gate else ""
+        console.print(f"  {u.order:>3} {u.name} ({u.kind}{', tests' if u.is_test else ''}){gate}")
+    cfg = LoopConfig(
+        max_attempts=max_attempts,
+        max_turns=max_turns,
+        unit_budget_usd=unit_budget,
+        run_budget_usd=run_budget,
+        approved=dict.fromkeys(approve or [], approver),
+        only=set(only) if only else None,
+        force=force,
+    )
+    w = _worker(worker, model)
+    jobs_store = _store(store)
+    mig = Migrator(
+        project=plan.manifest.project,
+        ws=plan.ws,
+        units=plan.units,
+        projects=plan.projects,
+        store=jobs_store,
+        sandbox=sandbox,
+        worker=w,
+        indexer=sidecar_indexer(s.lma_roslyn_image),
+        cfg=cfg,
+        portable=plan.portable,
+        playbook=playbook_for(s.lma_workspace_root.resolve(), plan.manifest.project),
+        log=_printer,
+    )
+
+    def decide(payload: dict[str, Any]) -> str | bool:
+        console.print(
+            f"[yellow]gate[/] {payload['unit']} ({payload['kind']}): "
+            f"{', '.join(payload['reasons'])}"
+        )
+        return (
+            approver if typer.confirm("approve this unit for the agent?", default=False) else False
+        )
+
+    async def go() -> list[Any]:
+        from datetime import UTC, datetime
+
+        t0 = datetime.now(UTC)
+        async with open_checkpointer(s, checkpointer) as saver:
+            app = build_migrate_workflow(mig, saver)
+            tid = thread or f"migrate-{plan.manifest.project}-{uuid.uuid4().hex[:8]}"
+            console.print(f"[dim]workflow thread {tid} ({checkpointer} checkpoints)[/]")
+            await run_migrate_workflow(
+                mig, app, thread_id=tid, interactive=gates, decide=decide if gates else None
+            )
+        jobs: list[Any] = await jobs_store.list(plan.manifest.project, plan.spec.name)
+        result = report(plan, jobs, "lma migrate " + " ".join(sys.argv[2:]), t0, mig.spent, w)
+        result["thread"] = tid
+        result["memory"] = record_outcomes(
+            s.lma_workspace_root.resolve(), plan.manifest.project, plan.ws.evidence_dir()
+        )
+        for uid, who in cfg.approved.items():
+            Memory(s.lma_workspace_root.resolve(), plan.manifest.project).record_decision(
+                "approve-gated-unit", uid, who
+            )
+        jpath, mpath = write_run(RUNS_DIR, f"migrate-{plan.manifest.project}", t0, result)
+        _print_jobs(result)
+        console.print(f"report: {mpath}\njson:   {jpath}\nevidence: {plan.ws.evidence_dir()}")
+        return jobs
+
+    asyncio.run(go())
+
+
+def _print_jobs(r: dict[str, Any]) -> None:
+    t = Table(title=f"migration {r['project']}/{r['repo']}  (agent ${r['cost_usd']:.2f})")
+    for col in ("#", "unit", "kind", "status", "attempts", "cost", "detail"):
+        t.add_column(col)
+    for u in r["units"]:
+        t.add_row(
+            str(u["order"]),
+            u["name"],
+            u["kind"],
+            u["status"],
+            str(u["attempts"]),
+            f"${u['cost_usd']:.2f}",
+            escape(str(u["detail"])[:70]),
+        )
+    console.print(t)
+
+
+def migrate_status(
+    project: Annotated[str, typer.Option("--project", "-p", envvar="LMA_PROJECT")],
+    store: Annotated[str, typer.Option(help="postgres | memory")] = "postgres",
+) -> None:
+    """The job table for one project: one row per unit."""
+
+    async def go() -> list[Any]:
+        rows: list[Any] = await _store(store).list(project)
+        return rows
+
+    jobs = asyncio.run(go())
+    t = Table(title=f"units of {project}")
+    for col in ("repo", "unit", "status", "attempts", "cost", "updated", "detail"):
+        t.add_column(col)
+    for j in jobs:
+        t.add_row(
+            j.repo,
+            j.name,
+            j.status,
+            str(j.attempts),
+            f"${j.cost_usd:.2f}",
+            j.updated,
+            escape(j.detail[:70]),
+        )
+    console.print(t)
+
+
+def register(app: typer.Typer) -> None:
+    app.command("migrate")(migrate)
+    app.command("migrate-status")(migrate_status)
