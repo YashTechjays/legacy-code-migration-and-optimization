@@ -48,6 +48,10 @@ make ui                            # http://127.0.0.1:8420 (localhost only, no a
 - Each citation in the answer is a button that opens the cited lines (read-only, redacted).
 - A golden case gets a scorecard: the same checks as `lma eval`, agent vs. graph only (no LLM).
 - **Recorded run** shows the committed eval answer without calling a model (a stage fallback).
+- **Graph** tab: the knowledge graph itself. Repos are lanes, the shared database is on the
+  right, and edges are typed (calls, HTTP, reads, writes, unresolved). **Show in graph**
+  highlights what an answer cited. Click a box to list its connections with file:line.
+  Large projects (osCommerce) show only the part around the answer.
 - **Golden set** tab: the committed eval runs (12/13 vs 1/13 baseline).
 - Same workflow, workers and guardrails as `lma ask`. Code: `lma/api/demo.py`, `lma/ui/demo/index.html`.
 

@@ -234,6 +234,9 @@ second terminal, and keep the terminal demo as the main path.
 - Scorecard: agent vs. graph only, with the same checks as `lma eval`. The **Golden set**
   tab shows 12/13 vs 1/13.
 - If the model is down: pick the case and press **Recorded run** (no model call).
+- After an answer, **Show in graph** switches to the Graph tab with the cited nodes and
+  edges highlighted (e.g. Q3: checkout → place_order → notify_customer → `$handler`, red
+  and dashed = UNRESOLVED). Click a box: every connection with its file:line evidence.
 - Rehearsal on 2026-12-05: demo-dynamic-call 14.1 s, 12/12 citations, pass (baseline fail);
   demo-secret 28.4 s, attempt 1 rejected, attempt 2 13/13, pass, secrets redacted.
 

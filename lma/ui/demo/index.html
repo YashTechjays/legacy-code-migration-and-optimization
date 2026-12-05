@@ -167,13 +167,41 @@ details.brief ul{font-family:var(--mono);font-size:11.5px;color:var(--ink);paddi
 .cell.y{background:var(--ok-bg);color:var(--ok)} .cell.n{background:var(--bad-bg);color:var(--bad)}
 .foot{margin-top:26px;color:var(--faint);font-size:12px}
 .hidden{display:none!important}
+.gwrap{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:22px;align-items:start}
+.gwrap>div{min-width:0}
+.gwrap.side{grid-template-columns:minmax(0,1fr) 340px}
+#gside{display:none}
+.gwrap.side #gside{display:block;position:sticky;top:96px}
+.gtools{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:8px 0 4px;font-size:12.5px}
+.lg{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink)} .lg.off{color:var(--faint)} .lg input{margin:0}
+.lg i{font-style:normal;color:var(--faint);font:11px var(--mono)}
+#gcanvas{overflow:auto;max-height:74vh;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-top:10px}
+#gcanvas .lane{font:700 11px var(--sans);letter-spacing:1px;text-transform:uppercase;fill:#8a857b}
+#gcanvas .elabel{font:600 10.5px var(--mono)}
+.gn{cursor:pointer} .gn .box{fill:#fffdf9;stroke:#cfc8bb;stroke-width:1.2}
+.gn .t1{font:600 12px var(--mono);fill:#1c1b19} .gn .t2{font:10.5px var(--sans);fill:#6b675f}
+.gn.k-Endpoint .box{fill:#1c1b19;stroke:#1c1b19} .gn.k-Endpoint .t1{fill:#f5f3ee} .gn.k-Endpoint .t2{fill:#bdb6aa}
+.gn.k-Report .box{fill:#fbeedd;stroke:#b45309}
+.gn.k-StoredProc .box,.gn.k-DbView .box{fill:#fff6e8;stroke:#c08a3e;stroke-dasharray:4 2}
+.gn.k-DbTable .box{fill:#e3f2ef;stroke:#0f766e;stroke-width:1.6} .gn.k-DbTable .t1{fill:#0b5a54}
+.gn.k-ConfigKey .box{fill:#f5f3ee;stroke:#bdb7aa;stroke-dasharray:2 2}
+.gn.unres .box{fill:#fbe5e3;stroke:#b91c1c;stroke-dasharray:5 3} .gn.unres .t1{fill:#b91c1c}
+.gn.hit .box{stroke:#1c1b19;stroke-width:2.4} .gn.k-Endpoint.hit .box{stroke:#0f766e;stroke-width:3}
+.gn.sel .box{stroke:#5b4bb7;stroke-width:3}
+.gn .hitdot{fill:#15803d} .gn .vring{fill:none;stroke:#5b4bb7;stroke-width:1.6;stroke-dasharray:4 3}
+.gn:hover .box{filter:drop-shadow(0 2px 6px rgba(0,0,0,.15))}
+#gside h4{margin:14px 0 6px;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+.elist{list-style:none;margin:0;padding:0;font-size:12.5px} .elist li{padding:4px 0;border-top:1px solid var(--line)}
+.elist .et{font:600 11px var(--mono)} .elist a{color:var(--ink)}
+.hitdot2{font:600 10.5px var(--sans);color:var(--ok);background:var(--ok-bg);border-radius:4px;padding:0 5px}
+.kinds{padding:20px;display:flex;flex-wrap:wrap;gap:8px}
 </style>
 </head>
 <body>
 <header>
   <div class="mark">LMA</div>
   <div class="brand"><h1>Legacy Migration Agent</h1><p>Ask a legacy system a question. Every claim is cited, and every citation is checked.</p></div>
-  <nav><button class="on" data-view="ask">Ask</button><button data-view="scoreboard">Golden set</button></nav>
+  <nav><button class="on" data-view="ask">Ask</button><button data-view="graph">Graph</button><button data-view="scoreboard">Golden set</button></nav>
   <div class="health" id="health"><span><span class="dot"></span>checking…</span></div>
 </header>
 
@@ -208,7 +236,7 @@ details.brief ul{font-family:var(--mono);font-size:11.5px;color:var(--ink);paddi
     </div>
     <div>
       <div class="panel">
-        <h2>Answer <span class="r" id="verdict"></span></h2>
+        <h2>Answer <span class="r"><button class="ghost hidden" id="togr" style="padding:3px 10px;font-size:12px;margin-right:8px">Show in graph ▸</button><span id="verdict"></span></span></h2>
         <div id="banner"></div>
         <div class="metrics" id="metrics"></div>
         <div class="md" id="answer"><div class="empty">The answer appears here. Click a citation to open the source lines it points to.</div></div>
@@ -218,6 +246,21 @@ details.brief ul{font-family:var(--mono);font-size:11.5px;color:var(--ink);paddi
         <div id="score"><div class="empty">Golden cases are scored against ground truth written before the agent ran.</div></div>
       </div>
     </div>
+  </div>
+</section>
+
+<section id="view-graph" class="hidden">
+  <div class="gwrap" id="gwrap">
+    <div>
+      <div class="panel">
+        <h2 id="gtitle">Knowledge graph</h2>
+        <div style="font-size:13px;color:var(--muted)" id="gnote"></div>
+        <div class="gtools"><div id="glegend" style="display:contents"></div>
+          <label class="lg"><input type="checkbox" id="gfocus" checked> fade what the answer didn't use</label></div>
+        <div id="gcanvas"></div>
+      </div>
+    </div>
+    <div id="gside"></div>
   </div>
 </section>
 
@@ -240,7 +283,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const NODES = ["planner","cartographer","contract","answerer"];
 const ROLE = {planner:"plans the route", cartographer:"repo facts", contract:"cross-repo links", answerer:"answers with tools"};
-const S = {project:"demo", cases:[], caseId:null, running:false, t0:0, timer:null, maxMs:1, status:null};
+const S = {visits:{ids:[], tables:[]}, last:null, project:"demo", cases:[], caseId:null, running:false, t0:0, timer:null, maxMs:1, status:null};
 
 /* ---------- markdown (escape first, then a small safe subset) ---------- */
 const CITE = /\[([A-Za-z0-9._-]+)\/([^\]\s:]+):L(\d+)(?:-L(\d+))?\]/g;
@@ -340,6 +383,7 @@ function onEvent(r){
     addRow("nd", r.ts, `<span class="sub">✓ ${esc(r.node)} in ${fmtMs(r.ms)}: ${esc(r.summary)}</span>`); return; }
   if (ev === "route"){ addRow("route", r.ts, `<span class="k">→ ${esc(r.to)}</span> <span class="sub">${esc(r.reason)}</span>`); return; }
   if (ev === "tool_call"){ S.maxMs = Math.max(S.maxMs, r.latency_ms);
+    if (r.args?.node_id) S.visits.ids.push(String(r.args.node_id)); if (r.args?.table) S.visits.tables.push(String(r.args.table));
     const w = Math.max(2, Math.round(160 * r.latency_ms / Math.max(S.maxMs, 50)));
     addRow("tool", r.ts, `<span class="k">${esc(r.tool)}</span> <span class="args">${esc(JSON.stringify(r.args))}</span>
       <div class="ms"><span class="msbar" style="width:${w}px"></span>${r.latency_ms} ms · ${Number(r.result_chars).toLocaleString()} chars · ${r.evidence} evidence spans${r.redactions?` · <b style="color:var(--tool)">${r.redactions} redacted</b>`:""}${r.error?` · <b style="color:var(--bad)">${esc(r.error)}</b>`:""}</div>`); return; }
@@ -363,6 +407,8 @@ function renderAnswer({answer, accepted, citations, seconds, tokens, tools, cost
     + metric(tokens!=null?(tokens/1000).toFixed(1)+"k":"–","tokens") + metric(cost!=null?"$"+cost.toFixed(3):"–","API-equiv. cost")
     + metric(c.total!=null?`${c.valid}/${c.total}`:"–","citations valid") + metric(attempts ?? "–","attempts");
   $("#answer").innerHTML = answer ? md(answer) : `<div class="empty">No answer text.</div>`;
+  S.last = {project:S.project, answer:answer||"", question:$("#q").value.trim(), ids:[...S.visits.ids], tables:[...S.visits.tables]};
+  $("#togr").classList.toggle("hidden", !answer);
   if (!accepted && !recorded && answer) $("#banner").innerHTML = `<div class="banner bad">The answer still fails the citation check after one retry: treat it as unverified.</div>`;
 }
 function renderScore(agent, base){
@@ -396,7 +442,7 @@ function clearOutput(){
   $("#tl").innerHTML = ""; $("#banner").innerHTML = ""; $("#metrics").innerHTML = ""; $("#verdict").innerHTML = "";
   $("#answer").innerHTML = `<div class="empty">Waiting for the answerer…</div>`; $("#tracepath").textContent = "";
   $("#score").innerHTML = `<div class="empty">Scored when the answer arrives.</div>`;
-  S.t0 = 0; S.maxMs = 1; resetFlow(null);
+  S.t0 = 0; S.maxMs = 1; resetFlow(null); S.visits = {ids:[], tables:[]}; $("#togr").classList.add("hidden");
 }
 async function ask(){
   const question = $("#q").value.trim(); if (!question || S.running) return;
@@ -426,9 +472,10 @@ function showRecorded(){
 }
 
 /* ---------- source drawer ---------- */
-async function openSource(b){
-  const p = new URLSearchParams({project:S.project, repo:b.dataset.repo, path:b.dataset.path, start:b.dataset.a, end:b.dataset.b});
-  $("#dtitle").textContent = `${b.dataset.repo}/${b.dataset.path}`; $("#dsub").textContent = "loading…"; $("#dsrc").innerHTML = "";
+async function openSource(b){ return openSourceAt(b.dataset.repo, b.dataset.path, b.dataset.a, b.dataset.b); }
+async function openSourceAt(repo, path, a0, b0){
+  const p = new URLSearchParams({project:S.project, repo, path, start:a0, end:b0});
+  $("#dtitle").textContent = `${repo}/${path}`; $("#dsub").textContent = "loading…"; $("#dsrc").innerHTML = "";
   $("#drawer").classList.add("open");
   try {
     const res = await fetch("/api/source?"+p); const s = await res.json();
@@ -439,6 +486,168 @@ async function openSource(b){
       return `<span class="ln ${n>=a&&n<=z?"hl":""}">${esc(l)}</span>`; }).join("");
     $("#dsrc").querySelector(".hl")?.scrollIntoView({block:"center"});
   } catch(e){ $("#dsub").textContent = String(e); }
+}
+
+/* ---------- knowledge graph view ---------- */
+const DB_KINDS = ["StoredProc","DbView","DbTable"];
+const ESTYLE = {
+  CALLS:{c:"#9a9488",w:1.4,label:"calls"}, CALLS_HTTP:{c:"#5b4bb7",w:2.6,label:"HTTP call (cross-repo)"},
+  READS:{c:"#0f766e",w:1.8,label:"reads table"}, WRITES:{c:"#b45309",w:2.4,label:"writes table"},
+  UNRESOLVED:{c:"#b91c1c",w:2,dash:"6 4",label:"unresolved (dynamic)"}, EXPOSES:{c:"#bdb7aa",w:1.2,dash:"2 3",label:"endpoint → handler"},
+  DEPENDS_ON:{c:"#8a6d3b",w:1.6,dash:"5 3",label:"depends on (SQL / report)"}, USES_CONFIG:{c:"#c4bdb0",w:1.1,dash:"1 3",label:"uses config / session key"},
+};
+const G = {data:null, hidden:new Set(["USES_CONFIG"]), focusOnly:true, sel:null, hover:null, pos:{}};
+const NW = 168, NH = 40, COLW = 206, GAP = 12, LANE_PAD = 34, LEFT = 112;
+
+async function loadGraph(){
+  $("#gcanvas").innerHTML = `<div class="empty">Loading the knowledge graph…</div>`; showNode(null);
+  const same = S.last && S.last.project === S.project;
+  const body = {project:S.project, text: same ? S.last.answer : "", node_ids: same ? S.last.ids : [], tables: same ? S.last.tables : []};
+  try {
+    const res = await fetch("/api/graph", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+    G.data = await res.json(); G.sel = null;
+    if (!res.ok) throw new Error(G.data.detail || res.statusText);
+  } catch(e){ $("#gcanvas").innerHTML = `<div class="banner bad">${esc(String(e))}</div>`; return; }
+  const d = G.data, proj = PROJECTS.find(p=>p.id===S.project);
+  const hits = d.nodes.filter(n=>n.hit).length, hitE = d.edges.filter(e=>e.hit).length;
+  $("#gtitle").innerHTML = `${esc(proj?.label||S.project)} <span class="r">${d.total.toLocaleString()} graph nodes · built by <code>lma ingest</code>, no LLM</span>`;
+  $("#gnote").innerHTML = d.mode === "too_big"
+    ? `This project has ${d.total.toLocaleString()} nodes, too many to draw. Ask a question (or open a <b>Recorded run</b>) in this project, then <b>Show in graph</b> to see the part the answer used.`
+    : (same && (hits || S.last.ids.length || S.last.tables.length)
+        ? `Highlighted: what the last answer cited (<b>${hits}</b> nodes, <b>${hitE}</b> edges)${S.last.ids.length+S.last.tables.length?` · <span style="color:var(--tool)">◌</span> = asked for by a tool call`:""}. <i>${esc(S.last.question)}</i>`
+        : `The whole graph for this project. Ask a question, then <b>Show in graph</b> to highlight what the answer used.`)
+      + (d.mode === "focus" ? ` Showing the ${d.nodes.length} nodes around the answer (cited + direct neighbours).` : "");
+  $("#gfocus").parentElement.classList.toggle("hidden", !hits);
+  renderLegend(); drawGraph();
+}
+function renderLegend(){
+  const cnt = {}; (G.data?.edges||[]).forEach(e => cnt[e.type] = (cnt[e.type]||0)+1);
+  $("#glegend").innerHTML = Object.entries(ESTYLE).filter(([t])=>cnt[t]).map(([t,s]) =>
+    `<label class="lg ${G.hidden.has(t)?"off":""}"><input type="checkbox" data-etype="${t}" ${G.hidden.has(t)?"":"checked"}>
+     <svg width="30" height="10"><line x1="1" y1="5" x2="29" y2="5" stroke="${s.c}" stroke-width="${Math.max(2,s.w)}" ${s.dash?`stroke-dasharray="${s.dash}"`:""}/></svg>${esc(s.label)} <i>${cnt[t]}</i></label>`).join("");
+}
+function laneOf(n, repos){ if (DB_KINDS.includes(n.kind)) return "database"; return n.repo && repos.includes(n.repo) ? n.repo : (n.repo || "other"); }
+function layout(d){
+  const byId = Object.fromEntries(d.nodes.map(n=>[n.id,n]));
+  const repos = [...new Set(d.nodes.filter(n=>!DB_KINDS.includes(n.kind) && n.kind!=="ConfigKey" && n.repo).map(n=>n.repo))];
+  const outHttp = r => d.edges.filter(e=>e.type==="CALLS_HTTP" && byId[e.src]?.repo===r).length;
+  repos.sort((a,b)=> outHttp(b)-outHttp(a) || a.localeCompare(b));
+  const rank = {};
+  // entry points, then handlers, then BFS over CALLS
+  d.nodes.forEach(n => { if (n.kind==="Endpoint" || n.kind==="Report") rank[n.id] = 0; });
+  const entry = new Set();
+  d.edges.forEach(e => { if (e.type==="EXPOSES") entry.add(e.src); if (e.type==="DEPENDS_ON" && byId[e.src]?.kind==="Report") entry.add(e.dst); });
+  d.nodes.forEach(n => { if (n.kind==="Function" && (entry.has(n.id) || n.main)) rank[n.id] = 1; });
+  let frontier = Object.keys(rank).filter(id=>rank[id]===1), guard = 0;
+  while (frontier.length && guard++ < 12){
+    const next = [];
+    d.edges.forEach(e => { if ((e.type==="CALLS"||e.type==="UNRESOLVED") && frontier.includes(e.src) && byId[e.dst] && byId[e.dst].kind==="Function" && rank[e.dst]===undefined){ rank[e.dst] = rank[e.src]+1; next.push(e.dst); } });
+    frontier = next;
+  }
+  d.nodes.forEach(n => { if (n.kind==="Function" && rank[n.id]===undefined) rank[n.id] = 2; });
+  const maxFn = Math.max(1, ...d.nodes.filter(n=>n.kind==="Function").map(n=>rank[n.id]));
+  d.nodes.forEach(n => { if (n.kind==="ConfigKey") rank[n.id] = maxFn+1; });
+  d.nodes.forEach(n => { if (n.kind==="StoredProc") rank[n.id] = 1; if (n.kind==="DbView") rank[n.id] = 2; if (n.kind==="DbTable") rank[n.id] = 3; });
+  const lanes = [...repos, ...new Set(d.nodes.map(n=>laneOf(n,repos)).filter(l=>!repos.includes(l) && l!=="database"))]
+    .filter(l => d.nodes.some(n=>laneOf(n,repos)===l));
+  const order = {Endpoint:0, Report:1, Function:2, ConfigKey:3, StoredProc:4, DbView:5, DbTable:6};
+  const pos = {}; let y = 10; const laneBoxes = [];
+  const laneRanks = d.nodes.filter(n=>laneOf(n,repos)!=="database").map(n=>rank[n.id]);
+  const maxRank = Math.max(1, ...laneRanks);
+  for (const lane of lanes){
+    const cells = {};
+    d.nodes.filter(n=>laneOf(n,repos)===lane).forEach(n => (cells[rank[n.id]] ||= []).push(n));
+    let rows = 1;
+    Object.entries(cells).forEach(([r, list]) => {
+      list.sort((a,b)=> (order[a.kind]-order[b.kind]) || (b.hit-a.hit) || String(a.name).localeCompare(String(b.name)));
+      rows = Math.max(rows, list.length);
+      list.forEach((n,i) => pos[n.id] = {x: LEFT + Number(r)*COLW, y: y + LANE_PAD + i*(NH+GAP)});
+    });
+    const h = LANE_PAD + rows*(NH+GAP) + 8;
+    laneBoxes.push({lane, y, h, x:4, w: LEFT + (maxRank+1)*COLW - 30}); y += h + 10;
+  }
+  // the shared database: one column on the right, so every read and write points into it
+  const db = d.nodes.filter(n=>laneOf(n,repos)==="database")
+    .sort((a,b)=> (order[a.kind]-order[b.kind]) || String(a.name).localeCompare(String(b.name)));
+  const dbx = LEFT + (maxRank+1)*COLW + 10;
+  const dbH = LANE_PAD + db.length*(NH+GAP) + 8;
+  const top = Math.max(10, (y - dbH)/2);
+  db.forEach((n,i) => pos[n.id] = {x: dbx + 16, y: top + LANE_PAD + i*(NH+GAP)});
+  if (db.length) laneBoxes.push({lane:"database", x: dbx, y: top, w: NW + 32, h: dbH});
+  return {pos, lanes:laneBoxes, w: dbx + (db.length ? NW + 110 : 0), h: Math.max(y, top + dbH + 10)};
+}
+function nodeLabel(n){
+  if (n.id.includes(":?")) return {t:n.name || "?", s:"unresolved target"};
+  const where = n.path ? `${n.path.split("/").pop()}${n.a?":"+n.a:""}` : "";
+  const kind = {Function:"function", Endpoint:"endpoint", DbTable:"table", DbView:"view", StoredProc:"stored proc", Report:"report", ConfigKey:"config / session key"}[n.kind] || n.kind;
+  return {t: n.kind==="Report" ? (n.title || n.name) : n.name, s: `${kind}${where?" · "+where:""}`};
+}
+const trunc = (s,k) => { s = String(s ?? ""); return s.length > k ? s.slice(0,k-1)+"…" : s; };
+function edgePath(a, b){
+  const ax = a.x, ay = a.y + NH/2, bx = b.x, by = b.y + NH/2;
+  if (bx > ax + 4){ const sx = ax+NW, dx = Math.max(40,(bx-sx)/2); return `M${sx},${ay} C${sx+dx},${ay} ${bx-dx},${by} ${bx},${by}`; }
+  if (bx < ax - 4){ const sx = ax, ex = bx+NW, dx = Math.max(40,(sx-ex)/2); return `M${sx},${ay} C${sx-dx},${ay} ${ex+dx},${by} ${ex},${by}`; }
+  const sx = ax+NW, ex = bx+NW, bend = 46 + Math.min(60, Math.abs(by-ay)/6);
+  return `M${sx},${ay} C${sx+bend},${ay} ${ex+bend},${by} ${ex},${by}`;
+}
+function visibleGraph(){
+  // hide boxes with no visible connection (file "main" stubs, unused config keys), unless cited
+  const d = G.data, edges = d.edges.filter(e => !G.hidden.has(e.type));
+  const deg = {}; edges.forEach(e => { deg[e.src] = (deg[e.src]||0)+1; deg[e.dst] = (deg[e.dst]||0)+1; });
+  const nodes = d.nodes.filter(n => deg[n.id] || n.hit || n.visited || n.kind==="DbTable");
+  const keep = new Set(nodes.map(n=>n.id));
+  return {...d, nodes, edges: edges.filter(e => keep.has(e.src) && keep.has(e.dst))};
+}
+function drawGraph(){
+  const d0 = G.data; if (!d0 || d0.mode==="too_big"){ const d = d0; $("#gcanvas").innerHTML = d ? `<div class="kinds">${Object.entries(d.counts).map(([k,v])=>`<span class="chip">${esc(k)} ${v.toLocaleString()}</span>`).join(" ")}</div>` : ""; return; }
+  const d = visibleGraph(); const L = layout(d); G.pos = L.pos;
+  const anyHit = d.nodes.some(n=>n.hit) && G.focusOnly;
+  const nbr = new Set(); const focus = G.hover || G.sel;
+  if (focus){ nbr.add(focus); d.edges.forEach(e => { if (e.src===focus) nbr.add(e.dst); if (e.dst===focus) nbr.add(e.src); }); }
+  const dimN = n => focus ? !nbr.has(n.id) : (anyHit && !n.hit && !n.visited);
+  const dimE = e => focus ? !(e.src===focus || e.dst===focus) : (anyHit && !e.hit);
+  let svg = `<svg viewBox="0 0 ${L.w} ${L.h}" style="display:block;width:100%;height:auto;max-width:${L.w}px;min-width:${Math.min(L.w, 900)}px" preserveAspectRatio="xMinYMin meet" xmlns="http://www.w3.org/2000/svg"><defs>`
+    + Object.entries(ESTYLE).map(([t,s]) => `<marker id="ar-${t}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${s.c}"/></marker>`).join("") + `</defs>`;
+  L.lanes.forEach((ln,i) => { svg += `<rect x="${ln.x}" y="${ln.y}" width="${ln.w}" height="${ln.h}" rx="12" fill="${ln.lane==="database"?"#eef6f4":(i%2?"#f8f6f1":"#fbfaf6")}" stroke="${ln.lane==="database"?"#9fcfc7":"#e4dfd5"}"/>
+    <text x="${ln.x+14}" y="${ln.y+22}" class="lane">${esc(ln.lane==="database"?"shared database":ln.lane)}</text>`; });
+  const edges = d.edges.filter(e => !G.hidden.has(e.type) && L.pos[e.src] && L.pos[e.dst]);
+  edges.sort((a,b)=> (dimE(b)-dimE(a)));
+  edges.forEach(e => {
+    const s = ESTYLE[e.type] || ESTYLE.CALLS; const rev = e.type==="EXPOSES";
+    const a = L.pos[rev?e.dst:e.src], b = L.pos[rev?e.src:e.dst];
+    const ev = e.ev_path ? `${e.ev_repo}/${e.ev_path}:L${e.ev_a}${e.ev_b&&e.ev_b!==e.ev_a?"-L"+e.ev_b:""}` : "no line (structural)";
+    const dim = dimE(e), w = s.w * (e.hit && !focus ? 1.6 : 1);
+    svg += `<path d="${edgePath(a,b)}" fill="none" stroke="${s.c}" stroke-width="${w}" ${s.dash?`stroke-dasharray="${s.dash}"`:""} marker-end="url(#ar-${e.type})" opacity="${dim?0.12:0.95}" class="edge"><title>${esc(e.type)}: ${esc(e.src.split(":").slice(1).join(":"))} → ${esc(e.dst.split(":").slice(1).join(":"))}\nevidence ${esc(ev)}${e.url?"\n"+esc(e.url):""}${e.reason?"\n"+esc(e.reason):""}</title></path>`;
+    if ((e.type==="CALLS_HTTP" || e.type==="UNRESOLVED") && !dim){
+      const mx = (a.x+NW+b.x)/2, my = (a.y+b.y)/2 + NH/2 - 6;
+      svg += `<text x="${mx}" y="${my}" class="elabel" fill="${s.c}" text-anchor="middle">${e.type==="CALLS_HTTP"?esc((e.method||"HTTP")+" "+(e.url? new URL(e.url, "http://x").pathname : "")):"dynamic call"}</text>`;
+    }
+  });
+  d.nodes.forEach(n => {
+    const p = L.pos[n.id]; if (!p) return; const lb = nodeLabel(n); const unres = n.id.includes(":?");
+    const cls = `gn k-${n.kind}${unres?" unres":""}${n.hit?" hit":""}${n.visited?" visited":""}${G.sel===n.id?" sel":""}`;
+    svg += `<g class="${cls}" data-id="${esc(n.id)}" transform="translate(${p.x},${p.y})" opacity="${dimN(n)?0.22:1}">
+      ${n.visited?`<rect x="-5" y="-5" width="${NW+10}" height="${NH+10}" rx="11" class="vring"/>`:""}
+      <rect width="${NW}" height="${NH}" rx="8" class="box"/>
+      <text x="10" y="16" class="t1">${esc(trunc(lb.t, 24))}</text><text x="10" y="31" class="t2">${esc(trunc(lb.s, 30))}</text>
+      ${n.hit?`<circle cx="${NW-9}" cy="9" r="4" class="hitdot"/>`:""}<title>${esc(n.id)}</title></g>`;
+  });
+  $("#gcanvas").innerHTML = svg + `</svg>`;
+}
+function showNode(id){
+  const d = G.data, n = id && d ? d.nodes.find(x=>x.id===id) : null; $("#gwrap").classList.toggle("side", !!n); if (!n){ $("#gside").innerHTML = ""; return; }
+  const name = x => { const m = d.nodes.find(y=>y.id===x); return m ? (m.kind==="Report"?(m.title||m.name):m.name) : x.split(":").slice(2).join(":"); };
+  const evBtn = e => e.ev_path ? `<button class="cite" data-repo="${esc(e.ev_repo)}" data-path="${esc(e.ev_path)}" data-a="${e.ev_a}" data-b="${e.ev_b||e.ev_a}">${esc(e.ev_path.split("/").pop())}:${e.ev_a}</button>` : `<span class="sub">structural</span>`;
+  const row = (e, out) => `<li><span class="et" style="color:${(ESTYLE[e.type]||ESTYLE.CALLS).c}">${out?"":"← "}${esc(e.type)}${out?" →":""}</span> <a href="#" data-goto="${esc(out?e.dst:e.src)}">${esc(trunc(name(out?e.dst:e.src),34))}</a> ${evBtn(e)}${e.hit?` <span class="hitdot2">cited</span>`:""}</li>`;
+  const outs = d.edges.filter(e=>e.src===id), ins = d.edges.filter(e=>e.dst===id);
+  const lb = nodeLabel(n);
+  $("#gside").innerHTML = `<div class="panel"><button class="ghost" id="gclose" style="float:right;padding:2px 9px;font-size:12px">✕</button><div class="sub" style="color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.8px">${esc(n.kind)}${n.hit?" · cited by the answer":""}</div>
+    <h3 style="margin:2px 0 6px;font-size:16px;word-break:break-all">${esc(lb.t)}</h3>
+    ${n.repo?`<div class="mono" style="color:var(--muted)">${esc(n.repo)}${n.path?"/"+esc(n.path):""}${n.a?` · lines ${n.a}–${n.b||n.a}`:""}</div>`:""}
+    <div class="sub" style="margin:4px 0 10px">confidence: <b>${esc(n.conf||"static")}</b></div>
+    ${n.path && n.a && n.repo ? `<button class="ghost" data-src='${esc(JSON.stringify({repo:n.repo,path:n.path,a:n.a,b:n.b||n.a}))}'>Open source</button>` : ""}
+    ${outs.length?`<h4>Outgoing (${outs.length})</h4><ul class="elist">${outs.map(e=>row(e,true)).join("")}</ul>`:""}
+    ${ins.length?`<h4>Incoming (${ins.length})</h4><ul class="elist">${ins.map(e=>row(e,false)).join("")}</ul>`:""}</div>`;
 }
 
 /* ---------- scoreboard ---------- */
@@ -461,10 +670,25 @@ document.addEventListener("click", e => {
   const p = e.target.closest(".proj"); if (p && !S.running){ S.project = p.dataset.p; S.caseId = null; $("#q").value = ""; renderProjects(); renderCases(); return; }
   const c = e.target.closest(".case"); if (c){ S.caseId = c.dataset.c; $("#q").value = currentCase().question; renderCases(); return; }
   const b = e.target.closest(".cite"); if (b){ openSource(b); return; }
-  const n = e.target.closest("nav button"); if (n){ document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on", x===n));
-    $("#view-ask").classList.toggle("hidden", n.dataset.view!=="ask"); $("#view-scoreboard").classList.toggle("hidden", n.dataset.view!=="scoreboard");
-    if (n.dataset.view==="scoreboard") loadScoreboard(); }
+  const n = e.target.closest("nav button"); if (n){ showView(n.dataset.view); return; }
+  if (e.target.closest("#togr")){ showView("graph"); return; }
+  const g = e.target.closest(".gn"); if (g){ G.sel = g.dataset.id; drawGraph(); showNode(G.sel); return; }
+  const go = e.target.closest("[data-goto]"); if (go){ e.preventDefault(); G.sel = go.dataset.goto; drawGraph(); showNode(G.sel);
+    const p = G.pos[G.sel]; if (p) $("#gcanvas").scrollTo({left:Math.max(0,p.x-200), top:Math.max(0,p.y-150), behavior:"smooth"}); return; }
+  const sb = e.target.closest("[data-src]"); if (sb){ const o = JSON.parse(sb.dataset.src); openSourceAt(o.repo, o.path, o.a, o.b); return; }
+  if (e.target.closest("#gclose") || (e.target.closest("#gcanvas") && G.sel && !e.target.closest(".gn"))){ G.sel = null; drawGraph(); showNode(null); }
 });
+function showView(v){
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on", x.dataset.view===v));
+  ["ask","graph","scoreboard"].forEach(k => $("#view-"+k).classList.toggle("hidden", k!==v));
+  if (v==="scoreboard") loadScoreboard(); if (v==="graph") loadGraph();
+}
+document.addEventListener("change", e => {
+  const t = e.target.closest("[data-etype]"); if (t){ t.checked ? G.hidden.delete(t.dataset.etype) : G.hidden.add(t.dataset.etype); renderLegend(); drawGraph(); return; }
+  if (e.target.id === "gfocus"){ G.focusOnly = e.target.checked; drawGraph(); }
+});
+document.addEventListener("mouseover", e => { const g = e.target.closest(".gn"); const id = g ? g.dataset.id : null;
+  if (id !== G.hover && (id || G.hover) && !G.sel){ G.hover = id; drawGraph(); } });
 $("#ask").onclick = ask; $("#recorded").onclick = showRecorded;
 $("#dclose").onclick = () => $("#drawer").classList.remove("open");
 document.addEventListener("keydown", e => { if (e.key==="Escape") $("#drawer").classList.remove("open");

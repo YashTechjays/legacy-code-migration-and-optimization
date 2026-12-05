@@ -27,6 +27,7 @@ from lma.agents.prompts import ANSWERER_VERSION
 from lma.agents.trace import RunTrace
 from lma.agents.workers import WorkerUnavailable
 from lma.agents.workflow.session import QuestionOutcome, SessionOptions, run_session
+from lma.api.graph_view import graph_payload
 from lma.config import Settings, postgres_dsn
 from lma.evals.golden import Case, checks, load_cases, pretty
 from lma.gateway.claude_code import claude_login_status
@@ -47,6 +48,13 @@ PROJECTS: dict[str, dict[str, str]] = {
 }
 MAX_QUESTION = 500
 SOURCE_CONTEXT = 6  # lines shown around a cited span
+
+
+class GraphRequest(BaseModel):
+    project: str
+    text: str = Field(default="", max_length=100_000)  # an answer: its citations are highlighted
+    node_ids: list[str] = Field(default_factory=list, max_length=200)  # visited by tool calls
+    tables: list[str] = Field(default_factory=list, max_length=200)
 
 
 class RunRequest(BaseModel):
@@ -218,6 +226,16 @@ def create_app(settings: Settings) -> FastAPI:
         return {"repo": repo, "path": path, "from": res["start"], "to": res["end"],
                 "highlight": [start, end], "total_lines": res["total_lines"],
                 "source": red.text, "redactions": red.count}  # fmt: skip
+
+    @app.post("/api/graph")
+    async def graph(req: GraphRequest) -> dict[str, Any]:
+        if req.project not in PROJECTS:
+            raise HTTPException(404, "unknown project")
+        store = GraphStore.from_settings(settings)
+        try:
+            return await graph_payload(store, req.project, req.text, req.node_ids, req.tables)
+        finally:
+            await store.close()
 
     @app.post("/api/run", response_model=None)
     async def run(req: RunRequest) -> StreamingResponse | JSONResponse:
