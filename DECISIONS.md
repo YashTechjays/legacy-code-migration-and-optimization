@@ -363,11 +363,37 @@ Format: **Decision** · options considered · why · trade-offs · evidence.
 - **Measured (demo):** rewrite 277x, indexes 50x, both 302x. A rewrite without the legacy
   multiplicity quirk was 55x faster and rejected on results.
 
+## D25 · 2026-12-06 · Yash's decisions on the five open questions (replaces the D18 defaults)
+Decided with Yash one by one after comparing the build with the architecture analysis.
+- **Graph store: stay on Neo4j** until the one-month agent deadline; revisit when the agent is
+  hosted for several clients. Why: everything (incl. the graph read-back check) is built and
+  verified on Neo4j; a switch adds no capability this month. The graph stays behind `lma/graph`.
+- **Windows host: a cloud Windows Server VM** with Windows containers (Microsoft's .NET Framework
+  4.8 SDK and IIS images), started per run, driven over SSH. Unlocks legacy MSBuild builds, legacy
+  tests on .NET Framework, recorded traffic + database diff for Mode A (rungs 3, 4), UI parity
+  (rung 6) and a YARP check against a real legacy app. Open: which cloud account; client code goes
+  there only where the client allows it.
+- **Second model: Gemini, reviewer only**, through the existing gateway: rung 5 review per unit and
+  a graph edge spot-check. It can fail or flag a unit, never pass one alone; a disagreement goes to
+  a person. Same redaction and untrusted-data rules. Used only where the client approves; otherwise
+  rung 5 is reported "not run". Yash adds the key to `.env`.
+- **Client data: tiered ask.** (1) query statistics export (Query Store / slow log); (2) a masked
+  copy of the staging database; (3) traffic recording on staging, never production without written
+  approval. Synthetic data is the fallback for anything declined. Data stays in an isolated sandbox
+  and is deleted after the project; every evidence report states its data source.
+- **Upgrade tooling: hybrid.** Microsoft's .NET Upgrade Assistant is deprecated in favour of GitHub
+  Copilot app modernization (an AI agent), so it does not fit "deterministic first". Keep our
+  deterministic B1 upgrader; add the .NET SDK obsolete / platform-compatibility analyzers as guards;
+  CoreWCF as the rule-pack target for server WCF (still human-reviewed first). Add PHPStan to the
+  PHP analysis (loose comparisons, type juggling, nullability feed the endpoint spec and cases).
+  Rector later, only with a PHP -> PHP 8 path.
+- **Unchanged from D18:** public base images from Docker Hub / MCR.
+
 ---
 
 ## Open decisions (for Week 2)
-- Windows host for running legacy .NET Framework apps (unlocks rungs 3 and 6 for Mode A, D18).
-- Second model for rung 5 (Gemini pending client approval, D18).
+- Which cloud account hosts the Windows VM (D25).
+- Client approval for Gemini per project (D25).
 - Session priming and HTTP stubs for Mode B recording (unblocks gated endpoints, D21).
 - Route extraction for migrated .NET web projects so YARP routes migrated pages (D23).
 - Triage project buckets on MVC-heavy solutions: keep "rewrite ≥ 50%, reuse < 5%" (87 of 88 Orchard

@@ -326,13 +326,19 @@ run on two models).
   review.
 - Report numbers that were not measured in this repo.
 
+## Decisions (D25, 6 Dec 2026)
+- Graph store: stay on Neo4j until the one-month deadline; revisit when hosted for several clients.
+- Windows host: cloud Windows Server VM (Windows containers, .NET Framework 4.8 SDK + IIS images),
+  per run, over SSH. Which cloud account: still open, ask Yash.
+- Second model: Gemini, reviewer only (fails or flags, never passes alone), only where the client
+  approves; otherwise rung 5 = not run. Key goes in .env, added by Yash.
+- Client data: tiered ask - query stats export, masked staging DB copy, staging traffic recording;
+  synthetic fallback; evidence states the data source.
+- Upgrade tooling: hybrid - our deterministic B1 upgrader + .NET SDK obsolete/platform analyzers,
+  CoreWCF for server WCF (human review first), PHPStan for PHP analysis; Rector later.
+
 ## Open decisions (ask Yash, do not assume)
-- Graph store: Neo4j today. Moving the graph to Postgres is under consideration. Do
-  not switch without a decision.
-- Windows build host for legacy .NET builds.
-- Second model for cross-checks: Gemini, pending client approval (OpenAI is not
-  allowed on at least one client project).
-- Whether clients allow traffic recording or a database snapshot.
+- Cloud account for the Windows VM; per-client approval for Gemini and for client data.
 
 ## Rules for Claude Code
 - Follow the layout and schema above; propose changes before deviating.
