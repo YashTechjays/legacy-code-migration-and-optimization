@@ -71,10 +71,17 @@ Built:
 - Optimization execution (lma/optimize): parity gate, rewrite (agent `sql` profile) /
   index / combined candidates on a sandbox; identical results + measured speed-up
   (`lma optimize`). Results: docs/end-to-end.md, docs/evidence/end-to-end/.
+- D25/D26 (6 Dec): second-model review for rung 5 (lma/verification/review.py; runs only with
+  an approved `second_model` in the manifest + key; never passes a unit alone), .NET SDK
+  analyzer guard (obsolete / Windows-only APIs, NuGet audit), CoreWCF target for approved
+  server WCF, PHPStan sidecar (lma/adapters/php/phpstan.py, `lma phpstan`, feeds Mode B
+  spec + juggling cases), prompt-injection scanner and notices (lma/gateway/injection.py).
+  Evidence: docs/evidence/d25/.
 Not built: summarise, targets (B2, F1, F2), Mode B session priming / HTTP stubs, YARP route
-extraction for .NET web units, Windows host runs (rungs 3/6 for Mode A), second model
-(rung 5, graph spot-check), Week 3 eval scale (50+ cases, two-model runs), optimization
-steps after index (summary table, cache, pre-generation, async job: recommendations).
+extraction for .NET web units, Windows host runs (rungs 3/6 for Mode A; cloud VM decided,
+account open), graph spot-check by the second model, Week 3 eval scale (50+ cases,
+two-model runs), optimization steps after index (summary table, cache, pre-generation,
+async job: recommendations).
 
 ## Commands
 - First run: `cp .env.example .env` (fill in locally), `make install`, `make up`.
@@ -82,6 +89,7 @@ steps after index (summary table, cache, pre-generation, async job: recommendati
   on host port 5433) | `make verify` (= lint + typecheck + test) | `make lint` /
   `make fmt` / `make typecheck` / `make test` | `make test-int` (needs `make up`)
 - `make roslyn` builds the sidecar image; `make roslyn-fixture` re-records test fixtures.
+- `make phpstan` builds lma-phpstan:2; `uv run lma phpstan <target> --repo R`.
 - `uv run lma doctor` | `uv run lma fetch <target>` | `uv run lma ingest <target>` |
   `uv run lma ask -p <project> "<question>"` | `make demo` | `make ui`
 - `uv run lma fetch <target> --packages` (NuGet lib/ restore) | `uv run lma triage
@@ -93,7 +101,7 @@ steps after index (summary table, cache, pre-generation, async job: recommendati
 - `lma env <target> [--build]` | `lma migrate <target> --solution S [--worker claude|none]
   [--approve Unit] [--only Unit]` | `lma migrate-status -p <project>` | `lma catchup
   <target> --solution S [--plan-only] [--accept-schema --approver NAME]` | `lma modeb
-  <target> --repo R [--changed-only]` | `lma deliver <target> --repo R [--mode A]` |
+  <target> --repo R [--changed-only] [--no-phpstan]` | `lma deliver <target> --repo R [--mode A]` |
   `lma data-dryrun <target> script.sql --database DB` | `lma optimize <target> --report R
   [--candidate f.sql] [--worker none]`. All write reports to runs/ and workspaces/.
 - `make demo` and `make ui` unset ANTHROPIC_API_KEY / ANTHROPIC_AUTH_TOKEN.

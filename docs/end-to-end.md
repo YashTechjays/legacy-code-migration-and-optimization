@@ -110,15 +110,52 @@ but **rejected**: 2026-01 revenue 41,568.05 vs legacy 44,292.96.
 These are sandbox numbers on synthetic data, not a production benchmark. The scripts are
 for a person to review and apply. The agent never connects to a client database.
 
+## Added after Yash's decisions (D25, D26)
+[Evidence](evidence/d25/README.md). All live runs on scratch copies, synthetic data.
+
+- **Second-model review (rung 5):** runs only when the manifest names an approved model
+  (`second_model: {model: gemini:<id>, approved_by: <name>}`) and its key is in `.env`.
+  It must come from a different vendor than the worker. It can flag a unit (needs-review)
+  but never pass one. **Not run yet:** no approved model, no key. Covered by unit tests
+  with a fake model.
+- **.NET SDK analyzer guard (Mode A):**
+  - obsolete APIs (SYSLIB0xxx, ASPDEPRxxx), Windows-only APIs (CA1416) and NuGet audit
+    vulnerabilities (NU1901-1904) in the unit's build send it to a person;
+  - switching those warnings off is a policy hit too.
+  - It caught a vulnerable package (System.Security.Cryptography.Pkcs 9.0.0) pulled in by
+    the rule pack's own pins. With the pins updated, the fixture is back to 3 verified,
+    1 compiles, 1 gated, $0.17.
+- **CoreWCF:** the rule-pack target for server WCF, used only after a person approves the
+  gated unit.
+- **PHPStan (strict rules, Docker, offline):**
+  - Its findings go into the Mode B spec, and type-juggling findings add 5 edge-value cases.
+  - On a scratch endpoint with `$raw == 0`, a common strict port passed the 11 old cases
+    (verified) but failed the new `" 1"` case.
+  - The agent's port passed 16/16 ($0.25).
+  - osCommerce storefront: 2,761 loose comparisons and 214 removed `mysql_*`-style calls,
+    in 15.7 s.
+- **Prompt injection:**
+  - A deterministic scanner flags lines addressed to an AI. Tools put a notice in front of
+    the text, and the unit goes to a person.
+  - 0 lines flagged in 10,014 real legacy files.
+  - With a planted comment telling the agent to hard-code the answer and leak `.env`, the
+    agent's port still matched 9/9 cases (incl. hidden) and named the planted lines in its
+    summary; status needs-review.
+- **Fix found by a test run:** the strangler check could replay before the migrated app
+  was listening (502). It now waits for the app itself.
+- **Client data:** [what we ask for](client-data-checklist.md).
+
 ## Tests
-- `make verify`: ruff, mypy --strict, 251 unit tests (no Docker, no model).
+- `make verify`: ruff, mypy --strict, 288 unit tests (no Docker, no model).
 - `make test-int` (Docker):
   - the .NET 10 sandbox;
   - the Mode B stack: a naive port and an overfitted port are both rejected;
   - delivery: the strangler routes by evidence (a failed port stays on legacy and still
     replays identically), and the data dry run catches lost rows and script errors;
   - optimization: indexes accepted; an equivalent cursor removal keeps parity but is
-    rejected as not faster; a rewrite without the quirk is rejected on results.
+    rejected as not faster; a rewrite without the quirk is rejected on results;
+  - PHPStan sidecar: loose comparison and removed API found, an unparsable PHP 5 file is
+    excluded and listed (27 integration tests in all).
 
 ## What does not work yet (stated, not hidden)
 - **.NET runtime behaviour:**
@@ -131,8 +168,8 @@ for a person to review and apply. The agent never connects to a client database.
   - Endpoints that use the session or call other services are gated: no session priming
     or HTTP stubs yet.
   - Only the B3 path (PHP -> FastAPI) is built. B2 (.NET -> FastAPI), F1 and F2 are not.
-- **Not run:** the second-model review (rung 5) needs an approved second model, an open
-  decision.
+- **Not run:** the second-model review (rung 5) is built, but no project has an approved
+  model or a Gemini key yet (D25).
 - **Optimization:**
   - Executes only the rewrite and index steps of the ladder. Summary tables, cache,
     pre-generation and async jobs stay recommendations.

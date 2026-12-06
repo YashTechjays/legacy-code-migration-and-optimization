@@ -389,6 +389,47 @@ Decided with Yash one by one after comparing the build with the architecture ana
   Rector later, only with a PHP -> PHP 8 path.
 - **Unchanged from D18:** public base images from Docker Hub / MCR.
 
+## D26 · 2026-12-06 · Building the D25 decisions: review, analyzers, CoreWCF, PHPStan, injection
+- **Second-model review** (`lma/verification/review.py`, `lma/gateway/oneshot.py`):
+  - Gate: the manifest's `second_model` names the approved model and who approved it.
+    Without it, or without the key, rung 5 is "not run" with the reason.
+  - The reviewer must come from a different vendor than the worker.
+  - What it sees: only the files the migration changed, with line numbers, plus the checks
+    that ran. Sent over the OpenAI-compatible API through httpx and redacted.
+  - Verdicts: "differences" or "cannot_tell" becomes a guard (needs-review); "equivalent"
+    is evidence only. Rung 5 is never a required rung.
+  - Units that failed their checks are not reviewed.
+  - Gemini has no entry in the pricing table, so its cost is reported as None, never
+    guessed.
+- **.NET SDK analyzers** (rule pack `analyzer_warnings`):
+  - Codes SYSLIB0xxx, ASPDEPRxxx, CA1416 and NU1901-1904 in the unit's folder of the
+    migrated build are policy hits.
+  - So are new suppressions of them (NoWarn, EnableNETAnalyzers=false, #pragma,
+    SuppressMessage).
+  - It caught our own pins pulling a vulnerable System.Security.Cryptography.Pkcs. Pins
+    updated: Microsoft.Data.SqlClient 6.1.8 (same major line), System.* 10.0.15.
+- **CoreWCF:** the `approved_targets.wcf-server` packages (CoreWCF.Primitives and
+  CoreWCF.Http 1.9.2) plus a hosting note. Added only when a person approved the gated unit.
+- **PHPStan** (`infra/sidecars/phpstan`, `lma/adapters/php/phpstan.py`, `lma phpstan`):
+  - PHPStan 2.4.0 with strict-rules 2.1.3, level 3, `--network none`, read-only mount.
+  - Unparsable files are excluded and listed (at most 5 passes).
+  - Findings are put into categories. The type-juggling ones go into the Mode B spec and
+    add 5 edge-value cases. The legacy run decides the right answer.
+  - `--no-phpstan` turns it off.
+- **Prompt injection** (`lma/gateway/injection.py`):
+  - A deterministic scanner covers 7 kinds: override, addressed-to-ai, role-play,
+    prompt-markup, verdict-tampering, secret-exfil, plus a line-start form.
+  - Every tool that returns client text puts a notice in front of it (Mode A/B file and
+    search tools, optimize `read_object`, MCP `read_source`, the review prompt). The text
+    itself is unchanged.
+  - Suspect lines in a unit's legacy files are a guard (needs-review) and are listed in
+    the evidence.
+  - Prompts are now fixer-v2, modeb-v2 and opt-v2.
+  - Precision measured on 10,014 real files: 0 lines flagged.
+- **Strangler check:** it now waits for the migrated app before replaying. A ping through
+  nginx succeeded while uvicorn was still starting, which gave 502s.
+- **Evidence:** docs/evidence/d25/README.md. Client data ask: docs/client-data-checklist.md.
+
 ---
 
 ## Open decisions (for Week 2)

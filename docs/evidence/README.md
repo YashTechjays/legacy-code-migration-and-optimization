@@ -22,3 +22,4 @@ jq -c 'select(.event=="tool_call") | {tool, ms: .latency_ms}' docs/evidence/make
 `end-to-end/`: run reports for Mode A, Mode B, catch-up (both modes), delivery (PR
 bundles, strangler check, data dry runs) and optimization. Local paths were stripped.
 Summary and limits: [`../end-to-end.md`](../end-to-end.md).
+- [d25/](d25/README.md): second-model review gate, .NET SDK analyzer guard, PHPStan feeding Mode B (with a negative control), prompt-injection live runs (6 Dec 2026).
