@@ -174,6 +174,26 @@ def policy_hits(
     return out
 
 
+def analyzer_hits(rules: list[dict[str, Any]], warnings: list[Any], prefix: str) -> list[str]:
+    """.NET SDK diagnostics (obsolete APIs, Windows-only APIs) on the migrated build, in files
+    under `prefix` (the unit's folder, tree-relative; "" = all). Warnings only exist after a
+    successful compile of those files, so this runs on what actually built."""
+    pre = prefix.strip("/")
+    out = []
+    for r in rules:
+        rx = re.compile(r["code"])
+        hits = [
+            w for w in warnings
+            if rx.search(w.code) and (not pre or w.file.startswith(pre + "/"))
+        ]  # fmt: skip
+        if hits:
+            where = sorted({f"{w.file}:{w.line} {w.code}" for w in hits})
+            out.append(
+                f"{r['id']} ({len(hits)} warning(s), e.g. {', '.join(where[:3])}): {r['reason']}"
+            )
+    return out
+
+
 def _blanket_pragmas(text: str) -> int:
     """`#pragma warning disable` with no codes hides every warning that follows."""
     return sum(1 for m in _PRAGMA.finditer(text) if not m.group("codes").strip())

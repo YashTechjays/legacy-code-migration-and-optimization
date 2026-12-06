@@ -86,7 +86,11 @@ def sdk_for(p: ProjectInfo) -> str:
 
 
 def map_packages(
-    p: ProjectInfo, res: UpgradeResult, is_test: bool, portable: dict[str, bool | None]
+    p: ProjectInfo,
+    res: UpgradeResult,
+    is_test: bool,
+    portable: dict[str, bool | None],
+    approved: list[str] | None = None,
 ) -> None:
     pm = package_map()
     out: dict[str, str] = {}
@@ -158,6 +162,15 @@ def map_packages(
             res.notes.append(f"{r.name}: {rule['note']}")
         if rule.get("test_adapter"):
             adapters.append(rule["test_adapter"])
+
+    for tag in approved or []:
+        target = pm.get("approved_targets", {}).get(tag)
+        if target is None:
+            continue
+        for t in target["packages"]:
+            put(t["id"], str(t["version"]))
+            res.add(p.path, "package", f"{t['id']} {t['version']}: target for approved {tag}")
+        res.notes.append(f"{tag} (approved by a person): {target['note']}")
 
     if is_test:
         for t in [*pm["test_sdk"], *adapters]:
@@ -347,8 +360,10 @@ def upgrade_project(
     *,
     is_test: bool,
     portable: dict[str, bool | None] | None = None,
+    approved: list[str] | None = None,
 ) -> UpgradeResult:
-    """Rewrite one project in place inside a migration worktree (`repo` = repo root)."""
+    """Rewrite one project in place inside a migration worktree (`repo` = repo root).
+    `approved`: gate tags a person approved for this unit (adds their rule-pack targets)."""
     res = UpgradeResult(p.name)
     path = repo / p.path
     xml = ET.parse(path).getroot()  # noqa: S314 - repo file, no DTD processing
@@ -357,7 +372,7 @@ def upgrade_project(
     uses_sqlclient = any(_contains(repo / f, "System.Data.SqlClient") for f in p.files)
     if uses_sqlclient and not any(k.id.lower() == "system.data.sqlclient" for k in p.packages):
         p = _with_package(p, "System.Data.SqlClient", "4.8.6")
-    map_packages(p, res, is_test, portable or {})
+    map_packages(p, res, is_test, portable or {}, approved)
     if p.project_type in WEB_TYPES:
         res.notes.append("web project: Microsoft.NET.Sdk.Web (ASP.NET Core shared framework)")
     if xml.get("Sdk"):

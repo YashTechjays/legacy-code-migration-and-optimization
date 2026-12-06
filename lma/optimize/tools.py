@@ -9,6 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from lma.gateway.injection import annotate
 from lma.gateway.redact import redact
 
 # statements a rewrite may contain at the top level (bodies of procedures are free)
@@ -65,7 +66,10 @@ class OptTools:
     def t_read_object(self, name: str) -> dict[str, Any]:
         if name not in self.objects:
             raise ToolError(f"unknown object {name!r}; objects: {', '.join(self.objects)}")
-        return {"name": name, "sql": redact(self.objects[name]).text}
+        raw = self.objects[name]
+        sql, suspect = annotate(raw, redact(raw).text)
+        out = {"name": name, "sql": sql}
+        return out | ({"untrusted_instruction_lines": suspect} if suspect else {})
 
     def t_write_candidate(self, sql: str) -> dict[str, Any]:
         bad = _FORBIDDEN.search(top_level(sql))

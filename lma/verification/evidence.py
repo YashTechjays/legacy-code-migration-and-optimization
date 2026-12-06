@@ -19,6 +19,8 @@ def write_evidence(dir_: Path, slug: str, ev: dict[str, Any]) -> tuple[Path, Pat
 def _mark(r: dict[str, Any]) -> str:
     if not r["ran"]:
         return "not run"
+    if r["passed"] is None:
+        return "inconclusive"
     return "passed" if r["passed"] else "FAILED"
 
 
@@ -61,6 +63,18 @@ def render(ev: dict[str, Any]) -> str:
     ):
         if g.get(k):
             out.append(f"- {label}: " + ", ".join(f"`{x}`" for x in g[k][:20]))
+    if ev.get("untrusted_text"):
+        out += ["", "## Text addressed to an AI model in the legacy files (client data)", ""]
+        out += [f"- `{x}`" for x in ev["untrusted_text"]]
+    rv = ev.get("review") or {}
+    if rv.get("ran"):
+        out += ["", f"## Second-model review ({rv.get('model')}, {rv.get('prompt_version')})", ""]
+        out.append(f"- verdict: {rv.get('verdict')}. {rv.get('notes', '')}")
+        out += [
+            f"- `{f.get('file')}:{f.get('line')}` ({f.get('severity')}): legacy "
+            f"{f.get('legacy')}; migrated {f.get('migrated')}"
+            for f in rv.get("findings", [])[:20]
+        ]
     det = ev.get("deterministic", {})
     out += ["", "## Deterministic changes (rule pack)", ""]
     out += [f"- `{c['path']}` ({c['kind']}): {c['detail']}" for c in det.get("changes", [])] or [

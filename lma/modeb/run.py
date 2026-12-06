@@ -19,12 +19,14 @@ import json
 import re
 import statistics
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from lma.adapters.php.phpstan import run_phpstan
 from lma.envresolver.resolve import resolve_repo
+from lma.gateway.injection import scan_files, untrusted_guard
 from lma.graph.build import build_project
 from lma.ingest.manifest import Manifest
 from lma.migrate.worker import FixResult, FixTask, FixWorker
@@ -35,7 +37,8 @@ from lma.modeb.spec import EndpointSpec, build_spec, endpoints, make_cases
 from lma.modeb.stack import Stack
 from lma.modeb.tools import ModeBTools
 from lma.verification.evidence import write_evidence
-from lma.verification.ladder import Ladder, status_for
+from lma.verification.ladder import DEFAULT_NOT_RUN, Ladder, status_for
+from lma.verification.review import Reviewer, ReviewOutcome, apply_review
 
 Log = Callable[[str, dict[str, Any]], None]
 REQUIRED = (1, 3, 4)  # compile, recorded behaviour, database diff
@@ -80,6 +83,7 @@ class ModeBConfig:
     only: set[str] | None = None  # routes
     perf_tolerance: float = 1.5  # new p50 may be up to 1.5x legacy (+20 ms) before it flags
     changed_only: bool = False  # catch-up: skip endpoints verified on the same legacy files
+    phpstan: bool = True  # PHPStan findings feed the spec and add juggling cases (D25)
 
 
 @dataclass
@@ -205,6 +209,7 @@ async def migrate_endpoint(
     log: Log,
     legacy_files: dict[str, str] | None = None,
     changed: list[str] | None = None,
+    reviewer: Reviewer | None = None,
 ) -> EndpointOutcome:
     vis = visible_spec(spec, recording)
     tools = ModeBTools(
@@ -332,13 +337,37 @@ async def migrate_endpoint(
         why = rep.get("error") or "does not compile"
         ladder.skip(3, f"not replayed: {why}")
         ladder.skip(4, f"not replayed: {why}")
-    ladder.skip(5, "no second model approved yet (open decision)")
     ladder.skip(
         6, "UI parity: response bodies are compared in rung 3; no browser run for this path"
     )
     fired = guards(spec, recording, code, rep) if chk["ok"] and not rep.get("error") else []
     if ladder.rung(7).ran and not ladder.rung(7).passed:
         fired.append("slower than the legacy endpoint in the sandbox (rung 7)")
+    untrusted = scan_files(legacy_root, spec.files)
+    if untrusted:
+        fired.append(untrusted_guard(untrusted))
+    if reviewer is None or not reviewer.available:
+        review = ReviewOutcome(False, reason=reviewer.reason if reviewer else DEFAULT_NOT_RUN[5])
+    elif status_for(ladder, fired, REQUIRED) == "failed":
+        review = ReviewOutcome(False, reason="not reviewed: the endpoint failed its checks")
+    else:
+        old = {f: (legacy_root / f).read_text(errors="replace") for f in spec.files}
+        new = {
+            str(p.relative_to(out)): p.read_text(errors="replace")
+            for p in sorted((out / "app").rglob("*.py"))
+        }
+        facts = {
+            "spec": {"route": spec.route, "inputs": spec.inputs, "reads": spec.reads,
+                     "writes": spec.writes, "response": spec.response},
+            "ladder": [{"check": r.what, "passed": r.passed, "detail": r.detail}
+                       for r in ladder.rungs if r.ran],
+            "guards_fired": fired,
+        }  # fmt: skip
+        review = await reviewer.review(spec.route, "B3 PHP -> FastAPI", old, new, facts)
+        if review.cost_usd:
+            cost += review.cost_usd
+            spent[0] += review.cost_usd
+    apply_review(ladder, fired, review)
     status = status_for(ladder, fired, REQUIRED)
     commit = git(["rev-parse", "HEAD"], out).strip()
     ev = {
@@ -354,11 +383,25 @@ async def migrate_endpoint(
         "prompt_version": MODEB_VERSION,
         "ladder": ladder.as_list(),
         "guards": {"fired": fired, "methods_legacy": 0, "methods_migrated": 0},
+        "review": review.as_dict(),
+        "untrusted_text": untrusted,
         "deterministic": {
             "changes": [],
             "notes": [
                 f"spec: inputs {spec.inputs}, reads {spec.reads}, "
-                f"writes {spec.writes}, response {spec.response}"
+                f"writes {spec.writes}, response {spec.response}",
+                *(
+                    [
+                        f"PHPStan: {len(spec.static_findings)} finding(s) in the endpoint's "
+                        "files: "
+                        + ", ".join(
+                            f"{f['file']}:{f['line']} {f['category']}"
+                            for f in spec.static_findings[:8]
+                        )
+                    ]
+                    if spec.static_findings
+                    else []
+                ),
             ],
             "missing": [],
         },
@@ -406,11 +449,16 @@ async def run_modeb(
     if res.image is None or res.profile.get("language") != "php":
         raise ValueError(f"{repo}: no PHP runtime resolved ({res.label})")
     g, _ = build_project(m)
+    stan = run_phpstan(root) if cfg.phpstan else None
+    if stan is not None:
+        log("phpstan", {"ran": stan.ran, "counts": stan.counts, "error": stan.error})
     specs = []
     for route, script, pat in endpoints(g, repo):
         if cfg.only and route not in cfg.only:
             continue
         s = build_spec(m.project, repo, root, g, route, script, pat)
+        if stan is not None and stan.ran:
+            s.static_findings = [asdict(f) for f in stan.for_files(s.files)]
         s.cases = make_cases(s)
         specs.append(s)
     out = output_repo(m, repo)
@@ -421,6 +469,7 @@ async def run_modeb(
     stack = Stack()
     harness = Harness(m, base / f"run-{stack.run_id}", stack)
     spent = [0.0]
+    reviewer = Reviewer.for_manifest(m, getattr(worker, "model", None))
     try:
         runnable = [s for s in specs if not s.unsupported]
         for s in specs:
@@ -475,6 +524,7 @@ async def run_modeb(
                     log=log,
                     legacy_files=hashes,
                     changed=s_changed,
+                    reviewer=reviewer,
                 )
             )
     finally:
@@ -488,6 +538,18 @@ async def run_modeb(
         "repo": repo,
         "path": "B3 PHP -> FastAPI",
         "runtime": {"image": res.image, "label": res.label, "rung": res.rung_name},
+        "phpstan": (
+            {
+                "ran": stan.ran,
+                "error": stan.error,
+                "seconds": stan.seconds,
+                "counts": stan.counts,
+                "excluded": stan.excluded,
+                "level": stan.level,
+            }
+            if stan is not None
+            else {"ran": False, "error": "switched off (--no-phpstan)"}
+        ),
         "output_repo": str(out),
         "output_head": git(["rev-parse", "HEAD"], out).strip(),
         "started_at": t0.isoformat(timespec="seconds"),
@@ -528,4 +590,12 @@ def render_modeb(r: dict[str, Any]) -> str:
             f"{cases} | "
             f"{re.sub(r'[|]', '/', str(e['detail']))[:180]} |"
         )
+    st = r.get("phpstan") or {}
+    if st.get("ran"):
+        counts = ", ".join(f"{k} {v}" for k, v in st.get("counts", {}).items()) or "none"
+        out += ["", f"PHPStan (level {st.get('level')}, strict rules, {st.get('seconds')} s): "
+                f"{counts}." + (f" Unparsable, excluded: {', '.join(st['excluded'])}."
+                                if st.get("excluded") else "")]  # fmt: skip
+    elif st:
+        out += ["", f"PHPStan did not run: {st.get('error', '')}"]
     return "\n".join(out) + "\n"

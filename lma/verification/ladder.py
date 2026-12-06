@@ -33,7 +33,7 @@ RUNGS = (
 DEFAULT_NOT_RUN = {
     3: "no recorded traffic for this project (traffic recording is not approved)",
     4: "no database snapshot (DB snapshots are not approved; the database is kept as is)",
-    5: "no second model approved yet (open decision: Gemini pending client approval)",
+    5: "no second model approved by the client for this project (D25)",
     6: "not a UI unit, or UI parity runs are not built for this path",
     7: "no performance baseline (optimization comes after parity)",
 }

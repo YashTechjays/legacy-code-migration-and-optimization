@@ -22,6 +22,7 @@ from lma.migrate.workspace import MigrationWorkspace, open_workspace
 from lma.paths.b1_dotnet10 import load_triage_rules
 from lma.planning.run import load_target
 from lma.planning.triage import Thresholds, triage_projects
+from lma.verification.review import Reviewer
 
 
 @dataclass
@@ -100,6 +101,7 @@ async def run_migration(
         portable=plan.portable,
         playbook=playbook,
         log=log,
+        reviewer=Reviewer.for_manifest(plan.manifest, getattr(worker, "model", None)),
     )
     t0 = datetime.now(UTC)
     jobs = await mig.run()

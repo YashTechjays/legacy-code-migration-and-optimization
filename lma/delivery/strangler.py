@@ -67,6 +67,14 @@ def strangler_check(
             network=ns,
         )
         stack.start_proxy(conf, ns)
+        # Wait for the migrated app itself: the driver's own ping goes through nginx, which
+        # answers as soon as legacy is up, so uvicorn could still be starting (502s).
+        stack.drive(
+            legacy,
+            harness.work,
+            {"database": database, "tables": [], "seed": [],
+             "base_url": f"http://127.0.0.1:{NEW_PORT}", "cases": []},
+        )  # fmt: skip
         base = f"http://127.0.0.1:{PROXY_PORT}"
         for r in routes:
             spec = specs.get(r.route)

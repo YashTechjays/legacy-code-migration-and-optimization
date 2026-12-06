@@ -25,7 +25,7 @@ packages:   # lower-case id -> action
   # data
   entityframework: {to: [{id: EntityFramework, version: 6.5.1}],
                      note: "EF 6.5 runs on .NET 10 (keeps EDMX-free code-first models); EF Core 10 is a later refactor"}
-  system.data.sqlclient: {to: [{id: Microsoft.Data.SqlClient, version: 6.0.1}],
+  system.data.sqlclient: {to: [{id: Microsoft.Data.SqlClient, version: 6.1.8}],
                            note: "Microsoft.Data.SqlClient defaults to Encrypt=true: check connection strings"}
   # common libraries
   newtonsoft.json: {min_keep: "12.0", to: [{id: Newtonsoft.Json, version: 13.0.3}]}
@@ -66,11 +66,11 @@ packages:   # lower-case id -> action
   owin: {drop: "ASP.NET Core middleware: refactor"}
 
 frameworks:   # lower-case assembly name -> action (anything not listed and in .NET 10: dropped)
-  system.configuration: {to: [{id: System.Configuration.ConfigurationManager, version: 9.0.0}]}
-  system.runtime.caching: {to: [{id: System.Runtime.Caching, version: 9.0.0}]}
+  system.configuration: {to: [{id: System.Configuration.ConfigurationManager, version: 10.0.15}]}
+  system.runtime.caching: {to: [{id: System.Runtime.Caching, version: 10.0.15}]}
   system.servicemodel: {to: [{id: System.ServiceModel.Http, version: 8.1.0}, {id: System.ServiceModel.Primitives, version: 8.1.0}],
                         note: "WCF client only; a WCF server is gated for a person"}
-  system.drawing: {to: [{id: System.Drawing.Common, version: 9.0.0}], note: "System.Drawing.Common is Windows-only on .NET 10"}
+  system.drawing: {to: [{id: System.Drawing.Common, version: 10.0.15}], note: "System.Drawing.Common is Windows-only on .NET 10"}
   system.web.extensions: {missing: "JavaScriptSerializer / ASP.NET AJAX: no .NET 10 equivalent (System.Text.Json)"}
   system.web: {missing: "System.Web: ASP.NET Core (web projects get Microsoft.AspNetCore.App)"}
   system.web.services: {missing: "ASMX: gated for a person"}
@@ -89,3 +89,24 @@ policy:   # checked on every migrated unit; a hit sends the unit to a person (ne
      reason: "System.Runtime.Serialization.Formatters compatibility package: unsupported, for migration only"}
   - {id: not-implemented, pattern: 'throw\s+new\s+(?:NotImplementedException|PlatformNotSupportedException)\s*\(',
      new_only: true, reason: "new NotImplemented/PlatformNotSupported throw: logic may have been switched off"}
+  - {id: analyzer-suppressed, pattern: 'NoWarn>[^<]*(?:SYSLIB|CA1416)|EnableNETAnalyzers>\s*false|CA1416[^<]*</WarningsNotAsErrors', files: csproj,
+     reason: ".NET obsolete/platform warnings switched off in the project: they hide APIs that break on .NET 10 or Linux"}
+  - {id: analyzer-pragma, pattern: '#\s*pragma\s+warning\s+disable[^\r\n]*(?:SYSLIB|CA1416)|SuppressMessage\([^)]*CA1416',
+     new_only: true, reason: "new suppression of a .NET obsolete/platform warning: the API may break on .NET 10 or Linux"}
+
+# .NET SDK diagnostics on the MIGRATED build (D25: the deterministic part of Microsoft's
+# tooling). A hit in the unit's own files sends the unit to a person (needs-review).
+analyzer_warnings:
+  - {id: obsolete-api, code: '^(?:SYSLIB0\d{3}|ASPDEPR\d{3})$',
+     reason: "API obsolete in .NET or ASP.NET Core (SYSLIB0xxx / ASPDEPRxxx): replace it or agree with a person"}
+  - {id: vulnerable-package, code: '^NU190[1-4]$',
+     reason: "package with a known security vulnerability (NuGet audit): pick a fixed version"}
+  - {id: windows-only-api, code: '^CA1416$',
+     reason: "Windows-only API (CA1416): it fails or throws on Linux hosts"}
+
+# Targets used only for a gated unit a person has approved (`lma migrate --approve`, D25).
+# Keyed by the triage gate tag. Versions checked on nuget.org on 2026-12-06.
+approved_targets:
+  wcf-server:
+    packages: [{id: CoreWCF.Primitives, version: 1.9.2}, {id: CoreWCF.Http, version: 1.9.2}]
+    note: "server WCF -> CoreWCF: keep the [ServiceContract]/[OperationContract] types; hosting moves from .svc / ServiceHost to ASP.NET Core (AddServiceModelServices + UseServiceModel). NetTcp, MSMQ and WS-* features need their own CoreWCF packages or a person's decision."

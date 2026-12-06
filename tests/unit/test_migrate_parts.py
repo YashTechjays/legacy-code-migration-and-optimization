@@ -54,8 +54,8 @@ def test_upgrade_library_to_sdk_style(repo: Path) -> None:
 def test_upgrade_maps_sqlclient_and_configuration(repo: Path) -> None:
     p = _proj(repo, "Shop.Data")
     res = upgrade_project(repo, p, is_test=False)
-    assert res.packages.get("Microsoft.Data.SqlClient") == "6.0.1"
-    assert res.packages.get("System.Configuration.ConfigurationManager") == "9.0.0"
+    assert res.packages.get("Microsoft.Data.SqlClient") == "6.1.8"
+    assert res.packages.get("System.Configuration.ConfigurationManager") == "10.0.15"
     src = (repo / "Shop.Data/OrderStore.cs").read_text()
     assert "Microsoft.Data.SqlClient" in src and "System.Data.SqlClient" not in src
     assert any("Encrypt=true" in n for n in res.notes)

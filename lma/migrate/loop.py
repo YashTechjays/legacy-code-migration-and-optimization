@@ -30,6 +30,7 @@ from typing import Any
 
 from lma.adapters.dotnet.projects import ProjectInfo, parse_project
 from lma.adapters.dotnet.sidecar import SidecarUnavailable, run_sidecar
+from lma.gateway.injection import scan_files, untrusted_guard
 from lma.migrate.jobs import FINISHED, Job, JobStore
 from lma.migrate.prompts import FIX_VERSION
 from lma.migrate.sandbox import DotnetSandbox, StepResult, TestRun
@@ -39,8 +40,9 @@ from lma.migrate.worker import FixResult, FixTask, FixWorker
 from lma.migrate.workspace import MIGRATION, MigrationWorkspace, git, git_ok
 from lma.paths.b1_dotnet10.upgrade import UpgradeResult, package_map, upgrade_project
 from lma.verification.evidence import write_evidence
-from lma.verification.guards import GuardReport, compare, method_index, policy_hits
-from lma.verification.ladder import Ladder, Rung, status_for
+from lma.verification.guards import GuardReport, analyzer_hits, compare, method_index, policy_hits
+from lma.verification.ladder import DEFAULT_NOT_RUN, Ladder, Rung, status_for
+from lma.verification.review import Reviewer, ReviewOutcome, apply_review
 
 # (repo root, unit folder, repo-relative files) -> {"Type::Method": arity}
 MethodIndexer = Callable[[Path, str, list[str]], dict[str, int]]
@@ -123,8 +125,10 @@ class Migrator:
         portable: dict[str, bool | None] | None = None,
         playbook: Playbook | None = None,
         log: Log | None = None,
+        reviewer: Reviewer | None = None,
     ) -> None:
         self.project = project
+        self.reviewer = reviewer
         self.ws = ws
         self.units = units
         self.by_id = {u.id: u for u in units}
@@ -230,7 +234,13 @@ class Migrator:
         tree = self.ws.worktree(u.slug, fresh=True)
         repo = self.ws.repo_dir(tree)
         p = self.projects[u.id]
-        up = upgrade_project(repo, p, is_test=u.is_test, portable=self.portable)
+        up = upgrade_project(
+            repo,
+            p,
+            is_test=u.is_test,
+            portable=self.portable,
+            approved=u.gate_reasons if job.approved_by else None,
+        )
         self.ws.commit(tree, f"B1 deterministic upgrade: {u.name}\n\nrule pack b1_dotnet10")
         return await self._fix_and_finish(u, job, tree, up, {})
 
@@ -373,8 +383,15 @@ class Migrator:
 
         api = api_changes(git(["diff", det_commit, "HEAD"], tree)) if attempts else {}
         guards = self._guards(u, repo, tree)
-        ladder = Ladder.new()
         b = check.build
+        if b.ok:
+            unit_dir = u.dir if u.dir not in ("", ".") else ""
+            guards.policy += analyzer_hits(
+                package_map().get("analyzer_warnings", []),
+                b.warnings,
+                self.ws.rel(unit_dir) if unit_dir else self.ws.subdir or "",
+            )
+        ladder = Ladder.new()
         ladder.record(1, b.ok, f"{len(b.errors)} error(s), {len(b.warnings)} warning(s)")
         tests_ev = None
         covering = self.covering_tests(u)
@@ -399,7 +416,14 @@ class Migrator:
             ladder.skip(2, "no test project references this unit")
         if u.kind in ("webforms", "mvc", "web", "webapi"):
             ladder.skip(6, "UI parity (Playwright) needs the legacy app running; no Windows host")
-        fired = guards.fired
+        fired = list(guards.fired)
+        untrusted = scan_files(self.legacy_repo(), [*u.files, *u.content])
+        if untrusted:
+            fired.append(untrusted_guard(untrusted))
+        review = await self._review(u, repo, ladder, fired)
+        if review.cost_usd:
+            unit_cost += review.cost_usd
+            self.spent += review.cost_usd
         status = status_for(ladder, fired)
         if not check.ok and not stop:
             stop = "checks failed"
@@ -426,7 +450,9 @@ class Migrator:
             "approved_by": job.approved_by,
             "prompt_version": FIX_VERSION,
             "ladder": ladder.as_list(),
-            "guards": guards.as_dict(),
+            "guards": guards.as_dict() | {"fired": fired},
+            "review": review.as_dict(),
+            "untrusted_text": untrusted,
             "deterministic": {
                 "changes": [c.__dict__ for c in up.changes],
                 "notes": up.notes,
@@ -497,6 +523,46 @@ class Migrator:
         if prev is not None:
             ctx["previous"] = prev.error or prev.summary
         return ctx
+
+    async def _review(self, u: Unit, repo: Path, ladder: Ladder, fired: list[str]) -> ReviewOutcome:
+        """Rung 5 on the files this migration changed (unchanged files are not sent)."""
+        if self.reviewer is None or not self.reviewer.available:
+            out = ReviewOutcome(
+                False, reason=self.reviewer.reason if self.reviewer else DEFAULT_NOT_RUN[5]
+            )
+        elif status_for(ladder, fired) == "failed":
+            out = ReviewOutcome(False, reason="not reviewed: the unit failed its checks")
+        else:
+            legacy_root = self.legacy_repo()
+            try:
+                files = sorted(set(u.files) | set(parse_project(repo, u.path).files) | {u.path})
+            except Exception:
+                files = sorted(set(u.files) | {u.path})
+            old: dict[str, str] = {}
+            new: dict[str, str] = {}
+            for f in files:
+                a, b = _read_text(legacy_root / f), _read_text(repo / f)
+                if a == b:
+                    continue
+                if a is not None:
+                    old[f] = a
+                if b is not None:
+                    new[f] = b
+            facts = {
+                "ladder": [
+                    {"check": r.what, "ran": r.ran, "passed": r.passed, "detail": r.detail}
+                    for r in ladder.rungs
+                    if r.ran
+                ],
+                "guards_fired": fired,
+                "unchanged_files_not_sent": len(files) - len(set(old) | set(new)),
+            }
+            out = await self.reviewer.review(
+                u.name, "B1 .NET Framework -> .NET 10", old, new, facts
+            )
+        apply_review(ladder, fired, out)
+        self.log("review", {"unit": u.name, "ran": out.ran, "verdict": out.verdict})
+        return out
 
     def _guards(self, u: Unit, repo: Path, tree: Path) -> GuardReport:
         """Guards for the unit, plus any other unit whose files this branch changed."""
@@ -674,3 +740,10 @@ def _carry_compile_items(legacy_repo: Path, repo: Path, project: str) -> list[st
     text = text.replace("</Project>", f"  <ItemGroup>\n{items}  </ItemGroup>\n</Project>", 1)
     path.write_text(text, encoding="utf-8")
     return missing
+
+
+def _read_text(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8-sig", errors="replace")
+    except OSError:
+        return None

@@ -17,6 +17,7 @@ from typing import Any
 import sqlglot
 from sqlglot import exp
 
+from lma.adapters.php.phpstan import JUGGLING
 from lma.ir import IRGraph
 
 _INPUT = re.compile(r"\$_(GET|POST|REQUEST|COOKIE|SESSION|SERVER)\[\s*['\"](\w+)['\"]\s*\]")
@@ -63,6 +64,8 @@ class EndpointSpec:
     session: bool = False
     files: list[str] = field(default_factory=list)  # legacy files the endpoint runs
     boundaries: list[str] = field(default_factory=list)  # numbers the code compares with
+    # PHPStan findings in the endpoint's files (D25): type juggling, removed APIs, ...
+    static_findings: list[dict[str, Any]] = field(default_factory=list)
     cases: list[Case] = field(default_factory=list)
     unsupported: list[str] = field(default_factory=list)
 
@@ -170,6 +173,15 @@ def _normal(p: str) -> str:
 SEED_N = 3  # base rows per table
 
 
+JUGGLING_VALUES = (
+    ("0", "string zero (falsy in PHP)"),
+    ("", "empty string"),
+    (" 1", "leading space (numeric in PHP)"),
+    ("1.0", "decimal form of 1"),
+    ("1e0", "exponent form of 1"),
+)
+
+
 def make_cases(spec: EndpointSpec) -> list[Case]:
     """Deterministic cases from the inputs: typical, missing, wrong type, PHP type juggling.
     Every third distinct case is hidden from the agent."""
@@ -215,6 +227,19 @@ def make_cases(spec: EndpointSpec) -> list[Case]:
     else:
         cases.append(Case("get", "GET", path, why="plain request"))
         cases.append(Case("post", "POST", path, form={"x": "1"}, why="unexpected POST"))
+    juggling = sorted({f["category"] for f in spec.static_findings} & JUGGLING)
+    if juggling and (posts or gets):
+        # PHPStan saw loose comparisons / truthiness in this endpoint: add the values where
+        # PHP's answer differs from a strict language. The legacy run decides what is right.
+        why_all = ", ".join(juggling)
+        for i, (v, why) in enumerate(JUGGLING_VALUES):
+            if posts:
+                form = {posts[0]: v, **{o: "1" for o in posts[1:]}}
+                cases.append(Case(f"post-j{i}", "POST", path, form=form, why=f"{why} ({why_all})"))
+            else:
+                cases.append(
+                    Case(f"get-j{i}", "GET", path, query={gets[0]: v}, why=f"{why} ({why_all})")
+                )
     for i, c in enumerate(cases):
         c.hidden = i % 3 == 2
     return cases

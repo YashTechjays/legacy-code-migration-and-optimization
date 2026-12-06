@@ -114,6 +114,20 @@ class DatabaseSpec(BaseModel):
     schema_files: list[str] = Field(default_factory=list)
 
 
+class SecondModelSpec(BaseModel):
+    """The second model the client approved for this project (D25): rung 5 review only."""
+
+    model: str  # provider:model, the exact id that was approved, e.g. gemini:<model id>
+    approved_by: str  # who approved it; empty means not approved
+
+    @field_validator("approved_by")
+    @classmethod
+    def _named(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("second_model.approved_by must name who approved the model")
+        return v
+
+
 class Manifest(BaseModel):
     project: str
     description: str = ""
@@ -123,6 +137,7 @@ class Manifest(BaseModel):
     # Homegrown DB helpers whose FIRST argument is a table name, e.g. osCommerce's
     # tep_db_perform(TABLE_ORDERS, $data) -> {tep_db_perform: W}. Explicit, never guessed.
     table_helpers: dict[str, Literal["R", "W"]] = Field(default_factory=dict)
+    second_model: SecondModelSpec | None = None  # absent: rung 5 is reported "not run"
     base_dir: Path = Path(".")  # directory of the manifest file; relative paths resolve here
     workspace_root: Path = Path("./workspaces")  # where `lma fetch` puts git clones
 

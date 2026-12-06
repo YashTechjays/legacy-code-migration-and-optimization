@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from lma.gateway.injection import annotate, mark_line
 from lma.gateway.redact import redact
 
 WRITABLE = ("app/",)
@@ -94,7 +95,9 @@ class ModeBTools:
         lines = full.read_text(encoding="utf-8", errors="replace").splitlines()
         chunk = lines[max(0, start_line - 1) : max(0, start_line - 1) + MAX_LINES]
         r = redact("\n".join(f"{i}: {ln}" for i, ln in enumerate(chunk, max(1, start_line))))
-        return {"path": rel, "where": where, "lines": len(lines), "text": r.text}
+        text, suspect = annotate("\n".join(chunk), r.text, max(1, start_line))
+        out = {"path": rel, "where": where, "lines": len(lines), "text": text}
+        return out | ({"untrusted_instruction_lines": suspect} if suspect else {})
 
     def t_search(self, pattern: str, where: str = "legacy") -> dict[str, Any]:
         try:
@@ -108,9 +111,8 @@ class ModeBTools:
                 continue
             for i, ln in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
                 if rx.search(ln):
-                    hits.append(
-                        f"{p.relative_to(root).as_posix()}:{i}: {redact(ln.strip()[:200]).text}"
-                    )
+                    rel = p.relative_to(root).as_posix()
+                    hits.append(mark_line(f"{rel}:{i}: {redact(ln.strip()[:200]).text}", ln))
         return {"hits": hits[:60]}
 
     # ------------------------------------------------------------------ write

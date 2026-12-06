@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from lma.gateway.injection import annotate, mark_line
 from lma.gateway.redact import redact
 from lma.migrate.sandbox import DotnetSandbox, StepResult, TestRun
 
@@ -163,15 +164,17 @@ class UnitTools:
         chunk = lines[start - 1 : start - 1 + max(1, min(max_lines, MAX_READ_LINES))]
         text = "\n".join(f"{i}: {ln}" for i, ln in enumerate(chunk, start))
         r = redact(text)
-        return {
+        shown, suspect = annotate("\n".join(chunk), r.text, start)
+        out = {
             "path": rel,
             "legacy": legacy,
             "lines": len(lines),
             "from": start,
             "to": start + len(chunk) - 1,
-            "text": r.text,
+            "text": shown,
             "redactions": r.count,
         }
+        return out | ({"untrusted_instruction_lines": suspect} if suspect else {})
 
     def t_search(self, pattern: str, glob: str = "*.cs", legacy: bool = False) -> dict[str, Any]:
         try:
@@ -188,7 +191,7 @@ class UnitTools:
                 p.read_text(encoding="utf-8-sig", errors="replace").splitlines(), 1
             ):
                 if rx.search(ln):
-                    hits.append(f"{r}:{i}: {redact(ln.strip()[:200]).text}")
+                    hits.append(mark_line(f"{r}:{i}: {redact(ln.strip()[:200]).text}", ln))
                     if len(hits) >= MAX_SEARCH_HITS:
                         return {"hits": hits, "truncated": True}
         return {"hits": hits, "truncated": False}

@@ -16,6 +16,7 @@ from rich.markup import escape
 from rich.table import Table
 
 from lma.config import get_settings
+from lma.verification.review import Reviewer
 
 console = Console()
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -136,6 +137,7 @@ def migrate(
         portable=plan.portable,
         playbook=playbook_for(s.lma_workspace_root.resolve(), plan.manifest.project),
         log=_printer,
+        reviewer=Reviewer.for_manifest(plan.manifest, getattr(w, "model", None)),
     )
 
     def decide(payload: dict[str, Any]) -> str | bool:
@@ -237,6 +239,7 @@ def catchup(
         raise typer.Exit(2) from e
     sandbox = DotnetSandbox()
     jobs_store = _store(store)
+    cw = None if plan_only else _worker(worker, model)
     mig = Migrator(
         project=plan.manifest.project,
         ws=plan.ws,
@@ -244,12 +247,13 @@ def catchup(
         projects=plan.projects,
         store=jobs_store,
         sandbox=sandbox,
-        worker=None if plan_only else _worker(worker, model),
+        worker=cw,
         indexer=sidecar_indexer(s.lma_roslyn_image),
         cfg=LoopConfig(unit_budget_usd=unit_budget, run_budget_usd=run_budget),
         portable=plan.portable,
         playbook=playbook_for(s.lma_workspace_root.resolve(), plan.manifest.project),
         log=_printer,
+        reviewer=Reviewer.for_manifest(plan.manifest, getattr(cw, "model", None)),
     )
 
     async def go() -> None:
@@ -326,6 +330,7 @@ def register(app: typer.Typer) -> None:
     app.command("deliver")(deliver)
     app.command("data-dryrun")(data_dryrun)
     app.command("optimize")(optimize)
+    app.command("phpstan")(phpstan_cmd)
 
 
 def env(
@@ -379,6 +384,9 @@ def modeb(
     changed_only: Annotated[
         bool, typer.Option(help="catch-up: skip endpoints verified on unchanged legacy files")
     ] = False,
+    phpstan: Annotated[
+        bool, typer.Option(help="PHPStan findings feed the spec and add juggling cases")
+    ] = True,
 ) -> None:
     """Mode B (B3): record legacy PHP endpoints, generate FastAPI, replay and verify.
     Re-running is the catch-up: endpoints are re-recorded and the existing port replayed;
@@ -406,6 +414,7 @@ def modeb(
         run_budget_usd=run_budget,
         only=set(endpoint) if endpoint else None,
         changed_only=changed_only,
+        phpstan=phpstan,
     )
     try:
         result = asyncio.run(run_modeb(m, repo, worker=w, cfg=cfg, log=_printer))
@@ -537,3 +546,35 @@ def optimize(
     )
     console.print(render_optimization(r))
     console.print(f"written: {(m.workspace_root / m.project / 'optimize' / r['report']).resolve()}")
+
+
+def phpstan_cmd(
+    target: Annotated[Path, typer.Argument(exists=True, help="target folder or manifest.yaml")],
+    repo: Annotated[str, typer.Option(help="the PHP repo to analyse")],
+) -> None:
+    """PHPStan with the strict rules on one PHP repo, offline in Docker (`make phpstan` builds
+    the image). Writes runs/phpstan-<project>-<repo>.json and prints the counts."""
+    import json
+
+    from lma.adapters.php.phpstan import run_phpstan
+    from lma.planning.run import load_target
+
+    s = get_settings()
+    m = load_target(target, s.lma_workspace_root)
+    spec = next((r for r in m.repos if r.name == repo), None)
+    if spec is None:
+        raise typer.BadParameter(f"no repo {repo!r} in the manifest")
+    rep = run_phpstan(m.repo_root(spec))
+    if not rep.ran:
+        console.print(f"[red]{escape(rep.error)}[/]")
+        raise typer.Exit(2)
+    RUNS_DIR.mkdir(parents=True, exist_ok=True)
+    out = RUNS_DIR / f"phpstan-{m.project}-{repo}.json"
+    out.write_text(json.dumps(rep.as_dict(), indent=1), encoding="utf-8")
+    console.print(
+        f"{len(rep.findings)} finding(s) in {rep.files_with_findings} file(s), "
+        f"{rep.seconds} s: {rep.counts}"
+    )
+    if rep.excluded:
+        console.print(f"unparsable (excluded, listed as parse-error): {', '.join(rep.excluded)}")
+    console.print(f"report: {out}")
