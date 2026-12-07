@@ -4,11 +4,13 @@ Idempotent: the project's Feature nodes (and their edges) are replaced on every 
 ids come from the primary entry point, not from the model's name, so they are stable across
 runs. A re-ingest of the project (`replace_project`) removes them; run `lma features` again.
 
-Feature properties: name, description, feature_kind (feature | shared), entries, tables
+Feature properties: name, description, feature_kind (feature | shared | plugin), entries, tables
 (own reads / writes), calls_features / called_by_features, shares_tables_with, rules
-(text + citation, cited rules only), unknowns, unresolved, named_by, cluster_rule.
-Location = the primary entry point. BELONGS_TO carries role (entry | handler | member) and
-the member's own location as evidence.
+(text + citation, cited rules only), unknowns, unresolved, named_by, cluster_rule, and for
+plug-in families plugin_dir, loaders (the unresolved includes) and loaded_by_features
+(candidates); features list loads_plugins.
+Location = the primary entry point. BELONGS_TO carries role (entry | handler | member |
+plugin) and the member's own location as evidence.
 """
 
 from __future__ import annotations
@@ -47,7 +49,7 @@ def feature_rows(
         reads, writes = own_tables(g, c.members)
         key = c.id.removeprefix("Feature:")
         primary = c.primary
-        loc = _loc(primary.cite if primary else None)
+        loc = _loc(primary.cite if primary else (c.loaders[0][1] if c.loaders else None))
         props: dict[str, Any] = {
             "uid": f"{p}|{c.id}",
             "id": c.id,
@@ -80,12 +82,16 @@ def feature_rows(
             "prompt_version": FEATURE_PROMPT_VERSION if n.named_by != "deterministic" else "",
             "cluster_rule": "; ".join(c.rule),
             "truncated": c.truncated,
+            "loads_plugins": c.loads_plugins,
+            "loaded_by_features": c.loaded_by_features,
+            "plugin_dir": c.plugin_dir,
+            "loaders": [f"{raw} {ct}".strip() for raw, ct in c.loaders],
         }
         props.update(loc)
         nodes.append({k: v for k, v in props.items() if v is not None})
         roles: dict[str, str] = {e.id: "entry" for e in c.entries}
         for h in c.handlers:
-            roles.setdefault(h, "handler")
+            roles.setdefault(h, "plugin" if c.kind == "plugin" else "handler")
         for f in c.members:
             roles.setdefault(f, "member")
         for src, role in sorted(roles.items()):

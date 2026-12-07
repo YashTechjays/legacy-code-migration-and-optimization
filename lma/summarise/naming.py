@@ -69,6 +69,8 @@ class NamingStats:
 def default_name(c: Cluster) -> str:
     if c.kind == "shared":
         return f"Shared code in {c.repo}"
+    if c.kind == "plugin":
+        return f"Plug-ins in {c.plugin_dir}"
     p = c.primary
     return p.name if p else c.id
 
@@ -130,6 +132,14 @@ class FeatureNamer:
     async def prompt(self, c: Cluster) -> tuple[str, Spans, int, int]:
         spans = Spans()
         out: list[str] = [f"Feature {c.id} (found deterministically: {'; '.join(c.rule)}).", ""]
+        if c.kind == "plugin":
+            out.append("Plug-in family: no entry point of its own. Loaded at runtime by:")
+            for raw, lcite in c.loaders:
+                what = "the files it runs are configuration"
+                out.append(f"  - UNRESOLVED dynamic include {raw} {lcite}: {what}")
+                spans.add_cite(lcite)
+            for other in c.loaded_by_features[:10]:
+                out.append(f"  - may be loaded by feature {other} (candidate, not a resolved call)")
         out.append("Entry points:")
         for ep in c.entries:
             sched = f" schedule {ep.schedule}" if ep.schedule else ""
@@ -279,11 +289,18 @@ class FeatureNamer:
             status=status,
         )
 
-    async def name_all(self, fm: FeatureMap, max_features: int | None = None) -> list[Named]:
+    async def name_all(
+        self, fm: FeatureMap, max_features: int | None = None, kind: str | None = None
+    ) -> list[Named]:
+        """Name the clusters in order; `max_features` / `kind` limit which ones go to the
+        model (the rest keep a deterministic name, status not_named)."""
         sem = asyncio.Semaphore(max(1, self.budget.caps.concurrency))
 
         async def one(i: int, c: Cluster) -> Named:
-            if max_features is not None and i >= max_features and c.kind != "shared":
+            skip = (max_features is not None and i >= max_features) or (
+                kind is not None and c.kind != kind
+            )
+            if skip and c.kind != "shared":
                 self.stats.features += 1
                 return Named(c, default_name(c), default_description(self.g, c), status="not_named")
             async with sem:
