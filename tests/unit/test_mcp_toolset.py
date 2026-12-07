@@ -17,7 +17,7 @@ async def test_demo_toolset_is_four_read_only_tools() -> None:
 
 
 async def test_full_toolset_and_unknown_tool() -> None:
-    assert len(await build_server("demo").list_tools()) == 13
+    assert len(await build_server("demo").list_tools()) == 14  # + semantic_search (D28)
     with pytest.raises(ValueError, match="unknown tools"):
         build_server("demo", ["drop_database"])
 

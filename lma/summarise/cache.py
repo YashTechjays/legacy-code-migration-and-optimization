@@ -7,8 +7,8 @@
 - `lma_summaries`: (project, node_id) -> the cache key of its current summary, so the MCP
   tool can answer `get_summary` without knowing the model or prompt version.
 
-Embeddings: not stored. pgvector is available, but there is no embedding model here (no
-key, no local model), so nothing is embedded rather than something made up.
+Embeddings of these summaries live in their own table (lma_embeddings, lma/summarise/
+vectors.py), made by a local model (`lma embed`, lma/summarise/embed.py).
 """
 
 from __future__ import annotations

@@ -1,0 +1,133 @@
+# Labelled queries for semantic_search vs search_code (recall@5 by file).
+# Labels were written from the source layout BEFORE either tool was run on them; a query
+# is a hit when any of its expected files is among the first 5 distinct files a tool
+# returns. Paths are repo-relative, as on the graph. Projects: feat-oscommerce (osCommerce
+# 2.3.4: repos storefront, admin, install) and feat-demo (demo-targets).
+# Basis for each label: the file named defines the code the question is about (checked by
+# grep / reading the file; see the `basis` field).
+queries:
+  - id: osc-password-hash
+    project: feat-oscommerce
+    query: where are customer passwords hashed and checked
+    expect: [storefront/includes/functions/password_funcs.php, storefront/includes/classes/passwordhash.php,
+             admin/includes/functions/password_funcs.php, admin/includes/classes/passwordhash.php]
+    basis: tep_validate_password / tep_encrypt_password and the PasswordHash class
+  - id: osc-cc-validation
+    project: feat-oscommerce
+    query: validate a credit card number
+    expect: [storefront/includes/classes/cc_validation.php]
+    basis: class cc_validation
+  - id: osc-email
+    project: feat-oscommerce
+    query: send an email to the customer
+    expect: [storefront/includes/classes/email.php, storefront/includes/functions/general.php,
+             admin/includes/classes/email.php, admin/includes/functions/general.php]
+    basis: class email; tep_mail() in general.php (both repos)
+  - id: osc-currency
+    project: feat-oscommerce
+    query: currency conversion and price formatting
+    expect: [storefront/includes/classes/currencies.php, admin/includes/classes/currencies.php]
+    basis: class currencies (format, calculate_price)
+  - id: osc-basket
+    project: feat-oscommerce
+    query: items in the shopping basket kept for a customer
+    expect: [storefront/includes/classes/shopping_cart.php, admin/includes/classes/shopping_cart.php,
+             storefront/shopping_cart.php]
+    basis: class shoppingCart (add_cart, restore_contents)
+  - id: osc-sessions
+    project: feat-oscommerce
+    query: storing PHP sessions in the database
+    expect: [storefront/includes/functions/sessions.php, admin/includes/functions/sessions.php]
+    basis: _sess_read / _sess_write on table sessions
+  - id: osc-whos-online
+    project: feat-oscommerce
+    query: track which visitors are currently on the site
+    expect: [storefront/includes/functions/whos_online.php, admin/whos_online.php]
+    basis: tep_update_whos_online; admin whos_online page
+  - id: osc-backup
+    project: feat-oscommerce
+    query: admin backup of the database to a downloadable file
+    expect: [admin/backup.php]
+    basis: admin backup page (backupnow / restore actions)
+  - id: osc-invoice
+    project: feat-oscommerce
+    query: print an invoice for an order in the admin
+    expect: [admin/invoice.php, admin/packingslip.php]
+    basis: admin invoice page
+  - id: osc-password-reset
+    project: feat-oscommerce
+    query: customer forgot password and gets a reset link by email
+    expect: [storefront/password_forgotten.php, storefront/password_reset.php]
+    basis: the two storefront pages
+  - id: osc-banners
+    project: feat-oscommerce
+    query: rotating banner advertisements and their view statistics
+    expect: [storefront/includes/functions/banner.php, admin/banner_manager.php,
+             admin/banner_statistics.php]
+    basis: tep_display_banner / tep_update_banner_display_count; admin banner pages
+  - id: osc-tax
+    project: feat-oscommerce
+    query: tax rate for a product depending on the customer's country and zone
+    expect: [storefront/includes/functions/general.php, admin/tax_rates.php, admin/geo_zones.php,
+             admin/includes/functions/general.php]
+    basis: tep_get_tax_rate in general.php; admin tax pages
+  - id: osc-reviews
+    project: feat-oscommerce
+    query: customers write reviews of products
+    expect: [storefront/product_reviews_write.php, storefront/product_reviews.php,
+             storefront/reviews.php, storefront/product_reviews_info.php, admin/reviews.php]
+    basis: the review pages
+  - id: osc-checkout-process
+    project: feat-oscommerce
+    query: save the order and run the payment after the customer confirms checkout
+    expect: [storefront/checkout_process.php]
+    basis: checkout_process.php inserts into orders and calls $payment_modules->before_process
+  - id: osc-action-recorder
+    project: feat-oscommerce
+    query: limit repeated failed login attempts
+    expect: [storefront/includes/classes/action_recorder.php, admin/includes/classes/action_recorder.php,
+             admin/action_recorder.php, storefront/includes/modules/action_recorder/ar_admin_login.php,
+             storefront/includes/modules/action_recorder/ar_reset_password.php, admin/login.php]
+    basis: class actionRecorder and its ar_* modules; admin login uses it
+  - id: osc-newsletter
+    project: feat-oscommerce
+    query: newsletter subscription and sending newsletters
+    expect: [storefront/account_newsletters.php, admin/newsletters.php]
+    basis: the storefront subscription page and the admin newsletter page
+  - id: osc-gzip
+    project: feat-oscommerce
+    query: compress the page output
+    expect: [storefront/includes/functions/gzip_compression.php]
+    basis: tep_check_gzip / tep_gzip_output
+  - id: osc-paging
+    project: feat-oscommerce
+    query: split long result lists into pages
+    expect: [storefront/includes/classes/split_page_results.php,
+             admin/includes/classes/split_page_results.php]
+    basis: class splitPageResults
+  - id: demo-invoice
+    project: feat-demo
+    query: who creates invoices for orders
+    expect: [billing-api/api/invoice.php]
+    basis: EXPECTED.md Q1/Q2 (create_invoice)
+  - id: demo-notify
+    project: feat-demo
+    query: notify the customer by sms or email
+    expect: [shop-web/lib/notify.php]
+    basis: EXPECTED.md Q3
+  - id: demo-nightly
+    project: feat-demo
+    query: nightly revenue job
+    expect: [reports/cron/daily_revenue.php]
+    basis: EXPECTED.md Q2 step 5
+  - id: demo-db-credentials
+    project: feat-demo
+    query: database credentials and connection setup
+    expect: [shop-web/lib/db.php, shop-web/config.php, billing-api/inc/db.php, reports/lib/db.php]
+    basis: db_connect / billing_db / config constants
+  - id: demo-slow-report
+    project: feat-demo
+    query: why is the monthly revenue report slow
+    expect: [reports/web/monthly_revenue.php, reports/sql/sp_monthly_revenue_report.sql,
+             reports/sql/v_monthly_revenue.sql]
+    basis: EXPECTED.md Q4

@@ -1,0 +1,332 @@
+{
+ "mapper": "v1",
+ "features": 98,
+ "plugin_families": 0,
+ "entries_labelled": 109,
+ "entries_missing": [],
+ "purity": 0.954,
+ "wrong_merges": 3,
+ "wrong_merges_area": 3,
+ "wrong_merge_detail": [
+  {
+   "cluster": "Feature:admin:ext-modules-payment-moneybookers-activation",
+   "truth": {
+    "admin-mailing": 1,
+    "admin-modules": 1,
+    "admin-orders": 1
+   }
+  },
+  {
+   "cluster": "Feature:storefront:account",
+   "truth": {
+    "account-profile": 1,
+    "checkout": 1
+   }
+  },
+  {
+   "cluster": "Feature:storefront:contact-us",
+   "truth": {
+    "account-auth": 1,
+    "contact": 1,
+    "tell-a-friend": 1
+   }
+  }
+ ],
+ "pair_precision": 0.462,
+ "pair_recall": 0.021,
+ "functions_labelled": 60,
+ "function_coverage": 0.867,
+ "function_placed": 53,
+ "function_precision": 0.965,
+ "function_misplaced": [
+  {
+   "function": "Function:admin:order::query",
+   "allowed": [
+    "admin-orders"
+   ],
+   "got": "none"
+  },
+  {
+   "function": "Function:admin:tep_address_format",
+   "allowed": [
+    "admin-orders"
+   ],
+   "got": [
+    "admin-mailing"
+   ]
+  },
+  {
+   "function": "Function:admin:tep_get_zone_code",
+   "allowed": [
+    "admin-orders"
+   ],
+   "got": [
+    "admin-mailing"
+   ]
+  },
+  {
+   "function": "Function:admin:tep_remove_order",
+   "allowed": [
+    "admin-orders"
+   ],
+   "got": [
+    "admin-mailing"
+   ]
+  },
+  {
+   "function": "Function:storefront:order::cart",
+   "allowed": [
+    "cart",
+    "checkout",
+    "payment-gateways"
+   ],
+   "got": "none"
+  },
+  {
+   "function": "Function:storefront:order::query",
+   "allowed": [
+    "account-profile",
+    "checkout",
+    "payment-gateways"
+   ],
+   "got": "none"
+  },
+  {
+   "function": "Function:storefront:order_total::process",
+   "allowed": [
+    "checkout",
+    "payment-gateways"
+   ],
+   "got": "none"
+  },
+  {
+   "function": "Function:storefront:payment::confirmation",
+   "allowed": [
+    "checkout"
+   ],
+   "got": "none"
+  },
+  {
+   "function": "Function:storefront:payment::selection",
+   "allowed": [
+    "checkout"
+   ],
+   "got": "none"
+  },
+  {
+   "function": "Function:storefront:shipping::quote",
+   "allowed": [
+    "checkout",
+    "payment-gateways"
+   ],
+   "got": "none"
+  }
+ ],
+ "functions_reached_by_entries": 629,
+ "functions_in_plugin_families_only": 0,
+ "unreached_total": 2092,
+ "unreached_unexplained": 2092,
+ "unreached_kinds": {},
+ "unreached_sample": 28,
+ "unreached_kind_accuracy": 0.0,
+ "unreached_sample_unexplained": 28,
+ "plugin_family_accuracy": 0.0,
+ "unreached_detail": [
+  {
+   "function": "Function:admin:_sess_close",
+   "truth": "named_in_text",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:admin:_sortContentModuleFiles",
+   "truth": "named_in_text",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:admin:d_orders::getOutput",
+   "truth": "plugin",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:admin:quote_oanda_currency",
+   "truth": "dynamic_name",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:admin:securityCheck_default_language::pass",
+   "truth": "plugin",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:admin:tep_cfg_get_zone_name",
+   "truth": "named_in_text",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:admin:tep_sort_admin_boxes",
+   "truth": "named_in_text",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:Braintree_Transaction::sale",
+   "truth": "plugin",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:MCAPI::campaignEcommAddOrder",
+   "truth": "plugin",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:MCAPI::listSubscribe",
+   "truth": "dead",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:_sess_close",
+   "truth": "named_in_text",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:ar_contact_us::canPerform",
+   "truth": "plugin",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:bm_categories::execute",
+   "truth": "plugin",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:cm_login_form::execute",
+   "truth": "plugin",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:cod::before_process",
+   "truth": "plugin",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:cod::selection",
+   "truth": "plugin",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:email::add_attachment",
+   "truth": "dead",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:flat::quote",
+   "truth": "plugin",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:ht_canonical::execute",
+   "truth": "plugin",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:httpClient::Connect",
+   "truth": "plugin",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:moneyorder::confirmation",
+   "truth": "plugin",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:navigationHistory::debug",
+   "truth": "dead",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:ot_shipping::process",
+   "truth": "plugin",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:ot_tax::process",
+   "truth": "plugin",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:paypal_express::before_process",
+   "truth": "plugin",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:sb_facebook::getOutput",
+   "truth": "plugin",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:shoppingCart::get_product_id_list",
+   "truth": "dead",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  },
+  {
+   "function": "Function:storefront:tep_browser_detect",
+   "truth": "dead",
+   "got": "unexplained",
+   "family": null,
+   "ok": false
+  }
+ ]
+}

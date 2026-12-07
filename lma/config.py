@@ -55,6 +55,11 @@ class Settings(BaseSettings):
     # `lma fetch --packages` only: the NuGet v3 flat-container feed (a client's internal mirror)
     lma_nuget_url: str = "https://api.nuget.org/v3-flatcontainer"
 
+    # Embeddings: a local ONNX model (fastembed), CPU, offline after the one-time weight
+    # download into the cache folder. No code or summary text leaves the machine.
+    lma_embed_model: str = "BAAI/bge-small-en-v1.5"
+    lma_embed_cache: Path = Path.home() / ".cache" / "lma" / "fastembed"
+
 
 DEFAULT_NODE_WORKERS = {
     "planner": "none",

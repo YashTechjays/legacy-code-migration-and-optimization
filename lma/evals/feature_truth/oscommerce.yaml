@@ -366,12 +366,15 @@ unreached:
   "Function:admin:tep_sort_admin_boxes": {kind: named_in_text, cite: "[admin/includes/column_left.php:44] usort(..., 'tep_sort_admin_boxes')"}
   "Function:admin:_sortContentModuleFiles": {kind: named_in_text, cite: "[admin/modules_content.php:77] usort(..., '_sortContentModuleFiles')"}
   # dead: defined, never called, never named in a string, not in a loader directory
+  #   (doc comments are not uses; `quoted_ok` lists strings that name something else)
   "Function:storefront:tep_browser_detect": {kind: dead, cite: "[storefront/includes/functions/general.php:263] only the admin copy is used"}
   "Function:storefront:shoppingCart::get_product_id_list": {kind: dead, cite: "[storefront/includes/classes/shopping_cart.php:249]"}
   "Function:storefront:navigationHistory::debug": {kind: dead, cite: "[storefront/includes/classes/navigation_history.php:105]"}
   "Function:storefront:email::add_attachment": {kind: dead, cite: "[storefront/includes/classes/email.php:181] library API nobody calls"}
   # corrected after the first scoring run: listSubscribe was labelled plugin, but grep shows no
   # call anywhere (mc360.php only calls campaignEcommAddOrder): an unused bundled library API
-  "Function:storefront:MCAPI::listSubscribe": {kind: dead, cite: "[storefront/includes/modules/header_tags/ht_mailchimp_360/MCAPI.class.php:1172]"}
+  "Function:storefront:MCAPI::listSubscribe": {kind: dead, cite: "[storefront/includes/modules/header_tags/ht_mailchimp_360/MCAPI.class.php:1172]",
+    quoted_ok: ["includes/modules/header_tags/ht_mailchimp_360/MCAPI.class.php:1182"],
+    note: "line 1182 sends the string as the remote MailChimp XML-RPC method name, not a PHP callback"}
   # called through a function name built at runtime: the mapper cannot know, must not guess
   "Function:admin:quote_oanda_currency": {kind: dynamic_name, cite: "[admin/includes/functions/localization.php:13] called as $quote_function = 'quote_' . MODULE_CURRENCIES_SERVICE . '_currency'"}

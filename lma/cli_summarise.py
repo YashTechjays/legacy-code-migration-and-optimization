@@ -325,3 +325,68 @@ def register(app: typer.Typer) -> None:
         }
         (RUNS_DIR / f"{stem}.json").write_text(json.dumps(report, indent=1, default=str))
         console.print(f"report: {RUNS_DIR / (stem + '.json')}")
+
+    @app.command()
+    def embed(
+        project: Annotated[str, typer.Option("--project", "-p", envvar="LMA_PROJECT")],
+        download: Annotated[
+            bool, typer.Option(help="fetch the model weights once (else: offline, local only)")
+        ] = False,
+    ) -> None:
+        """Embed summaries, feature nodes and graph facts cards with a LOCAL model into
+        Postgres (pgvector, table lma_embeddings). Incremental: only changed text is
+        re-embedded. Used by the MCP tool semantic_search."""
+        import time
+
+        from lma.graph.store import GraphStore
+        from lma.summarise.cache import PostgresSummaryStore
+        from lma.summarise.embed import EmbedderUnavailable, local_embedder
+        from lma.summarise.embed_docs import build_docs, embed_project
+        from lma.summarise.vectors import PostgresVectorStore
+
+        s = get_settings()
+        t0 = time.monotonic()
+        try:
+            embedder = local_embedder(s.lma_embed_model, s.lma_embed_cache, download=download)
+        except EmbedderUnavailable as e:
+            console.print(f"[red]{escape(str(e))}[/]")
+            raise typer.Exit(2) from e
+
+        async def go() -> Any:
+            g = await _graph(project)
+            summaries = await PostgresSummaryStore(postgres_dsn(s)).list_current(project)
+            store = GraphStore.from_settings(s)
+            try:
+                rows = await store.query(
+                    "MATCH (f:Feature {project_id: $p}) RETURN properties(f) AS f ORDER BY f.id",
+                    p=project,
+                )
+            finally:
+                await store.close()
+            docs, redactions = build_docs(g, summaries, [r["f"] for r in rows])
+            vectors = PostgresVectorStore(postgres_dsn(s))
+            st = await embed_project(project, docs, vectors, embedder)
+            st.redactions = redactions
+            return st
+
+        st = asyncio.run(go())
+        info = embedder.info
+        seconds = round(time.monotonic() - t0, 1)
+        console.print(
+            f"model {info.name} ({info.source}, {info.library}, {info.file} sha256 "
+            f"{info.sha256[:16]}..., dim {info.dim})"
+        )
+        console.print(
+            f"documents {st.documents}: embedded {st.embedded}, unchanged {st.unchanged}, "
+            f"deleted {st.deleted}, redactions {st.redactions}, {seconds}s"
+        )
+        by = ", ".join(f"{k} {v}" for k, v in sorted(st.by_source.items()))
+        console.print(f"by level/source: {by}")
+        RUNS_DIR.mkdir(exist_ok=True)
+        stem = _stem("embed", project)
+        report = {
+            "project": project, "model": info.__dict__, "model_id": info.model_id,
+            "stats": st.__dict__, "seconds": seconds,
+        }  # fmt: skip
+        (RUNS_DIR / f"{stem}.json").write_text(json.dumps(report, indent=1, default=str))
+        console.print(f"report: {RUNS_DIR / (stem + '.json')}")
