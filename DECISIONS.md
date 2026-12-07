@@ -496,11 +496,97 @@ Evidence per gap under docs/evidence/; costs are what the runs measured.
 
 ---
 
+## D28 · 2026-12-08 · Remaining gaps: overloads, HTTPS + logins, signed freshness, features v2, embeddings, eval repeats, Blazor, Rector, tracing, Windows host
+Yash (8 Dec): Windows host on **GCP** (project still to be named), Gemini key added to .env by
+Yash, keep the architecture analysis file local, fix the ActionLink bug, re-run B2 with rule
+pack v2, and build every remaining gap. Built by parallel worktree agents, merged and re-checked
+on main. Evidence per item in docs/evidence/<folder>/ (README + DECISION-NOTE).
+- **B1 view fix** (`fix_view_overloads`, docs/evidence/b1-view-overloads): MVC 5
+  `Html.ActionLink(text, action, null, attrs)` binds to (text, action, controllerName,
+  routeValues) on ASP.NET Core, so the attributes became query-string values. The deterministic
+  upgrade now names the arguments. Checked in ASP.NET Core 10; fixes the 5 eShop links.
+- **B2 rule pack v2 live** (docs/evidence/b2/agent-run-v2.md): fresh generation, 5/5 verified,
+  105/105 cases, every endpoint on the first attempt (v1: one needed 2), $3.17.
+- **One Function node per C# overload** (closes the D27 open item; graph-overloads): id
+  `Function:<repo>:Ns.Type::Method(int,string)`, `name` = method group, `signature` = overload.
+  Roslyn sidecar protocol 2 (`lma-roslyn:2`): every CALLS edge says how its target was chosen
+  (`bound` by the compiler, `arity`, or `ambiguous` = one low-confidence edge per candidate,
+  never the first). Lookups by the old id or plain name return every overload. PHP unchanged.
+  Orchard: compiler-bound edges 16,862 of 16,864 confirmed; spot-check 73.0% raw / 91.2%
+  weighted (D27: 68.7% / 76.0%), 0 refutations of compiler-bound edges (D27: 16). Negative
+  controls: overloads collapsed back -> 2,312 contradicted; edges moved to a sibling -> all 190
+  contradicted. Graphs ingested before 8 Dec keep the old ids until re-ingested. $2.53.
+- **Mode B HTTPS stubs and login flows** (modeb-https-login): a throwaway CA per run inside the
+  sandbox (never the host trust store); TLS stubs on 443 by SNI; legacy PHP and the Python app
+  trust it only inside the containers. Addresses evaluated from literals / constants / single
+  assignments / one wrapper level; getenv, request input, raw sockets, pinning and client certs
+  stay with a person. Login endpoint derived from the session key it writes and the password
+  column (md5 / sha1 / sha256 / plain; bcrypt and salted named, not guessed); sequence cases
+  (good login, another user, wrong password, unknown user) share one cookie jar, every step
+  compared. Demo account-web: login 15/15, payout (login + HTTPS) 21/21, $0.60. Negative
+  controls: no HTTPS call 8/21, no login check 18/21, TLS checks off -> guard fires.
+- **Signed freshness policy** (freshness-policy): approved only when an Ed25519 signature by a
+  signer registered in the manifest (`freshness_signers`) verifies over the exact policy in use;
+  any change voids it. `approved_by` / `approved_on` are informational. `lma policy draft`
+  writes the draft and a plain-language sign-off sheet; `keygen` / `sign` are client-side; the
+  agent never signs (a unit test checks no other module reaches the signing API). Invalidation
+  per table is checked from the graph and live. Tampered policy -> bad_signature; 12 sign-off
+  negative controls rejected. In the signed re-run the cache missed the deliberately tight
+  0.25 ms test target (0.26 ms), so it was judged on speed, not on sign-off.
+- **Feature mapper v2 and local embeddings** (features-v2): shared library code is never merge
+  evidence; plug-in families; every unreached function carries a reason. osCommerce vs a
+  hand-written truth: purity 0.954 -> 1.0, wrong merges 3 -> 0, unreached without a reason
+  2,092 -> 0 (628 unreached, all explained); pair recall 0.024 (conservative). Embeddings: local
+  fastembed BAAI/bge-small-en-v1.5 (ONNX, CPU, offline; no text leaves the machine), pgvector
+  table `lma_embeddings`, MCP tool `semantic_search` (not in DEMO_TOOLS). recall@5 on 23 queries:
+  0.913 vs search_code 0.478 (random-vector control 0.130). Not used as a mapper signal (no
+  gain without tuning on the truth). $3.44.
+- **Eval repeats** (evals/week3-repeats): `lma eval --repeats`, `lma eval-repeats` (bootstrap
+  and Wilson intervals, pass^k, flaky cases). Sonnet 38 x 2: 67% (CI 54-79%), passes 23 and 28
+  of 38; Opus 16 x 3: 94% (CI 83-100%); Sonnet on the same 16: 66%. A single-run gap of a few
+  cases is noise. $19.93. Gemini path: API key only (Vertex settings ignored), pinned
+  `gemini-4-neon`, tool-call signatures kept (a Gemini 3+ fix), costed from the price table.
+  **Live Gemini run blocked:** the key is on Google's free tier, whose limit for gemini-4-neon
+  is 0; billing must be enabled on the key's AI Studio project. Free-tier models are not used
+  (free-tier inputs may be used by Google).
+- **F2 Blazor target** (f2-blazor): `--target blazor` / `ui_target: blazor`; .NET 10 Blazor
+  Web App, static SSR only (the agent never adds interactivity); pages run the unchanged
+  controller actions through a generated bridge; routes from route facts, cross-checked with
+  the graph. Gates: build, render, HTML structure vs the Razor-views build. Fixture 5/5 and
+  eShop 13/13 pages identical; needs-review by design (human flags). Dropped field and moved
+  route fail. Web Forms -> Blazor: draft only, gated. $0.70.
+- **Rector dry-run reviewer** (php-rector-tracing; `lma rector`, `lma-rector:2`): never edits;
+  findings classified by a fixed table, unclassified never guessed; `removed` findings bound the
+  legacy runtime (evidence), endpoint findings go into Mode B spec notes. osCommerce storefront
+  9,253 findings in 397 of 702 files. No rule for mysql_* (the resolver keeps that bound).
+- **Runtime tracing** (`lma trace-calls`, `lma modeb --trace`): Xdebug installed but not loaded
+  in lma-php:5.6 / 8.3 (images rebuilt 8 Dec); one trace per case (login steps traced too).
+  Only observed facts are written: seen edges become runtime-confirmed, seen dynamic targets get
+  edges (the UNRESOLVED edge stays), unseen edges are "not observed in N cases", never removed.
+  Demo checkout: the `$handler` dispatch settles to notify_by_email / notify_by_sms. osCommerce
+  /contact_us.php: 202 of 530 static edges confirmed; 74 calls the graph lacks (28 PHP 4
+  constructors, 46 ambiguous method calls that resolve.py drops).
+- **Windows host on GCP** (windows-host; `lma/winhost`, `lma winhost plan|up|run|down|cleanup|
+  bake-image`, `--windows-host` on migrate / modeb / ui-port): one VM per run, deleted in a
+  finally and by `--max-run-duration`; new SSH key per run; SSH only from the operator's IP, RDP
+  off; no service account; every gcloud call carries `--project` from `LMA_GCP_PROJECT`, never the
+  gcloud default. Tested only with a fake host and dry runs: **no VM created, $0**. B2 recording
+  on the host covers .NET Framework apps without a database (no seeded SQL Server yet).
+- Spend 8 Dec (live model calls): $30.37 (Claude via the local login: B2 $3.17, overloads
+  $2.53, HTTPS/login $0.60, features $3.44, evals $19.93, Blazor $0.70; Rector, tracing, policy,
+  Windows host $0). Gemini $0.
+
+---
+
 ## Open decisions (for Week 2)
-- Which cloud account hosts the Windows VM (D25).
-- Client approval for Gemini per project (D25).
-- Graph Function nodes per overload, or compare compiler and model checks by method name (D27).
-- Signed freshness policy per report before cache / pre-generation is recommended (D27).
+- Which GCP project hosts the Windows VM (D28: GCP chosen), and per-client approval to send
+  client code to it.
+- Gemini: billing on the key's AI Studio project (free tier allows 0 requests to gemini-4-neon),
+  then client approval per project for rung 5 (D25, D28).
+- PHP graph: link PHP 4 style constructors (`new X` -> function X) and keep method calls whose name
+  several classes define as UNRESOLVED edges with candidates instead of dropping them (D28 tracing).
+- Seeded SQL Server on the Windows host (B2 recording of .NET Framework apps with a database).
+- Re-ingest the .NET graphs ingested before 8 Dec (old Function ids) when they are next used.
 - Triage project buckets on MVC-heavy solutions: keep "rewrite ≥ 50%, reuse < 5%" (87 of 88 Orchard
   projects are refactor), or add a finer bucket (D16).
 - Take CALLS edges from the semantic mode at ingest when packages are restored (targets Orchard's

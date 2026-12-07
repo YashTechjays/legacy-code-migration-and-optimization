@@ -13,7 +13,7 @@ database is kept at first.
 The agent is a verification machine, not a translator. No migrated unit is accepted on
 the model's say-so. Build the checks before the worker that they check.
 
-## Current state (as of 7 Dec 2026, build-order items 1-6 + D27 gaps built; verify against the code)
+## Current state (as of 8 Dec 2026, build-order items 1-6 + D27/D28 gaps built; verify against the code)
 Built:
 - PHP adapter (tree-sitter-php), SQL parsing (sqlglot), crontab / htaccess / report
   adapters, all emitting the common IR.
@@ -86,9 +86,21 @@ Built:
   ladder (c)-(f) (`lma optimize --ladder`), Week 3 evals (lma/evals/week3.yaml, 62 cases,
   two models). Evidence: docs/evidence/{modeb-session-stubs,f1,f2,summaries,
   graph-spot-check,optimization,evals/week3,b2}.
-Not built: Windows host runs (rungs 3/6 for .NET Framework, F2 parity; cloud VM decided,
-account open), Gemini runs (code ready; no key / client approval), Blazor, SQL Server
-sandbox, HTTPS stubs, Mode B login flows beyond session priming, embeddings.
+- D28 (8 Dec): one graph Function node per C# overload (id carries the parameter types,
+  Roslyn sidecar protocol 2, image lma-roslyn:2); Mode B HTTPS stubs (throwaway CA per run),
+  addresses from constants, login sequence cases (lma/modeb/tls.py, outbound.py, login.py);
+  signed freshness policy (Ed25519, `freshness_signers` in the manifest, `lma policy`); feature
+  mapper v2 + local embeddings (fastembed, pgvector, MCP semantic_search); eval repeats with
+  intervals (`--repeats`, `lma eval-repeats`) and the Gemini API-key path; F2 Blazor target
+  (static SSR, `--target blazor`); Rector dry-run reviewer (`lma rector`); opt-in Xdebug traces
+  in Mode B recording (`lma trace-calls`, `--trace`); Windows host on GCP (`lma/winhost`,
+  `lma winhost`, `--windows-host`); B1 ActionLink overload fix. Evidence:
+  docs/evidence/{graph-overloads,modeb-https-login,freshness-policy,features-v2,
+  evals/week3-repeats,f2-blazor,php-rector-tracing,windows-host,b1-view-overloads}.
+Not built / not run: Windows host live runs (built and dry-run tested; GCP project not named
+yet), seeded SQL Server on the host, Gemini live runs (key on the free tier, 0 quota for the
+pinned model; billing needed), Blazor interactivity (static SSR only), SQL Server sandbox on
+this Mac, HTTPS stubs for .NET (B2), bcrypt / salted login seeding, CSRF tokens in login forms.
 
 ## Commands
 - First run: `cp .env.example .env` (fill in locally), `make install`, `make up`.
@@ -115,6 +127,14 @@ sandbox, HTTPS stubs, Mode B login flows beyond session priming, embeddings.
   `lma summarise <target>` | `lma features -p <project>` | `lma spot-check <target>` |
   `lma yarp-routes <target> --repo R` | `lma optimize ... --ladder [--policy f.yaml]` |
   `make eval-week3` | images: `make ui-sidecar`, `make opt-image`, `make yarp-check`.
+- D28: `lma ui-port ... --target razor|blazor [--reference DIR]` | `lma policy draft|keygen|
+  sign|verify` (keygen / sign are client-side) | `lma embed -p <project>` | `lma eval ...
+  --repeats N [--same-cases f.json] [--sample N --seed S]` | `lma eval-repeats <json>...` |
+  `make eval-gemini` | `make rector`; `lma rector <target> --repo R [--to 8.3]` |
+  `lma trace-calls <target> --repo R` | `lma modeb ... [--trace] [--no-rector]` |
+  `lma winhost plan|up|run|down|cleanup|bake-image [--dry-run]`; `--windows-host` on
+  `lma migrate`, `lma modeb`, `lma ui-port` (needs LMA_WINHOST_PROVIDER=gcp + LMA_GCP_PROJECT).
+- `make roslyn` builds lma-roslyn:2 (protocol 2, one node per overload; :1 is refused).
 - `make demo` and `make ui` unset ANTHROPIC_API_KEY / ANTHROPIC_AUTH_TOKEN.
 - Auth: ClaudeSDKWorker uses the local Claude Code login for development (no
   ANTHROPIC_API_KEY in .env or shell). Client work needs commercial API access.
@@ -142,7 +162,8 @@ Backend paths
 
 Frontend paths
 - F1 Web Forms / MVC Razor / PHP templates / jQuery -> React + TypeScript (default).
-- F2 .NET -> .NET UI: Blazor or Razor Pages, when the client wants to stay in C#.
+- F2 .NET -> .NET UI: Razor views (default) or a Blazor Web App with static SSR
+  (`ui_target: blazor`), when the client wants to stay in C#.
 - Like-for-like layout and behaviour by default; redesign is a separate option.
 
 Path selection: per project (and per repo if needed) in the workspace manifest.
@@ -170,9 +191,10 @@ Path selection: per project (and per repo if needed) in the workspace manifest.
 1. Intake & environment: repo connectors, multi-repo workspace manifest, DB schema
    import, Environment Resolver (below).
 2. Analysis: language adapters emitting the common IR. Unresolved items are stored
-   with their candidates, never dropped. Runtime tracing (Xdebug / OpenTelemetry)
-   later, to settle dynamic calls.
-3. Knowledge: Neo4j graph + Postgres with pgvector (metadata, summaries, embeddings).
+   with their candidates, never dropped. Runtime tracing: Xdebug function traces
+   during Mode B recording (PHP, opt-in) settle dynamic calls; OpenTelemetry later.
+3. Knowledge: Neo4j graph + Postgres with pgvector (metadata, summaries, embeddings
+   from a local model).
    Access the graph through an interface. Snapshot per commit, incremental re-index.
 4. Graph verification: compare edges with compiler symbol resolution, diff a second
    build of the graph, spot-check a sample with a second model, compare with runtime
@@ -281,7 +303,8 @@ Built (lma/mcp_server): search_code, get_symbol, get_callers, get_callees,
 get_neighbourhood, trace_feature, find_db_usage, find_cross_repo_links, list_endpoints,
 read_source, analyze_report. Workflow workers get only DEMO_TOOLS (search_code,
 get_neighbourhood, find_db_usage, find_cross_repo_links, analyze_report).
-Also built: get_summary, list_features (13 tools).
+Also built: get_summary, list_features, semantic_search (14 tools). A method-group id or
+plain name returns every overload.
 All tools are read-only and return evidence (repo/path/lines) with every result.
 
 ## Harness rules
@@ -304,6 +327,7 @@ lma/
   memory/        # project memory + cross-project playbook
   delivery/      # PR bundles, strangler routes (nginx/YARP) + check, data dry runs
   optimize/      # sandbox benchmark, candidate evaluation, SQL rewrite agent tools
+  winhost/       # Windows host for .NET Framework runs (GCP VM per run, over SSH)
   paths/         # migration path definitions (rule packs + profiles)
   targets/       # target generators
   summarise/     # hierarchical summaries, caching
@@ -348,16 +372,19 @@ run on two models).
 ## Decisions (D25, 6 Dec 2026)
 - Graph store: stay on Neo4j until the one-month deadline; revisit when hosted for several clients.
 - Windows host: cloud Windows Server VM (Windows containers, .NET Framework 4.8 SDK + IIS images),
-  per run, over SSH. Which cloud account: still open, ask Yash.
+  per run, over SSH. Account: GCP (D28); which GCP project: still open, ask Yash. Never use the
+  gcloud default project.
 - Second model: Gemini, reviewer only (fails or flags, never passes alone), only where the client
   approves; otherwise rung 5 = not run. Key goes in .env, added by Yash.
 - Client data: tiered ask - query stats export, masked staging DB copy, staging traffic recording;
   synthetic fallback; evidence states the data source.
 - Upgrade tooling: hybrid - our deterministic B1 upgrader + .NET SDK obsolete/platform analyzers,
-  CoreWCF for server WCF (human review first), PHPStan for PHP analysis; Rector later.
+  CoreWCF for server WCF (human review first), PHPStan for PHP analysis; Rector as a dry-run
+  reviewer only (D28).
 
 ## Open decisions (ask Yash, do not assume)
-- Cloud account for the Windows VM; per-client approval for Gemini and for client data.
+- GCP project for the Windows VM; Gemini billing (free tier = 0 quota); per-client approval
+  for Gemini, for client data and for sending client code to the VM.
 
 ## Rules for Claude Code
 - Follow the layout and schema above; propose changes before deviating.

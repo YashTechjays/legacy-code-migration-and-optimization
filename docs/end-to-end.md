@@ -160,8 +160,27 @@ Each gap has its own write-up with measured results and limits:
 | Optimization ladder (c)-(f) | [optimization-ladder.md](optimization-ladder.md) | all identical; summary table 0.47 ms, cache hit 0.08 ms; trigger-less negative control rejected |
 | Week 3 evals | [evals-week3.md](evals-week3.md) | 62 cases; same 38: Opus 34, Sonnet 24, baseline 6; $21.93 |
 
+## Gaps closed on 8 Dec (D28)
+Built by parallel agents, merged and re-checked on main. Write-ups with commands, negative
+controls and limits are in `evidence/<folder>/README.md`.
+
+| Gap | Evidence | Measured |
+|---|---|---|
+| B1 ActionLink overload bug | `evidence/b1-view-overloads/` | ASP.NET Core 10: `href="/?class=..."` before, `class="..." href="/"` after; fixes the 5 eShop links |
+| B2 rule pack v2, live | `evidence/b2/agent-run-v2.md` | fresh port: 5/5 verified, 105/105 cases, all first attempt; $3.17 |
+| One graph node per C# overload | `evidence/graph-overloads/` | Orchard spot-check 73.0% raw / 91.2% weighted (D27 68.7% / 76.0%); compiler-bound edges 16,862/16,864; collapsed / sibling negative controls caught; $2.53 |
+| Mode B HTTPS stubs + login flows | `evidence/modeb-https-login/` | demo login 15/15, payout (login + HTTPS) 21/21; skip-HTTPS 8/21, skip-login 18/21, TLS-off guard fires; $0.60 |
+| Signed freshness policy | `evidence/freshness-policy/` | Ed25519 sign-off over the exact policy; tampered -> bad_signature; 12 sign-off negative controls rejected; graph invalidation checked per table; $0 |
+| Feature mapper v2 | `evidence/features-v2/` | osCommerce purity 0.954 -> 1.0, wrong merges 3 -> 0, unexplained unreached 2,092 -> 0; demo 34/34 |
+| Local embeddings + `semantic_search` | same | recall@5 on 23 queries: 0.913 vs search_code 0.478 (random control 0.130); $3.44 with the mapper |
+| Eval repeats | `evidence/evals/week3-repeats/` | Sonnet 38x2 67% (CI 54-79%); Opus 16x3 94% (CI 83-100%); Sonnet same 16: 66%; $19.93 |
+| F2 Blazor (static SSR) | `evidence/f2-blazor/` | fixture 5/5, eShop 13/13 pages identical to the Razor-views build; dropped field / moved route fail; $0.70 |
+| Rector dry-run reviewer | `evidence/php-rector-tracing/` | osCommerce storefront 9,253 findings (397 of 702 files); PHP 5 fixture found, clean PHP 8 file 0 |
+| Runtime tracing (Xdebug) | same | demo dispatch settled (notify_by_email / _sms); osCommerce contact_us 202/530 static edges confirmed, 74 missing calls reported |
+| Windows host on GCP | `evidence/windows-host/` | built, fake-host and dry-run tested only: no VM created, $0 |
+
 ## Tests
-- `make verify`: ruff, mypy --strict, 418 unit tests (no Docker, no model).
+- `make verify`: ruff, mypy --strict, 589 unit tests (no Docker, no model).
 - `make test-int` (Docker):
   - the .NET 10 sandbox;
   - the Mode B stack: a naive port and an overfitted port are both rejected;
@@ -171,19 +190,30 @@ Each gap has its own write-up with measured results and limits:
     rejected as not faster; a rewrite without the quirk is rejected on results;
   - PHPStan sidecar: loose comparison and removed API found, an unparsable PHP 5 file is
     excluded and listed. On 7 Dec (D27): 35 integration tests in all, incl. F1, B2, optimization ladder and summaries.
+    On 8 Dec (D28): 71 in all, adding HTTPS + login flows, traced recordings, Rector, Blazor,
+    overload tools, embeddings, the feature truth, signed policy and the Windows-host
+    forwarder / parity (fake host).
 
 ## What does not work yet (stated, not hidden)
-- **Windows host (account open):** no recorded-traffic or UI parity for .NET Framework
-  apps (rungs 3 and 6). eShop only compiles; F2 is at most compiles / needs-review.
-- **Gemini:** the rung 5 review and the independent graph spot-check are built but have
-  not run with a second vendor (no key, no client approval). The spot-check used Claude.
-- **Mode B:** HTTPS stubs, addresses built at runtime and login flows beyond session
-  priming still go to a person. SQL Server sandbox not built (MariaDB only; mssql image is
+- **Windows host (built, not run):** the GCP project is not named yet, so no real VM has
+  run. Until then no recorded-traffic or UI parity for .NET Framework apps (rungs 3 and 6);
+  eShop only compiles; F2 is at most compiles / needs-review. No seeded SQL Server on the
+  host yet, so B2 recording of .NET Framework apps with a database stays gated.
+- **Gemini:** the key is on Google's free tier, which allows 0 requests to the pinned
+  gemini-4-neon; billing must be enabled before any Gemini run. The rung 5 review also needs
+  client approval. The spot-checks so far used Claude (same vendor).
+- **Mode B:** addresses from getenv or request input, raw sockets, certificate pinning,
+  bcrypt / salted password seeding and CSRF tokens in login forms still go to a person.
+  Stubbed services answer `{}` unless the called endpoint has its own recording. SQL Server sandbox not built (MariaDB only; mssql image is
   amd64 only). B2 records .NET 8 only; outbound HTTP, mail, session and auth are gated for .NET.
-- **Frontend:** pages recorded as an anonymous visitor; Blazor not built; Web Forms always
-  goes to a person.
-- **Graph:** one Function node per Type::Method, so overloads share a node (spot-check).
+- **Frontend:** F1 pages recorded as an anonymous visitor; Blazor is static SSR only and
+  compared with the Razor-views build, not the legacy app; Web Forms always goes to a person.
+- **Graph:** one Function node per overload (D28); 926 Orchard calls stay ambiguous (one
+  low-confidence edge per candidate). PHP: 28 PHP 4 constructor calls and 46 ambiguous
+  method calls are dropped by the resolver (found by tracing). .NET graphs ingested before
+  8 Dec keep the old ids until re-ingested.
 - **Optimization:** the summary table covers one SQL shape; blobs on a file system, no key
-  rotation; freshness policies unsigned.
-- **Evals:** one run per case, regex checks, no LLM judge; both models are Anthropic.
+  rotation; signatures have no expiry or revocation list.
+- **Evals:** Opus has 3 runs on 16 of 38 cases only; regex checks, no LLM judge; no
+  non-Anthropic model has run yet (Gemini billing).
 - **Data dry runs:** MySQL / MariaDB only. SQL Server scripts go to a person.

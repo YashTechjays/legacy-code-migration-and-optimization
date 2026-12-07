@@ -33,3 +33,15 @@ Summary and limits: [`../end-to-end.md`](../end-to-end.md).
 - [graph-spot-check/](graph-spot-check/): spot-check reports (Orchard, osCommerce) and YARP configs.
 - [optimization/](optimization/): ladder (c)-(f) runs and checks.
 - [evals/week3/](evals/week3/): 62-case results per model.
+
+## Gaps closed (2026-12-08, D28)
+- [b1-view-overloads/](b1-view-overloads/): ActionLink overload fix, checked in ASP.NET Core 10.
+- [b2/agent-run-v2.md](b2/agent-run-v2.md): B2 live run with rule pack v2.
+- [graph-overloads/](graph-overloads/): per-overload Function nodes, Orchard before/after, negative controls.
+- [modeb-https-login/](modeb-https-login/): HTTPS stubs, login sequences, demo account-web runs.
+- [freshness-policy/](freshness-policy/): signed policy, sign-off sheet, signed vs tampered ladder runs.
+- [features-v2/](features-v2/): feature mapper v2 vs the osCommerce truth; local embeddings and recall.
+- [evals/week3-repeats/](evals/week3-repeats/): repeated runs, intervals, flaky cases, Gemini readiness.
+- [f2-blazor/](f2-blazor/): Blazor static SSR ports, structure checks, negative controls.
+- [php-rector-tracing/](php-rector-tracing/): Rector reports, Xdebug traces, runtime-confirmed edges.
+- [windows-host/](windows-host/): GCP Windows host, dry runs and the runbook.
