@@ -210,13 +210,26 @@ def test_only_the_client_side_cli_signs() -> None:
     """Signing code is reachable only from `lma policy keygen / sign` (client side). No
     workflow, worker, MCP tool or ladder module calls it."""
     allowed = {ROOT / "lma/optimize/signoff.py", ROOT / "lma/cli_policy.py"}
-    rx = re.compile(r"\b(generate_keypair|load_private_key|Ed25519PrivateKey|so\.sign|\bsign)\(")
+    # the policy signing API, wherever it is reached from (imports or module attribute);
+    # other signing (e.g. Mode B's throwaway X.509 test CA, lma/modeb/tls.py) is unrelated
+    imports = re.compile(
+        r"from\s+lma\.optimize(?:\.signoff)?\s+import\s+\(?[^)\n]*"
+        r"\b(?:sign|generate_keypair|load_private_key)\b"
+    )
+    calls = re.compile(
+        r"\b(?:generate_keypair|load_private_key|Ed25519PrivateKey)\b|\b(?:so|signoff)\.sign\("
+    )
     hits = [
         str(p.relative_to(ROOT))
         for p in (ROOT / "lma").rglob("*.py")
-        if p not in allowed and rx.search(p.read_text(encoding="utf-8"))
+        if p not in allowed
+        and (imports.search(t := p.read_text(encoding="utf-8")) or calls.search(t))
     ]
     assert hits == []
+    # negative control: the same check does see a module that reaches the signing API
+    assert imports.search("from lma.optimize.signoff import key_id, sign")
+    assert calls.search("sk = load_private_key(pem)")
+    assert calls.search("entry = so.sign(sk, project, report, fields)")
 
 
 # ------------------------------------------------------------------ invalidation from the graph
