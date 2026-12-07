@@ -1,0 +1,109 @@
+diff --git a/Shop.Mvc/App_Start/BundleConfig.cs b/Shop.Mvc/App_Start/BundleConfig.cs
+index 51191d9..735cbec 100644
+--- a/Shop.Mvc/App_Start/BundleConfig.cs
++++ b/Shop.Mvc/App_Start/BundleConfig.cs
+@@ -1,19 +1,22 @@
+-using System.Web.Optimization;
++using System.Collections.Generic;
+ 
+ namespace Shop.Mvc
+ {
+     public class BundleConfig
+     {
+-        public static void RegisterBundles(BundleCollection bundles)
++        // System.Web.Optimization does not exist in ASP.NET Core. The bundles are kept as a
++        // map of bundle path -> files; the layout (Components/Layout/MainLayout.razor and
++        // Components/App.razor) references these files with static tags.
++        public static void RegisterBundles(IDictionary<string, string[]> bundles)
+         {
+-            bundles.Add(new ScriptBundle("~/bundles/jquery").Include(
+-                        "~/Scripts/jquery-{version}.js"));
++            bundles.Add("~/bundles/jquery", new[] {
++                        "~/Scripts/jquery-{version}.js" });
+ 
+-            bundles.Add(new ScriptBundle("~/bundles/app")
+-                .Include("~/Scripts/app.js"));
++            bundles.Add("~/bundles/app", new[] {
++                "~/Scripts/app.js" });
+ 
+-            bundles.Add(new StyleBundle("~/Content/css").Include(
+-                      "~/Content/site.css"));
++            bundles.Add("~/Content/css", new[] {
++                      "~/Content/site.css" });
+         }
+     }
+ }
+diff --git a/Shop.Mvc/App_Start/RouteConfig.cs b/Shop.Mvc/App_Start/RouteConfig.cs
+index e341edd..a0a344d 100644
+--- a/Shop.Mvc/App_Start/RouteConfig.cs
++++ b/Shop.Mvc/App_Start/RouteConfig.cs
+@@ -1,16 +1,16 @@
+-using System.Web.Mvc;
+-using System.Web.Routing;
++using Microsoft.AspNetCore.Builder;
++using Microsoft.AspNetCore.Routing;
+ 
+ namespace Shop.Mvc
+ {
+     public class RouteConfig
+     {
+-        public static void RegisterRoutes(RouteCollection routes)
++        // ASP.NET Core port of the MVC 5 route table (Program.cs maps the same route).
++        public static void RegisterRoutes(IEndpointRouteBuilder routes)
+         {
+-            routes.MapRoute(
++            routes.MapControllerRoute(
+                 name: "Default",
+-                url: "{controller}/{action}/{id}",
+-                defaults: new { controller = "Home", action = "Index", id = UrlParameter.Optional }
++                pattern: "{controller=Home}/{action=Index}/{id?}"
+             );
+         }
+     }
+diff --git a/Shop.Mvc/Controllers/HomeController.cs b/Shop.Mvc/Controllers/HomeController.cs
+index aa4ef48..04dbe88 100644
+--- a/Shop.Mvc/Controllers/HomeController.cs
++++ b/Shop.Mvc/Controllers/HomeController.cs
+@@ -1,5 +1,6 @@
+ using System.Collections.Generic;
+-using System.Web.Mvc;
++using Microsoft.AspNetCore.Mvc;
++using Microsoft.AspNetCore.Mvc.Rendering;
+ using Shop.Mvc.Models;
+ 
+ namespace Shop.Mvc.Controllers
+@@ -36,7 +37,10 @@ namespace Shop.Mvc.Controllers
+             return View("Index");
+         }
+ 
+-        [ChildActionOnly]
++        // MVC 5 [ChildActionOnly]: not reachable by URL. ASP.NET Core has no child actions;
++        // the layout's HomeMenuChild component calls this method directly through the bridge,
++        // and [NonAction] keeps it from being routed, like [ChildActionOnly] did.
++        [NonAction]
+         public ActionResult Menu()
+         {
+             return PartialView("Menu");
+diff --git a/Shop.Mvc/Helpers/HtmlExtensions.cs b/Shop.Mvc/Helpers/HtmlExtensions.cs
+index a382873..923830f 100644
+--- a/Shop.Mvc/Helpers/HtmlExtensions.cs
++++ b/Shop.Mvc/Helpers/HtmlExtensions.cs
+@@ -1,13 +1,14 @@
+-using System.Web;
+-using System.Web.Mvc;
++using System.Net;
++using Microsoft.AspNetCore.Html;
++using Microsoft.AspNetCore.Mvc.Rendering;
+ 
+ namespace Shop.Mvc.Helpers
+ {
+     public static class HtmlExtensions
+     {
+-        public static MvcHtmlString Badge(this HtmlHelper html, string text)
++        public static IHtmlContent Badge(this IHtmlHelper html, string text)
+         {
+-            return MvcHtmlString.Create("<span class=\"badge\">" + HttpUtility.HtmlEncode(text) + "</span>");
++            return new HtmlString("<span class=\"badge\">" + WebUtility.HtmlEncode(text) + "</span>");
+         }
+     }
+ }

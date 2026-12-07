@@ -1,0 +1,45 @@
+[
+ {
+  "variant": "unchanged",
+  "build": true,
+  "render_ok": true,
+  "pages": 13,
+  "render_failures": [],
+  "structure_ok": true,
+  "pages_identical": 13,
+  "pages_compared": 13,
+  "structure_failures": []
+ },
+ {
+  "variant": "dropped-field-Name",
+  "build": true,
+  "render_ok": false,
+  "pages": 13,
+  "render_failures": [
+   "/Catalog/Create (src/eShopLegacyMVC/Views/Catalog/Create.cshtml): missing or wrong: field 'Name'"
+  ],
+  "structure_ok": false,
+  "pages_identical": 12,
+  "pages_compared": 13,
+  "structure_failures": [
+   "/Catalog/Create: missing: html>body>form>div>div>div>input  <input class=\"form-control single-line text-box\" data-val=\"true\" data-val-required=\"The Name field is required.\" id=\"Name\" name=\"Name\" type=\"text\" value=\"\">"
+  ]
+ },
+ {
+  "variant": "wrong-route-Create",
+  "build": true,
+  "render_ok": false,
+  "pages": 13,
+  "render_failures": [
+   "/Catalog/Create: HTTP 500 "
+  ],
+  "structure_ok": false,
+  "pages_identical": 12,
+  "pages_compared": 13,
+  "structure_failures": [
+   "/Catalog/Create: HTTP 500 (Razor views: 200)",
+   "/Catalog/Create: missing: html  <html>",
+   "/Catalog/Create: missing: html>head  <head>"
+  ]
+ }
+]

@@ -25,6 +25,7 @@ import json
 import posixpath
 import re
 import shutil
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -52,6 +53,7 @@ from lma.paths.f2_razor.convert import convert_project, find_views, rules
 from lma.paths.f2_razor.inventory import Inventory, view_inventory
 from lma.paths.f2_razor.webforms import (
     MARKUP_EXT,
+    PageSpec,
     draft_page,
     find_markup,
     parse_markup,
@@ -112,7 +114,9 @@ def plan_ui(
     solution: str | None,
     repo: str | None,
     workspace_root: Path | None,
+    area: str = "ui",
 ) -> UiPlan:
+    """`area`: the workspace folder of the target ("ui" Razor views, "ui-blazor" Blazor)."""
     m = load_target(target, workspace_root)
     specs = dotnet_repos(m, repo)
     if len(specs) > 1:
@@ -139,7 +143,7 @@ def plan_ui(
         kind = "webforms"
     else:
         raise ValueError(f"{p.name} has no Razor views and no Web Forms markup")
-    ws, base = open_ui_workspace(m, spec)
+    ws, base = open_ui_workspace(m, spec, area)
     return UiPlan(m, spec, ws, base, p, kind, infos)
 
 
@@ -169,8 +173,18 @@ class Check:
             return frozenset(f"{e.file}:{e.code}:{e.message}" for e in self.build.errors)
         return frozenset(self.render.failures() if self.render else [])
 
+    def extra_context(self) -> dict[str, Any]:
+        """More for the agent's context once the project builds (the Blazor target adds the
+        structure differences)."""
+        return {}
+
 
 class UiPorter:
+    PATH = "F2 .NET UI -> ASP.NET Core Razor (.NET 10)"
+    LABEL = "F2"
+    PROMPT_VERSION = UI_VERSION
+    SLUG_PREFIX = "ui-"
+
     def __init__(
         self,
         plan: UiPlan,
@@ -194,7 +208,7 @@ class UiPorter:
         self.cfg = cfg
         self.log = log or (lambda _e, _d: None)
         self.key = cfg.key or plan.key
-        self.slug = "ui-" + slug(self.p.name)
+        self.slug = self.SLUG_PREFIX + slug(self.p.name)
         self.spent = 0.0
 
     # ------------------------------------------------------------------ entry
@@ -226,7 +240,7 @@ class UiPorter:
         root_ns = _root_namespace(legacy, self.p)
         drafts: dict[str, str] = {}
         for s in specs:
-            drafts.update(draft_page(legacy, s, self.p.dir, root_ns))
+            drafts.update(self._draft(legacy, s, root_ns))
         for path, text in drafts.items():
             (repo / path).parent.mkdir(parents=True, exist_ok=True)
             (repo / path).write_text(text, encoding="utf-8")
@@ -264,7 +278,7 @@ class UiPorter:
             },
             "deterministic": {
                 "changes": [
-                    {"path": d, "kind": "draft", "detail": "Razor Pages draft (not built)"}
+                    {"path": d, "kind": "draft", "detail": "draft for a person (not built)"}
                     for d in sorted(drafts)
                 ],
                 "notes": [f"spec: {self.slug}-spec.md"],
@@ -288,25 +302,8 @@ class UiPorter:
         notes: list[str] = [f"base: {self.plan.base}"]
 
         # 1. backend on .NET 10? (Mode A's job; the B1 upgrade if only this project is old)
-        cur = parse_project(repo, self.p.path)
-        if not cur.sdk_style:
-            old = [
-                r
-                for r in cur.project_refs
-                if (repo / r).is_file() and not parse_project(repo, r).sdk_style
-            ]
-            if old:
-                job.status = "blocked"
-                job.detail = "dependencies not on .NET 10 yet (run `lma migrate`): " + ", ".join(
-                    posixpath.basename(r) for r in old
-                )
-                await self.store.put(job)
-                self.log("unit_blocked", {"unit": self.p.name, "waiting": old})
-                return job
-            up = upgrade_project(repo, cur, is_test=False)
-            self.ws.commit(tree, f"B1 deterministic upgrade: {self.p.name}")
-            notes.append(f"B1 deterministic upgrade of the project ({len(up.changes)} change(s))")
-            notes += up.notes
+        if not await self._backend(job, repo, tree, notes):
+            return job
 
         # 2. views from the legacy cutoff, then the rule pack
         reset = self._reset_views(legacy, repo)
@@ -361,77 +358,12 @@ class UiPorter:
             b = tools.build_now()
             return Check(b, render_now() if b.ok else None)
 
-        chk = check()
-        attempts: list[dict[str, Any]] = []
-        stop = ""
-        prev: FixResult | None = None
-        n = 0
         flags_for_agent = [f"{f.path}:{f.line} [{f.id}] {f.reason}: {f.text}" for f in conv.flags][
             :40
         ]
-        while not chk.ok:
-            if self.worker is None:
-                stop = "no fix worker configured (deterministic conversion only)"
-                break
-            if n >= self.cfg.max_attempts:
-                stop = f"attempt cap reached ({self.cfg.max_attempts})"
-                break
-            budget = self.cfg.unit_budget_usd - self.spent
-            if budget <= 0.05:
-                stop = f"budget exhausted (${self.spent:.2f})"
-                break
-            n += 1
-            ctx: dict[str, Any] = {"notes": notes + conv.notes, "flags": flags_for_agent}
-            if not chk.build.ok:
-                ctx["errors"] = summarize_build(chk.build)["errors"]
-            elif chk.render is not None:
-                ctx["render_failures"] = chk.render.failures()[:30]
-                ctx["render_log"] = redact(chk.render.log_tail[-3000:]).text
-            if prev is not None:
-                ctx["previous"] = prev.error or prev.summary
-            task = FixTask(
-                project=self.key,
-                unit_name=self.p.name,
-                unit_path=self.p.path,
-                kind="build" if not chk.build.ok else "render",
-                goal="build" if not chk.build.ok else "render",
-                attempt=n,
-                context=ctx,
-                max_turns=self.cfg.max_turns,
-                budget_usd=round(budget, 2),
-            )
-            before = chk
-            self.log("attempt_start", {"unit": self.p.name, "n": n, "score": before.score})
-            prev = await self.worker.fix(task, tools)
-            self.spent += prev.cost_usd
-            self.ws.commit(tree, f"agent fix (F2): {self.p.name} (attempt {n})\n\n"
-                                 f"{prev.summary[:2000]}")  # fmt: skip
-            tools.restore_needed = True
-            chk = check()
-            attempts.append(
-                {
-                    "n": n,
-                    "errors_before": before.score,
-                    "errors_after": chk.score,
-                    "turns": prev.turns,
-                    "tool_calls": prev.tool_calls,
-                    "cost_usd": prev.cost_usd,
-                    "input_tokens": prev.input_tokens,
-                    "output_tokens": prev.output_tokens,
-                    "seconds": prev.seconds,
-                    "model": prev.model,
-                    "error": prev.error,
-                    "summary": prev.summary,
-                }
-            )
-            self.log("attempt_end", {"unit": self.p.name, "n": n, "score": chk.score,
-                                     "cost_usd": prev.cost_usd, "error": prev.error})  # fmt: skip
-            if prev.error and prev.error.startswith(("AuthError", "authentication")):
-                stop = f"worker error: {prev.error}"
-                break
-            if not chk.ok and chk.score >= before.score and chk.signature() == before.signature():
-                stop = f"no progress in attempt {n} (same problems as before)"
-                break
+        chk, attempts, stop, n = await self._fix_loop(
+            check, tools, tree, notes + conv.notes, flags_for_agent
+        )
 
         # 4. guards, ladder, status, evidence
         guards, guard_detail = self._guards(legacy, repo, tree, base_sha, cs)
@@ -523,6 +455,119 @@ class UiPorter:
         return job
 
     # ------------------------------------------------------------------ parts
+    async def _fix_loop(
+        self,
+        check: Callable[[], Check],
+        tools: UiTools,
+        tree: Path,
+        notes: list[str],
+        flags: list[str],
+    ) -> tuple[Check, list[dict[str, Any]], str, int]:
+        """Agent attempts until the checks pass, each followed by OUR checks; capped by
+        attempts / budget, stopped when an attempt makes no progress."""
+        chk = check()
+        attempts: list[dict[str, Any]] = []
+        stop = ""
+        prev: FixResult | None = None
+        n = 0
+        while not chk.ok:
+            if self.worker is None:
+                stop = "no fix worker configured (deterministic conversion only)"
+                break
+            if n >= self.cfg.max_attempts:
+                stop = f"attempt cap reached ({self.cfg.max_attempts})"
+                break
+            budget = self.cfg.unit_budget_usd - self.spent
+            if budget <= 0.05:
+                stop = f"budget exhausted (${self.spent:.2f})"
+                break
+            n += 1
+            ctx: dict[str, Any] = {"notes": notes, "flags": flags}
+            if not chk.build.ok:
+                ctx["errors"] = summarize_build(chk.build)["errors"]
+            elif chk.render is not None:
+                ctx["render_failures"] = chk.render.failures()[:30]
+                ctx["render_log"] = redact(chk.render.log_tail[-3000:]).text
+                ctx.update(chk.extra_context())
+            if prev is not None:
+                ctx["previous"] = prev.error or prev.summary
+            task = FixTask(
+                project=self.key,
+                unit_name=self.p.name,
+                unit_path=self.p.path,
+                kind="build" if not chk.build.ok else "render",
+                goal="build" if not chk.build.ok else "render",
+                attempt=n,
+                context=ctx,
+                max_turns=self.cfg.max_turns,
+                budget_usd=round(budget, 2),
+            )
+            before = chk
+            self.log("attempt_start", {"unit": self.p.name, "n": n, "score": before.score})
+            prev = await self.worker.fix(task, tools)
+            self.spent += prev.cost_usd
+            self.ws.commit(tree, f"agent fix ({self.LABEL}): {self.p.name} (attempt {n})\n\n"
+                                 f"{prev.summary[:2000]}")  # fmt: skip
+            tools.restore_needed = True
+            chk = check()
+            attempts.append(
+                {
+                    "n": n,
+                    "errors_before": before.score,
+                    "errors_after": chk.score,
+                    "turns": prev.turns,
+                    "tool_calls": prev.tool_calls,
+                    "cost_usd": prev.cost_usd,
+                    "input_tokens": prev.input_tokens,
+                    "output_tokens": prev.output_tokens,
+                    "seconds": prev.seconds,
+                    "model": prev.model,
+                    "error": prev.error,
+                    "summary": prev.summary,
+                }
+            )
+            self.log("attempt_end", {"unit": self.p.name, "n": n, "score": chk.score,
+                                     "cost_usd": prev.cost_usd, "error": prev.error})  # fmt: skip
+            if prev.error and prev.error.startswith(("AuthError", "authentication")):
+                stop = f"worker error: {prev.error}"
+                break
+            if not chk.ok and chk.score >= before.score and chk.signature() == before.signature():
+                stop = f"no progress in attempt {n} (same problems as before)"
+                break
+        return chk, attempts, stop, n
+
+    def _draft(self, legacy: Path, spec: PageSpec, root_ns: str) -> dict[str, str]:
+        """{path: text} of the draft for one Web Forms markup file (Razor Pages here)."""
+        return draft_page(legacy, spec, self.p.dir, root_ns)
+
+    def _rules_version(self) -> str:
+        return str(rules()["version"])
+
+    async def _backend(self, job: Job, repo: Path, tree: Path, notes: list[str]) -> bool:
+        """The project on .NET 10: Mode A's port, or the B1 deterministic upgrade when only
+        this project is still old-style. False (job stored as blocked) when a dependency is."""
+        cur = parse_project(repo, self.p.path)
+        if cur.sdk_style:
+            return True
+        old = [
+            r
+            for r in cur.project_refs
+            if (repo / r).is_file() and not parse_project(repo, r).sdk_style
+        ]
+        if old:
+            job.status = "blocked"
+            job.detail = "dependencies not on .NET 10 yet (run `lma migrate`): " + ", ".join(
+                posixpath.basename(r) for r in old
+            )
+            await self.store.put(job)
+            self.log("unit_blocked", {"unit": self.p.name, "waiting": old})
+            return False
+        up = upgrade_project(repo, cur, is_test=False)
+        self.ws.commit(tree, f"B1 deterministic upgrade: {self.p.name}")
+        notes.append(f"B1 deterministic upgrade of the project ({len(up.changes)} change(s))")
+        notes += up.notes
+        return True
+
     def _reset_views(self, legacy: Path, repo: Path) -> list[str]:
         """Views as they were at the legacy cutoff (the UI is converted from the original,
         not from Mode A's compile fixes); .cshtml files the legacy project did not have are
@@ -542,50 +587,7 @@ class UiPorter:
         return changed
 
     def _expected(self, legacy: Path, views: list[str]) -> tuple[dict[str, Inventory], set[str]]:
-        """(per controller view: its legacy inventory + its partials + its layout and the
-        layout's partials, the views used as partials or layouts)."""
-        inv = {v: view_inventory(_text(legacy / v)) for v in views}
-        by_name = {posixpath.basename(v)[: -len(".cshtml")].lower(): v for v in views}
-        refs: dict[str, list[str]] = {}
-        for v in views:
-            refs[v] = [
-                pv
-                for pn in _PARTIAL_NAME.findall(_text(legacy / v))
-                if (pv := _find_view(views, v, pn, by_name)) and pv != v
-            ]
-        used = {pv for r in refs.values() for pv in r}
-
-        def closure(v: str, depth: int = 0) -> Inventory:
-            total = inv[v]
-            if depth < 3:
-                for pv in refs[v]:
-                    total = total.merge(closure(pv, depth + 1))
-            return total
-
-        layout_default = None
-        for v in views:
-            if posixpath.basename(v).lower() == "_viewstart.cshtml":
-                m = _LAYOUT.search(_text(legacy / v))
-                if m and m.group(1) != "null":
-                    layout_default = m.group(1).strip('"')
-        out: dict[str, Inventory] = {}
-        for v in views:
-            name = posixpath.basename(v)
-            if name.startswith("_") or "/shared/" in v.lower() or v in used:
-                continue
-            total = closure(v)
-            m = _LAYOUT.search(_text(legacy / v))
-            lay = (
-                layout_default
-                if not m
-                else (None if m.group(1) == "null" else m.group(1).strip('"'))
-            )
-            lp = _find_view(views, v, lay, by_name) if lay else None
-            if lp:
-                used.add(lp)
-                total = total.merge(closure(lp))
-            out[v] = total
-        return out, used
+        return expected_inventories(legacy, views)
 
     def _guards(
         self, legacy: Path, repo: Path, tree: Path, base_sha: str, cs: list[str]
@@ -617,7 +619,16 @@ class UiPorter:
             fired.append(f"markup commented out (new Razor comments): {', '.join(commented[:4])}")
         detail.update({"views_deleted": deleted, "inventory_dropped": dropped,
                        "markup_commented": commented})  # fmt: skip
-        # C# the agent changed in the project: methods kept (Mode A's guard, base = UI base)
+        cs_fired, cs_detail = self._cs_guard(repo, tree, base_sha, cs)
+        detail.update(cs_detail)
+        return fired + cs_fired, detail
+
+    def _cs_guard(
+        self, repo: Path, tree: Path, base_sha: str, cs: list[str]
+    ) -> tuple[list[str], dict[str, Any]]:
+        """C# changed in the project since the UI base: methods kept (Mode A's guard)."""
+        fired: list[str] = []
+        detail: dict[str, Any] = {"methods_legacy": 0, "methods_migrated": 0}
         changed_cs = [
             f
             for f in git(["diff", "--name-only", base_sha, "HEAD"], tree).splitlines()
@@ -656,7 +667,7 @@ class UiPorter:
             "kind": "ui-evidence",
             "project": self.plan.manifest.project,
             "job_key": self.key,
-            "path": "F2 .NET UI -> ASP.NET Core Razor (.NET 10)",
+            "path": self.PATH,
             "unit": {
                 "name": self.p.name,
                 "repo": self.plan.spec.name,
@@ -668,8 +679,8 @@ class UiPorter:
             "branch": job.branch,
             "commit": job.commit,
             "generated_at": _now(),
-            "prompt_version": UI_VERSION,
-            "rules_version": str(rules()["version"]),
+            "prompt_version": self.PROMPT_VERSION,
+            "rules_version": self._rules_version(),
             "ladder": ladder.as_list(),
             "guards": {"fired": fired},
             "review": {"ran": False},
@@ -685,6 +696,49 @@ class UiPorter:
 
 
 # ---------------------------------------------------------------------------- helpers
+def expected_inventories(legacy: Path, views: list[str]) -> tuple[dict[str, Inventory], set[str]]:
+    """(per controller view: its legacy inventory + its partials + its layout and the
+    layout's partials, the views used as partials or layouts)."""
+    inv = {v: view_inventory(_text(legacy / v)) for v in views}
+    by_name = {posixpath.basename(v)[: -len(".cshtml")].lower(): v for v in views}
+    refs: dict[str, list[str]] = {}
+    for v in views:
+        refs[v] = [
+            pv
+            for pn in _PARTIAL_NAME.findall(_text(legacy / v))
+            if (pv := _find_view(views, v, pn, by_name)) and pv != v
+        ]
+    used = {pv for r in refs.values() for pv in r}
+
+    def closure(v: str, depth: int = 0) -> Inventory:
+        total = inv[v]
+        if depth < 3:
+            for pv in refs[v]:
+                total = total.merge(closure(pv, depth + 1))
+        return total
+
+    layout_default = None
+    for v in views:
+        if posixpath.basename(v).lower() == "_viewstart.cshtml":
+            m = _LAYOUT.search(_text(legacy / v))
+            if m and m.group(1) != "null":
+                layout_default = m.group(1).strip('"')
+    out: dict[str, Inventory] = {}
+    for v in views:
+        name = posixpath.basename(v)
+        if name.startswith("_") or "/shared/" in v.lower() or v in used:
+            continue
+        total = closure(v)
+        m = _LAYOUT.search(_text(legacy / v))
+        lay = layout_default if not m else (None if m.group(1) == "null" else m.group(1).strip('"'))
+        lp = _find_view(views, v, lay, by_name) if lay else None
+        if lp:
+            used.add(lp)
+            total = total.merge(closure(lp))
+        out[v] = total
+    return out, used
+
+
 def _text(p: Path) -> str:
     try:
         return p.read_text(encoding="utf-8-sig", errors="replace")
@@ -797,7 +851,15 @@ def render_ui_sections(ev: dict[str, Any]) -> str:
 
 
 def write_run(
-    runs_dir: Path, plan: UiPlan, job: Job, spent: float, command: str, t0: datetime
+    runs_dir: Path,
+    plan: UiPlan,
+    job: Job,
+    spent: float,
+    command: str,
+    t0: datetime,
+    *,
+    path: str = UiPorter.PATH,
+    key: str | None = None,
 ) -> tuple[Path, Path]:
     runs_dir.mkdir(parents=True, exist_ok=True)
     stem = (
@@ -809,11 +871,11 @@ def write_run(
     result = {
         "kind": "ui-port-run",
         "project": plan.manifest.project,
-        "job_key": plan.key,
+        "job_key": key or plan.key,
         "repo": plan.spec.name,
         "unit": plan.project.name,
         "ui_kind": plan.kind,
-        "path": "F2 .NET UI -> ASP.NET Core Razor (.NET 10)",
+        "path": path,
         "base": plan.base,
         "workspace": str(plan.ws.root),
         "started_at": t0.isoformat(timespec="seconds"),
@@ -827,6 +889,7 @@ def write_run(
         "commit": job.commit,
         "counts": (ev.get("conversion") or {}).get("counts"),
         "render_ok": (ev.get("render") or {}).get("ok"),
+        "structure_ok": (ev.get("structure") or {}).get("ok"),
     }
     jpath, mpath = runs_dir / f"{stem}.json", runs_dir / f"{stem}.md"
     jpath.write_text(json.dumps(result, indent=1, default=str), encoding="utf-8")
@@ -846,6 +909,11 @@ def write_run(
     if result["render_ok"] is not None:
         md.append(
             f"- render check (new side only): {'passed' if result['render_ok'] else 'FAILED'}"
+        )
+    if result["structure_ok"] is not None:
+        md.append(
+            "- structure vs the Razor-views build: "
+            + ("identical" if result["structure_ok"] else "DIFFERENT")
         )
     mpath.write_text("\n".join(md) + "\n", encoding="utf-8")
     return jpath, mpath

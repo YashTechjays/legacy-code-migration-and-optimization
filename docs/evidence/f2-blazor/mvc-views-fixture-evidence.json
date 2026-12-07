@@ -1,0 +1,1056 @@
+{
+ "kind": "ui-evidence",
+ "project": "blz-mvc-views",
+ "job_key": "blz-mvc-views/f2-blazor",
+ "path": "F2 .NET UI -> Blazor Web App, static SSR (.NET 10)",
+ "unit": {
+  "name": "Shop.Mvc",
+  "repo": "shop",
+  "path": "Shop.Mvc/Shop.Mvc.csproj",
+  "kind": "mvc (UI)"
+ },
+ "base": "legacy cutoff (no Mode A migration for this repo yet)",
+ "cutoff": "f0a0ed1af5dcc55c119a1ff1262386276b69f3f8",
+ "branch": "lma/unit/blazor-shop-mvc",
+ "commit": "956b67150ef0025b3cdfd02ab631dcecb2eac1e3",
+ "generated_at": "2026-12-07T20:19:42+00:00",
+ "prompt_version": "f2-blazor-v1",
+ "rules_version": "f2-blazor-v1",
+ "ladder": [
+  {
+   "n": 1,
+   "name": "compile",
+   "what": "builds on .NET 10 in the sandbox",
+   "ran": true,
+   "passed": true,
+   "detail": "0 error(s), 0 warning(s) (components compiled with the project)",
+   "reason": ""
+  },
+  {
+   "n": 2,
+   "name": "tests",
+   "what": "existing tests covering the unit pass, unchanged",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "no test project references this project"
+  },
+  {
+   "n": 3,
+   "name": "recorded",
+   "what": "characterization tests from recorded traffic",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "no recorded traffic for this project (traffic recording is not approved)"
+  },
+  {
+   "n": 4,
+   "name": "db-diff",
+   "what": "database diff",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "no database snapshot (DB snapshots are not approved; the database is kept as is)"
+  },
+  {
+   "n": 5,
+   "name": "second-model",
+   "what": "second-model review",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "no second model approved by the client for this project (D25)"
+  },
+  {
+   "n": 6,
+   "name": "ui-parity",
+   "what": "UI parity",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "NOT run against the legacy app: UI parity needs the legacy .NET Framework UI running, which needs the Windows host (D25: cloud Windows VM, account still open). What ran instead covers the new side only: the render check, and the HTML structure comparison with the Razor-views build of the same pages (another port, not the legacy app)"
+  },
+  {
+   "n": 7,
+   "name": "performance",
+   "what": "performance baseline",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "no performance baseline (optimization comes after parity)"
+  }
+ ],
+ "guards": {
+  "fired": [
+   "5 UI item(s) need a person: htmlhelper-extension HtmlExtensions.cs:8; child-action-only HomeController.cs:39; client-script Contact.cshtml:1; htmlhelper-extension-call Index.cshtml:7"
+  ],
+  "components_missing": [],
+  "inventory_dropped": [],
+  "markup_commented": [],
+  "pinned_changed": [],
+  "interactive": [],
+  "methods_legacy": 8,
+  "methods_migrated": 32,
+  "cs_changed": [
+   "Shop.Mvc/App_Start/BundleConfig.cs",
+   "Shop.Mvc/App_Start/RouteConfig.cs",
+   "Shop.Mvc/Components/Lma/LmaMvc.cs",
+   "Shop.Mvc/Controllers/HomeController.cs",
+   "Shop.Mvc/Helpers/HtmlExtensions.cs",
+   "Shop.Mvc/Program.cs"
+  ],
+  "missing_methods": [],
+  "compile_dropped": [],
+  "code_switched_off": []
+ },
+ "review": {
+  "ran": false
+ },
+ "untrusted_text": [],
+ "attempts": [
+  {
+   "n": 1,
+   "errors_before": 10023,
+   "errors_after": 0,
+   "turns": 24,
+   "tool_calls": 23,
+   "cost_usd": 0.29860719999999996,
+   "input_tokens": 143120,
+   "output_tokens": 4699,
+   "seconds": 82.9,
+   "model": "claude-opus-5-5",
+   "error": null,
+   "summary": "Shop.Mvc now builds on .NET 10 with no errors or warnings. The render check returned 200 for all five pages (`/`, `/Home`, `/Home/Contact`, `/Home/Product/1`, `/Home/Product/7`) and found no differences from the ASP.NET Core MVC views. Only the B1 upgrade had run, so I ported the four C# files that still used System.Web. No method was removed or renamed, and no component, page, route or `LmaMvc.cs` was touched.\n\n**Changes:**\n- **`Controllers/HomeController.cs`**: switched to `Microsoft.AspNetCore.Mvc` and `Microsoft.AspNetCore.Mvc.Rendering` (for `SelectList`). The logic of `Index`, `Contact` (GET and POST), `Product` and `Menu` is unchanged. ASP.NET Core has no `[ChildActionOnly]`, so I replaced it on `Menu` with `[NonAction]`. The layout's `HomeMenuChild` component calls `c.Menu()` directly, so the menu still renders. `[NonAction]` also keeps `/Home/Menu` from being reachable by URL, as before.\n- **`Helpers/HtmlExtensions.cs`**: `Badge` is now an `IHtmlHelper` extension that returns `IHtmlContent`. It produces the same `<span class=\"badge\">\u2026</span>`, using `WebUtility.HtmlEncode` in place of `HttpUtility.HtmlEncode`. The home page calls it as `@H(Html.Badge(\"new\"))`.\n- **`App_Start/RouteConfig.cs`**: `RegisterRoutes` now takes an `IEndpointRouteBuilder` and maps the same default route. Nothing calls it; `Program.cs` already maps that route.\n- **`App_Start/BundleConfig.cs`**: ASP.NET Core has no `System.Web.Optimization`. `RegisterBundles` now lists the same three bundles as bundle path \u2192 files. Nothing calls it, because the layout already links these files directly.\n\n**For a reviewer:**\n- Check that `[NonAction]` is the behaviour you want for `/Home/Menu`. It now returns 404 when requested directly, where MVC 5 returned an error.\n- `RouteConfig` and `BundleConfig` are unused and kept only so no method is lost. Decide whether to keep them.\n- The Contact page's scripts are still plain static tags. Someone should decide whether any part needs interactivity.\n- There were no `[LMA notice]` lines and no redacted secrets in the code."
+  }
+ ],
+ "changed_files": [
+  "Shop.Mvc/App_Start/BundleConfig.cs",
+  "Shop.Mvc/App_Start/RouteConfig.cs",
+  "Shop.Mvc/Components/App.razor",
+  "Shop.Mvc/Components/Layout/MainLayout.razor",
+  "Shop.Mvc/Components/Lma/LmaMvc.cs",
+  "Shop.Mvc/Components/Pages/Home/HomeContactPage.razor",
+  "Shop.Mvc/Components/Pages/Home/HomeIndexPage.razor",
+  "Shop.Mvc/Components/Pages/Home/HomeMenuChild.razor",
+  "Shop.Mvc/Components/Pages/Home/HomeProductPage.razor",
+  "Shop.Mvc/Components/Routes.razor",
+  "Shop.Mvc/Components/Views/Home/HomeContactView.razor",
+  "Shop.Mvc/Components/Views/Home/HomeIndexView.razor",
+  "Shop.Mvc/Components/Views/Home/HomeMenuView.razor",
+  "Shop.Mvc/Components/Views/Home/HomePromoView.razor",
+  "Shop.Mvc/Components/_Imports.razor",
+  "Shop.Mvc/Controllers/HomeController.cs",
+  "Shop.Mvc/Helpers/HtmlExtensions.cs",
+  "Shop.Mvc/Program.cs",
+  "Shop.Mvc/Shop.Mvc.csproj",
+  "Shop.Mvc/Views/Home/Contact.cshtml",
+  "Shop.Mvc/Views/Home/Index.cshtml",
+  "Shop.Mvc/Views/Home/Menu.cshtml",
+  "Shop.Mvc/Views/Home/_Promo.cshtml",
+  "Shop.Mvc/Views/Shared/_Layout.cshtml",
+  "Shop.Mvc/Views/_ViewStart.cshtml"
+ ],
+ "status": "needs-review",
+ "merged": true,
+ "target": "blazor",
+ "deterministic": {
+  "changes": [
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml:1",
+    "kind": "f2-blazor",
+    "detail": "@model Shop.Mvc.Models.ContactForm -> @inherits LmaView<Shop.Mvc.Models.ContactForm>: `@model Shop.Mvc.Models.ContactForm` -> ``"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml:8",
+    "kind": "f2-blazor",
+    "detail": "Html.BeginForm -> <EditForm> (SSR form post, antiforgery included): `@using (Html.BeginForm())\n{` -> `<EditForm Model=\"FormModel\" FormName=\"home-contact\" method=\"post\">`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml:10",
+    "kind": "f2-blazor",
+    "detail": "Html.AntiForgeryToken -> EditForm's token: `@Html.AntiForgeryToken()` -> ``"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml:11",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationSummary -> @H(Html.ValidationSummary) (ASP.NET Core IHtmlHelper): `@Html.ValidationSummary(true, \"\", new { @class = \"text-danger\" })` -> `@H(Html.ValidationSummary(true, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml:12",
+    "kind": "f2-blazor",
+    "detail": "Html.HiddenFor -> @H(Html.HiddenFor) (ASP.NET Core IHtmlHelper): `@Html.HiddenFor(m => m.Id)` -> `@H(Html.HiddenFor(m => m.Id))`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml:14",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(m => m.Email, new { @class = \"control-label\" })` -> `@H(Html.LabelFor(m => m.Email, new { @class = \"control-label\" }))`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml:15",
+    "kind": "f2-blazor",
+    "detail": "Html.TextBoxFor -> @H(Html.TextBoxFor) (ASP.NET Core IHtmlHelper): `@Html.TextBoxFor(m => m.Email, new { @class = \"form-control\", placeholder = \"you` -> `@H(Html.TextBoxFor(m => m.Email, new { @class = \"form-control\", placeholder = \"you@example.com\" }))`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml:16",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper): `@Html.ValidationMessageFor(m => m.Email, \"\", new { @class = \"text-danger\" })` -> `@H(Html.ValidationMessageFor(m => m.Email, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml:19",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(m => m.Topic, \"Subject\")` -> `@H(Html.LabelFor(m => m.Topic, \"Subject\"))`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml:20",
+    "kind": "f2-blazor",
+    "detail": "Html.DropDownListFor -> @H(Html.DropDownListFor) (ASP.NET Core IHtmlHelper): `@Html.DropDownListFor(m => m.Topic, (SelectList)ViewBag.Topics, \"Choose...\", new` -> `@H(Html.DropDownListFor(m => m.Topic, (SelectList)ViewBag.Topics, \"Choose...\", new { @class = \"form-control\" }))`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml:23",
+    "kind": "f2-blazor",
+    "detail": "Html.TextAreaFor -> @H(Html.TextAreaFor) (ASP.NET Core IHtmlHelper): `@Html.TextAreaFor(m => m.Message, new { rows = 5 })` -> `@H(Html.TextAreaFor(m => m.Message, new { rows = 5 }))`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml:24",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper): `@Html.ValidationMessageFor(m => m.Message, \"Please write a message\")` -> `@H(Html.ValidationMessageFor(m => m.Message, \"Please write a message\"))`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml:27",
+    "kind": "f2-blazor",
+    "detail": "form end: `}` -> `</EditForm>`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml:29",
+    "kind": "f2-blazor",
+    "detail": "@section -> <SectionContent>: `@section scripts {` -> `<SectionContent SectionName=\"scripts\">`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml:30",
+    "kind": "f2-blazor",
+    "detail": "Scripts.Render -> static tags: `@Scripts.Render(\"~/Scripts/app.js\")` -> `<script src=\"/Scripts/app.js\"></script>`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml:31",
+    "kind": "f2-blazor",
+    "detail": "@section end: `}` -> `</SectionContent>`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Index.cshtml:1",
+    "kind": "f2-blazor",
+    "detail": "drop @using System.Web.Mvc.Html: `@using System.Web.Mvc.Html` -> ``"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Index.cshtml:7",
+    "kind": "f2-blazor",
+    "detail": "Html.Badge -> @H(Html.Badge) (ASP.NET Core IHtmlHelper): `@Html.Badge(\"new\")` -> `@H(Html.Badge(\"new\"))`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Index.cshtml:8",
+    "kind": "f2-blazor",
+    "detail": "Html.Partial -> component: `@Html.Partial(\"_Promo\")` -> `<HomePromoView ModelArg=\"@(Model)\" />`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Index.cshtml:9",
+    "kind": "f2-blazor",
+    "detail": "Html.ActionLink -> <a href=Url.Action>: `@Html.ActionLink(\"Product 7\", \"Product\", new { id = 7 }, new { @class = \"product` -> `<a href=\"@(Url.Action(\"Product\", new { id = 7 }))\" class=\"product\" data-kind=\"promo\">Product 7</a>`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Index.cshtml:10",
+    "kind": "f2-blazor",
+    "detail": "Html.ActionLink -> <a href=Url.Action>: `@Html.ActionLink(ViewBag.Title, \"Index\")` -> `<a href=\"@(Url.Action(\"Index\"))\">@(ViewBag.Title)</a>`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Menu.cshtml:1",
+    "kind": "f2-blazor",
+    "detail": "Html.ActionLink -> <a href=Url.Action>: `@Html.ActionLink(\"Offers\", \"Index\", \"Home\")` -> `<a href=\"@(Url.Action(\"Index\", \"Home\"))\">Offers</a>`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Shared/_Layout.cshtml:5",
+    "kind": "f2-blazor",
+    "detail": "Styles.Render -> static tags: `@Styles.Render(\"~/Content/css\")` -> `<link href=\"/Content/site.css\" rel=\"stylesheet\" />`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Shared/_Layout.cshtml:9",
+    "kind": "f2-blazor",
+    "detail": "Html.ActionLink -> <a href=Url.Action>: `@Html.ActionLink(\"Home\", \"Index\", \"Home\")` -> `<a href=\"@(Url.Action(\"Index\", \"Home\"))\">Home</a>`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Shared/_Layout.cshtml:10",
+    "kind": "f2-blazor",
+    "detail": "Html.ActionLink -> <a href=Url.Action>: `@Html.ActionLink(\"Contact us\", \"Contact\", \"Home\", null, new { @class = \"nav-link` -> `<a href=\"@(Url.Action(\"Contact\", \"Home\"))\" class=\"nav-link\">Contact us</a>`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Shared/_Layout.cshtml:11",
+    "kind": "f2-blazor",
+    "detail": "Html.Action -> child component: `@Html.Action(\"Menu\", \"Home\")` -> `<HomeMenuChild />`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Shared/_Layout.cshtml:13",
+    "kind": "f2-blazor",
+    "detail": "@RenderBody() -> @Body: `@RenderBody()` -> `@Body`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Shared/_Layout.cshtml:14",
+    "kind": "f2-blazor",
+    "detail": "request-isauthenticated: Request.IsAuthenticated: `Request.IsAuthenticated` -> `HttpContext.User.Identity.IsAuthenticated`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Shared/_Layout.cshtml:15",
+    "kind": "f2-blazor",
+    "detail": "HtmlString local -> @H(...): `@since` -> `@H(since)`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Shared/_Layout.cshtml:16",
+    "kind": "f2-blazor",
+    "detail": "Scripts.Render -> static tags: `@Scripts.Render(\"~/bundles/jquery\", \"~/bundles/app\")` -> `<script src=\"/Scripts/jquery-1.0.0.js\"></script>\n    <script src=\"/Scripts/app.js\"></script>`"
+   },
+   {
+    "path": "Shop.Mvc/Views/Shared/_Layout.cshtml:17",
+    "kind": "f2-blazor",
+    "detail": "@RenderSection -> <SectionOutlet>: `@RenderSection(\"scripts\", required: false)` -> `<SectionOutlet SectionName=\"scripts\" />`"
+   },
+   {
+    "path": "Shop.Mvc/Components/App.razor",
+    "kind": "f2-blazor",
+    "detail": "created"
+   },
+   {
+    "path": "Shop.Mvc/Components/Layout/MainLayout.razor",
+    "kind": "f2-blazor",
+    "detail": "created"
+   },
+   {
+    "path": "Shop.Mvc/Components/Lma/LmaMvc.cs",
+    "kind": "f2-blazor",
+    "detail": "created"
+   },
+   {
+    "path": "Shop.Mvc/Components/Pages/Home/HomeContactPage.razor",
+    "kind": "f2-blazor",
+    "detail": "created"
+   },
+   {
+    "path": "Shop.Mvc/Components/Pages/Home/HomeIndexPage.razor",
+    "kind": "f2-blazor",
+    "detail": "created"
+   },
+   {
+    "path": "Shop.Mvc/Components/Pages/Home/HomeMenuChild.razor",
+    "kind": "f2-blazor",
+    "detail": "created"
+   },
+   {
+    "path": "Shop.Mvc/Components/Pages/Home/HomeProductPage.razor",
+    "kind": "f2-blazor",
+    "detail": "created"
+   },
+   {
+    "path": "Shop.Mvc/Components/Routes.razor",
+    "kind": "f2-blazor",
+    "detail": "created"
+   },
+   {
+    "path": "Shop.Mvc/Components/_Imports.razor",
+    "kind": "f2-blazor",
+    "detail": "created"
+   },
+   {
+    "path": "Shop.Mvc/Program.cs",
+    "kind": "f2-blazor",
+    "detail": "created"
+   }
+  ],
+  "notes": [
+   "base: legacy cutoff (no Mode A migration for this repo yet)",
+   "B1 deterministic upgrade of the project (4 change(s))",
+   "web project: Microsoft.NET.Sdk.Web (ASP.NET Core shared framework)",
+   "route facts: code (controllers + RouteConfig) cross-checked with 4 graph Endpoint node(s)",
+   "Shop.Mvc/Views/Home/Index.cshtml: no @model, the component uses LmaView<object>",
+   "Shop.Mvc/Views/Home/Menu.cshtml: no @model, the component uses LmaView<object>",
+   "Shop.Mvc/Views/Home/_Promo.cshtml: no @model, the component uses LmaView<object>",
+   "no ASP.NET Core host in the project (Mode A has not run): Program.cs generated (MVC services + routes for the bridge, static folders, Blazor static SSR)",
+   "csproj: legacy views removed from Content, components added"
+  ],
+  "missing": [
+   "Shop.Mvc/Helpers/HtmlExtensions.cs:8 htmlhelper-extension: HtmlHelper extension method: port to IHtmlHelper with identical output (the components call it through IHtmlHelper)",
+   "Shop.Mvc/Controllers/HomeController.cs:39 child-action-only: [ChildActionOnly] action: rendered by a child component through the bridge; the attribute does not exist in ASP.NET Core",
+   "Shop.Mvc/Helpers/HtmlExtensions.cs:8 html-string: MvcHtmlString -> IHtmlContent / HtmlString",
+   "Shop.Mvc/Helpers/HtmlExtensions.cs:10 html-string: MvcHtmlString -> IHtmlContent / HtmlString",
+   "Shop.Mvc/Views/Home/Contact.cshtml:1 client-script: the view includes scripts (client-side behaviour): kept as static tags on the SSR page; a person decides whether a part needs interactivity",
+   "Shop.Mvc/Views/Home/Index.cshtml:7 htmlhelper-extension-call: call to the project's HtmlHelper extension Badge: port it to IHtmlHelper with identical output",
+   "Shop.Mvc/Views/Shared/_Layout.cshtml:11 child-action: child action: rendered by a child component that runs the action; a person checks it (MVC 5 child actions do not exist in ASP.NET Core)"
+  ]
+ },
+ "conversion": {
+  "project_dir": "Shop.Mvc",
+  "rules_version": "f2-blazor-v1",
+  "views": [
+   "Shop.Mvc/Views/Home/Contact.cshtml",
+   "Shop.Mvc/Views/Home/Index.cshtml",
+   "Shop.Mvc/Views/Home/Menu.cshtml",
+   "Shop.Mvc/Views/Home/_Promo.cshtml"
+  ],
+  "components": {
+   "Shop.Mvc/Views/Home/Contact.cshtml": "Shop.Mvc/Components/Views/Home/HomeContactView.razor",
+   "Shop.Mvc/Views/Home/Index.cshtml": "Shop.Mvc/Components/Views/Home/HomeIndexView.razor",
+   "Shop.Mvc/Views/Home/Menu.cshtml": "Shop.Mvc/Components/Views/Home/HomeMenuView.razor",
+   "Shop.Mvc/Views/Home/_Promo.cshtml": "Shop.Mvc/Components/Views/Home/HomePromoView.razor"
+  },
+  "pages": [
+   {
+    "component": "HomeIndexPage",
+    "path": "Shop.Mvc/Components/Pages/Home/HomeIndexPage.razor",
+    "child": false,
+    "action": "Home.Index",
+    "source": "Shop.Mvc/Controllers/HomeController.cs:9",
+    "routes": [
+     "/",
+     "/Home",
+     "/Home/Index"
+    ],
+    "route_source": "conventional route {controller=Home}/{action=Index}/{id?} + Shop.Mvc/Controllers/HomeController.cs:9; graph Endpoint 'ANY /Home/Index'",
+    "views": {
+     "index": "HomeIndexView"
+    },
+    "post": null,
+    "form": null,
+    "notes": []
+   },
+   {
+    "component": "HomeContactPage",
+    "path": "Shop.Mvc/Components/Pages/Home/HomeContactPage.razor",
+    "child": false,
+    "action": "Home.Contact",
+    "source": "Shop.Mvc/Controllers/HomeController.cs:16",
+    "routes": [
+     "/Home/Contact"
+    ],
+    "route_source": "conventional route {controller=Home}/{action=Index}/{id?} + Shop.Mvc/Controllers/HomeController.cs:16; graph Endpoint 'POST /Home/Contact'",
+    "views": {
+     "contact": "HomeContactView"
+    },
+    "post": "Home.Contact",
+    "form": "home-contact",
+    "notes": [
+     "POST Contact: form 'home-contact' binds the posted fields under their legacy names (form fields only; MVC also read route and query values; conversion errors are not added to ModelState)"
+    ]
+   },
+   {
+    "component": "HomeProductPage",
+    "path": "Shop.Mvc/Components/Pages/Home/HomeProductPage.razor",
+    "child": false,
+    "action": "Home.Product",
+    "source": "Shop.Mvc/Controllers/HomeController.cs:34",
+    "routes": [
+     "/Home/Product",
+     "/Home/Product/{id:int?}"
+    ],
+    "route_source": "conventional route {controller=Home}/{action=Index}/{id?} + Shop.Mvc/Controllers/HomeController.cs:34; graph Endpoint 'ANY /Home/Product'",
+    "views": {
+     "index": "HomeIndexView"
+    },
+    "post": null,
+    "form": null,
+    "notes": []
+   },
+   {
+    "component": "HomeMenuChild",
+    "path": "Shop.Mvc/Components/Pages/Home/HomeMenuChild.razor",
+    "child": true,
+    "action": "Home.Menu",
+    "source": "Shop.Mvc/Controllers/HomeController.cs:40",
+    "routes": [],
+    "route_source": "",
+    "views": {
+     "menu": "HomeMenuView"
+    },
+    "post": null,
+    "form": null,
+    "notes": []
+   }
+  ],
+  "changes": [
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml",
+    "line": 1,
+    "rule": "@model Shop.Mvc.Models.ContactForm -> @inherits LmaView<Shop.Mvc.Models.ContactForm>",
+    "before": "@model Shop.Mvc.Models.ContactForm",
+    "after": ""
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml",
+    "line": 8,
+    "rule": "Html.BeginForm -> <EditForm> (SSR form post, antiforgery included)",
+    "before": "@using (Html.BeginForm())\n{",
+    "after": "<EditForm Model=\"FormModel\" FormName=\"home-contact\" method=\"post\">"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml",
+    "line": 10,
+    "rule": "Html.AntiForgeryToken -> EditForm's token",
+    "before": "@Html.AntiForgeryToken()",
+    "after": ""
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml",
+    "line": 11,
+    "rule": "Html.ValidationSummary -> @H(Html.ValidationSummary) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationSummary(true, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationSummary(true, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml",
+    "line": 12,
+    "rule": "Html.HiddenFor -> @H(Html.HiddenFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.HiddenFor(m => m.Id)",
+    "after": "@H(Html.HiddenFor(m => m.Id))"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml",
+    "line": 14,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(m => m.Email, new { @class = \"control-label\" })",
+    "after": "@H(Html.LabelFor(m => m.Email, new { @class = \"control-label\" }))"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml",
+    "line": 15,
+    "rule": "Html.TextBoxFor -> @H(Html.TextBoxFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.TextBoxFor(m => m.Email, new { @class = \"form-control\", placeholder = \"you@example.com\" })",
+    "after": "@H(Html.TextBoxFor(m => m.Email, new { @class = \"form-control\", placeholder = \"you@example.com\" }))"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml",
+    "line": 16,
+    "rule": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationMessageFor(m => m.Email, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationMessageFor(m => m.Email, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml",
+    "line": 19,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(m => m.Topic, \"Subject\")",
+    "after": "@H(Html.LabelFor(m => m.Topic, \"Subject\"))"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml",
+    "line": 20,
+    "rule": "Html.DropDownListFor -> @H(Html.DropDownListFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DropDownListFor(m => m.Topic, (SelectList)ViewBag.Topics, \"Choose...\", new { @class = \"form-control\" })",
+    "after": "@H(Html.DropDownListFor(m => m.Topic, (SelectList)ViewBag.Topics, \"Choose...\", new { @class = \"form-control\" }))"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml",
+    "line": 23,
+    "rule": "Html.TextAreaFor -> @H(Html.TextAreaFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.TextAreaFor(m => m.Message, new { rows = 5 })",
+    "after": "@H(Html.TextAreaFor(m => m.Message, new { rows = 5 }))"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml",
+    "line": 24,
+    "rule": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationMessageFor(m => m.Message, \"Please write a message\")",
+    "after": "@H(Html.ValidationMessageFor(m => m.Message, \"Please write a message\"))"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml",
+    "line": 27,
+    "rule": "form end",
+    "before": "}",
+    "after": "</EditForm>"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml",
+    "line": 29,
+    "rule": "@section -> <SectionContent>",
+    "before": "@section scripts {",
+    "after": "<SectionContent SectionName=\"scripts\">"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml",
+    "line": 30,
+    "rule": "Scripts.Render -> static tags",
+    "before": "@Scripts.Render(\"~/Scripts/app.js\")",
+    "after": "<script src=\"/Scripts/app.js\"></script>"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml",
+    "line": 31,
+    "rule": "@section end",
+    "before": "}",
+    "after": "</SectionContent>"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Index.cshtml",
+    "line": 1,
+    "rule": "drop @using System.Web.Mvc.Html",
+    "before": "@using System.Web.Mvc.Html",
+    "after": ""
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Index.cshtml",
+    "line": 7,
+    "rule": "Html.Badge -> @H(Html.Badge) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.Badge(\"new\")",
+    "after": "@H(Html.Badge(\"new\"))"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Index.cshtml",
+    "line": 8,
+    "rule": "Html.Partial -> component",
+    "before": "@Html.Partial(\"_Promo\")",
+    "after": "<HomePromoView ModelArg=\"@(Model)\" />"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Index.cshtml",
+    "line": 9,
+    "rule": "Html.ActionLink -> <a href=Url.Action>",
+    "before": "@Html.ActionLink(\"Product 7\", \"Product\", new { id = 7 }, new { @class = \"product\", data_kind = \"promo\" })",
+    "after": "<a href=\"@(Url.Action(\"Product\", new { id = 7 }))\" class=\"product\" data-kind=\"promo\">Product 7</a>"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Index.cshtml",
+    "line": 10,
+    "rule": "Html.ActionLink -> <a href=Url.Action>",
+    "before": "@Html.ActionLink(ViewBag.Title, \"Index\")",
+    "after": "<a href=\"@(Url.Action(\"Index\"))\">@(ViewBag.Title)</a>"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Menu.cshtml",
+    "line": 1,
+    "rule": "Html.ActionLink -> <a href=Url.Action>",
+    "before": "@Html.ActionLink(\"Offers\", \"Index\", \"Home\")",
+    "after": "<a href=\"@(Url.Action(\"Index\", \"Home\"))\">Offers</a>"
+   },
+   {
+    "path": "Shop.Mvc/Views/Shared/_Layout.cshtml",
+    "line": 5,
+    "rule": "Styles.Render -> static tags",
+    "before": "@Styles.Render(\"~/Content/css\")",
+    "after": "<link href=\"/Content/site.css\" rel=\"stylesheet\" />"
+   },
+   {
+    "path": "Shop.Mvc/Views/Shared/_Layout.cshtml",
+    "line": 9,
+    "rule": "Html.ActionLink -> <a href=Url.Action>",
+    "before": "@Html.ActionLink(\"Home\", \"Index\", \"Home\")",
+    "after": "<a href=\"@(Url.Action(\"Index\", \"Home\"))\">Home</a>"
+   },
+   {
+    "path": "Shop.Mvc/Views/Shared/_Layout.cshtml",
+    "line": 10,
+    "rule": "Html.ActionLink -> <a href=Url.Action>",
+    "before": "@Html.ActionLink(\"Contact us\", \"Contact\", \"Home\", null, new { @class = \"nav-link\" })",
+    "after": "<a href=\"@(Url.Action(\"Contact\", \"Home\"))\" class=\"nav-link\">Contact us</a>"
+   },
+   {
+    "path": "Shop.Mvc/Views/Shared/_Layout.cshtml",
+    "line": 11,
+    "rule": "Html.Action -> child component",
+    "before": "@Html.Action(\"Menu\", \"Home\")",
+    "after": "<HomeMenuChild />"
+   },
+   {
+    "path": "Shop.Mvc/Views/Shared/_Layout.cshtml",
+    "line": 13,
+    "rule": "@RenderBody() -> @Body",
+    "before": "@RenderBody()",
+    "after": "@Body"
+   },
+   {
+    "path": "Shop.Mvc/Views/Shared/_Layout.cshtml",
+    "line": 14,
+    "rule": "request-isauthenticated: Request.IsAuthenticated",
+    "before": "Request.IsAuthenticated",
+    "after": "HttpContext.User.Identity.IsAuthenticated"
+   },
+   {
+    "path": "Shop.Mvc/Views/Shared/_Layout.cshtml",
+    "line": 15,
+    "rule": "HtmlString local -> @H(...)",
+    "before": "@since",
+    "after": "@H(since)"
+   },
+   {
+    "path": "Shop.Mvc/Views/Shared/_Layout.cshtml",
+    "line": 16,
+    "rule": "Scripts.Render -> static tags",
+    "before": "@Scripts.Render(\"~/bundles/jquery\", \"~/bundles/app\")",
+    "after": "<script src=\"/Scripts/jquery-1.0.0.js\"></script>\n    <script src=\"/Scripts/app.js\"></script>"
+   },
+   {
+    "path": "Shop.Mvc/Views/Shared/_Layout.cshtml",
+    "line": 17,
+    "rule": "@RenderSection -> <SectionOutlet>",
+    "before": "@RenderSection(\"scripts\", required: false)",
+    "after": "<SectionOutlet SectionName=\"scripts\" />"
+   },
+   {
+    "path": "Shop.Mvc/Components/App.razor",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   },
+   {
+    "path": "Shop.Mvc/Components/Layout/MainLayout.razor",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   },
+   {
+    "path": "Shop.Mvc/Components/Lma/LmaMvc.cs",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   },
+   {
+    "path": "Shop.Mvc/Components/Pages/Home/HomeContactPage.razor",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   },
+   {
+    "path": "Shop.Mvc/Components/Pages/Home/HomeIndexPage.razor",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   },
+   {
+    "path": "Shop.Mvc/Components/Pages/Home/HomeMenuChild.razor",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   },
+   {
+    "path": "Shop.Mvc/Components/Pages/Home/HomeProductPage.razor",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   },
+   {
+    "path": "Shop.Mvc/Components/Routes.razor",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   },
+   {
+    "path": "Shop.Mvc/Components/_Imports.razor",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   },
+   {
+    "path": "Shop.Mvc/Program.cs",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   }
+  ],
+  "flags": [
+   {
+    "path": "Shop.Mvc/Helpers/HtmlExtensions.cs",
+    "line": 8,
+    "id": "htmlhelper-extension",
+    "reason": "HtmlHelper extension method: port to IHtmlHelper with identical output (the components call it through IHtmlHelper)",
+    "human": true,
+    "text": "Badge"
+   },
+   {
+    "path": "Shop.Mvc/Controllers/HomeController.cs",
+    "line": 39,
+    "id": "child-action-only",
+    "reason": "[ChildActionOnly] action: rendered by a child component through the bridge; the attribute does not exist in ASP.NET Core",
+    "human": true,
+    "text": "[ChildActionOnly]"
+   },
+   {
+    "path": "Shop.Mvc/Helpers/HtmlExtensions.cs",
+    "line": 8,
+    "id": "html-string",
+    "reason": "MvcHtmlString -> IHtmlContent / HtmlString",
+    "human": false,
+    "text": "public static MvcHtmlString Badge(this HtmlHelper html, string text)"
+   },
+   {
+    "path": "Shop.Mvc/Helpers/HtmlExtensions.cs",
+    "line": 10,
+    "id": "html-string",
+    "reason": "MvcHtmlString -> IHtmlContent / HtmlString",
+    "human": false,
+    "text": "return MvcHtmlString.Create(\"<span class=\\\"badge\\\">\" + HttpUtility.HtmlEncode(text) + \"</span>\");"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Contact.cshtml",
+    "line": 1,
+    "id": "client-script",
+    "reason": "the view includes scripts (client-side behaviour): kept as static tags on the SSR page; a person decides whether a part needs interactivity",
+    "human": true,
+    "text": "@model Shop.Mvc.Models.ContactForm"
+   },
+   {
+    "path": "Shop.Mvc/Views/Home/Index.cshtml",
+    "line": 7,
+    "id": "htmlhelper-extension-call",
+    "reason": "call to the project's HtmlHelper extension Badge: port it to IHtmlHelper with identical output",
+    "human": true,
+    "text": "@Html.Badge(\"new\")"
+   },
+   {
+    "path": "Shop.Mvc/Views/Shared/_Layout.cshtml",
+    "line": 11,
+    "id": "child-action",
+    "reason": "child action: rendered by a child component that runs the action; a person checks it (MVC 5 child actions do not exist in ASP.NET Core)",
+    "human": true,
+    "text": "@Html.Action(\"Menu\", \"Home\")"
+   }
+  ],
+  "shimmed": {
+   "ValidationSummary": 1,
+   "HiddenFor": 1,
+   "LabelFor": 2,
+   "TextBoxFor": 1,
+   "ValidationMessageFor": 2,
+   "DropDownListFor": 1,
+   "TextAreaFor": 1,
+   "Badge": 1
+  },
+  "skipped": [],
+  "bundles": {
+   "~/bundles/jquery": [
+    "~/Scripts/jquery-1.0.0.js"
+   ],
+   "~/bundles/app": [
+    "~/Scripts/app.js"
+   ],
+   "~/Content/css": [
+    "~/Content/site.css"
+   ]
+  },
+  "created": [
+   "Shop.Mvc/Components/App.razor",
+   "Shop.Mvc/Components/Layout/MainLayout.razor",
+   "Shop.Mvc/Components/Lma/LmaMvc.cs",
+   "Shop.Mvc/Components/Pages/Home/HomeContactPage.razor",
+   "Shop.Mvc/Components/Pages/Home/HomeIndexPage.razor",
+   "Shop.Mvc/Components/Pages/Home/HomeMenuChild.razor",
+   "Shop.Mvc/Components/Pages/Home/HomeProductPage.razor",
+   "Shop.Mvc/Components/Routes.razor",
+   "Shop.Mvc/Components/Views/Home/HomeContactView.razor",
+   "Shop.Mvc/Components/Views/Home/HomeIndexView.razor",
+   "Shop.Mvc/Components/Views/Home/HomeMenuView.razor",
+   "Shop.Mvc/Components/Views/Home/HomePromoView.razor",
+   "Shop.Mvc/Components/_Imports.razor",
+   "Shop.Mvc/Program.cs"
+  ],
+  "removed": [
+   "Shop.Mvc/Views/Home/Contact.cshtml",
+   "Shop.Mvc/Views/Home/Index.cshtml",
+   "Shop.Mvc/Views/Home/Menu.cshtml",
+   "Shop.Mvc/Views/Home/_Promo.cshtml",
+   "Shop.Mvc/Views/Shared/_Layout.cshtml",
+   "Shop.Mvc/Views/_ViewStart.cshtml"
+  ],
+  "notes": [
+   "Shop.Mvc/Views/Home/Index.cshtml: no @model, the component uses LmaView<object>",
+   "Shop.Mvc/Views/Home/Menu.cshtml: no @model, the component uses LmaView<object>",
+   "Shop.Mvc/Views/Home/_Promo.cshtml: no @model, the component uses LmaView<object>",
+   "no ASP.NET Core host in the project (Mode A has not run): Program.cs generated (MVC services + routes for the bridge, static folders, Blazor static SSR)",
+   "csproj: legacy views removed from Content, components added"
+  ],
+  "forms": {
+   "Shop.Mvc/Views/Home/Contact.cshtml": [
+    "home-contact"
+   ]
+  },
+  "counts": {
+   "views": 4,
+   "components": 4,
+   "pages": 3,
+   "rewrites": 41,
+   "via_ihtmlhelper": 10,
+   "not_converted": 0,
+   "flags": 7,
+   "human_flags": 5
+  }
+ },
+ "deterministic_commit": "48c588434c9ca3789259cac1992e137e86a71f12",
+ "worker_changes": {
+  "files": [
+   "Shop.Mvc/App_Start/BundleConfig.cs",
+   "Shop.Mvc/App_Start/RouteConfig.cs",
+   "Shop.Mvc/Controllers/HomeController.cs",
+   "Shop.Mvc/Helpers/HtmlExtensions.cs"
+  ],
+  "diff_lines": 109,
+  "diff_file": "blazor-shop-mvc-worker.diff"
+ },
+ "stop_reason": "",
+ "build": {
+  "ok": true,
+  "errors": [],
+  "warnings": []
+ },
+ "render": {
+  "ran": true,
+  "reason": "",
+  "started": true,
+  "pages": [
+   {
+    "url": "/",
+    "status": 200,
+    "view": "Shop.Mvc/Views/Home/Index.cshtml",
+    "ok": true,
+    "missing": [],
+    "error": "",
+    "bytes": 697,
+    "renderer": "blazor"
+   },
+   {
+    "url": "/Home",
+    "status": 200,
+    "view": "Shop.Mvc/Views/Home/Index.cshtml",
+    "ok": true,
+    "missing": [],
+    "error": "",
+    "bytes": 697,
+    "renderer": "blazor"
+   },
+   {
+    "url": "/Home/Contact",
+    "status": 200,
+    "view": "Shop.Mvc/Views/Home/Contact.cshtml",
+    "ok": true,
+    "missing": [],
+    "error": "",
+    "bytes": 1825,
+    "renderer": "blazor"
+   },
+   {
+    "url": "/Home/Product/1",
+    "status": 200,
+    "view": "Shop.Mvc/Views/Home/Index.cshtml",
+    "ok": true,
+    "missing": [],
+    "error": "",
+    "bytes": 697,
+    "renderer": "blazor"
+   },
+   {
+    "url": "/Home/Product/7",
+    "status": 200,
+    "view": "Shop.Mvc/Views/Home/Index.cshtml",
+    "ok": true,
+    "missing": [],
+    "error": "",
+    "bytes": 697,
+    "renderer": "blazor"
+   }
+  ],
+  "assets": [
+   {
+    "url": "/Scripts/jquery-1.0.0.js",
+    "status": 200
+   },
+   {
+    "url": "/Scripts/app.js",
+    "status": 200
+   },
+   {
+    "url": "/Content/site.css",
+    "status": 200
+   }
+  ],
+  "views_reached": [
+   "Shop.Mvc/Views/Home/Contact.cshtml",
+   "Shop.Mvc/Views/Home/Index.cshtml"
+  ],
+  "views_not_reached": [
+   "Shop.Mvc/Views/Home/Menu.cshtml"
+  ],
+  "settings": [],
+  "log_tail": "soft.AspNetCore.DataProtection.Repositories.FileSystemXmlRepository[60]\n      Storing keys in a directory '/root/.aspnet/DataProtection-Keys' that may not be persisted outside of the container. Protected data will be unavailable when container is destroyed. For more information go to https://aka.ms/aspnet/dataprotectionwarning\ninfo: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[62]\n      User profile is available. Using '/root/.aspnet/DataProtection-Keys' as key repository; keys will not be encrypted at rest.\ninfo: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[58]\n      Creating key {afa9157e-1e80-46b1-935a-eea0bffa1fa8} with creation date 2026-12-07 20:19:28Z, activation date 2026-12-07 20:19:28Z, and expiration date 2027-03-07 20:19:28Z.\nwarn: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[35]\n      No XML encryptor configured. Key {afa9157e-1e80-46b1-935a-eea0bffa1fa8} may be persisted to storage in unencrypted form.\ninfo: Microsoft.AspNetCore.DataProtection.Repositories.FileSystemXmlRepository[39]\n      Writing data to file '/root/.aspnet/DataProtection-Keys/key-afa9157e-1e80-46b1-935a-eea0bffa1fa8.xml'.\nwarn: Microsoft.AspNetCore.Hosting.Diagnostics[15]\n      Overriding HTTP_PORTS '8080' and HTTPS_PORTS ''. Binding to values defined by URLS instead 'http://127.0.0.1:5080'.\ninfo: Microsoft.Hosting.Lifetime[14]\n      Now listening on: http://127.0.0.1:5080\ninfo: Microsoft.Hosting.Lifetime[0]\n      Application started. Press Ctrl+C to shut down.\ninfo: Microsoft.Hosting.Lifetime[0]\n      Hosting environment: Production\ninfo: Microsoft.Hosting.Lifetime[0]\n      Content root path: /app\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[1]\n      Request starting HTTP/1.1 GET http://127.0.0.1:5080/ - - -\ninfo: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]\n      Executing endpoint '/ (/)'\ninfo: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]\n      Executed endpoint '/ (/)'\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[2]\n      Request finished HTTP/1.1 GET http://127.0.0.1:5080/ - 200 - text/html;+charset=utf-8 365.6288ms\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[1]\n      Request starting HTTP/1.1 GET http://127.0.0.1:5080/ - - -\ninfo: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]\n      Executing endpoint '/ (/)'\ninfo: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]\n      Executed endpoint '/ (/)'\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[2]\n      Request finished HTTP/1.1 GET http://127.0.0.1:5080/ - 200 - text/html;+charset=utf-8 17.7169ms\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[1]\n      Request starting HTTP/1.1 GET http://127.0.0.1:5080/Home - - -\ninfo: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]\n      Executing endpoint '/Home (/Home)'\ninfo: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]\n      Executed endpoint '/Home (/Home)'\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[2]\n      Request finished HTTP/1.1 GET http://127.0.0.1:5080/Home - 200 - text/html;+charset=utf-8 37.7858ms\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[1]\n      Request starting HTTP/1.1 GET http://127.0.0.1:5080/Home/Contact - - -\ninfo: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]\n      Executing endpoint '/Home/Contact (/Home/Contact)'\ninfo: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]\n      Executed endpoint '/Home/Contact (/Home/Contact)'\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[2]\n      Request finished HTTP/1.1 GET http://127.0.0.1:5080/Home/Contact - 200 - text/html;+charset=utf-8 94.8557ms\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[1]\n      Request starting HTTP/1.1 GET http://127.0.0.1:5080/Home/Product/1 - - -\ninfo: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]\n      Executing endpoint '/Home/Product/{id:int?} (/Home/Product/{id:int?})'\ninfo: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]\n      Executed endpoint '/Home/Product/{id:int?} (/Home/Product/{id:int?})'\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[2]\n      Request finished HTTP/1.1 GET http://127.0.0.1:5080/Home/Product/1 - 200 - text/html;+charset=utf-8 7.5115ms\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[1]\n      Request starting HTTP/1.1 GET http://127.0.0.1:5080/Home/Product/7 - - -\ninfo: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]\n      Executing endpoint '/Home/Product/{id:int?} (/Home/Product/{id:int?})'\ninfo: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]\n      Executed endpoint '/Home/Product/{id:int?} (/Home/Product/{id:int?})'\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[2]\n      Request finished HTTP/1.1 GET http://127.0.0.1:5080/Home/Product/7 - 200 - text/html;+charset=utf-8 3.0810ms\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[1]\n      Request starting HTTP/1.1 GET http://127.0.0.1:5080/Scripts/jquery-1.0.0.js - - -\ninfo: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]\n      Sending file. Request path: '/jquery-1.0.0.js'. Physical path: '/app/Scripts/jquery-1.0.0.js'\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[2]\n      Request finished HTTP/1.1 GET http://127.0.0.1:5080/Scripts/jquery-1.0.0.js - 200 29 text/javascript 25.6443ms\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[1]\n      Request starting HTTP/1.1 GET http://127.0.0.1:5080/Scripts/app.js - - -\ninfo: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]\n      Sending file. Request path: '/app.js'. Physical path: '/app/Scripts/app.js'\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[2]\n      Request finished HTTP/1.1 GET http://127.0.0.1:5080/Scripts/app.js - 200 24 text/javascript 13.8468ms\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[1]\n      Request starting HTTP/1.1 GET http://127.0.0.1:5080/Content/site.css - - -\ninfo: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]\n      Sending file. Request path: '/site.css'. Physical path: '/app/Content/site.css'\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[2]\n      Request finished HTTP/1.1 GET http://127.0.0.1:5080/Content/site.css - 200 34 text/css 3.0732ms\n",
+  "seconds": 5.4,
+  "ok": true,
+  "failures": []
+ },
+ "structure": {
+  "ran": true,
+  "reason": "",
+  "reference": "Razor-views build (workspaces/mvc-views/ui/shop/run/ui-shop-mvc/app)",
+  "pages": [
+   {
+    "url": "/",
+    "ref_status": 200,
+    "new_status": 200,
+    "ok": true,
+    "diffs": [],
+    "ref_lines": 35,
+    "new_lines": 35
+   },
+   {
+    "url": "/Home",
+    "ref_status": 200,
+    "new_status": 200,
+    "ok": true,
+    "diffs": [],
+    "ref_lines": 35,
+    "new_lines": 35
+   },
+   {
+    "url": "/Home/Contact",
+    "ref_status": 200,
+    "new_status": 200,
+    "ok": true,
+    "diffs": [],
+    "ref_lines": 44,
+    "new_lines": 44
+   },
+   {
+    "url": "/Home/Product/1",
+    "ref_status": 200,
+    "new_status": 200,
+    "ok": true,
+    "diffs": [],
+    "ref_lines": 35,
+    "new_lines": 35
+   },
+   {
+    "url": "/Home/Product/7",
+    "ref_status": 200,
+    "new_status": 200,
+    "ok": true,
+    "diffs": [],
+    "ref_lines": 35,
+    "new_lines": 35
+   }
+  ],
+  "allowed": [
+   "attribute order, whitespace between tags, self-closing syntax, HTML comments",
+   "class names compared as a set",
+   "anti-forgery token value and its position in the form (the form must carry one)",
+   "Blazor's `_handler` hidden field (SSR form name)",
+   "form `action` missing on one side and equal to the page URL on the other",
+   "dates and times in text"
+  ],
+  "ok": true,
+  "failures": []
+ },
+ "worker": {
+  "backend": "claude_sdk",
+  "model": "claude-opus-5-5"
+ }
+}

@@ -1,0 +1,2897 @@
+{
+ "kind": "ui-evidence",
+ "project": "blz-eshop-legacy",
+ "job_key": "blz-eshop-legacy/f2-blazor",
+ "path": "F2 .NET UI -> Blazor Web App, static SSR (.NET 10)",
+ "unit": {
+  "name": "eShopLegacyMVC",
+  "repo": "eshop-mvc",
+  "path": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+  "kind": "mvc (UI)"
+ },
+ "base": "Mode A migration branch c3adaf9f7cd4 (workspaces/blz-eshop-legacy/migration/eshop-mvc/mirror)",
+ "cutoff": "63bc9ec4414d7e281dc9f9d7bdcf70030950457d",
+ "branch": "lma/unit/blazor-eshoplegacymvc",
+ "commit": "fa644a6a3a97a0d6f2bf068769a2f46837ff8e74",
+ "generated_at": "2026-12-07T20:28:51+00:00",
+ "prompt_version": "f2-blazor-v1",
+ "rules_version": "f2-blazor-v1",
+ "ladder": [
+  {
+   "n": 1,
+   "name": "compile",
+   "what": "builds on .NET 10 in the sandbox",
+   "ran": true,
+   "passed": true,
+   "detail": "0 error(s), 9 warning(s) (components compiled with the project)",
+   "reason": ""
+  },
+  {
+   "n": 2,
+   "name": "tests",
+   "what": "existing tests covering the unit pass, unchanged",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "no test project references this project"
+  },
+  {
+   "n": 3,
+   "name": "recorded",
+   "what": "characterization tests from recorded traffic",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "no recorded traffic for this project (traffic recording is not approved)"
+  },
+  {
+   "n": 4,
+   "name": "db-diff",
+   "what": "database diff",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "no database snapshot (DB snapshots are not approved; the database is kept as is)"
+  },
+  {
+   "n": 5,
+   "name": "second-model",
+   "what": "second-model review",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "no second model approved by the client for this project (D25)"
+  },
+  {
+   "n": 6,
+   "name": "ui-parity",
+   "what": "UI parity",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "NOT run against the legacy app: UI parity needs the legacy .NET Framework UI running, which needs the Windows host (D25: cloud Windows VM, account still open). What ran instead covers the new side only: the render check, and the HTML structure comparison with the Razor-views build of the same pages (another port, not the legacy app)"
+  },
+  {
+   "n": 7,
+   "name": "performance",
+   "what": "performance baseline",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "no performance baseline (optimization comes after parity)"
+  }
+ ],
+ "guards": {
+  "fired": [
+   "2 UI item(s) need a person: client-script Create.cshtml:1; client-script Edit.cshtml:1"
+  ],
+  "components_missing": [],
+  "inventory_dropped": [],
+  "markup_commented": [],
+  "pinned_changed": [],
+  "interactive": [],
+  "methods_legacy": 98,
+  "methods_migrated": 121,
+  "cs_changed": [
+   "eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Lma/LmaMvc.cs",
+   "eShopLegacyMVCSolution/src/eShopLegacyMVC/Global.asax.cs"
+  ],
+  "missing_methods": [],
+  "compile_dropped": [],
+  "code_switched_off": []
+ },
+ "review": {
+  "ran": false
+ },
+ "untrusted_text": [],
+ "attempts": [
+  {
+   "n": 1,
+   "errors_before": 10002,
+   "errors_after": 0,
+   "turns": 27,
+   "tool_calls": 26,
+   "cost_usd": 0.40214159999999993,
+   "input_tokens": 346909,
+   "output_tokens": 5606,
+   "seconds": 110.4,
+   "model": "claude-opus-5-5",
+   "error": null,
+   "summary": "The project now builds on .NET 10 and every page renders: the render check found no failures and no HTML differences from the Razor-views build across all 13 page requests. I didn't change any controllers, views or pages, or the generated `LmaMvc.cs`.\n\n**What I changed**\n\n1. **`Components/Layout/MainLayout.razor`, line 28 (the build errors):** ASP.NET Core session can't be read with `Session[\"key\"]`, so the footer now reads the two values with `HttpContext.Session.GetString(\"MachineName\")` and `GetString(\"SessionStartTime\")`. `Session_Start` in `Global.asax.cs` already saves both with `SetString`, so the footer text is unchanged.\n\n2. **`Global.asax.cs`, `MvcApplication` (the \"host not wired\" note):** I added only the Blazor setup:\n   - `ConfigureServices`: `services.AddRazorComponents();`\n   - `Configure`: `app.UseAntiforgery();` after the session middleware, then `UseLmaActionRoutes(app)`. That second one comes from `LmaMvc.cs` and tells the layout which controller and action the page stands for. Without it, the header brand link on the Edit, Details and Delete pages pointed to `/catalog/index/1` instead of `/`, and following that link returned HTTP 500.\n   - `Application_Start`: `app.MapRazorComponents<eShopLegacyMVC.Components.App>();` after `RouteConfig.RegisterRoutes`.\n\n   There is no `@rendermode` and no `blazor.web.js`, so pages stay static.\n\n**For a reviewer to check**\n- **Old MVC route still active:** `RouteConfig` still maps `{controller}/{action}/{id?}`, but the `.cshtml` views are no longer compiled. A URL that no Blazor page covers but MVC does (for example `/Catalog/Index/5`) would still go to the controller and fail with HTTP 500. The pages the app links to are all covered now.\n- **Form posts weren't tested:** the render check only requests pages, so the Create, Edit and Delete form submissions need a manual test.\n- **Scripts on Create and Edit:** these views include client-side scripts, which are kept as plain script tags on the page. Someone should decide whether any part needs interactivity.\n- **No `[LMA notice]` lines or redacted secrets** showed up in the files I read."
+  }
+ ],
+ "changed_files": [
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/App.razor",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Layout/MainLayout.razor",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Lma/LmaMvc.cs",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Pages/Catalog/CatalogCreatePage.razor",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Pages/Catalog/CatalogDeletePage.razor",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Pages/Catalog/CatalogDetailsPage.razor",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Pages/Catalog/CatalogEditPage.razor",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Pages/Catalog/CatalogIndexPage.razor",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Routes.razor",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Views/Catalog/CatalogCatalogTableView.razor",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Views/Catalog/CatalogCreateView.razor",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Views/Catalog/CatalogDeleteView.razor",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Views/Catalog/CatalogDetailsView.razor",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Views/Catalog/CatalogEditView.razor",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Views/Catalog/CatalogIndexView.razor",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Views/Shared/SharedErrorView.razor",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/_Imports.razor",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Global.asax.cs",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Views/Catalog/Index.cshtml",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Views/Shared/_Layout.cshtml",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Views/_ViewImports.cshtml",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/Views/_ViewStart.cshtml",
+  "eShopLegacyMVCSolution/src/eShopLegacyMVC/eShopLegacyMVC.csproj"
+ ],
+ "status": "needs-review",
+ "merged": true,
+ "target": "blazor",
+ "deterministic": {
+  "changes": [
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:1",
+    "kind": "f2-blazor",
+    "detail": "@model IEnumerable<eShopLegacyMVC.Models.CatalogItem> -> @inherits LmaView<IEnumerable<eShopLegacyMVC.Models.CatalogItem>>: `@model IEnumerable<eShopLegacyMVC.Models.CatalogItem>` -> ``"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:9",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.Name)` -> `@H(Html.DisplayNameFor(model => model.Name))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:12",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.Description)` -> `@H(Html.DisplayNameFor(model => model.Description))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:15",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.CatalogBrand.Brand)` -> `@H(Html.DisplayNameFor(model => model.CatalogBrand.Brand))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:18",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.CatalogType.Type)` -> `@H(Html.DisplayNameFor(model => model.CatalogType.Type))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:21",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.Price)` -> `@H(Html.DisplayNameFor(model => model.Price))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:24",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.PictureFileName)` -> `@H(Html.DisplayNameFor(model => model.PictureFileName))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:27",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.AvailableStock)` -> `@H(Html.DisplayNameFor(model => model.AvailableStock))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:30",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.RestockThreshold)` -> `@H(Html.DisplayNameFor(model => model.RestockThreshold))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:33",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.MaxStockThreshold)` -> `@H(Html.DisplayNameFor(model => model.MaxStockThreshold))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:46",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(modelItem => item.Name)` -> `@H(Html.DisplayFor(modelItem => item.Name))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:49",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(modelItem => item.Description)` -> `@H(Html.DisplayFor(modelItem => item.Description))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:52",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(modelItem => item.CatalogBrand.Brand)` -> `@H(Html.DisplayFor(modelItem => item.CatalogBrand.Brand))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:55",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(modelItem => item.CatalogType.Type)` -> `@H(Html.DisplayFor(modelItem => item.CatalogType.Type))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:58",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(modelItem => item.Price)` -> `@H(Html.DisplayFor(modelItem => item.Price))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:61",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(modelItem => item.PictureFileName)` -> `@H(Html.DisplayFor(modelItem => item.PictureFileName))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:64",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(modelItem => item.AvailableStock)` -> `@H(Html.DisplayFor(modelItem => item.AvailableStock))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:67",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(modelItem => item.RestockThreshold)` -> `@H(Html.DisplayFor(modelItem => item.RestockThreshold))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:70",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(modelItem => item.MaxStockThreshold)` -> `@H(Html.DisplayFor(modelItem => item.MaxStockThreshold))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:73",
+    "kind": "f2-blazor",
+    "detail": "Html.ActionLink -> <a href=Url.Action>: `@Html.ActionLink(\"Edit\", \"Edit\", new { id = item.Id }, new { @class = \"esh-table` -> `<a href=\"@(Url.Action(\"Edit\", new { id = item.Id }))\" class=\"esh-table-link\">Edit</a>`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:74",
+    "kind": "f2-blazor",
+    "detail": "Html.ActionLink -> <a href=Url.Action>: `@Html.ActionLink(\"Details\", \"Details\", new { id = item.Id }, new { @class = \"esh` -> `<a href=\"@(Url.Action(\"Details\", new { id = item.Id }))\" class=\"esh-table-link\">Details</a>`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml:75",
+    "kind": "f2-blazor",
+    "detail": "Html.ActionLink -> <a href=Url.Action>: `@Html.ActionLink(\"Delete\", \"Delete\", new { id = item.Id }, new { @class = \"esh-t` -> `<a href=\"@(Url.Action(\"Delete\", new { id = item.Id }))\" class=\"esh-table-link\">Delete</a>`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:1",
+    "kind": "f2-blazor",
+    "detail": "@model eShopLegacyMVC.Models.CatalogItem -> @inherits LmaView<eShopLegacyMVC.Models.CatalogItem>: `@model eShopLegacyMVC.Models.CatalogItem` -> ``"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:10",
+    "kind": "f2-blazor",
+    "detail": "Html.BeginForm -> <EditForm> (SSR form post, antiforgery included): `@using (Html.BeginForm())\n{` -> `<EditForm Model=\"FormModel\" FormName=\"catalog-create\" method=\"post\">`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:12",
+    "kind": "f2-blazor",
+    "detail": "Html.AntiForgeryToken -> EditForm's token: `@Html.AntiForgeryToken()` -> ``"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:15",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationSummary -> @H(Html.ValidationSummary) (ASP.NET Core IHtmlHelper): `@Html.ValidationSummary(true, \"\", new { @class = \"text-danger\" })` -> `@H(Html.ValidationSummary(true, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:17",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(model => model.Name, htmlAttributes: new { @class = \"control-labe` -> `@H(Html.LabelFor(model => model.Name, htmlAttributes: new { @class = \"control-label col-md-2\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:19",
+    "kind": "f2-blazor",
+    "detail": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper): `@Html.EditorFor(model => model.Name, new { htmlAttributes = new { @class = \"form` -> `@H(Html.EditorFor(model => model.Name, new { htmlAttributes = new { @class = \"form-control\" } }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:20",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper): `@Html.ValidationMessageFor(model => model.Name, \"\", new { @class = \"text-danger\"` -> `@H(Html.ValidationMessageFor(model => model.Name, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:25",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(model => model.Description, htmlAttributes: new { @class = \"contr` -> `@H(Html.LabelFor(model => model.Description, htmlAttributes: new { @class = \"control-label col-md-2\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:27",
+    "kind": "f2-blazor",
+    "detail": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper): `@Html.EditorFor(model => model.Description, new { htmlAttributes = new { @class ` -> `@H(Html.EditorFor(model => model.Description, new { htmlAttributes = new { @class = \"form-control\" } }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:28",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper): `@Html.ValidationMessageFor(model => model.Description, \"\", new { @class = \"text-` -> `@H(Html.ValidationMessageFor(model => model.Description, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:33",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(model => model.CatalogBrandId, htmlAttributes: new { @class = \"co` -> `@H(Html.LabelFor(model => model.CatalogBrandId, htmlAttributes: new { @class = \"control-label col-md-2\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:35",
+    "kind": "f2-blazor",
+    "detail": "Html.DropDownList -> @H(Html.DropDownList) (ASP.NET Core IHtmlHelper): `@Html.DropDownList(\"CatalogBrandId\", null, htmlAttributes: new { @class = \"form-` -> `@H(Html.DropDownList(\"CatalogBrandId\", null, htmlAttributes: new { @class = \"form-control\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:36",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper): `@Html.ValidationMessageFor(model => model.CatalogBrandId, \"\", new { @class = \"te` -> `@H(Html.ValidationMessageFor(model => model.CatalogBrandId, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:41",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(model => model.CatalogTypeId, htmlAttributes: new { @class = \"con` -> `@H(Html.LabelFor(model => model.CatalogTypeId, htmlAttributes: new { @class = \"control-label col-md-2\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:43",
+    "kind": "f2-blazor",
+    "detail": "Html.DropDownList -> @H(Html.DropDownList) (ASP.NET Core IHtmlHelper): `@Html.DropDownList(\"CatalogTypeId\", null, htmlAttributes: new { @class = \"form-c` -> `@H(Html.DropDownList(\"CatalogTypeId\", null, htmlAttributes: new { @class = \"form-control\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:44",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper): `@Html.ValidationMessageFor(model => model.CatalogTypeId, \"\", new { @class = \"tex` -> `@H(Html.ValidationMessageFor(model => model.CatalogTypeId, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:49",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(model => model.Price, htmlAttributes: new { @class = \"control-lab` -> `@H(Html.LabelFor(model => model.Price, htmlAttributes: new { @class = \"control-label col-md-2\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:51",
+    "kind": "f2-blazor",
+    "detail": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper): `@Html.EditorFor(model => model.Price, new { htmlAttributes = new { @class = \"for` -> `@H(Html.EditorFor(model => model.Price, new { htmlAttributes = new { @class = \"form-control\" } }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:52",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper): `@Html.ValidationMessageFor(model => model.Price, \"\", new { @class = \"text-danger` -> `@H(Html.ValidationMessageFor(model => model.Price, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:57",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(model => model.PictureFileName, htmlAttributes: new { @class = \"c` -> `@H(Html.LabelFor(model => model.PictureFileName, htmlAttributes: new { @class = \"control-label col-md-2\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:66",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(model => model.AvailableStock, htmlAttributes: new { @class = \"co` -> `@H(Html.LabelFor(model => model.AvailableStock, htmlAttributes: new { @class = \"control-label col-md-2\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:68",
+    "kind": "f2-blazor",
+    "detail": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper): `@Html.EditorFor(model => model.AvailableStock, new { htmlAttributes = new { @cla` -> `@H(Html.EditorFor(model => model.AvailableStock, new { htmlAttributes = new { @class = \"form-control\" } }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:69",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper): `@Html.ValidationMessageFor(model => model.AvailableStock, \"\", new { @class = \"te` -> `@H(Html.ValidationMessageFor(model => model.AvailableStock, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:74",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(model => model.RestockThreshold, htmlAttributes: new { @class = \"` -> `@H(Html.LabelFor(model => model.RestockThreshold, htmlAttributes: new { @class = \"control-label col-md-2\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:76",
+    "kind": "f2-blazor",
+    "detail": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper): `@Html.EditorFor(model => model.RestockThreshold, new { htmlAttributes = new { @c` -> `@H(Html.EditorFor(model => model.RestockThreshold, new { htmlAttributes = new { @class = \"form-control\" } }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:77",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper): `@Html.ValidationMessageFor(model => model.RestockThreshold, \"\", new { @class = \"` -> `@H(Html.ValidationMessageFor(model => model.RestockThreshold, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:82",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(model => model.MaxStockThreshold, htmlAttributes: new { @class = ` -> `@H(Html.LabelFor(model => model.MaxStockThreshold, htmlAttributes: new { @class = \"control-label col-md-2\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:84",
+    "kind": "f2-blazor",
+    "detail": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper): `@Html.EditorFor(model => model.MaxStockThreshold, new { htmlAttributes = new { @` -> `@H(Html.EditorFor(model => model.MaxStockThreshold, new { htmlAttributes = new { @class = \"form-control\" } }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:85",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper): `@Html.ValidationMessageFor(model => model.MaxStockThreshold, \"\", new { @class = ` -> `@H(Html.ValidationMessageFor(model => model.MaxStockThreshold, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:91",
+    "kind": "f2-blazor",
+    "detail": "Html.ActionLink -> <a href=Url.Action>: `@Html.ActionLink(\"[ Cancel ]\", \"Index\", null, new { @class = \"btn esh-button esh` -> `<a href=\"@(Url.Action(\"Index\"))\" class=\"btn esh-button esh-button-secondary\">[ Cancel ]</a>`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:96",
+    "kind": "f2-blazor",
+    "detail": "form end: `}` -> `</EditForm>`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:102",
+    "kind": "f2-blazor",
+    "detail": "@section -> <SectionContent>: `@section Scripts {` -> `<SectionContent SectionName=\"scripts\">`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:103",
+    "kind": "f2-blazor",
+    "detail": "Scripts.Render -> static tags: `@Scripts.Render(\"~/bundles/jqueryval\")` -> `<script src=\"/Scripts/jquery.validate.js\"></script>\n    <script src=\"/Scripts/jquery.validate.unobtrusive.js\"></script>`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:104",
+    "kind": "f2-blazor",
+    "detail": "@section end: `}` -> `</SectionContent>`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:1",
+    "kind": "f2-blazor",
+    "detail": "@model eShopLegacyMVC.Models.CatalogItem -> @inherits LmaView<eShopLegacyMVC.Models.CatalogItem>: `@model eShopLegacyMVC.Models.CatalogItem` -> ``"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:15",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.Name)` -> `@H(Html.DisplayNameFor(model => model.Name))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:19",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(model => model.Name)` -> `@H(Html.DisplayFor(model => model.Name))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:23",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.Description)` -> `@H(Html.DisplayNameFor(model => model.Description))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:27",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(model => model.Description)` -> `@H(Html.DisplayFor(model => model.Description))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:31",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.CatalogBrand.Brand)` -> `@H(Html.DisplayNameFor(model => model.CatalogBrand.Brand))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:35",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(model => model.CatalogBrand.Brand)` -> `@H(Html.DisplayFor(model => model.CatalogBrand.Brand))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:39",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.CatalogType.Type)` -> `@H(Html.DisplayNameFor(model => model.CatalogType.Type))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:43",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(model => model.CatalogType.Type)` -> `@H(Html.DisplayFor(model => model.CatalogType.Type))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:46",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.Price)` -> `@H(Html.DisplayNameFor(model => model.Price))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:50",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(model => model.Price)` -> `@H(Html.DisplayFor(model => model.Price))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:54",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.PictureFileName)` -> `@H(Html.DisplayNameFor(model => model.PictureFileName))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:58",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(model => model.PictureFileName)` -> `@H(Html.DisplayFor(model => model.PictureFileName))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:62",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.AvailableStock)` -> `@H(Html.DisplayNameFor(model => model.AvailableStock))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:66",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(model => model.AvailableStock)` -> `@H(Html.DisplayFor(model => model.AvailableStock))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:70",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.RestockThreshold)` -> `@H(Html.DisplayNameFor(model => model.RestockThreshold))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:74",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(model => model.RestockThreshold)` -> `@H(Html.DisplayFor(model => model.RestockThreshold))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:78",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.MaxStockThreshold)` -> `@H(Html.DisplayNameFor(model => model.MaxStockThreshold))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:82",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(model => model.MaxStockThreshold)` -> `@H(Html.DisplayFor(model => model.MaxStockThreshold))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:89",
+    "kind": "f2-blazor",
+    "detail": "Html.BeginForm -> <EditForm> (SSR form post, antiforgery included): `@using (Html.BeginForm())\n                {` -> `<EditForm Model=\"FormModel\" FormName=\"catalog-delete\" method=\"post\">`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:91",
+    "kind": "f2-blazor",
+    "detail": "Html.AntiForgeryToken -> EditForm's token: `@Html.AntiForgeryToken()` -> ``"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:92",
+    "kind": "f2-blazor",
+    "detail": "Html.ActionLink -> <a href=Url.Action>: `@Html.ActionLink(\"[ Cancel ]\", \"Index\", null, new { @class = \"btn esh-button esh` -> `<a href=\"@(Url.Action(\"Index\"))\" class=\"btn esh-button esh-button-secondary\">[ Cancel ]</a>`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml:94",
+    "kind": "f2-blazor",
+    "detail": "form end: `}` -> `</EditForm>`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:1",
+    "kind": "f2-blazor",
+    "detail": "@model eShopLegacyMVC.Models.CatalogItem -> @inherits LmaView<eShopLegacyMVC.Models.CatalogItem>: `@model eShopLegacyMVC.Models.CatalogItem` -> ``"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:14",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.Name)` -> `@H(Html.DisplayNameFor(model => model.Name))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:18",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(model => model.Name)` -> `@H(Html.DisplayFor(model => model.Name))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:22",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.Description)` -> `@H(Html.DisplayNameFor(model => model.Description))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:26",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(model => model.Description)` -> `@H(Html.DisplayFor(model => model.Description))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:30",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.CatalogBrand.Brand)` -> `@H(Html.DisplayNameFor(model => model.CatalogBrand.Brand))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:34",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(model => model.CatalogBrand.Brand)` -> `@H(Html.DisplayFor(model => model.CatalogBrand.Brand))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:38",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.CatalogType.Type)` -> `@H(Html.DisplayNameFor(model => model.CatalogType.Type))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:42",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(model => model.CatalogType.Type)` -> `@H(Html.DisplayFor(model => model.CatalogType.Type))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:46",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.Price)` -> `@H(Html.DisplayNameFor(model => model.Price))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:50",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(model => model.Price)` -> `@H(Html.DisplayFor(model => model.Price))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:54",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.PictureFileName)` -> `@H(Html.DisplayNameFor(model => model.PictureFileName))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:58",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(model => model.PictureFileName)` -> `@H(Html.DisplayFor(model => model.PictureFileName))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:62",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.AvailableStock)` -> `@H(Html.DisplayNameFor(model => model.AvailableStock))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:66",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(model => model.AvailableStock)` -> `@H(Html.DisplayFor(model => model.AvailableStock))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:70",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.RestockThreshold)` -> `@H(Html.DisplayNameFor(model => model.RestockThreshold))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:74",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(model => model.RestockThreshold)` -> `@H(Html.DisplayFor(model => model.RestockThreshold))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:78",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayNameFor(model => model.MaxStockThreshold)` -> `@H(Html.DisplayNameFor(model => model.MaxStockThreshold))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:82",
+    "kind": "f2-blazor",
+    "detail": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper): `@Html.DisplayFor(model => model.MaxStockThreshold)` -> `@H(Html.DisplayFor(model => model.MaxStockThreshold))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:88",
+    "kind": "f2-blazor",
+    "detail": "Html.ActionLink -> <a href=Url.Action>: `@Html.ActionLink(\"Edit\", \"Edit\", new { id = Model.Id }, new { @class = \"esh-link` -> `<a href=\"@(Url.Action(\"Edit\", new { id = Model.Id }))\" class=\"esh-link-item\">Edit</a>`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml:89",
+    "kind": "f2-blazor",
+    "detail": "Html.ActionLink -> <a href=Url.Action>: `@Html.ActionLink(\"Back to List\", \"Index\", null, new { @class = \"esh-link-item\" }` -> `<a href=\"@(Url.Action(\"Index\"))\" class=\"esh-link-item\">Back to List</a>`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:1",
+    "kind": "f2-blazor",
+    "detail": "@model eShopLegacyMVC.Models.CatalogItem -> @inherits LmaView<eShopLegacyMVC.Models.CatalogItem>: `@model eShopLegacyMVC.Models.CatalogItem` -> ``"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:10",
+    "kind": "f2-blazor",
+    "detail": "Html.BeginForm -> <EditForm> (SSR form post, antiforgery included): `@using (Html.BeginForm())\n{` -> `<EditForm Model=\"FormModel\" FormName=\"catalog-edit\" method=\"post\">`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:12",
+    "kind": "f2-blazor",
+    "detail": "Html.AntiForgeryToken -> EditForm's token: `@Html.AntiForgeryToken()` -> ``"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:17",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationSummary -> @H(Html.ValidationSummary) (ASP.NET Core IHtmlHelper): `@Html.ValidationSummary(true, \"\", new { @class = \"text-danger\" })` -> `@H(Html.ValidationSummary(true, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:18",
+    "kind": "f2-blazor",
+    "detail": "Html.HiddenFor -> @H(Html.HiddenFor) (ASP.NET Core IHtmlHelper): `@Html.HiddenFor(model => model.Id)` -> `@H(Html.HiddenFor(model => model.Id))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:21",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(model => model.Name, htmlAttributes: new { @class = \"control-labe` -> `@H(Html.LabelFor(model => model.Name, htmlAttributes: new { @class = \"control-label col-md-4\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:23",
+    "kind": "f2-blazor",
+    "detail": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper): `@Html.EditorFor(model => model.Name, new { htmlAttributes = new { @class = \"form` -> `@H(Html.EditorFor(model => model.Name, new { htmlAttributes = new { @class = \"form-control\" } }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:24",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper): `@Html.ValidationMessageFor(model => model.Name, \"\", new { @class = \"text-danger\"` -> `@H(Html.ValidationMessageFor(model => model.Name, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:29",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(model => model.Description, htmlAttributes: new { @class = \"contr` -> `@H(Html.LabelFor(model => model.Description, htmlAttributes: new { @class = \"control-label col-md-4\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:31",
+    "kind": "f2-blazor",
+    "detail": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper): `@Html.EditorFor(model => model.Description, new { htmlAttributes = new { @class ` -> `@H(Html.EditorFor(model => model.Description, new { htmlAttributes = new { @class = \"form-control\" } }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:32",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper): `@Html.ValidationMessageFor(model => model.Description, \"\", new { @class = \"text-` -> `@H(Html.ValidationMessageFor(model => model.Description, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:37",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(model => model.CatalogBrandId, \"CatalogBrandId\", htmlAttributes: ` -> `@H(Html.LabelFor(model => model.CatalogBrandId, \"CatalogBrandId\", htmlAttributes: new { @class = \"control-label col-md-4`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:39",
+    "kind": "f2-blazor",
+    "detail": "Html.DropDownList -> @H(Html.DropDownList) (ASP.NET Core IHtmlHelper): `@Html.DropDownList(\"CatalogBrandId\", null, htmlAttributes: new { @class = \"form-` -> `@H(Html.DropDownList(\"CatalogBrandId\", null, htmlAttributes: new { @class = \"form-control\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:40",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper): `@Html.ValidationMessageFor(model => model.CatalogBrandId, \"\", new { @class = \"te` -> `@H(Html.ValidationMessageFor(model => model.CatalogBrandId, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:45",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(model => model.CatalogTypeId, \"CatalogTypeId\", htmlAttributes: ne` -> `@H(Html.LabelFor(model => model.CatalogTypeId, \"CatalogTypeId\", htmlAttributes: new { @class = \"control-label col-md-4\" `"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:47",
+    "kind": "f2-blazor",
+    "detail": "Html.DropDownList -> @H(Html.DropDownList) (ASP.NET Core IHtmlHelper): `@Html.DropDownList(\"CatalogTypeId\", null, htmlAttributes: new { @class = \"form-c` -> `@H(Html.DropDownList(\"CatalogTypeId\", null, htmlAttributes: new { @class = \"form-control\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:48",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper): `@Html.ValidationMessageFor(model => model.CatalogTypeId, \"\", new { @class = \"tex` -> `@H(Html.ValidationMessageFor(model => model.CatalogTypeId, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:53",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(model => model.Price, htmlAttributes: new { @class = \"control-lab` -> `@H(Html.LabelFor(model => model.Price, htmlAttributes: new { @class = \"control-label col-md-4\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:55",
+    "kind": "f2-blazor",
+    "detail": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper): `@Html.EditorFor(model => model.Price, new { htmlAttributes = new { @class = \"for` -> `@H(Html.EditorFor(model => model.Price, new { htmlAttributes = new { @class = \"form-control\" } }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:56",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper): `@Html.ValidationMessageFor(model => model.Price, \"\", new { @class = \"text-danger` -> `@H(Html.ValidationMessageFor(model => model.Price, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:61",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(model => model.PictureFileName, htmlAttributes: new { @class = \"c` -> `@H(Html.LabelFor(model => model.PictureFileName, htmlAttributes: new { @class = \"control-label col-md-4\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:63",
+    "kind": "f2-blazor",
+    "detail": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper): `@Html.EditorFor(model => model.PictureFileName, new { htmlAttributes = new { @cl` -> `@H(Html.EditorFor(model => model.PictureFileName, new { htmlAttributes = new { @class = \"form-control\", @readonly = \"rea`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:64",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper): `@Html.ValidationMessageFor(model => model.PictureFileName, \"\", new { @class = \"t` -> `@H(Html.ValidationMessageFor(model => model.PictureFileName, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:69",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(model => model.AvailableStock, htmlAttributes: new { @class = \"co` -> `@H(Html.LabelFor(model => model.AvailableStock, htmlAttributes: new { @class = \"control-label col-md-4\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:71",
+    "kind": "f2-blazor",
+    "detail": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper): `@Html.EditorFor(model => model.AvailableStock, new { htmlAttributes = new { @cla` -> `@H(Html.EditorFor(model => model.AvailableStock, new { htmlAttributes = new { @class = \"form-control\" } }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:72",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper): `@Html.ValidationMessageFor(model => model.AvailableStock, \"\", new { @class = \"te` -> `@H(Html.ValidationMessageFor(model => model.AvailableStock, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:77",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(model => model.RestockThreshold, htmlAttributes: new { @class = \"` -> `@H(Html.LabelFor(model => model.RestockThreshold, htmlAttributes: new { @class = \"control-label col-md-4\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:79",
+    "kind": "f2-blazor",
+    "detail": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper): `@Html.EditorFor(model => model.RestockThreshold, new { htmlAttributes = new { @c` -> `@H(Html.EditorFor(model => model.RestockThreshold, new { htmlAttributes = new { @class = \"form-control\" } }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:80",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper): `@Html.ValidationMessageFor(model => model.RestockThreshold, \"\", new { @class = \"` -> `@H(Html.ValidationMessageFor(model => model.RestockThreshold, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:85",
+    "kind": "f2-blazor",
+    "detail": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper): `@Html.LabelFor(model => model.MaxStockThreshold, htmlAttributes: new { @class = ` -> `@H(Html.LabelFor(model => model.MaxStockThreshold, htmlAttributes: new { @class = \"control-label col-md-4\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:87",
+    "kind": "f2-blazor",
+    "detail": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper): `@Html.EditorFor(model => model.MaxStockThreshold, new { htmlAttributes = new { @` -> `@H(Html.EditorFor(model => model.MaxStockThreshold, new { htmlAttributes = new { @class = \"form-control\" } }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:88",
+    "kind": "f2-blazor",
+    "detail": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper): `@Html.ValidationMessageFor(model => model.MaxStockThreshold, \"\", new { @class = ` -> `@H(Html.ValidationMessageFor(model => model.MaxStockThreshold, \"\", new { @class = \"text-danger\" }))`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:94",
+    "kind": "f2-blazor",
+    "detail": "Html.ActionLink -> <a href=Url.Action>: `@Html.ActionLink(\"[ Cancel ]\", \"Index\", null, new { @class = \"btn esh-button esh` -> `<a href=\"@(Url.Action(\"Index\"))\" class=\"btn esh-button esh-button-secondary\">[ Cancel ]</a>`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:101",
+    "kind": "f2-blazor",
+    "detail": "form end: `}` -> `</EditForm>`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:103",
+    "kind": "f2-blazor",
+    "detail": "@section -> <SectionContent>: `@section Scripts {` -> `<SectionContent SectionName=\"scripts\">`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:104",
+    "kind": "f2-blazor",
+    "detail": "Scripts.Render -> static tags: `@Scripts.Render(\"~/bundles/jqueryval\")` -> `<script src=\"/Scripts/jquery.validate.js\"></script>\n    <script src=\"/Scripts/jquery.validate.unobtrusive.js\"></script>`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:105",
+    "kind": "f2-blazor",
+    "detail": "@section end: `}` -> `</SectionContent>`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml:1",
+    "kind": "f2-blazor",
+    "detail": "@model eShopLegacyMVC.ViewModel.PaginatedItemsViewModel<eShopLegacyMVC.Models.CatalogItem> -> @inherits LmaView<eShopLegacyMVC.ViewModel.PaginatedItemsViewModel<eShopLegacyMVC.Models.CatalogItem>>: `@model eShopLegacyMVC.ViewModel.PaginatedItemsViewModel<eShopLegacyMVC.Models.Ca` -> ``"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml:9",
+    "kind": "f2-blazor",
+    "detail": "Html.ActionLink -> <a href=Url.Action>: `@Html.ActionLink(\"Create New\", \"Create\", null, new { @class = \"btn esh-button es` -> `<a href=\"@(Url.Action(\"Create\"))\" class=\"btn esh-button esh-button-primary\">Create New</a>`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml:12",
+    "kind": "f2-blazor",
+    "detail": "Html.Partial -> component: `@Html.Partial(\"CatalogTable\", Model.Data)` -> `<CatalogCatalogTableView ModelArg=\"@(Model.Data)\" />`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml:21",
+    "kind": "f2-blazor",
+    "detail": "Html.ActionLink -> <a href=Url.Action>: `@Html.ActionLink(\"Previous\", \"Index\", new { pageSize = Model.ItemsPerPage, pageI` -> `<a href=\"@(Url.Action(\"Index\", new { pageSize = Model.ItemsPerPage, pageIndex = Model.ActualPage - 1 }))\" class=\"esh-pag`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml:25",
+    "kind": "f2-blazor",
+    "detail": "Html.ActionLink -> <a href=Url.Action>: `@Html.ActionLink(\"Previous\", \"Index\", new { pageSize = Model.ItemsPerPage, pageI` -> `<a href=\"@(Url.Action(\"Index\", new { pageSize = Model.ItemsPerPage, pageIndex = Model.ActualPage - 1 }))\" class=\"esh-pag`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml:34",
+    "kind": "f2-blazor",
+    "detail": "Html.ActionLink -> <a href=Url.Action>: `@Html.ActionLink(\"Next\", \"Index\", new { pageSize = Model.ItemsPerPage, pageIndex` -> `<a href=\"@(Url.Action(\"Index\", new { pageSize = Model.ItemsPerPage, pageIndex = Model.ActualPage + 1 }))\" class=\"esh-pag`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml:38",
+    "kind": "f2-blazor",
+    "detail": "Html.ActionLink -> <a href=Url.Action>: `@Html.ActionLink(\"Next\", \"Index\", new { pageSize = Model.ItemsPerPage, pageIndex` -> `<a href=\"@(Url.Action(\"Index\", new { pageSize = Model.ItemsPerPage, pageIndex = Model.ActualPage + 1 }))\" class=\"esh-pag`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml:7",
+    "kind": "f2-blazor",
+    "detail": "Styles.Render -> static tags: `@Styles.Render(\"~/Content/css\")` -> `<link href=\"/Content/bootstrap.css\" rel=\"stylesheet\" />\n    <link href=\"/Content/custom.css\" rel=\"stylesheet\" />\n    <li`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml:8",
+    "kind": "f2-blazor",
+    "detail": "Scripts.Render -> static tags: `@Scripts.Render(\"~/bundles/modernizr\")` -> `<script src=\"/Scripts/modernizr-2.6.2.js\"></script>\n    <script src=\"/Scripts/modernizr-2.8.3.js\"></script>`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml:14",
+    "kind": "f2-blazor",
+    "detail": "~/ -> / (no path base): `~/` -> `/`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml:24",
+    "kind": "f2-blazor",
+    "detail": "@RenderBody() -> @Body: `@RenderBody()` -> `@Body`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml:30",
+    "kind": "f2-blazor",
+    "detail": "~/ -> / (no path base): `~/` -> `/`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml:33",
+    "kind": "f2-blazor",
+    "detail": "~/ -> / (no path base): `~/` -> `/`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml:35",
+    "kind": "f2-blazor",
+    "detail": "httpcontext-current: HttpContext.Current.: `HttpContext.Current.` -> `HttpContext.`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml:35",
+    "kind": "f2-blazor",
+    "detail": "httpcontext-current: HttpContext.Current.: `HttpContext.Current.` -> `HttpContext.`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml:36",
+    "kind": "f2-blazor",
+    "detail": "HtmlString local -> @H(...): `@sessionInfo` -> `@H(sessionInfo)`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml:43",
+    "kind": "f2-blazor",
+    "detail": "Scripts.Render -> static tags: `@Scripts.Render(\"~/bundles/jquery\")` -> `<script src=\"/Scripts/jquery-3.3.1.js\"></script>`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml:44",
+    "kind": "f2-blazor",
+    "detail": "Scripts.Render -> static tags: `@Scripts.Render(\"~/bundles/bootstrap\")` -> `<script src=\"/Scripts/bootstrap.js\"></script>\n    <script src=\"/Scripts/respond.js\"></script>`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml:45",
+    "kind": "f2-blazor",
+    "detail": "@RenderSection -> <SectionOutlet>: `@RenderSection(\"scripts\", required: false)` -> `<SectionOutlet SectionName=\"scripts\" />`"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/App.razor",
+    "kind": "f2-blazor",
+    "detail": "created"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/Layout/MainLayout.razor",
+    "kind": "f2-blazor",
+    "detail": "created"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/Lma/LmaMvc.cs",
+    "kind": "f2-blazor",
+    "detail": "created"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogCreatePage.razor",
+    "kind": "f2-blazor",
+    "detail": "created"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogDeletePage.razor",
+    "kind": "f2-blazor",
+    "detail": "created"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogDetailsPage.razor",
+    "kind": "f2-blazor",
+    "detail": "created"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogEditPage.razor",
+    "kind": "f2-blazor",
+    "detail": "created"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogIndexPage.razor",
+    "kind": "f2-blazor",
+    "detail": "created"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/Routes.razor",
+    "kind": "f2-blazor",
+    "detail": "created"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/_Imports.razor",
+    "kind": "f2-blazor",
+    "detail": "created"
+   }
+  ],
+  "notes": [
+   "base: Mode A migration branch c3adaf9f7cd4 (workspaces/blz-eshop-legacy/migration/eshop-mvc/mirror)",
+   "route facts: code (controllers + RouteConfig) cross-checked with 15 graph Endpoint node(s)",
+   "src/eShopLegacyMVC/Views/Shared/Error.cshtml: no @model, the component uses LmaView<object>",
+   "csproj: legacy views removed from Content, components added"
+  ],
+  "missing": [
+   "src/eShopLegacyMVC/Views/Catalog/Create.cshtml:1 client-script: the view includes scripts (client-side behaviour): kept as static tags on the SSR page; a person decides whether a part needs interactivity",
+   "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml:1 client-script: the view includes scripts (client-side behaviour): kept as static tags on the SSR page; a person decides whether a part needs interactivity",
+   "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml:35 session-in-view: Session indexer: ASP.NET Core session stores strings/bytes (HttpContext.Session.GetString)",
+   "src/eShopLegacyMVC/Global.asax.cs:0 host-not-wired: Program.cs shape not recognised: add AddRazorComponents / UseAntiforgery / MapRazorComponents<App>"
+  ]
+ },
+ "conversion": {
+  "project_dir": "src/eShopLegacyMVC",
+  "rules_version": "f2-blazor-v1",
+  "views": [
+   "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+   "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+   "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+   "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+   "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+   "src/eShopLegacyMVC/Views/Catalog/Index.cshtml",
+   "src/eShopLegacyMVC/Views/Shared/Error.cshtml"
+  ],
+  "components": {
+   "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml": "src/eShopLegacyMVC/Components/Views/Catalog/CatalogCatalogTableView.razor",
+   "src/eShopLegacyMVC/Views/Catalog/Create.cshtml": "src/eShopLegacyMVC/Components/Views/Catalog/CatalogCreateView.razor",
+   "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml": "src/eShopLegacyMVC/Components/Views/Catalog/CatalogDeleteView.razor",
+   "src/eShopLegacyMVC/Views/Catalog/Details.cshtml": "src/eShopLegacyMVC/Components/Views/Catalog/CatalogDetailsView.razor",
+   "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml": "src/eShopLegacyMVC/Components/Views/Catalog/CatalogEditView.razor",
+   "src/eShopLegacyMVC/Views/Catalog/Index.cshtml": "src/eShopLegacyMVC/Components/Views/Catalog/CatalogIndexView.razor",
+   "src/eShopLegacyMVC/Views/Shared/Error.cshtml": "src/eShopLegacyMVC/Components/Views/Shared/SharedErrorView.razor"
+  },
+  "pages": [
+   {
+    "component": "CatalogIndexPage",
+    "path": "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogIndexPage.razor",
+    "child": false,
+    "action": "Catalog.Index",
+    "source": "src/eShopLegacyMVC/Controllers/CatalogController.cs:23",
+    "routes": [
+     "/",
+     "/Catalog",
+     "/Catalog/Index"
+    ],
+    "route_source": "conventional route {controller=Catalog}/{action=Index}/{id?} + src/eShopLegacyMVC/Controllers/CatalogController.cs:23; graph Endpoint 'ANY /Catalog/Index'",
+    "views": {
+     "index": "CatalogIndexView"
+    },
+    "post": null,
+    "form": null,
+    "notes": []
+   },
+   {
+    "component": "CatalogDetailsPage",
+    "path": "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogDetailsPage.razor",
+    "child": false,
+    "action": "Catalog.Details",
+    "source": "src/eShopLegacyMVC/Controllers/CatalogController.cs:32",
+    "routes": [
+     "/Catalog/Details",
+     "/Catalog/Details/{id:int?}"
+    ],
+    "route_source": "conventional route {controller=Catalog}/{action=Index}/{id?} + src/eShopLegacyMVC/Controllers/CatalogController.cs:32; graph Endpoint 'ANY /Catalog/Details'",
+    "views": {
+     "details": "CatalogDetailsView"
+    },
+    "post": null,
+    "form": null,
+    "notes": []
+   },
+   {
+    "component": "CatalogCreatePage",
+    "path": "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogCreatePage.razor",
+    "child": false,
+    "action": "Catalog.Create",
+    "source": "src/eShopLegacyMVC/Controllers/CatalogController.cs:50",
+    "routes": [
+     "/Catalog/Create"
+    ],
+    "route_source": "conventional route {controller=Catalog}/{action=Index}/{id?} + src/eShopLegacyMVC/Controllers/CatalogController.cs:50; graph Endpoint 'POST /Catalog/Create'",
+    "views": {
+     "create": "CatalogCreateView"
+    },
+    "post": "Catalog.Create",
+    "form": "catalog-create",
+    "notes": [
+     "POST Create: form 'catalog-create' binds the posted fields under their legacy names (form fields only; MVC also read route and query values; conversion errors are not added to ModelState)",
+     "[Bind] include list applied with LmaMvc.Only"
+    ]
+   },
+   {
+    "component": "CatalogEditPage",
+    "path": "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogEditPage.razor",
+    "child": false,
+    "action": "Catalog.Edit",
+    "source": "src/eShopLegacyMVC/Controllers/CatalogController.cs:78",
+    "routes": [
+     "/Catalog/Edit",
+     "/Catalog/Edit/{id:int?}"
+    ],
+    "route_source": "conventional route {controller=Catalog}/{action=Index}/{id?} + src/eShopLegacyMVC/Controllers/CatalogController.cs:78; graph Endpoint 'ANY /Catalog/Edit'",
+    "views": {
+     "edit": "CatalogEditView"
+    },
+    "post": "Catalog.Edit",
+    "form": "catalog-edit",
+    "notes": [
+     "POST Edit: form 'catalog-edit' binds the posted fields under their legacy names (form fields only; MVC also read route and query values; conversion errors are not added to ModelState)",
+     "[Bind] include list applied with LmaMvc.Only"
+    ]
+   },
+   {
+    "component": "CatalogDeletePage",
+    "path": "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogDeletePage.razor",
+    "child": false,
+    "action": "Catalog.Delete",
+    "source": "src/eShopLegacyMVC/Controllers/CatalogController.cs:115",
+    "routes": [
+     "/Catalog/Delete",
+     "/Catalog/Delete/{id:int?}"
+    ],
+    "route_source": "conventional route {controller=Catalog}/{action=Index}/{id?} + src/eShopLegacyMVC/Controllers/CatalogController.cs:115; graph Endpoint 'ANY /Catalog/Delete'",
+    "views": {
+     "delete": "CatalogDeleteView"
+    },
+    "post": "Catalog.DeleteConfirmed",
+    "form": "catalog-delete",
+    "notes": [
+     "POST DeleteConfirmed: form 'catalog-delete' binds the posted fields under their legacy names (form fields only; MVC also read route and query values; conversion errors are not added to ModelState)"
+    ]
+   }
+  ],
+  "changes": [
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 1,
+    "rule": "@model IEnumerable<eShopLegacyMVC.Models.CatalogItem> -> @inherits LmaView<IEnumerable<eShopLegacyMVC.Models.CatalogItem>>",
+    "before": "@model IEnumerable<eShopLegacyMVC.Models.CatalogItem>",
+    "after": ""
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 9,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.Name)",
+    "after": "@H(Html.DisplayNameFor(model => model.Name))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 12,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.Description)",
+    "after": "@H(Html.DisplayNameFor(model => model.Description))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 15,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.CatalogBrand.Brand)",
+    "after": "@H(Html.DisplayNameFor(model => model.CatalogBrand.Brand))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 18,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.CatalogType.Type)",
+    "after": "@H(Html.DisplayNameFor(model => model.CatalogType.Type))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 21,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.Price)",
+    "after": "@H(Html.DisplayNameFor(model => model.Price))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 24,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.PictureFileName)",
+    "after": "@H(Html.DisplayNameFor(model => model.PictureFileName))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 27,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.AvailableStock)",
+    "after": "@H(Html.DisplayNameFor(model => model.AvailableStock))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 30,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.RestockThreshold)",
+    "after": "@H(Html.DisplayNameFor(model => model.RestockThreshold))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 33,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.MaxStockThreshold)",
+    "after": "@H(Html.DisplayNameFor(model => model.MaxStockThreshold))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 46,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(modelItem => item.Name)",
+    "after": "@H(Html.DisplayFor(modelItem => item.Name))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 49,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(modelItem => item.Description)",
+    "after": "@H(Html.DisplayFor(modelItem => item.Description))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 52,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(modelItem => item.CatalogBrand.Brand)",
+    "after": "@H(Html.DisplayFor(modelItem => item.CatalogBrand.Brand))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 55,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(modelItem => item.CatalogType.Type)",
+    "after": "@H(Html.DisplayFor(modelItem => item.CatalogType.Type))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 58,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(modelItem => item.Price)",
+    "after": "@H(Html.DisplayFor(modelItem => item.Price))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 61,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(modelItem => item.PictureFileName)",
+    "after": "@H(Html.DisplayFor(modelItem => item.PictureFileName))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 64,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(modelItem => item.AvailableStock)",
+    "after": "@H(Html.DisplayFor(modelItem => item.AvailableStock))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 67,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(modelItem => item.RestockThreshold)",
+    "after": "@H(Html.DisplayFor(modelItem => item.RestockThreshold))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 70,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(modelItem => item.MaxStockThreshold)",
+    "after": "@H(Html.DisplayFor(modelItem => item.MaxStockThreshold))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 73,
+    "rule": "Html.ActionLink -> <a href=Url.Action>",
+    "before": "@Html.ActionLink(\"Edit\", \"Edit\", new { id = item.Id }, new { @class = \"esh-table-link\" })",
+    "after": "<a href=\"@(Url.Action(\"Edit\", new { id = item.Id }))\" class=\"esh-table-link\">Edit</a>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 74,
+    "rule": "Html.ActionLink -> <a href=Url.Action>",
+    "before": "@Html.ActionLink(\"Details\", \"Details\", new { id = item.Id }, new { @class = \"esh-table-link\" })",
+    "after": "<a href=\"@(Url.Action(\"Details\", new { id = item.Id }))\" class=\"esh-table-link\">Details</a>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+    "line": 75,
+    "rule": "Html.ActionLink -> <a href=Url.Action>",
+    "before": "@Html.ActionLink(\"Delete\", \"Delete\", new { id = item.Id }, new { @class = \"esh-table-link\" })",
+    "after": "<a href=\"@(Url.Action(\"Delete\", new { id = item.Id }))\" class=\"esh-table-link\">Delete</a>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 1,
+    "rule": "@model eShopLegacyMVC.Models.CatalogItem -> @inherits LmaView<eShopLegacyMVC.Models.CatalogItem>",
+    "before": "@model eShopLegacyMVC.Models.CatalogItem",
+    "after": ""
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 10,
+    "rule": "Html.BeginForm -> <EditForm> (SSR form post, antiforgery included)",
+    "before": "@using (Html.BeginForm())\n{",
+    "after": "<EditForm Model=\"FormModel\" FormName=\"catalog-create\" method=\"post\">"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 12,
+    "rule": "Html.AntiForgeryToken -> EditForm's token",
+    "before": "@Html.AntiForgeryToken()",
+    "after": ""
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 15,
+    "rule": "Html.ValidationSummary -> @H(Html.ValidationSummary) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationSummary(true, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationSummary(true, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 17,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(model => model.Name, htmlAttributes: new { @class = \"control-label col-md-2\" })",
+    "after": "@H(Html.LabelFor(model => model.Name, htmlAttributes: new { @class = \"control-label col-md-2\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 19,
+    "rule": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.EditorFor(model => model.Name, new { htmlAttributes = new { @class = \"form-control\" } })",
+    "after": "@H(Html.EditorFor(model => model.Name, new { htmlAttributes = new { @class = \"form-control\" } }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 20,
+    "rule": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationMessageFor(model => model.Name, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationMessageFor(model => model.Name, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 25,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(model => model.Description, htmlAttributes: new { @class = \"control-label col-md-2\" })",
+    "after": "@H(Html.LabelFor(model => model.Description, htmlAttributes: new { @class = \"control-label col-md-2\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 27,
+    "rule": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.EditorFor(model => model.Description, new { htmlAttributes = new { @class = \"form-control\" } })",
+    "after": "@H(Html.EditorFor(model => model.Description, new { htmlAttributes = new { @class = \"form-control\" } }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 28,
+    "rule": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationMessageFor(model => model.Description, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationMessageFor(model => model.Description, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 33,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(model => model.CatalogBrandId, htmlAttributes: new { @class = \"control-label col-md-2\" })",
+    "after": "@H(Html.LabelFor(model => model.CatalogBrandId, htmlAttributes: new { @class = \"control-label col-md-2\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 35,
+    "rule": "Html.DropDownList -> @H(Html.DropDownList) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DropDownList(\"CatalogBrandId\", null, htmlAttributes: new { @class = \"form-control\" })",
+    "after": "@H(Html.DropDownList(\"CatalogBrandId\", null, htmlAttributes: new { @class = \"form-control\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 36,
+    "rule": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationMessageFor(model => model.CatalogBrandId, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationMessageFor(model => model.CatalogBrandId, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 41,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(model => model.CatalogTypeId, htmlAttributes: new { @class = \"control-label col-md-2\" })",
+    "after": "@H(Html.LabelFor(model => model.CatalogTypeId, htmlAttributes: new { @class = \"control-label col-md-2\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 43,
+    "rule": "Html.DropDownList -> @H(Html.DropDownList) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DropDownList(\"CatalogTypeId\", null, htmlAttributes: new { @class = \"form-control\" })",
+    "after": "@H(Html.DropDownList(\"CatalogTypeId\", null, htmlAttributes: new { @class = \"form-control\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 44,
+    "rule": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationMessageFor(model => model.CatalogTypeId, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationMessageFor(model => model.CatalogTypeId, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 49,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(model => model.Price, htmlAttributes: new { @class = \"control-label col-md-2\" })",
+    "after": "@H(Html.LabelFor(model => model.Price, htmlAttributes: new { @class = \"control-label col-md-2\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 51,
+    "rule": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.EditorFor(model => model.Price, new { htmlAttributes = new { @class = \"form-control\" } })",
+    "after": "@H(Html.EditorFor(model => model.Price, new { htmlAttributes = new { @class = \"form-control\" } }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 52,
+    "rule": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationMessageFor(model => model.Price, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationMessageFor(model => model.Price, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 57,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(model => model.PictureFileName, htmlAttributes: new { @class = \"control-label col-md-2\" })",
+    "after": "@H(Html.LabelFor(model => model.PictureFileName, htmlAttributes: new { @class = \"control-label col-md-2\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 66,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(model => model.AvailableStock, htmlAttributes: new { @class = \"control-label col-md-2\" })",
+    "after": "@H(Html.LabelFor(model => model.AvailableStock, htmlAttributes: new { @class = \"control-label col-md-2\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 68,
+    "rule": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.EditorFor(model => model.AvailableStock, new { htmlAttributes = new { @class = \"form-control\" } })",
+    "after": "@H(Html.EditorFor(model => model.AvailableStock, new { htmlAttributes = new { @class = \"form-control\" } }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 69,
+    "rule": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationMessageFor(model => model.AvailableStock, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationMessageFor(model => model.AvailableStock, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 74,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(model => model.RestockThreshold, htmlAttributes: new { @class = \"control-label col-md-2\" })",
+    "after": "@H(Html.LabelFor(model => model.RestockThreshold, htmlAttributes: new { @class = \"control-label col-md-2\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 76,
+    "rule": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.EditorFor(model => model.RestockThreshold, new { htmlAttributes = new { @class = \"form-control\" } })",
+    "after": "@H(Html.EditorFor(model => model.RestockThreshold, new { htmlAttributes = new { @class = \"form-control\" } }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 77,
+    "rule": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationMessageFor(model => model.RestockThreshold, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationMessageFor(model => model.RestockThreshold, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 82,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(model => model.MaxStockThreshold, htmlAttributes: new { @class = \"control-label col-md-2\" })",
+    "after": "@H(Html.LabelFor(model => model.MaxStockThreshold, htmlAttributes: new { @class = \"control-label col-md-2\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 84,
+    "rule": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.EditorFor(model => model.MaxStockThreshold, new { htmlAttributes = new { @class = \"form-control\" } })",
+    "after": "@H(Html.EditorFor(model => model.MaxStockThreshold, new { htmlAttributes = new { @class = \"form-control\" } }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 85,
+    "rule": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationMessageFor(model => model.MaxStockThreshold, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationMessageFor(model => model.MaxStockThreshold, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 91,
+    "rule": "Html.ActionLink -> <a href=Url.Action>",
+    "before": "@Html.ActionLink(\"[ Cancel ]\", \"Index\", null, new { @class = \"btn esh-button esh-button-secondary\" })",
+    "after": "<a href=\"@(Url.Action(\"Index\"))\" class=\"btn esh-button esh-button-secondary\">[ Cancel ]</a>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 96,
+    "rule": "form end",
+    "before": "}",
+    "after": "</EditForm>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 102,
+    "rule": "@section -> <SectionContent>",
+    "before": "@section Scripts {",
+    "after": "<SectionContent SectionName=\"scripts\">"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 103,
+    "rule": "Scripts.Render -> static tags",
+    "before": "@Scripts.Render(\"~/bundles/jqueryval\")",
+    "after": "<script src=\"/Scripts/jquery.validate.js\"></script>\n    <script src=\"/Scripts/jquery.validate.unobtrusive.js\"></script>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 104,
+    "rule": "@section end",
+    "before": "}",
+    "after": "</SectionContent>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 1,
+    "rule": "@model eShopLegacyMVC.Models.CatalogItem -> @inherits LmaView<eShopLegacyMVC.Models.CatalogItem>",
+    "before": "@model eShopLegacyMVC.Models.CatalogItem",
+    "after": ""
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 15,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.Name)",
+    "after": "@H(Html.DisplayNameFor(model => model.Name))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 19,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(model => model.Name)",
+    "after": "@H(Html.DisplayFor(model => model.Name))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 23,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.Description)",
+    "after": "@H(Html.DisplayNameFor(model => model.Description))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 27,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(model => model.Description)",
+    "after": "@H(Html.DisplayFor(model => model.Description))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 31,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.CatalogBrand.Brand)",
+    "after": "@H(Html.DisplayNameFor(model => model.CatalogBrand.Brand))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 35,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(model => model.CatalogBrand.Brand)",
+    "after": "@H(Html.DisplayFor(model => model.CatalogBrand.Brand))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 39,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.CatalogType.Type)",
+    "after": "@H(Html.DisplayNameFor(model => model.CatalogType.Type))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 43,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(model => model.CatalogType.Type)",
+    "after": "@H(Html.DisplayFor(model => model.CatalogType.Type))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 46,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.Price)",
+    "after": "@H(Html.DisplayNameFor(model => model.Price))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 50,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(model => model.Price)",
+    "after": "@H(Html.DisplayFor(model => model.Price))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 54,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.PictureFileName)",
+    "after": "@H(Html.DisplayNameFor(model => model.PictureFileName))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 58,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(model => model.PictureFileName)",
+    "after": "@H(Html.DisplayFor(model => model.PictureFileName))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 62,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.AvailableStock)",
+    "after": "@H(Html.DisplayNameFor(model => model.AvailableStock))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 66,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(model => model.AvailableStock)",
+    "after": "@H(Html.DisplayFor(model => model.AvailableStock))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 70,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.RestockThreshold)",
+    "after": "@H(Html.DisplayNameFor(model => model.RestockThreshold))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 74,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(model => model.RestockThreshold)",
+    "after": "@H(Html.DisplayFor(model => model.RestockThreshold))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 78,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.MaxStockThreshold)",
+    "after": "@H(Html.DisplayNameFor(model => model.MaxStockThreshold))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 82,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(model => model.MaxStockThreshold)",
+    "after": "@H(Html.DisplayFor(model => model.MaxStockThreshold))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 89,
+    "rule": "Html.BeginForm -> <EditForm> (SSR form post, antiforgery included)",
+    "before": "@using (Html.BeginForm())\n                {",
+    "after": "<EditForm Model=\"FormModel\" FormName=\"catalog-delete\" method=\"post\">"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 91,
+    "rule": "Html.AntiForgeryToken -> EditForm's token",
+    "before": "@Html.AntiForgeryToken()",
+    "after": ""
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 92,
+    "rule": "Html.ActionLink -> <a href=Url.Action>",
+    "before": "@Html.ActionLink(\"[ Cancel ]\", \"Index\", null, new { @class = \"btn esh-button esh-button-secondary\" })",
+    "after": "<a href=\"@(Url.Action(\"Index\"))\" class=\"btn esh-button esh-button-secondary\">[ Cancel ]</a>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "line": 94,
+    "rule": "form end",
+    "before": "}",
+    "after": "</EditForm>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 1,
+    "rule": "@model eShopLegacyMVC.Models.CatalogItem -> @inherits LmaView<eShopLegacyMVC.Models.CatalogItem>",
+    "before": "@model eShopLegacyMVC.Models.CatalogItem",
+    "after": ""
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 14,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.Name)",
+    "after": "@H(Html.DisplayNameFor(model => model.Name))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 18,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(model => model.Name)",
+    "after": "@H(Html.DisplayFor(model => model.Name))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 22,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.Description)",
+    "after": "@H(Html.DisplayNameFor(model => model.Description))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 26,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(model => model.Description)",
+    "after": "@H(Html.DisplayFor(model => model.Description))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 30,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.CatalogBrand.Brand)",
+    "after": "@H(Html.DisplayNameFor(model => model.CatalogBrand.Brand))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 34,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(model => model.CatalogBrand.Brand)",
+    "after": "@H(Html.DisplayFor(model => model.CatalogBrand.Brand))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 38,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.CatalogType.Type)",
+    "after": "@H(Html.DisplayNameFor(model => model.CatalogType.Type))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 42,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(model => model.CatalogType.Type)",
+    "after": "@H(Html.DisplayFor(model => model.CatalogType.Type))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 46,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.Price)",
+    "after": "@H(Html.DisplayNameFor(model => model.Price))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 50,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(model => model.Price)",
+    "after": "@H(Html.DisplayFor(model => model.Price))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 54,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.PictureFileName)",
+    "after": "@H(Html.DisplayNameFor(model => model.PictureFileName))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 58,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(model => model.PictureFileName)",
+    "after": "@H(Html.DisplayFor(model => model.PictureFileName))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 62,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.AvailableStock)",
+    "after": "@H(Html.DisplayNameFor(model => model.AvailableStock))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 66,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(model => model.AvailableStock)",
+    "after": "@H(Html.DisplayFor(model => model.AvailableStock))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 70,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.RestockThreshold)",
+    "after": "@H(Html.DisplayNameFor(model => model.RestockThreshold))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 74,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(model => model.RestockThreshold)",
+    "after": "@H(Html.DisplayFor(model => model.RestockThreshold))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 78,
+    "rule": "Html.DisplayNameFor -> @H(Html.DisplayNameFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayNameFor(model => model.MaxStockThreshold)",
+    "after": "@H(Html.DisplayNameFor(model => model.MaxStockThreshold))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 82,
+    "rule": "Html.DisplayFor -> @H(Html.DisplayFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DisplayFor(model => model.MaxStockThreshold)",
+    "after": "@H(Html.DisplayFor(model => model.MaxStockThreshold))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 88,
+    "rule": "Html.ActionLink -> <a href=Url.Action>",
+    "before": "@Html.ActionLink(\"Edit\", \"Edit\", new { id = Model.Id }, new { @class = \"esh-link-item\" })",
+    "after": "<a href=\"@(Url.Action(\"Edit\", new { id = Model.Id }))\" class=\"esh-link-item\">Edit</a>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "line": 89,
+    "rule": "Html.ActionLink -> <a href=Url.Action>",
+    "before": "@Html.ActionLink(\"Back to List\", \"Index\", null, new { @class = \"esh-link-item\" })",
+    "after": "<a href=\"@(Url.Action(\"Index\"))\" class=\"esh-link-item\">Back to List</a>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 1,
+    "rule": "@model eShopLegacyMVC.Models.CatalogItem -> @inherits LmaView<eShopLegacyMVC.Models.CatalogItem>",
+    "before": "@model eShopLegacyMVC.Models.CatalogItem",
+    "after": ""
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 10,
+    "rule": "Html.BeginForm -> <EditForm> (SSR form post, antiforgery included)",
+    "before": "@using (Html.BeginForm())\n{",
+    "after": "<EditForm Model=\"FormModel\" FormName=\"catalog-edit\" method=\"post\">"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 12,
+    "rule": "Html.AntiForgeryToken -> EditForm's token",
+    "before": "@Html.AntiForgeryToken()",
+    "after": ""
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 17,
+    "rule": "Html.ValidationSummary -> @H(Html.ValidationSummary) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationSummary(true, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationSummary(true, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 18,
+    "rule": "Html.HiddenFor -> @H(Html.HiddenFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.HiddenFor(model => model.Id)",
+    "after": "@H(Html.HiddenFor(model => model.Id))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 21,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(model => model.Name, htmlAttributes: new { @class = \"control-label col-md-4\" })",
+    "after": "@H(Html.LabelFor(model => model.Name, htmlAttributes: new { @class = \"control-label col-md-4\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 23,
+    "rule": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.EditorFor(model => model.Name, new { htmlAttributes = new { @class = \"form-control\" } })",
+    "after": "@H(Html.EditorFor(model => model.Name, new { htmlAttributes = new { @class = \"form-control\" } }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 24,
+    "rule": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationMessageFor(model => model.Name, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationMessageFor(model => model.Name, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 29,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(model => model.Description, htmlAttributes: new { @class = \"control-label col-md-4\" })",
+    "after": "@H(Html.LabelFor(model => model.Description, htmlAttributes: new { @class = \"control-label col-md-4\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 31,
+    "rule": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.EditorFor(model => model.Description, new { htmlAttributes = new { @class = \"form-control\" } })",
+    "after": "@H(Html.EditorFor(model => model.Description, new { htmlAttributes = new { @class = \"form-control\" } }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 32,
+    "rule": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationMessageFor(model => model.Description, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationMessageFor(model => model.Description, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 37,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(model => model.CatalogBrandId, \"CatalogBrandId\", htmlAttributes: new { @class = \"control-label col-md-4\" })",
+    "after": "@H(Html.LabelFor(model => model.CatalogBrandId, \"CatalogBrandId\", htmlAttributes: new { @class = \"control-label col-md-4\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 39,
+    "rule": "Html.DropDownList -> @H(Html.DropDownList) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DropDownList(\"CatalogBrandId\", null, htmlAttributes: new { @class = \"form-control\" })",
+    "after": "@H(Html.DropDownList(\"CatalogBrandId\", null, htmlAttributes: new { @class = \"form-control\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 40,
+    "rule": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationMessageFor(model => model.CatalogBrandId, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationMessageFor(model => model.CatalogBrandId, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 45,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(model => model.CatalogTypeId, \"CatalogTypeId\", htmlAttributes: new { @class = \"control-label col-md-4\" })",
+    "after": "@H(Html.LabelFor(model => model.CatalogTypeId, \"CatalogTypeId\", htmlAttributes: new { @class = \"control-label col-md-4\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 47,
+    "rule": "Html.DropDownList -> @H(Html.DropDownList) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.DropDownList(\"CatalogTypeId\", null, htmlAttributes: new { @class = \"form-control\" })",
+    "after": "@H(Html.DropDownList(\"CatalogTypeId\", null, htmlAttributes: new { @class = \"form-control\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 48,
+    "rule": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationMessageFor(model => model.CatalogTypeId, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationMessageFor(model => model.CatalogTypeId, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 53,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(model => model.Price, htmlAttributes: new { @class = \"control-label col-md-4\" })",
+    "after": "@H(Html.LabelFor(model => model.Price, htmlAttributes: new { @class = \"control-label col-md-4\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 55,
+    "rule": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.EditorFor(model => model.Price, new { htmlAttributes = new { @class = \"form-control\" } })",
+    "after": "@H(Html.EditorFor(model => model.Price, new { htmlAttributes = new { @class = \"form-control\" } }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 56,
+    "rule": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationMessageFor(model => model.Price, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationMessageFor(model => model.Price, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 61,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(model => model.PictureFileName, htmlAttributes: new { @class = \"control-label col-md-4\" })",
+    "after": "@H(Html.LabelFor(model => model.PictureFileName, htmlAttributes: new { @class = \"control-label col-md-4\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 63,
+    "rule": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.EditorFor(model => model.PictureFileName, new { htmlAttributes = new { @class = \"form-control\", @readonly = \"readonly\", Title = \"Not allowed for edition\" } })",
+    "after": "@H(Html.EditorFor(model => model.PictureFileName, new { htmlAttributes = new { @class = \"form-control\", @readonly = \"readonly\", Title = \"Not allowed for edition\" } }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 64,
+    "rule": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationMessageFor(model => model.PictureFileName, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationMessageFor(model => model.PictureFileName, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 69,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(model => model.AvailableStock, htmlAttributes: new { @class = \"control-label col-md-4\" })",
+    "after": "@H(Html.LabelFor(model => model.AvailableStock, htmlAttributes: new { @class = \"control-label col-md-4\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 71,
+    "rule": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.EditorFor(model => model.AvailableStock, new { htmlAttributes = new { @class = \"form-control\" } })",
+    "after": "@H(Html.EditorFor(model => model.AvailableStock, new { htmlAttributes = new { @class = \"form-control\" } }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 72,
+    "rule": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationMessageFor(model => model.AvailableStock, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationMessageFor(model => model.AvailableStock, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 77,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(model => model.RestockThreshold, htmlAttributes: new { @class = \"control-label col-md-4\" })",
+    "after": "@H(Html.LabelFor(model => model.RestockThreshold, htmlAttributes: new { @class = \"control-label col-md-4\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 79,
+    "rule": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.EditorFor(model => model.RestockThreshold, new { htmlAttributes = new { @class = \"form-control\" } })",
+    "after": "@H(Html.EditorFor(model => model.RestockThreshold, new { htmlAttributes = new { @class = \"form-control\" } }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 80,
+    "rule": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationMessageFor(model => model.RestockThreshold, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationMessageFor(model => model.RestockThreshold, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 85,
+    "rule": "Html.LabelFor -> @H(Html.LabelFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.LabelFor(model => model.MaxStockThreshold, htmlAttributes: new { @class = \"control-label col-md-4\" })",
+    "after": "@H(Html.LabelFor(model => model.MaxStockThreshold, htmlAttributes: new { @class = \"control-label col-md-4\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 87,
+    "rule": "Html.EditorFor -> @H(Html.EditorFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.EditorFor(model => model.MaxStockThreshold, new { htmlAttributes = new { @class = \"form-control\" } })",
+    "after": "@H(Html.EditorFor(model => model.MaxStockThreshold, new { htmlAttributes = new { @class = \"form-control\" } }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 88,
+    "rule": "Html.ValidationMessageFor -> @H(Html.ValidationMessageFor) (ASP.NET Core IHtmlHelper)",
+    "before": "@Html.ValidationMessageFor(model => model.MaxStockThreshold, \"\", new { @class = \"text-danger\" })",
+    "after": "@H(Html.ValidationMessageFor(model => model.MaxStockThreshold, \"\", new { @class = \"text-danger\" }))"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 94,
+    "rule": "Html.ActionLink -> <a href=Url.Action>",
+    "before": "@Html.ActionLink(\"[ Cancel ]\", \"Index\", null, new { @class = \"btn esh-button esh-button-secondary\" })",
+    "after": "<a href=\"@(Url.Action(\"Index\"))\" class=\"btn esh-button esh-button-secondary\">[ Cancel ]</a>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 101,
+    "rule": "form end",
+    "before": "}",
+    "after": "</EditForm>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 103,
+    "rule": "@section -> <SectionContent>",
+    "before": "@section Scripts {",
+    "after": "<SectionContent SectionName=\"scripts\">"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 104,
+    "rule": "Scripts.Render -> static tags",
+    "before": "@Scripts.Render(\"~/bundles/jqueryval\")",
+    "after": "<script src=\"/Scripts/jquery.validate.js\"></script>\n    <script src=\"/Scripts/jquery.validate.unobtrusive.js\"></script>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 105,
+    "rule": "@section end",
+    "before": "}",
+    "after": "</SectionContent>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml",
+    "line": 1,
+    "rule": "@model eShopLegacyMVC.ViewModel.PaginatedItemsViewModel<eShopLegacyMVC.Models.CatalogItem> -> @inherits LmaView<eShopLegacyMVC.ViewModel.PaginatedItemsViewModel<eShopLegacyMVC.Models.CatalogItem>>",
+    "before": "@model eShopLegacyMVC.ViewModel.PaginatedItemsViewModel<eShopLegacyMVC.Models.CatalogItem>",
+    "after": ""
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml",
+    "line": 9,
+    "rule": "Html.ActionLink -> <a href=Url.Action>",
+    "before": "@Html.ActionLink(\"Create New\", \"Create\", null, new { @class = \"btn esh-button esh-button-primary\" })",
+    "after": "<a href=\"@(Url.Action(\"Create\"))\" class=\"btn esh-button esh-button-primary\">Create New</a>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml",
+    "line": 12,
+    "rule": "Html.Partial -> component",
+    "before": "@Html.Partial(\"CatalogTable\", Model.Data)",
+    "after": "<CatalogCatalogTableView ModelArg=\"@(Model.Data)\" />"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml",
+    "line": 21,
+    "rule": "Html.ActionLink -> <a href=Url.Action>",
+    "before": "@Html.ActionLink(\"Previous\", \"Index\", new { pageSize = Model.ItemsPerPage, pageIndex = Model.ActualPage - 1 }, new { @class = \"esh-pager-item esh-pager-item--navigable\" })",
+    "after": "<a href=\"@(Url.Action(\"Index\", new { pageSize = Model.ItemsPerPage, pageIndex = Model.ActualPage - 1 }))\" class=\"esh-pager-item esh-pager-item--navigable\">Previous</a>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml",
+    "line": 25,
+    "rule": "Html.ActionLink -> <a href=Url.Action>",
+    "before": "@Html.ActionLink(\"Previous\", \"Index\", new { pageSize = Model.ItemsPerPage, pageIndex = Model.ActualPage - 1 }, new { @class = \"esh-pager-item esh-pager-item--navigable esh-pager-item--hidden\" })",
+    "after": "<a href=\"@(Url.Action(\"Index\", new { pageSize = Model.ItemsPerPage, pageIndex = Model.ActualPage - 1 }))\" class=\"esh-pager-item esh-pager-item--navigable esh-pager-item--hidden\">Previous</a>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml",
+    "line": 34,
+    "rule": "Html.ActionLink -> <a href=Url.Action>",
+    "before": "@Html.ActionLink(\"Next\", \"Index\", new { pageSize = Model.ItemsPerPage, pageIndex = Model.ActualPage + 1 }, new { @class = \"esh-pager-item esh-pager-item--navigable\" })",
+    "after": "<a href=\"@(Url.Action(\"Index\", new { pageSize = Model.ItemsPerPage, pageIndex = Model.ActualPage + 1 }))\" class=\"esh-pager-item esh-pager-item--navigable\">Next</a>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml",
+    "line": 38,
+    "rule": "Html.ActionLink -> <a href=Url.Action>",
+    "before": "@Html.ActionLink(\"Next\", \"Index\", new { pageSize = Model.ItemsPerPage, pageIndex = Model.ActualPage + 1 }, new { @class = \"esh-pager-item esh-pager-item--navigable esh-pager-item--hidden\" })",
+    "after": "<a href=\"@(Url.Action(\"Index\", new { pageSize = Model.ItemsPerPage, pageIndex = Model.ActualPage + 1 }))\" class=\"esh-pager-item esh-pager-item--navigable esh-pager-item--hidden\">Next</a>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml",
+    "line": 7,
+    "rule": "Styles.Render -> static tags",
+    "before": "@Styles.Render(\"~/Content/css\")",
+    "after": "<link href=\"/Content/bootstrap.css\" rel=\"stylesheet\" />\n    <link href=\"/Content/custom.css\" rel=\"stylesheet\" />\n    <link href=\"/Content/base.css\" rel=\"stylesheet\" />\n    <link href=\"/Content/Site.css\" rel=\"stylesheet\" />"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml",
+    "line": 8,
+    "rule": "Scripts.Render -> static tags",
+    "before": "@Scripts.Render(\"~/bundles/modernizr\")",
+    "after": "<script src=\"/Scripts/modernizr-2.6.2.js\"></script>\n    <script src=\"/Scripts/modernizr-2.8.3.js\"></script>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml",
+    "line": 14,
+    "rule": "~/ -> / (no path base)",
+    "before": "~/",
+    "after": "/"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml",
+    "line": 24,
+    "rule": "@RenderBody() -> @Body",
+    "before": "@RenderBody()",
+    "after": "@Body"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml",
+    "line": 30,
+    "rule": "~/ -> / (no path base)",
+    "before": "~/",
+    "after": "/"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml",
+    "line": 33,
+    "rule": "~/ -> / (no path base)",
+    "before": "~/",
+    "after": "/"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml",
+    "line": 35,
+    "rule": "httpcontext-current: HttpContext.Current.",
+    "before": "HttpContext.Current.",
+    "after": "HttpContext."
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml",
+    "line": 35,
+    "rule": "httpcontext-current: HttpContext.Current.",
+    "before": "HttpContext.Current.",
+    "after": "HttpContext."
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml",
+    "line": 36,
+    "rule": "HtmlString local -> @H(...)",
+    "before": "@sessionInfo",
+    "after": "@H(sessionInfo)"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml",
+    "line": 43,
+    "rule": "Scripts.Render -> static tags",
+    "before": "@Scripts.Render(\"~/bundles/jquery\")",
+    "after": "<script src=\"/Scripts/jquery-3.3.1.js\"></script>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml",
+    "line": 44,
+    "rule": "Scripts.Render -> static tags",
+    "before": "@Scripts.Render(\"~/bundles/bootstrap\")",
+    "after": "<script src=\"/Scripts/bootstrap.js\"></script>\n    <script src=\"/Scripts/respond.js\"></script>"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml",
+    "line": 45,
+    "rule": "@RenderSection -> <SectionOutlet>",
+    "before": "@RenderSection(\"scripts\", required: false)",
+    "after": "<SectionOutlet SectionName=\"scripts\" />"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/App.razor",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/Layout/MainLayout.razor",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/Lma/LmaMvc.cs",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogCreatePage.razor",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogDeletePage.razor",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogDetailsPage.razor",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogEditPage.razor",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogIndexPage.razor",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/Routes.razor",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   },
+   {
+    "path": "src/eShopLegacyMVC/Components/_Imports.razor",
+    "line": 0,
+    "rule": "created",
+    "before": "",
+    "after": ""
+   }
+  ],
+  "flags": [
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "line": 1,
+    "id": "client-script",
+    "reason": "the view includes scripts (client-side behaviour): kept as static tags on the SSR page; a person decides whether a part needs interactivity",
+    "human": true,
+    "text": "@model eShopLegacyMVC.Models.CatalogItem"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "line": 1,
+    "id": "client-script",
+    "reason": "the view includes scripts (client-side behaviour): kept as static tags on the SSR page; a person decides whether a part needs interactivity",
+    "human": true,
+    "text": "@model eShopLegacyMVC.Models.CatalogItem"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml",
+    "line": 35,
+    "id": "session-in-view",
+    "reason": "Session indexer: ASP.NET Core session stores strings/bytes (HttpContext.Session.GetString)",
+    "human": false,
+    "text": "@{ var sessionInfo = new HtmlString($\"{HttpContext.Current.Session[\"MachineName\"]}, {HttpContext.Current.Session[\"SessionStartTime\"]}\");}"
+   },
+   {
+    "path": "src/eShopLegacyMVC/Global.asax.cs",
+    "line": 0,
+    "id": "host-not-wired",
+    "reason": "Program.cs shape not recognised: add AddRazorComponents / UseAntiforgery / MapRazorComponents<App>",
+    "human": false,
+    "text": ""
+   }
+  ],
+  "shimmed": {
+   "DisplayNameFor": 27,
+   "DisplayFor": 27,
+   "ValidationSummary": 2,
+   "LabelFor": 18,
+   "EditorFor": 13,
+   "ValidationMessageFor": 17,
+   "DropDownList": 4,
+   "HiddenFor": 1
+  },
+  "skipped": [],
+  "bundles": {
+   "~/bundles/jquery": [
+    "~/Scripts/jquery-3.3.1.js"
+   ],
+   "~/bundles/jqueryval": [
+    "~/Scripts/jquery.validate.js",
+    "~/Scripts/jquery.validate.unobtrusive.js"
+   ],
+   "~/bundles/modernizr": [
+    "~/Scripts/modernizr-2.6.2.js",
+    "~/Scripts/modernizr-2.8.3.js"
+   ],
+   "~/bundles/bootstrap": [
+    "~/Scripts/bootstrap.js",
+    "~/Scripts/respond.js"
+   ],
+   "~/Content/css": [
+    "~/Content/bootstrap.css",
+    "~/Content/custom.css",
+    "~/Content/base.css",
+    "~/Content/Site.css"
+   ]
+  },
+  "created": [
+   "src/eShopLegacyMVC/Components/App.razor",
+   "src/eShopLegacyMVC/Components/Layout/MainLayout.razor",
+   "src/eShopLegacyMVC/Components/Lma/LmaMvc.cs",
+   "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogCreatePage.razor",
+   "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogDeletePage.razor",
+   "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogDetailsPage.razor",
+   "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogEditPage.razor",
+   "src/eShopLegacyMVC/Components/Pages/Catalog/CatalogIndexPage.razor",
+   "src/eShopLegacyMVC/Components/Routes.razor",
+   "src/eShopLegacyMVC/Components/Views/Catalog/CatalogCatalogTableView.razor",
+   "src/eShopLegacyMVC/Components/Views/Catalog/CatalogCreateView.razor",
+   "src/eShopLegacyMVC/Components/Views/Catalog/CatalogDeleteView.razor",
+   "src/eShopLegacyMVC/Components/Views/Catalog/CatalogDetailsView.razor",
+   "src/eShopLegacyMVC/Components/Views/Catalog/CatalogEditView.razor",
+   "src/eShopLegacyMVC/Components/Views/Catalog/CatalogIndexView.razor",
+   "src/eShopLegacyMVC/Components/Views/Shared/SharedErrorView.razor",
+   "src/eShopLegacyMVC/Components/_Imports.razor"
+  ],
+  "removed": [
+   "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml",
+   "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+   "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+   "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+   "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+   "src/eShopLegacyMVC/Views/Catalog/Index.cshtml",
+   "src/eShopLegacyMVC/Views/Shared/Error.cshtml",
+   "src/eShopLegacyMVC/Views/Shared/_Layout.cshtml",
+   "src/eShopLegacyMVC/Views/_ViewImports.cshtml",
+   "src/eShopLegacyMVC/Views/_ViewStart.cshtml"
+  ],
+  "notes": [
+   "src/eShopLegacyMVC/Views/Shared/Error.cshtml: no @model, the component uses LmaView<object>",
+   "csproj: legacy views removed from Content, components added"
+  ],
+  "forms": {
+   "src/eShopLegacyMVC/Views/Catalog/Create.cshtml": [
+    "catalog-create"
+   ],
+   "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml": [
+    "catalog-delete"
+   ],
+   "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml": [
+    "catalog-edit"
+   ]
+  },
+  "counts": {
+   "views": 7,
+   "components": 7,
+   "pages": 5,
+   "rewrites": 166,
+   "via_ihtmlhelper": 109,
+   "not_converted": 0,
+   "flags": 4,
+   "human_flags": 2
+  }
+ },
+ "deterministic_commit": "43e02fea3d9a609d82bad28b87dd15d6bd7a49a2",
+ "worker_changes": {
+  "files": [
+   "eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Layout/MainLayout.razor",
+   "eShopLegacyMVCSolution/src/eShopLegacyMVC/Global.asax.cs"
+  ],
+  "diff_lines": 46,
+  "diff_file": "blazor-eshoplegacymvc-worker.diff"
+ },
+ "stop_reason": "",
+ "build": {
+  "ok": true,
+  "errors": [],
+  "warnings": [
+   {
+    "file": "eShopLegacyMVCSolution/src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+    "line": 0,
+    "col": 0,
+    "severity": "warning",
+    "code": "NU1510",
+    "message": "PackageReference System.Buffers will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item."
+   },
+   {
+    "file": "eShopLegacyMVCSolution/src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+    "line": 0,
+    "col": 0,
+    "severity": "warning",
+    "code": "NU1510",
+    "message": "PackageReference System.IO.Pipelines will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item."
+   },
+   {
+    "file": "eShopLegacyMVCSolution/src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+    "line": 0,
+    "col": 0,
+    "severity": "warning",
+    "code": "NU1510",
+    "message": "PackageReference System.Memory will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item."
+   },
+   {
+    "file": "eShopLegacyMVCSolution/src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+    "line": 0,
+    "col": 0,
+    "severity": "warning",
+    "code": "NU1510",
+    "message": "PackageReference System.Numerics.Vectors will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item."
+   },
+   {
+    "file": "eShopLegacyMVCSolution/src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+    "line": 0,
+    "col": 0,
+    "severity": "warning",
+    "code": "NU1510",
+    "message": "PackageReference System.Runtime.CompilerServices.Unsafe will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item."
+   },
+   {
+    "file": "eShopLegacyMVCSolution/src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+    "line": 0,
+    "col": 0,
+    "severity": "warning",
+    "code": "NU1510",
+    "message": "PackageReference System.Threading.Channels will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item."
+   },
+   {
+    "file": "eShopLegacyMVCSolution/src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+    "line": 0,
+    "col": 0,
+    "severity": "warning",
+    "code": "NU1510",
+    "message": "PackageReference System.Threading.Tasks.Extensions will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item."
+   },
+   {
+    "file": "eShopLegacyMVCSolution/src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+    "line": 0,
+    "col": 0,
+    "severity": "warning",
+    "code": "NU1902",
+    "message": "Package 'log4net' 2.0.10 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-4f7c-pmjv-c25w"
+   },
+   {
+    "file": "eShopLegacyMVCSolution/src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+    "line": 0,
+    "col": 0,
+    "severity": "warning",
+    "code": "NU1903",
+    "message": "Package 'Newtonsoft.Json' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-5crp-9r3c-p9vr"
+   }
+  ]
+ },
+ "render": {
+  "ran": true,
+  "reason": "",
+  "started": true,
+  "pages": [
+   {
+    "url": "/",
+    "status": 200,
+    "view": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml",
+    "ok": true,
+    "missing": [],
+    "error": "",
+    "bytes": 9079,
+    "renderer": "blazor"
+   },
+   {
+    "url": "/Catalog",
+    "status": 200,
+    "view": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml",
+    "ok": true,
+    "missing": [],
+    "error": "",
+    "bytes": 9079,
+    "renderer": "blazor"
+   },
+   {
+    "url": "/Catalog/Create",
+    "status": 200,
+    "view": "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+    "ok": true,
+    "missing": [],
+    "error": "",
+    "bytes": 6926,
+    "renderer": "blazor"
+   },
+   {
+    "url": "/Catalog/Edit/1",
+    "status": 200,
+    "view": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "ok": true,
+    "missing": [],
+    "error": "",
+    "bytes": 7729,
+    "renderer": "blazor"
+   },
+   {
+    "url": "/Catalog/Details/1",
+    "status": 200,
+    "view": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "ok": true,
+    "missing": [],
+    "error": "",
+    "bytes": 2375,
+    "renderer": "blazor"
+   },
+   {
+    "url": "/Catalog/Delete/1",
+    "status": 200,
+    "view": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "ok": true,
+    "missing": [],
+    "error": "",
+    "bytes": 2845,
+    "renderer": "blazor"
+   },
+   {
+    "url": "/Catalog/Edit/2",
+    "status": 200,
+    "view": "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+    "ok": true,
+    "missing": [],
+    "error": "",
+    "bytes": 7738,
+    "renderer": "blazor"
+   },
+   {
+    "url": "/Catalog/Details/2",
+    "status": 200,
+    "view": "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+    "ok": true,
+    "missing": [],
+    "error": "",
+    "bytes": 2380,
+    "renderer": "blazor"
+   },
+   {
+    "url": "/Catalog/Delete/2",
+    "status": 200,
+    "view": "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+    "ok": true,
+    "missing": [],
+    "error": "",
+    "bytes": 2850,
+    "renderer": "blazor"
+   },
+   {
+    "url": "/?pageSize=10&pageIndex=-1",
+    "status": 200,
+    "view": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml",
+    "ok": true,
+    "missing": [],
+    "error": "",
+    "bytes": 9079,
+    "renderer": "blazor"
+   },
+   {
+    "url": "/?pageSize=10&pageIndex=1",
+    "status": 200,
+    "view": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml",
+    "ok": true,
+    "missing": [],
+    "error": "",
+    "bytes": 3763,
+    "renderer": "blazor"
+   },
+   {
+    "url": "/?pageSize=10&pageIndex=-2",
+    "status": 200,
+    "view": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml",
+    "ok": true,
+    "missing": [],
+    "error": "",
+    "bytes": 9081,
+    "renderer": "blazor"
+   },
+   {
+    "url": "/?pageSize=10&pageIndex=0",
+    "status": 200,
+    "view": "src/eShopLegacyMVC/Views/Catalog/Index.cshtml",
+    "ok": true,
+    "missing": [],
+    "error": "",
+    "bytes": 9079,
+    "renderer": "blazor"
+   }
+  ],
+  "assets": [
+   {
+    "url": "/Scripts/modernizr-2.6.2.js",
+    "status": 200
+   },
+   {
+    "url": "/Scripts/modernizr-2.8.3.js",
+    "status": 200
+   },
+   {
+    "url": "/Scripts/jquery-3.3.1.js",
+    "status": 200
+   },
+   {
+    "url": "/Scripts/bootstrap.js",
+    "status": 200
+   },
+   {
+    "url": "/Scripts/respond.js",
+    "status": 200
+   },
+   {
+    "url": "/Content/bootstrap.css",
+    "status": 200
+   },
+   {
+    "url": "/Content/custom.css",
+    "status": 200
+   },
+   {
+    "url": "/Content/base.css",
+    "status": 200
+   },
+   {
+    "url": "/Content/Site.css",
+    "status": 200
+   },
+   {
+    "url": "/images/brand.png",
+    "status": 200
+   },
+   {
+    "url": "/items/1/pic",
+    "status": 200
+   },
+   {
+    "url": "/items/2/pic",
+    "status": 200
+   },
+   {
+    "url": "/items/3/pic",
+    "status": 200
+   },
+   {
+    "url": "/items/4/pic",
+    "status": 200
+   },
+   {
+    "url": "/items/5/pic",
+    "status": 200
+   },
+   {
+    "url": "/items/6/pic",
+    "status": 200
+   },
+   {
+    "url": "/items/7/pic",
+    "status": 200
+   },
+   {
+    "url": "/items/8/pic",
+    "status": 200
+   },
+   {
+    "url": "/items/9/pic",
+    "status": 200
+   },
+   {
+    "url": "/items/10/pic",
+    "status": 200
+   },
+   {
+    "url": "/images/brand_dark.png",
+    "status": 200
+   },
+   {
+    "url": "/images/main_footer_text.png",
+    "status": 200
+   },
+   {
+    "url": "/Scripts/jquery.validate.js",
+    "status": 200
+   },
+   {
+    "url": "/Scripts/jquery.validate.unobtrusive.js",
+    "status": 200
+   },
+   {
+    "url": "/items/11/pic",
+    "status": 200
+   },
+   {
+    "url": "/items/12/pic",
+    "status": 200
+   }
+  ],
+  "views_reached": [
+   "src/eShopLegacyMVC/Views/Catalog/Create.cshtml",
+   "src/eShopLegacyMVC/Views/Catalog/Delete.cshtml",
+   "src/eShopLegacyMVC/Views/Catalog/Details.cshtml",
+   "src/eShopLegacyMVC/Views/Catalog/Edit.cshtml",
+   "src/eShopLegacyMVC/Views/Catalog/Index.cshtml"
+  ],
+  "views_not_reached": [],
+  "settings": [
+   "eShopLegacyMVC.dll.config: UseMockData=true",
+   "appsettings.json: UseMockData=true"
+  ],
+  "log_tail": "t.AspNetCore.Routing.EndpointMiddleware[1]\n      Executed endpoint 'eShopLegacyMVC.Controllers.PicController.Index (eShopLegacyMVC)'\ninfo: Microsoft.AspNetCore.Session.DistributedSession[3]\n      Session started; Key:72fcd956-e9aa-94bb-d170-8128f97aacf7, Id:d8a900ca-56b8-31f1-11f4-57b901408cec\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[2]\n      Request finished HTTP/1.1 GET http://127.0.0.1:5080/items/10/pic - 200 228108 image/png 15.4905ms\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[1]\n      Request starting HTTP/1.1 GET http://127.0.0.1:5080/images/brand_dark.png - - -\ninfo: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]\n      Sending file. Request path: '/brand_dark.png'. Physical path: '/app/Images/brand_dark.png'\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[2]\n      Request finished HTTP/1.1 GET http://127.0.0.1:5080/images/brand_dark.png - 200 4266 image/png 2.3461ms\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[1]\n      Request starting HTTP/1.1 GET http://127.0.0.1:5080/images/main_footer_text.png - - -\ninfo: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]\n      Sending file. Request path: '/main_footer_text.png'. Physical path: '/app/Images/main_footer_text.png'\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[2]\n      Request finished HTTP/1.1 GET http://127.0.0.1:5080/images/main_footer_text.png - 200 4669 image/png 3.9510ms\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[1]\n      Request starting HTTP/1.1 GET http://127.0.0.1:5080/Scripts/jquery.validate.js - - -\ninfo: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]\n      Sending file. Request path: '/jquery.validate.js'. Physical path: '/app/Scripts/jquery.validate.js'\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[2]\n      Request finished HTTP/1.1 GET http://127.0.0.1:5080/Scripts/jquery.validate.js - 200 48676 text/javascript 5.0549ms\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[1]\n      Request starting HTTP/1.1 GET http://127.0.0.1:5080/Scripts/jquery.validate.unobtrusive.js - - -\ninfo: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]\n      Sending file. Request path: '/jquery.validate.unobtrusive.js'. Physical path: '/app/Scripts/jquery.validate.unobtrusive.js'\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[2]\n      Request finished HTTP/1.1 GET http://127.0.0.1:5080/Scripts/jquery.validate.unobtrusive.js - 200 19366 text/javascript 4.1692ms\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[1]\n      Request starting HTTP/1.1 GET http://127.0.0.1:5080/items/11/pic - - -\ninfo: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]\n      Executing endpoint 'eShopLegacyMVC.Controllers.PicController.Index (eShopLegacyMVC)'\ninfo: Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker[102]\n      Route matched with {action = \"Index\", controller = \"Pic\"}. Executing controller action with signature Microsoft.AspNetCore.Mvc.ActionResult Index(Int32) on controller eShopLegacyMVC.Controllers.PicController (eShopLegacyMVC).\ninfo: Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker[101]\n      Executing action method eShopLegacyMVC.Controllers.PicController.Index (eShopLegacyMVC) - Validation state: Valid\ninfo: Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker[103]\n      Executed action method eShopLegacyMVC.Controllers.PicController.Index (eShopLegacyMVC), returned result Microsoft.AspNetCore.Mvc.FileContentResult in 1.6627ms.\ninfo: Microsoft.AspNetCore.Mvc.Infrastructure.FileContentResultExecutor[2]\n      Executing FileContentResult, sending file with download name '' ...\ninfo: Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker[105]\n      Executed action eShopLegacyMVC.Controllers.PicController.Index (eShopLegacyMVC) in 3.1178ms\ninfo: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]\n      Executed endpoint 'eShopLegacyMVC.Controllers.PicController.Index (eShopLegacyMVC)'\ninfo: Microsoft.AspNetCore.Session.DistributedSession[3]\n      Session started; Key:2ac9cf2e-08e1-c757-c35e-dac5149cd5ac, Id:cf277d0c-f94d-8ecd-37d5-12fa039a97e1\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[2]\n      Request finished HTTP/1.1 GET http://127.0.0.1:5080/items/11/pic - 200 217243 image/png 4.8158ms\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[1]\n      Request starting HTTP/1.1 GET http://127.0.0.1:5080/items/12/pic - - -\ninfo: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]\n      Executing endpoint 'eShopLegacyMVC.Controllers.PicController.Index (eShopLegacyMVC)'\ninfo: Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker[102]\n      Route matched with {action = \"Index\", controller = \"Pic\"}. Executing controller action with signature Microsoft.AspNetCore.Mvc.ActionResult Index(Int32) on controller eShopLegacyMVC.Controllers.PicController (eShopLegacyMVC).\ninfo: Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker[101]\n      Executing action method eShopLegacyMVC.Controllers.PicController.Index (eShopLegacyMVC) - Validation state: Valid\ninfo: Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker[103]\n      Executed action method eShopLegacyMVC.Controllers.PicController.Index (eShopLegacyMVC), returned result Microsoft.AspNetCore.Mvc.FileContentResult in 3.717ms.\ninfo: Microsoft.AspNetCore.Mvc.Infrastructure.FileContentResultExecutor[2]\n      Executing FileContentResult, sending file with download name '' ...\ninfo: Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker[105]\n      Executed action eShopLegacyMVC.Controllers.PicController.Index (eShopLegacyMVC) in 5.3042ms\ninfo: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]\n      Executed endpoint 'eShopLegacyMVC.Controllers.PicController.Index (eShopLegacyMVC)'\ninfo: Microsoft.AspNetCore.Session.DistributedSession[3]\n      Session started; Key:3914ddca-866e-7b30-1900-d40a591e48f7, Id:39f13e1b-118f-3716-729d-4c1d3d25ed02\ninfo: Microsoft.AspNetCore.Hosting.Diagnostics[2]\n      Request finished HTTP/1.1 GET http://127.0.0.1:5080/items/12/pic - 200 168886 image/png 6.9713ms\n",
+  "seconds": 9.2,
+  "ok": true,
+  "failures": []
+ },
+ "structure": {
+  "ran": true,
+  "reason": "",
+  "reference": "Razor-views build (workspaces/blz-eshop-legacy/ui/eshop-mvc/run/ui-eshoplegacymvc/app)",
+  "pages": [
+   {
+    "url": "/",
+    "ref_status": 200,
+    "new_status": 200,
+    "ok": true,
+    "diffs": [],
+    "ref_lines": 374,
+    "new_lines": 374
+   },
+   {
+    "url": "/Catalog",
+    "ref_status": 200,
+    "new_status": 200,
+    "ok": true,
+    "diffs": [],
+    "ref_lines": 374,
+    "new_lines": 374
+   },
+   {
+    "url": "/Catalog/Create",
+    "ref_status": 200,
+    "new_status": 200,
+    "ok": true,
+    "diffs": [],
+    "ref_lines": 119,
+    "new_lines": 119
+   },
+   {
+    "url": "/Catalog/Edit/1",
+    "ref_status": 200,
+    "new_status": 200,
+    "ok": true,
+    "diffs": [],
+    "ref_lines": 124,
+    "new_lines": 124
+   },
+   {
+    "url": "/Catalog/Details/1",
+    "ref_status": 200,
+    "new_status": 200,
+    "ok": true,
+    "diffs": [],
+    "ref_lines": 84,
+    "new_lines": 84
+   },
+   {
+    "url": "/Catalog/Delete/1",
+    "ref_status": 200,
+    "new_status": 200,
+    "ok": true,
+    "diffs": [],
+    "ref_lines": 87,
+    "new_lines": 87
+   },
+   {
+    "url": "/Catalog/Edit/2",
+    "ref_status": 200,
+    "new_status": 200,
+    "ok": true,
+    "diffs": [],
+    "ref_lines": 124,
+    "new_lines": 124
+   },
+   {
+    "url": "/Catalog/Details/2",
+    "ref_status": 200,
+    "new_status": 200,
+    "ok": true,
+    "diffs": [],
+    "ref_lines": 84,
+    "new_lines": 84
+   },
+   {
+    "url": "/Catalog/Delete/2",
+    "ref_status": 200,
+    "new_status": 200,
+    "ok": true,
+    "diffs": [],
+    "ref_lines": 87,
+    "new_lines": 87
+   },
+   {
+    "url": "/?pageSize=10&pageIndex=-1",
+    "ref_status": 200,
+    "new_status": 200,
+    "ok": true,
+    "diffs": [],
+    "ref_lines": 374,
+    "new_lines": 374
+   },
+   {
+    "url": "/?pageSize=10&pageIndex=1",
+    "ref_status": 200,
+    "new_status": 200,
+    "ok": true,
+    "diffs": [],
+    "ref_lines": 134,
+    "new_lines": 134
+   },
+   {
+    "url": "/?pageSize=10&pageIndex=-2",
+    "ref_status": 200,
+    "new_status": 200,
+    "ok": true,
+    "diffs": [],
+    "ref_lines": 374,
+    "new_lines": 374
+   },
+   {
+    "url": "/?pageSize=10&pageIndex=0",
+    "ref_status": 200,
+    "new_status": 200,
+    "ok": true,
+    "diffs": [],
+    "ref_lines": 374,
+    "new_lines": 374
+   }
+  ],
+  "allowed": [
+   "attribute order, whitespace between tags, self-closing syntax, HTML comments",
+   "class names compared as a set",
+   "anti-forgery token value and its position in the form (the form must carry one)",
+   "Blazor's `_handler` hidden field (SSR form name)",
+   "form `action` missing on one side and equal to the page URL on the other",
+   "dates and times in text"
+  ],
+  "ok": true,
+  "failures": []
+ },
+ "worker": {
+  "backend": "claude_sdk",
+  "model": "claude-opus-5-5"
+ }
+}

@@ -22,12 +22,15 @@ class MigrationPathSelection(BaseModel):
     """Chosen migration paths. Used after discovery; discovery itself is path-independent.
 
     YAML:  migration_path: {backend: B3, frontend: F1}   (codes or ids like b3_php_python)
+    F2 (.NET UI that stays in C#) has two targets: `ui_target: razor` (ASP.NET Core MVC
+    views, the default) or `ui_target: blazor` (Blazor Web App, static SSR).
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     backend: PathId | None = None
     frontend: PathId | None = None
+    ui_target: Literal["razor", "blazor"] | None = None
 
     @field_validator("backend", "frontend", mode="before")
     @classmethod
@@ -41,6 +44,9 @@ class MigrationPathSelection(BaseModel):
             if pid is not None and path_info(pid).kind != kind:
                 raise ValueError(f"{path_info(pid).code} is a {path_info(pid).kind} path, "
                                  f"not a {kind} path")  # fmt: skip
+        f = self.frontend
+        if self.ui_target is not None and f is not None and f != PathId.F2_BLAZOR:
+            raise ValueError(f"ui_target is for F2 only, not {path_info(f).code}")
         return self
 
     def overlay(self, override: MigrationPathSelection | None) -> MigrationPathSelection:
@@ -49,6 +55,7 @@ class MigrationPathSelection(BaseModel):
         return MigrationPathSelection(
             backend=override.backend or self.backend,
             frontend=override.frontend or self.frontend,
+            ui_target=override.ui_target or self.ui_target,
         )
 
 

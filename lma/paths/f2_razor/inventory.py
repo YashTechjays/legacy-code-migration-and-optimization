@@ -31,7 +31,8 @@ _VALMSG_FOR = re.compile(r"\bHtml\.ValidationMessageFor\s*\(\s*([^,)]+?=>[^,)]+)
 _VALMSG = re.compile(r"\bHtml\.ValidationMessage\s*\(\s*(\"[^\"]*\")")
 _ACTION_LINK = re.compile(r"\bHtml\.(?:ActionLink|RouteLink)\s*\(\s*(\"(?:[^\"\\]|\\.)*\")")
 _FORM_HELPER = re.compile(r"\bHtml\.Begin(?:Route)?Form\s*\(")
-_ANTIFORGERY = re.compile(r"\bHtml\.AntiForgeryToken\s*\(\s*\)")
+_ANTIFORGERY = re.compile(r"\bHtml\.AntiForgeryToken\s*\(\s*\)|<AntiforgeryToken\s*/>")
+_EDIT_FORM = re.compile(r"<EditForm\b")  # Blazor: a form that always carries the token
 _TAG = re.compile(
     r"<(input|select|textarea|button|form|span|a)\b((?:[^>\"']|\"[^\"]*\"|'[^']*')*)>", re.I
 )
@@ -117,6 +118,10 @@ def view_inventory(text: str) -> Inventory:
         inv.forms += 1
         inv.add("form", f"form#{inv.forms}", ln(m.start()))
     for m in _ANTIFORGERY.finditer(src):
+        inv.add("antiforgery", "__RequestVerificationToken", ln(m.start()))
+    for m in _EDIT_FORM.finditer(src):
+        inv.forms += 1
+        inv.add("form", f"form#{inv.forms}", ln(m.start()))
         inv.add("antiforgery", "__RequestVerificationToken", ln(m.start()))
     for m in _TAG.finditer(src):
         tag = m.group(1).lower()

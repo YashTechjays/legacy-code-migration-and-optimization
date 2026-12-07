@@ -1,0 +1,130 @@
+# F2 rule pack, Blazor target: ASP.NET MVC 5 views -> a .NET 10 Blazor Web App with static
+# server-side rendering (SSR). Used by lma/paths/f2_blazor/convert.py.
+#
+# Shape of the output (like-for-like, no redesign):
+# - the controllers stay as they are (Mode A ported them); each GET action that renders a
+#   view becomes a page (@page routes from the route facts) that runs the action through
+#   Components/Lma/LmaMvc.cs and renders the view it chose;
+# - each view / partial view becomes a component (Components/Views/...), the layout becomes
+#   Components/Layout/MainLayout.razor, its <head> goes to Components/App.razor;
+# - forms become <EditForm> with SSR form posting; the page binds the posted fields under
+#   the legacy names and runs the POST action;
+# - field helpers (LabelFor, EditorFor, DisplayFor, ValidationMessageFor, ...) are rendered
+#   by ASP.NET Core's IHtmlHelper inside the component (same HTML as the MVC views), links
+#   become plain <a href> with Url.Action, bundles become static tags.
+# - no interactive render mode: pages are plain HTML like the legacy views. Legacy scripts
+#   stay as static <script> tags; client-side behaviour is flagged for a person.
+version: f2-blazor-v1
+
+imports:  # Components/_Imports.razor (plus the Views/web.config namespaces, minus System.Web)
+  - Microsoft.AspNetCore.Components
+  - Microsoft.AspNetCore.Components.Forms
+  - Microsoft.AspNetCore.Components.Routing
+  - Microsoft.AspNetCore.Components.Sections
+  - Microsoft.AspNetCore.Components.Web
+  - Microsoft.AspNetCore.Http
+  - Microsoft.AspNetCore.Html
+  - Microsoft.AspNetCore.Mvc  # Url.Action(...) extension overloads
+  - Microsoft.AspNetCore.Mvc.Rendering
+
+# Html.X(...) helpers rendered through IHtmlHelper inside the component: `@H(Html.X(...))`.
+# Same overloads as the ASP.NET Core MVC views use (the Razor-views target keeps them too).
+shim:
+  - LabelFor
+  - Label
+  - TextBoxFor
+  - TextBox
+  - HiddenFor
+  - Hidden
+  - PasswordFor
+  - Password
+  - TextAreaFor
+  - TextArea
+  - CheckBoxFor
+  - CheckBox
+  - RadioButtonFor
+  - RadioButton
+  - DropDownListFor
+  - DropDownList
+  - ListBoxFor
+  - ListBox
+  - EditorFor
+  - Editor
+  - DisplayFor
+  - Display
+  - DisplayNameFor
+  - DisplayName
+  - DisplayTextFor
+  - ValidationMessageFor
+  - ValidationMessage
+  - ValidationSummary
+  - Raw
+  - Encode
+  - IdFor
+  - NameFor
+  - Id
+  - Name
+  - ValueFor
+  - Value
+# helpers that return a string (allowed inside an HTML attribute as they are)
+string_helpers: [DisplayNameFor, DisplayName, DisplayTextFor, IdFor, NameFor, Id, Name, ValueFor, Value, Encode]
+
+# Plain text rewrites in views (regex -> replacement); each hit is recorded with its line.
+replace:
+  - {id: request-isauthenticated, from: '\bRequest\.IsAuthenticated\b', to: 'HttpContext.User.Identity.IsAuthenticated'}
+  - {id: request-querystring, from: '\bRequest\.QueryString\[', to: 'HttpContext.Request.Query['}
+  - {id: httpcontext-current, from: '\bHttpContext\.Current\.', to: 'HttpContext.'}
+  - {id: request-rawurl, from: '\bRequest\.RawUrl\b', to: 'HttpContext.Request.Path'}
+  - {id: ihtmlstring, from: '\bIHtmlString\b', to: 'IHtmlContent'}
+  - {id: mvchtmlstring, from: '\bMvcHtmlString\b', to: 'HtmlString'}
+  - {id: functions-block, from: '^(\s*)@functions\s*\{', to: '\1@code {'}
+
+# No deterministic mapping: left for the agent (with file/line); `human: true` also makes
+# the unit need a person's review after the agent's port.
+flag:
+  - {id: child-action, pattern: '@Html\.Action\(|Html\.RenderAction\(', human: true,
+     reason: "child action: rendered by a child component that runs the action; a person checks it (MVC 5 child actions do not exist in ASP.NET Core)"}
+  - {id: razor-helper, pattern: '^\s*@helper\s', human: false,
+     reason: "@helper blocks do not exist in Razor components: a RenderFragment method in @code or a component"}
+  - {id: ajax-helper, pattern: '@Ajax\.|Ajax\.BeginForm\(', human: true,
+     reason: "Ajax helpers: client-side behaviour; a person decides between plain SSR + the legacy script and an interactive render mode"}
+  - {id: enum-dropdown, pattern: 'EnumDropDownListFor\(', human: false,
+     reason: "EnumDropDownListFor -> Html.DropDownListFor(m => m.X, Html.GetEnumSelectList<T>())"}
+  - {id: session-in-view, pattern: '\bSession\[', human: false,
+     reason: "Session indexer: ASP.NET Core session stores strings/bytes (HttpContext.Session.GetString)"}
+  - {id: viewcontext, pattern: '\bViewContext\b', human: false,
+     reason: "ViewContext does not exist in a component: route values from HttpContext.Request.RouteValues"}
+  - {id: request-url, pattern: '\bRequest\.Url\b', human: false,
+     reason: "Request.Url does not exist: HttpContext.Request.GetDisplayUrl()"}
+  - {id: partial-viewdata, pattern: 'Html\.(?:Render)?Partial\([^)]*new\s+ViewDataDictionary', human: false,
+     reason: "Partial with a ViewDataDictionary: pass the values as component parameters"}
+  - {id: webgrid, pattern: '\bnew\s+WebGrid\(', human: true,
+     reason: "WebGrid (System.Web.Helpers) does not exist: a table or a grid component"}
+  - {id: section-defined, pattern: '\bIsSectionDefined\(', human: false,
+     reason: "IsSectionDefined: Blazor sections have no such test; SectionOutlet renders nothing when empty"}
+  - {id: render-page, pattern: '@RenderPage\(', human: false,
+     reason: "RenderPage: render the converted view as a component"}
+  - {id: layout-assignment, pattern: '\bLayout\s*=\s*(?!null)"', human: true,
+     reason: "a view with its own layout: one layout (MainLayout) was converted; a person adds @layout for this one"}
+  - {id: layout-null, pattern: '\bLayout\s*=\s*null\b', human: true,
+     reason: "a view without layout (a whole HTML document): App.razor always wraps pages; a person decides"}
+  - {id: inline-script, pattern: '<script\b(?![^>]*\bsrc=)[^>]*>', human: true,
+     reason: "inline script: client-side behaviour kept as static markup; a person decides whether a part needs an interactive render mode"}
+  - {id: inline-handler, pattern: '\son(?:click|change|submit|load|keyup|keydown|input)\s*=', human: true,
+     reason: "inline event handler attribute: client-side behaviour kept as static markup; a person decides on interactivity"}
+
+# C# in the web project the views depend on (scanned, never rewritten here).
+csharp_flags:
+  - {id: child-action-only, pattern: '\[\s*ChildActionOnly\s*\]', human: true,
+     reason: "[ChildActionOnly] action: rendered by a child component through the bridge; the attribute does not exist in ASP.NET Core"}
+  - {id: htmlhelper-extension, pattern: '\bthis\s+HtmlHelper\b(?:\s*<[^>]+>)?', human: true,
+     reason: "HtmlHelper extension method: port to IHtmlHelper with identical output (the components call it through IHtmlHelper)"}
+  - {id: html-string, pattern: '\bMvcHtmlString\b', human: false,
+     reason: "MvcHtmlString -> IHtmlContent / HtmlString"}
+  - {id: authorize, pattern: '\[\s*Authorize\b', human: true,
+     reason: "[Authorize] on a controller / action: MVC filters do not run through the bridge; the page carries @attribute [Authorize] and a person checks the policy"}
+  - {id: action-filter, pattern: '\[\s*(?:OutputCache|HandleError|RequireHttps|ValidateInput|SessionState)\b', human: true,
+     reason: "MVC filter attribute: filters do not run through the bridge; a person moves the behaviour to the page or middleware"}
+
+# Static assets: folders served at the same URL as on IIS (generated Program.cs only)
+static_ext: [.css, .js, .png, .jpg, .jpeg, .gif, .svg, .ico, .woff, .woff2, .ttf, .eot, .map]
