@@ -244,6 +244,21 @@ def test_visible_spec_hides_hidden_cases_and_variants() -> None:
     assert d["assets_used"] == ["images/a.gif", "stylesheet.css"]
 
 
+def test_jquery_guard_ignores_theme_css_and_comments() -> None:
+    from lma.frontend.run import jquery_uses
+
+    clean = {
+        "index.html": '<link rel="stylesheet" href="/ext/jquery/ui/redmond/jquery-ui.min.css" />',
+        "src/Layout.tsx": "/** Markup produced after jQuery UI .button() ran. */\n"
+        "// was $('#x').click()\nconst u = `a?${qs}`;",
+        "src/app.css": ".ui-button { color: red } /* jquery ui */",
+    }
+    assert jquery_uses(clean) == []
+    for bad in ('import $ from "jquery";', "$('.more').toggle();", "jQuery.fn.x = 1;",
+                '<script src="ext/jquery/jquery.js"></script>', "$.ajax({url: 'x'})"):  # fmt: skip
+        assert jquery_uses({"src/a.tsx": bad}) == ["src/a.tsx"], bad
+
+
 def test_render_task_and_evidence_section() -> None:
     t = FixTask("p", "/Checkout.aspx", "Shop.Web/Checkout.aspx", "shop", "f1", 1,
                 context={"no_recording": True, "visible": 0, "hidden": 0})  # fmt: skip

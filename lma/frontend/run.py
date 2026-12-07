@@ -368,11 +368,33 @@ def code_strings(src: str) -> str:
     )
 
 
+_COMMENTS = re.compile(r"/\*.*?\*/|<!--.*?-->|(?<![:\"'`])//[^\n]*", re.S)
+_JQ_USE = re.compile(
+    r"<script\b[^>]*jquery"  # a jQuery script tag
+    r"|\b(?:from|import|require\s*\()\s*['\"`][^'\"`]*jquery"  # an import of jQuery
+    r"|\bjQuery\s*[.(]"  # jQuery( / jQuery.fn
+    r"|(?<![\w$])\$\s*\(\s*(?:['\"`]|document\b|window\b|this\b|function\b)"  # $("sel")
+    r"|(?<![\w$])\$\.(?:ajax|get|post|getJSON|each|fn|extend)\b",
+    re.I,
+)
+
+
+def jquery_uses(port: dict[str, str]) -> list[str]:
+    """Files of the port that still load or call jQuery. Comments do not count, and nor
+    does CSS: a jQuery UI theme stylesheet copied for visual parity is not jQuery."""
+    return [
+        f
+        for f, t in port.items()
+        if not f.endswith(".css") and _JQ_USE.search(_COMMENTS.sub("", t))
+    ]
+
+
 def guards(spec: ScreenSpec, out: Path, rep: dict[str, Any], legacy_corpus: str) -> list[str]:
     fired: list[str] = []
     port = _port_text(out)
-    if any(re.search(r"jquery", t, re.I) for t in port.values()):
-        fired.append("the port still references jQuery")
+    jq = jquery_uses(port)
+    if jq:
+        fired.append(f"the port still references jQuery ({', '.join(jq[:3])})")
     for h in spec.data_values:
         v = h["value"]
         if v not in legacy_corpus:
@@ -502,7 +524,7 @@ async def migrate_page(
 
     while score(chk, rep) > 0 or (recording is None and not ported() and n == 0):
         if worker is None:
-            stop = "no worker configured"
+            stop = "no worker configured (the existing port was checked as is)"
             break
         if n >= cfg.max_attempts:
             stop = f"attempt cap reached ({cfg.max_attempts})"
