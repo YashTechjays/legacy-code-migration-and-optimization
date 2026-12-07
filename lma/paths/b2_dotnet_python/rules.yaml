@@ -4,9 +4,12 @@
 #           port most often goes wrong. Placeholders: {today}, {today-N}, {year}, {seed}.
 #   rules:  `detect` (regex over the C# the endpoint runs) adds `guidance` to the agent's
 #           spec; `guard` (regex over the migrated Python) flags the port for review.
-# Facts quoted here were measured on .NET 8 (mcr.microsoft.com/dotnet/sdk:8.0) in this repo;
-# see tests/unit/test_b2_netcompat.py. The recordings stay the ground truth.
-version: "1"
+# Facts quoted here were measured on .NET 8 (mcr.microsoft.com/dotnet/sdk:8.0, ICU on Linux)
+# in this repo: a .NET 8 program (tests/unit/test_b2_netcompat.py) and the recordings of
+# tests/fixtures/dotnet/core-api (docs/evidence/b2/). The recordings stay the ground truth.
+# v2: v1 said de-DE / fr-FR put U+00A0 before the euro sign; measured, it is a plain space
+# (the hidden de-DE case caught it in the first live run).
+version: "2"
 cases:
   int:
     - {v: "1", why: typical}
@@ -94,10 +97,11 @@ rules:
     area: datetime/culture
     detect: '\bCultureInfo\b|\.ToString\(\s*"[CcNnDdFfPpGg]\d*"'
     guidance: >-
-      Culture formatting comes from ICU: en-US "1,234.50", "$1,234.50", short date M/d/yyyy;
-      de-DE "1.234,50", "1.234,50 €" (U+00A0 before €), dd.MM.yyyy; fr-FR "1 234,50" with
-      U+202F as the group separator, "1 234,50 €" (U+00A0 before €), dd/MM/yyyy. Negative
-      currency: en-US "-$1,234.50". Check the exact characters in the recordings.
+      Culture formatting comes from ICU (.NET 8 on Linux): en-US "1,234.50", "-$1,234.50",
+      short date M/d/yyyy; de-DE "1.234,50", "-1.234,50 €" (a plain space U+0020 before €),
+      dd.MM.yyyy; fr-FR group separator U+202F (narrow no-break space): "1\u202f234,50", and
+      "-1\u202f234,50 €" (plain space before €), dd/MM/yyyy. Check the exact characters in
+      the recordings.
   - id: linq-groupby
     area: linq/ef
     detect: '\.GroupBy\s*\('
@@ -124,7 +128,8 @@ rules:
     detect: '\b(?:MySql|Sql|Npgsql)Command\b|\bExecuteReader(?:Async)?\b'
     guidance: >-
       ADO.NET: run the same SQL text with bound parameters (@id -> :id). COUNT(...) is a 64-bit
-      integer; GetDecimal keeps the database scale; COALESCE(SUM(x), 0) over no rows is 0.
+      integer; GetDecimal keeps the database scale: COALESCE(SUM(x), 0) over no rows of a
+      DECIMAL(10,2) column is 0.00, not 0.
   - id: di
     area: di
     detect: '\bAdd(?:Scoped|Singleton|Transient)\b|\bI[A-Z]\w+\s+_\w+'

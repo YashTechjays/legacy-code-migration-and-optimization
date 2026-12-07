@@ -1,0 +1,194 @@
+{
+ "endpoint": "/api/orders/{id}",
+ "stubs": [],
+ "image": "mcr.microsoft.com/dotnet/aspnet:8.0@sha256:dccacae9e0e103b5d3ba5fbe442dd8d3316b990cd8f2ec9be0a0ec9db0c0e520",
+ "results": [
+  {
+   "id": "typical",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"id\":1,\"customer\":\"name-1\",\"status\":\"open\",\"total\":12.75,\"note\":\"note-1\",\"createdAt\":\"2026-11-30T10:01:00\",\"lines\":[{\"sku\":\"sku-1\",\"product\":\"name-1\",\"quantity\":10,\"unitPrice\":12.75,\"lineTotal\":127.50}]}",
+   "db_diff": {},
+   "ms": 1138.4,
+   "upstream": null,
+   "at": 1796631055.123,
+   "hidden": false
+  },
+  {
+   "id": "c01",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"id\":2,\"customer\":\"name-2\",\"status\":\"paid\",\"total\":25.25,\"note\":\"note-2\",\"createdAt\":\"2026-11-23T10:02:00\",\"lines\":[{\"sku\":\"sku-2\",\"product\":\"name-2\",\"quantity\":20,\"unitPrice\":25.25,\"lineTotal\":505.00}]}",
+   "db_diff": {},
+   "ms": 35.0,
+   "upstream": null,
+   "at": 1796631056.282,
+   "hidden": false
+  },
+  {
+   "id": "c02",
+   "status": 404,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.5\",\"title\":\"Not Found\",\"status\":404,\"traceId\":\"00-cd74a9c5c38b85a655cc12dccbbbdb6d-f4bc7b72a129cdbd-00\"}",
+   "db_diff": {},
+   "ms": 18.5,
+   "upstream": null,
+   "at": 1796631056.336,
+   "hidden": true
+  },
+  {
+   "id": "c03",
+   "status": 404,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.5\",\"title\":\"Not Found\",\"status\":404,\"traceId\":\"00-bf5c50ad74f0bf35e3dc6f83be3f1e39-8e6abbc9ae4a369b-00\"}",
+   "db_diff": {},
+   "ms": 2.7,
+   "upstream": null,
+   "at": 1796631056.37,
+   "hidden": false
+  },
+  {
+   "id": "c04",
+   "status": 404,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.5\",\"title\":\"Not Found\",\"status\":404,\"traceId\":\"00-ab45b8e38976e008b3f0619c1a863804-3ead832514cf2500-00\"}",
+   "db_diff": {},
+   "ms": 2.4,
+   "upstream": null,
+   "at": 1796631056.387,
+   "hidden": false
+  },
+  {
+   "id": "c05",
+   "status": 404,
+   "content_type": "",
+   "location": null,
+   "body": "",
+   "db_diff": {},
+   "ms": 0.9,
+   "upstream": null,
+   "at": 1796631056.404,
+   "hidden": true
+  },
+  {
+   "id": "c06",
+   "status": 404,
+   "content_type": "",
+   "location": null,
+   "body": "",
+   "db_diff": {},
+   "ms": 1.3,
+   "upstream": null,
+   "at": 1796631056.419,
+   "hidden": false
+  }
+ ],
+ "php_errors": "warn: Microsoft.AspNetCore.Hosting.Diagnostics[15]\n      Overriding HTTP_PORTS '8080' and HTTPS_PORTS ''. Binding to values defined by URLS instead 'http://127.0.0.1:8001'.\n",
+ "seed": [
+  "INSERT INTO `customers` (`id`, `name`, `email`, `created_at`) VALUES (1, 'name-1', 'user1@example.test', '2026-11-30 10:01:00')",
+  "INSERT INTO `customers` (`id`, `name`, `email`, `created_at`) VALUES (2, 'name-2', 'user2@example.test', '2026-11-23 10:02:00')",
+  "INSERT INTO `customers` (`id`, `name`, `email`, `created_at`) VALUES (3, 'name-3', 'user3@example.test', '2026-11-16 10:03:00')",
+  "INSERT INTO `products` (`id`, `sku`, `name`, `unit_price`, `tax_rate`) VALUES (1, 'sku-1', 'name-1', 12.75, 12.75)",
+  "INSERT INTO `products` (`id`, `sku`, `name`, `unit_price`, `tax_rate`) VALUES (2, 'sku-2', 'name-2', 25.25, 25.25)",
+  "INSERT INTO `products` (`id`, `sku`, `name`, `unit_price`, `tax_rate`) VALUES (3, 'sku-3', 'name-3', 37.75, 37.75)",
+  "INSERT INTO `orders` (`id`, `customer_id`, `status`, `total`, `note`, `created_at`) VALUES (1, 1, 'open', 12.75, 'note-1', '2026-11-30 10:01:00')",
+  "INSERT INTO `orders` (`id`, `customer_id`, `status`, `total`, `note`, `created_at`) VALUES (2, 2, 'paid', 25.25, 'note-2', '2026-11-23 10:02:00')",
+  "INSERT INTO `orders` (`id`, `customer_id`, `status`, `total`, `note`, `created_at`) VALUES (3, 3, 'pending', 37.75, 'note-3', '2026-11-16 10:03:00')",
+  "INSERT INTO `order_lines` (`id`, `order_id`, `product_id`, `quantity`, `unit_price`) VALUES (1, 1, 1, 10, 12.75)",
+  "INSERT INTO `order_lines` (`id`, `order_id`, `product_id`, `quantity`, `unit_price`) VALUES (2, 2, 2, 20, 25.25)",
+  "INSERT INTO `order_lines` (`id`, `order_id`, `product_id`, `quantity`, `unit_price`) VALUES (3, 3, 3, 30, 37.75)"
+ ],
+ "cases": [
+  {
+   "id": "typical",
+   "method": "GET",
+   "path": "/api/orders/1",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "typical request",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c01",
+   "method": "GET",
+   "path": "/api/orders/2",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "route id='2': another value",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c02",
+   "method": "GET",
+   "path": "/api/orders/0",
+   "query": {},
+   "form": {},
+   "hidden": true,
+   "why": "route id='0': zero",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c03",
+   "method": "GET",
+   "path": "/api/orders/-1",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "route id='-1': negative",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c04",
+   "method": "GET",
+   "path": "/api/orders/999",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "route id='999': no such row",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c05",
+   "method": "GET",
+   "path": "/api/orders/abc",
+   "query": {},
+   "form": {},
+   "hidden": true,
+   "why": "route id='abc': not a number (binding error)",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c06",
+   "method": "GET",
+   "path": "/api/orders/2.5",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "route id='2.5': decimal text for an int",
+   "session": null,
+   "json_body": null
+  }
+ ],
+ "tables": [
+  "customers",
+  "products",
+  "orders",
+  "order_lines"
+ ],
+ "sql_sources": [
+  "db/schema.sql"
+ ]
+}

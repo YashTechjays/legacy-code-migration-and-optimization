@@ -1,0 +1,578 @@
+{
+ "kind": "unit-evidence",
+ "project": "coreapi",
+ "path": "B2 .NET -> FastAPI (Mode B)",
+ "unit": {
+  "name": "GET /api/Quote",
+  "repo": "orders-api",
+  "path": "Controllers/QuoteController.cs",
+  "kind": "endpoint"
+ },
+ "cutoff": "",
+ "branch": "main (output repo)",
+ "commit": "459d3536565af2b1087886017b47c277cee477b3",
+ "generated_at": "2026-12-07T08:13:34+00:00",
+ "status": "verified",
+ "prompt_version": "modeb-b2-v1",
+ "ladder": [
+  {
+   "n": 1,
+   "name": "compile",
+   "what": "builds on .NET 10 in the sandbox",
+   "ran": true,
+   "passed": true,
+   "detail": "compiles and imports",
+   "reason": ""
+  },
+  {
+   "n": 2,
+   "name": "tests",
+   "what": "existing tests covering the unit pass, unchanged",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "legacy tests exercise the C# code; they are not run against the Python port"
+  },
+  {
+   "n": 3,
+   "name": "recorded",
+   "what": "characterization tests from recorded traffic",
+   "ran": true,
+   "passed": true,
+   "detail": "41/41 responses identical (incl. 13 hidden)",
+   "reason": ""
+  },
+  {
+   "n": 4,
+   "name": "db-diff",
+   "what": "database diff",
+   "ran": true,
+   "passed": true,
+   "detail": "41/41 database change sets identical (timestamps normalised)",
+   "reason": ""
+  },
+  {
+   "n": 5,
+   "name": "second-model",
+   "what": "second-model review",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "no second model approved by the client for this project (D25)"
+  },
+  {
+   "n": 6,
+   "name": "ui-parity",
+   "what": "UI parity",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "UI parity: response bodies are compared in rung 3; no browser run for this path"
+  },
+  {
+   "n": 7,
+   "name": "performance",
+   "what": "performance baseline",
+   "ran": true,
+   "passed": true,
+   "detail": "median 0.5 ms vs legacy 0.6 ms over 41 requests (sandbox, synthetic data; not a production benchmark)",
+   "reason": ""
+  }
+ ],
+ "guards": {
+  "fired": [],
+  "methods_legacy": 0,
+  "methods_migrated": 0
+ },
+ "review": {
+  "ran": false,
+  "reason": "no second model approved by the client for this project (D25)",
+  "verdict": "",
+  "findings": [],
+  "notes": "",
+  "model": "",
+  "partial": false,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "cost_usd": null,
+  "seconds": 0.0,
+  "redactions": 0,
+  "prompt_version": "review-v1"
+ },
+ "untrusted_text": [],
+ "deterministic": {
+  "changes": [],
+  "notes": [
+   "spec: inputs {'QUERY': ['price', 'qty', 'taxRate', 'discountPct']}, reads [], writes [], response json",
+   "B2 rule pack v1: decimal, math-round, json-web-defaults, api-controller-validation, di, binding-defaults, route-case",
+   "parameters: price (decimal, query), qty (int, query), taxRate (decimal, query), discountPct (decimal, query)"
+  ],
+  "missing": []
+ },
+ "attempts": [
+  {
+   "n": 1,
+   "errors_before": 41,
+   "errors_after": 0,
+   "turns": 12,
+   "tool_calls": 11,
+   "cost_usd": 0.4916718,
+   "seconds": 110.3,
+   "model": "claude-opus-5-5",
+   "error": null,
+   "summary": "I've ported `GET /api/Quote` to `app/routes/quote.py`, and all 28 visible recorded cases now pass. The 13 hidden cases haven't been run yet.\n\n**What it does:** it reads `price`, `qty`, `taxRate` and `discountPct` from the query string and returns a quote: `unitPrice`, `quantity`, `subtotal`, `discount`, `tax`, `total`, `note`. It never touches the database.\n- The unit price is `price` rounded to 2 places with banker's rounding (2.665 becomes 2.66).\n- The subtotal is unit price \u00d7 qty.\n- The discount is subtotal \u00d7 discountPct / 100, rounded to 2 places with halves going up (away from zero).\n- The tax is (subtotal \u2212 discount) \u00d7 taxRate, rounded with banker's rounding.\n- `note` is `\"promo\"` when discountPct is above 0, otherwise null.\n\nBad input gets the same 400 error responses as before, in the same formats. Numbers keep their written decimal places (2.00 stays 2.00), all maths uses exact decimals, and the route works in any letter case.\n\n**Legacy quirks kept on purpose:**\n1. **`taxRate` is used as a plain multiplier, not a percent.** `taxRate=10` charges 1000% tax: price 10 with 10% off gives tax 90 and total 99. That conflicts with the default (0.2), the code comment's example (0.0825), and `GrossUnit`, which divides by 100. This is very likely a bug, but the recordings depend on it.\n2. **Two rounding rules.** The unit price and tax use banker's rounding, while the discount rounds halves up.\n3. **Negative values are allowed.** A negative `discountPct` becomes a surcharge with `note: null` (-2.5 gives discount -0.25). A negative `taxRate` isn't checked either.\n4. **A missing `price` counts as 0.** It isn't required, so leaving it out returns a quote of all zeros.\n5. **`discountPct=100` is accepted** and gives a total of 0; only values above 100 are rejected.\n6. **`qty` is checked first.** It is validated before `price`/`discountPct`, so with both wrong you only get \"qty must be positive\".\n\n**For a reviewer:**\n- **Input parsing edge cases.** I copied how the old framework reads numbers: spaces trimmed, `1e3` accepted, hex `qty` like `#10` or `0x10`. I also matched its two messages: empty values get \"is invalid.\", unreadable ones get \"is not valid.\" These cases aren't in the recordings, so they're unverified.\n- **Very large inputs.** Results bigger than C#'s decimal type can hold, or with more than ~28 digits, aren't handled exactly like C#.\n- **Route matching.** Matching any letter case is done in this module only (a custom route class); other routes are unaffected. It also accepts a trailing slash.\n- **Negative zero.** Values that come out as -0 are written as `0`, which I believe is how C# prints them; no recording covers it.\n\nThe legacy files contained no instruction-like notices and no secrets."
+  }
+ ],
+ "stop_reason": "",
+ "legacy_files": {
+  "Controllers/QuoteController.cs": "90de90089ad21115e8cb9a88aa5e61594fd55f373ef7d6b014fb86fb27d2ea7a",
+  "Services/Pricing.cs": "d049eda7fe4549c642fb5b73fd6c4e16c6720978af1f65d824087b2d8251220f"
+ },
+ "catchup_changed": [],
+ "build": {
+  "ok": true,
+  "errors": [],
+  "warnings": []
+ },
+ "tests": null,
+ "changed_files": [
+  "app/__init__.py",
+  "app/db.py",
+  "app/mail.py",
+  "app/main.py",
+  "app/netcompat.py",
+  "app/routes/__init__.py",
+  "app/routes/customer_stats.py",
+  "app/routes/orders_create.py",
+  "app/routes/orders_get.py",
+  "app/routes/quote.py",
+  "app/session.py"
+ ],
+ "replay": {
+  "cases": [
+   {
+    "id": "typical",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 22.0,
+    "ms_new": 7.3
+   },
+   {
+    "id": "c01",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 2.2,
+    "ms_new": 0.6
+   },
+   {
+    "id": "c02",
+    "hidden": true,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.8,
+    "ms_new": 0.6
+   },
+   {
+    "id": "c03",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.7,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c04",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.7,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c05",
+    "hidden": true,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 1.9,
+    "ms_new": 0.6
+   },
+   {
+    "id": "c06",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.8,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c07",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 8.3,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c08",
+    "hidden": true,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.8,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c09",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.6,
+    "ms_new": 0.6
+   },
+   {
+    "id": "c10",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.7,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c11",
+    "hidden": true,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.5,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c12",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.5,
+    "ms_new": 0.6
+   },
+   {
+    "id": "c13",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 1.0,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c14",
+    "hidden": true,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.9,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c15",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.6,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c16",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.7,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c17",
+    "hidden": true,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.6,
+    "ms_new": 0.7
+   },
+   {
+    "id": "c18",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 1.9,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c19",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.6,
+    "ms_new": 0.6
+   },
+   {
+    "id": "c20",
+    "hidden": true,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.7,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c21",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.7,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c22",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.6,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c23",
+    "hidden": true,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.7,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c24",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.4,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c25",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.5,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c26",
+    "hidden": true,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.5,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c27",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.4,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c28",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.5,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c29",
+    "hidden": true,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.4,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c30",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 1.4,
+    "ms_new": 0.6
+   },
+   {
+    "id": "c31",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.7,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c32",
+    "hidden": true,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.4,
+    "ms_new": 0.4
+   },
+   {
+    "id": "c33",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.5,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c34",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.4,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c35",
+    "hidden": true,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.4,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c36",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.4,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c37",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.5,
+    "ms_new": 0.4
+   },
+   {
+    "id": "c38",
+    "hidden": true,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.4,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c39",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.7,
+    "ms_new": 0.5
+   },
+   {
+    "id": "lower-path",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.4,
+    "ms_new": 0.5
+   }
+  ],
+  "total": 41,
+  "passed": 41,
+  "responses_ok": true,
+  "db_ok": true,
+  "hidden_failed": [],
+  "visible_failed": [],
+  "logs": ""
+ },
+ "recording": {
+  "image": "mcr.microsoft.com/dotnet/aspnet:8.0@sha256:dccacae9e0e103b5d3ba5fbe442dd8d3316b990cd8f2ec9be0a0ec9db0c0e520",
+  "cases": 41,
+  "php_errors": "warn: Microsoft.AspNetCore.Hosting.Diagnostics[15]\n      Overriding HTTP_PORTS '8080' and HTTPS_PORTS ''. Binding to values defined by URLS instead 'http://127.0.0.1:8001'.\n",
+  "compare": "strict (numbers as written, near-now timestamps)"
+ }
+}

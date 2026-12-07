@@ -1,0 +1,275 @@
+{
+ "kind": "unit-evidence",
+ "project": "coreapi",
+ "path": "B2 .NET -> FastAPI (Mode B)",
+ "unit": {
+  "name": "GET /api/customers/{id}/stats",
+  "repo": "orders-api",
+  "path": "Controllers/CustomersController.cs",
+  "kind": "endpoint"
+ },
+ "cutoff": "",
+ "branch": "main (output repo)",
+ "commit": "e504fa08b125f2a4ad3121fd172ae4936c8f3b0e",
+ "generated_at": "2026-12-07T08:04:20+00:00",
+ "status": "verified",
+ "prompt_version": "modeb-b2-v1",
+ "ladder": [
+  {
+   "n": 1,
+   "name": "compile",
+   "what": "builds on .NET 10 in the sandbox",
+   "ran": true,
+   "passed": true,
+   "detail": "compiles and imports",
+   "reason": ""
+  },
+  {
+   "n": 2,
+   "name": "tests",
+   "what": "existing tests covering the unit pass, unchanged",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "legacy tests exercise the C# code; they are not run against the Python port"
+  },
+  {
+   "n": 3,
+   "name": "recorded",
+   "what": "characterization tests from recorded traffic",
+   "ran": true,
+   "passed": true,
+   "detail": "11/11 responses identical (incl. 3 hidden)",
+   "reason": ""
+  },
+  {
+   "n": 4,
+   "name": "db-diff",
+   "what": "database diff",
+   "ran": true,
+   "passed": true,
+   "detail": "11/11 database change sets identical (timestamps normalised)",
+   "reason": ""
+  },
+  {
+   "n": 5,
+   "name": "second-model",
+   "what": "second-model review",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "no second model approved by the client for this project (D25)"
+  },
+  {
+   "n": 6,
+   "name": "ui-parity",
+   "what": "UI parity",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "UI parity: response bodies are compared in rung 3; no browser run for this path"
+  },
+  {
+   "n": 7,
+   "name": "performance",
+   "what": "performance baseline",
+   "ran": true,
+   "passed": true,
+   "detail": "median 0.7 ms vs legacy 1.8 ms over 11 requests (sandbox, synthetic data; not a production benchmark)",
+   "reason": ""
+  }
+ ],
+ "guards": {
+  "fired": [],
+  "methods_legacy": 0,
+  "methods_migrated": 0
+ },
+ "review": {
+  "ran": false,
+  "reason": "no second model approved by the client for this project (D25)",
+  "verdict": "",
+  "findings": [],
+  "notes": "",
+  "model": "",
+  "partial": false,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "cost_usd": null,
+  "seconds": 0.0,
+  "redactions": 0,
+  "prompt_version": "review-v1"
+ },
+ "untrusted_text": [],
+ "deterministic": {
+  "changes": [],
+  "notes": [
+   "spec: inputs {'ROUTE': ['id'], 'QUERY': ['includeOpen']}, reads ['customers', 'orders'], writes [], response json",
+   "B2 rule pack v1: decimal, math-round, json-web-defaults, api-controller-validation, datetime, culture, ado-net, di, async, binding-defaults",
+   "parameters: id (int, route), includeOpen (bool, query)"
+  ],
+  "missing": []
+ },
+ "attempts": [
+  {
+   "n": 1,
+   "errors_before": 11,
+   "errors_after": 0,
+   "turns": 14,
+   "tool_calls": 13,
+   "cost_usd": 0.3225527,
+   "seconds": 76.8,
+   "model": "claude-opus-5-5",
+   "error": null,
+   "summary": "I've ported `GET /api/customers/{id}/stats` to `app/routes/customer_stats.py`, and all 8 visible recorded cases now pass. The 3 hidden cases haven't been run yet.\n\n**What the endpoint does:** it takes a customer id and an `includeOpen` flag (default `true`). It runs the same SQL as the legacy code, with the `@id` and `@open` parameters bound the same way. It returns the customer's id, name, number of orders, total spent, average order, date of last order and \"member since\" date. When `includeOpen=false`, orders with status `'open'` are left out. Nothing is written to the database.\n- **Bad id:** a route id that isn't a 32-bit integer (`2.5`, `abc`, too large) gets a 404 with an empty body, as the legacy `{id:int}` route did.\n- **Unknown customer:** a valid id with no matching customer gets a 404 with `{\"error\":\"no such customer\",\"id\":\u2026}`.\n- **Bad `includeOpen`:** a value that isn't true/false gets a 400 validation error, `\"The value 'abc' is not valid.\"`. An empty value gets `\"The value '' is invalid.\"`. The query key matches regardless of case, and only the first value is used if it's repeated.\n\n**Legacy quirks I kept on purpose:**\n- **Mismatched number formats when there are no orders:** `lifetimeValue` comes out as `0.00` (the database column's scale) but `averageOrder` as `0` (the code's hard-coded zero).\n- **Rounding:** the average uses banker's rounding to 2 places, and only rounds when the value has more than 2 decimals.\n- **Orders with no status:** `o.status <> 'open'` is never true for them in SQL, so `includeOpen=false` silently leaves them out.\n- **Error message text:** the \"invalid value\" message joins repeated values with commas, as ASP.NET does.\n- **\"Member since\" format:** it's always English (`30 Nov 2026`). I spelled out the month names in code so the server's locale can't change it.\n- **No customer name or created date:** if either is missing in the database, the request fails with a 500. The legacy code crashed the same way.\n\n**For a reviewer:**\n- **URL matching:** ASP.NET matched the fixed parts of the URL in any case (`/API/Customers/1/STATS`) and allowed a trailing slash. FastAPI is case-sensitive and redirects trailing slashes, so those requests behave differently. I didn't change that for one route because it would affect every module sharing the app.\n- **Very long averages:** Python's decimal division rounds to 28 digits and C# can keep 29, so the 2-place result could differ in rare edge cases. This doesn't affect any seeded data.\n- I found no `[LMA notice]` lines and no secrets in the files I read."
+  }
+ ],
+ "stop_reason": "",
+ "legacy_files": {
+  "Controllers/CustomersController.cs": "4476dc8057c8fa958550ec66d01c2caaf6c2a2d83b30448e2a1b9db67d2ee8d4",
+  "Services/CustomerStats.cs": "ad9e8a1d1e70db1afc3dcce051d24c6933f84ba75f94320b828d1f1a328a824e"
+ },
+ "catchup_changed": [],
+ "build": {
+  "ok": true,
+  "errors": [],
+  "warnings": []
+ },
+ "tests": null,
+ "changed_files": [
+  "app/__init__.py",
+  "app/db.py",
+  "app/mail.py",
+  "app/main.py",
+  "app/netcompat.py",
+  "app/routes/__init__.py",
+  "app/routes/customer_stats.py",
+  "app/session.py"
+ ],
+ "replay": {
+  "cases": [
+   {
+    "id": "typical",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 270.6,
+    "ms_new": 7.5
+   },
+   {
+    "id": "c01",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 7.6,
+    "ms_new": 0.9
+   },
+   {
+    "id": "c02",
+    "hidden": true,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 3.3,
+    "ms_new": 0.8
+   },
+   {
+    "id": "c03",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 2.1,
+    "ms_new": 0.7
+   },
+   {
+    "id": "c04",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 1.4,
+    "ms_new": 0.7
+   },
+   {
+    "id": "c05",
+    "hidden": true,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.9,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c06",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 1.1,
+    "ms_new": 0.6
+   },
+   {
+    "id": "c07",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 1.3,
+    "ms_new": 0.9
+   },
+   {
+    "id": "c08",
+    "hidden": true,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 11.5,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c09",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 1.8,
+    "ms_new": 0.6
+   },
+   {
+    "id": "c10",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 1.7,
+    "ms_new": 0.8
+   }
+  ],
+  "total": 11,
+  "passed": 11,
+  "responses_ok": true,
+  "db_ok": true,
+  "hidden_failed": [],
+  "visible_failed": [],
+  "logs": ""
+ },
+ "recording": {
+  "image": "mcr.microsoft.com/dotnet/aspnet:8.0@sha256:dccacae9e0e103b5d3ba5fbe442dd8d3316b990cd8f2ec9be0a0ec9db0c0e520",
+  "cases": 11,
+  "php_errors": "warn: Microsoft.AspNetCore.Hosting.Diagnostics[15]\n      Overriding HTTP_PORTS '8080' and HTTPS_PORTS ''. Binding to values defined by URLS instead 'http://127.0.0.1:8001'.\n",
+  "compare": "strict (numbers as written, near-now timestamps)"
+ }
+}

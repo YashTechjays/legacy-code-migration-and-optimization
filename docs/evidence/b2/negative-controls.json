@@ -1,0 +1,83 @@
+{
+ "faithful": {
+  "status": "verified",
+  "passed": "41/41",
+  "hidden": 13,
+  "hidden_failed": [],
+  "guards": [],
+  "failed_cases": [],
+  "examples": {}
+ },
+ "naive-float": {
+  "status": "failed",
+  "passed": "11/41",
+  "hidden": 13,
+  "hidden_failed": [
+   "c02",
+   "c08",
+   "c17",
+   "c20",
+   "c23",
+   "c26",
+   "c35",
+   "c38"
+  ],
+  "guards": [
+   "rule decimal: float() in a port of decimal code: money must stay Decimal (app code line 35)",
+   "rule math-round: builtin round(): float rounding or scale padding differs from Math.Round (app code line 35)"
+  ],
+  "failed_cases": [
+   "typical",
+   "c01",
+   "c02",
+   "c03",
+   "c04",
+   "c06",
+   "c08",
+   "c09",
+   "c12",
+   "c15",
+   "c16",
+   "c17",
+   "c18",
+   "c19",
+   "c20",
+   "c21",
+   "c23",
+   "c24",
+   "c25",
+   "c26",
+   "c27",
+   "c28",
+   "c31",
+   "c33",
+   "c34",
+   "c35",
+   "c36",
+   "c38",
+   "c39",
+   "lower-path"
+  ],
+  "examples": {
+   "typical": "JSON body (numbers as written) differs: got '{\"unitPrice\":10.0,\"quantity\":1,\"subtotal\":10.0,\"discount\":1.0,\"tax\":90.0,\"total\":99.0,\"note\":\"promo\"}', recorded '{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":1,\"tax\":90,\"total\":99,\"note",
+   "c02": "JSON body (numbers as written) differs: got '{\"unitPrice\":2.67,\"quantity\":1,\"subtotal\":2.67,\"discount\":0.27,\"tax\":24.0,\"total\":26.4,\"note\":\"promo\"}', recorded '{\"unitPrice\":2.68,\"quantity\":1,\"subtotal\":2.68,\"discount\":0.27,\"tax\":24.10,\"tota",
+   "c03": "JSON body (numbers as written) differs: got '{\"unitPrice\":2.67,\"quantity\":1,\"subtotal\":2.67,\"discount\":0.27,\"tax\":24.0,\"total\":26.4,\"note\":\"promo\"}', recorded '{\"unitPrice\":2.66,\"quantity\":1,\"subtotal\":2.66,\"discount\":0.27,\"tax\":23.90,\"tota"
+  }
+ },
+ "half-up": {
+  "status": "failed",
+  "passed": "37/41",
+  "hidden": 13,
+  "hidden_failed": [],
+  "guards": [],
+  "failed_cases": [
+   "c03",
+   "c04",
+   "c18",
+   "c19"
+  ],
+  "examples": {
+   "c03": "JSON body (numbers as written) differs: got '{\"unitPrice\":2.67,\"quantity\":1,\"subtotal\":2.67,\"discount\":0.27,\"tax\":24.00,\"total\":26.40,\"note\":\"promo\"}', recorded '{\"unitPrice\":2.66,\"quantity\":1,\"subtotal\":2.66,\"discount\":0.27,\"tax\":23.90,\"to"
+  }
+ }
+}

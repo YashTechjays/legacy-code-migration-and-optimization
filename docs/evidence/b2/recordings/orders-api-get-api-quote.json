@@ -1,0 +1,1177 @@
+{
+ "endpoint": "/api/Quote",
+ "stubs": [],
+ "image": "mcr.microsoft.com/dotnet/aspnet:8.0@sha256:dccacae9e0e103b5d3ba5fbe442dd8d3316b990cd8f2ec9be0a0ec9db0c0e520",
+ "results": [
+  {
+   "id": "typical",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":1,\"tax\":90,\"total\":99,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 22.0,
+   "upstream": null,
+   "at": 1796631098.561,
+   "hidden": false
+  },
+  {
+   "id": "c01",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":19.99,\"quantity\":1,\"subtotal\":19.99,\"discount\":2.00,\"tax\":179.90,\"total\":197.89,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 2.2,
+   "upstream": null,
+   "at": 1796631098.844,
+   "hidden": false
+  },
+  {
+   "id": "c02",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":2.68,\"quantity\":1,\"subtotal\":2.68,\"discount\":0.27,\"tax\":24.10,\"total\":26.51,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.8,
+   "upstream": null,
+   "at": 1796631098.857,
+   "hidden": true
+  },
+  {
+   "id": "c03",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":2.66,\"quantity\":1,\"subtotal\":2.66,\"discount\":0.27,\"tax\":23.90,\"total\":26.29,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.7,
+   "upstream": null,
+   "at": 1796631098.867,
+   "hidden": false
+  },
+  {
+   "id": "c04",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":0.12,\"quantity\":1,\"subtotal\":0.12,\"discount\":0.01,\"tax\":1.10,\"total\":1.21,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.7,
+   "upstream": null,
+   "at": 1796631098.875,
+   "hidden": false
+  },
+  {
+   "id": "c05",
+   "status": 400,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"error\":\"price or discount out of range\"}",
+   "db_diff": {},
+   "ms": 1.9,
+   "upstream": null,
+   "at": 1796631098.884,
+   "hidden": true
+  },
+  {
+   "id": "c06",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":1000,\"quantity\":1,\"subtotal\":1000,\"discount\":100,\"tax\":9000,\"total\":9900,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.8,
+   "upstream": null,
+   "at": 1796631098.895,
+   "hidden": false
+  },
+  {
+   "id": "c07",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"price\":[\"The value 'abc' is not valid.\"]},\"traceId\":\"00-ed115508cf2c49064a15c4c85f3db1b7-8160aadce18f45fa-00\"}",
+   "db_diff": {},
+   "ms": 8.3,
+   "upstream": null,
+   "at": 1796631098.904,
+   "hidden": false
+  },
+  {
+   "id": "c08",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":0,\"quantity\":1,\"subtotal\":0,\"discount\":0,\"tax\":0,\"total\":0,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.8,
+   "upstream": null,
+   "at": 1796631098.923,
+   "hidden": true
+  },
+  {
+   "id": "c09",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":2,\"subtotal\":20,\"discount\":2,\"tax\":180,\"total\":198,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.6,
+   "upstream": null,
+   "at": 1796631098.933,
+   "hidden": false
+  },
+  {
+   "id": "c10",
+   "status": 400,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"error\":\"qty must be positive\"}",
+   "db_diff": {},
+   "ms": 0.7,
+   "upstream": null,
+   "at": 1796631098.942,
+   "hidden": false
+  },
+  {
+   "id": "c11",
+   "status": 400,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"error\":\"qty must be positive\"}",
+   "db_diff": {},
+   "ms": 0.5,
+   "upstream": null,
+   "at": 1796631098.951,
+   "hidden": true
+  },
+  {
+   "id": "c12",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":999,\"subtotal\":9990,\"discount\":999,\"tax\":89910,\"total\":98901,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.5,
+   "upstream": null,
+   "at": 1796631098.959,
+   "hidden": false
+  },
+  {
+   "id": "c13",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"qty\":[\"The value 'abc' is not valid.\"]},\"traceId\":\"00-38eed1f41b23786b1de9b240cb608300-2484df39cc628b11-00\"}",
+   "db_diff": {},
+   "ms": 1.0,
+   "upstream": null,
+   "at": 1796631098.968,
+   "hidden": false
+  },
+  {
+   "id": "c14",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"qty\":[\"The value '2.5' is not valid.\"]},\"traceId\":\"00-3e1223fc58230c52aece242c3efdab2d-27cfd3a6e9484ae5-00\"}",
+   "db_diff": {},
+   "ms": 0.9,
+   "upstream": null,
+   "at": 1796631098.977,
+   "hidden": true
+  },
+  {
+   "id": "c15",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":1,\"tax\":90,\"total\":99,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.6,
+   "upstream": null,
+   "at": 1796631098.985,
+   "hidden": false
+  },
+  {
+   "id": "c16",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":1,\"tax\":179.91,\"total\":188.91,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.7,
+   "upstream": null,
+   "at": 1796631098.995,
+   "hidden": false
+  },
+  {
+   "id": "c17",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":1,\"tax\":24.08,\"total\":33.08,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.6,
+   "upstream": null,
+   "at": 1796631099.004,
+   "hidden": true
+  },
+  {
+   "id": "c18",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":1,\"tax\":23.98,\"total\":32.98,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 1.9,
+   "upstream": null,
+   "at": 1796631099.015,
+   "hidden": false
+  },
+  {
+   "id": "c19",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":1,\"tax\":1.12,\"total\":10.12,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.6,
+   "upstream": null,
+   "at": 1796631099.025,
+   "hidden": false
+  },
+  {
+   "id": "c20",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":1,\"tax\":-22.5,\"total\":-13.5,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.7,
+   "upstream": null,
+   "at": 1796631099.033,
+   "hidden": true
+  },
+  {
+   "id": "c21",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":1,\"tax\":9000,\"total\":9009,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.7,
+   "upstream": null,
+   "at": 1796631099.043,
+   "hidden": false
+  },
+  {
+   "id": "c22",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"taxRate\":[\"The value 'abc' is not valid.\"]},\"traceId\":\"00-c75a00c3f28b3f57780c6c382c70dcac-3940a0cc095fe399-00\"}",
+   "db_diff": {},
+   "ms": 0.6,
+   "upstream": null,
+   "at": 1796631099.05,
+   "hidden": false
+  },
+  {
+   "id": "c23",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":1,\"tax\":1.8,\"total\":10.8,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.7,
+   "upstream": null,
+   "at": 1796631099.059,
+   "hidden": true
+  },
+  {
+   "id": "c24",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":2.00,\"tax\":80.00,\"total\":88.00,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.4,
+   "upstream": null,
+   "at": 1796631099.067,
+   "hidden": false
+  },
+  {
+   "id": "c25",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":0.27,\"tax\":97.30,\"total\":107.03,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.5,
+   "upstream": null,
+   "at": 1796631099.074,
+   "hidden": false
+  },
+  {
+   "id": "c26",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":0.27,\"tax\":97.30,\"total\":107.03,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.5,
+   "upstream": null,
+   "at": 1796631099.081,
+   "hidden": true
+  },
+  {
+   "id": "c27",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":0.01,\"tax\":99.90,\"total\":109.89,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.4,
+   "upstream": null,
+   "at": 1796631099.088,
+   "hidden": false
+  },
+  {
+   "id": "c28",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":-0.25,\"tax\":102.50,\"total\":112.75,\"note\":null}",
+   "db_diff": {},
+   "ms": 0.5,
+   "upstream": null,
+   "at": 1796631099.094,
+   "hidden": false
+  },
+  {
+   "id": "c29",
+   "status": 400,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"error\":\"price or discount out of range\"}",
+   "db_diff": {},
+   "ms": 0.4,
+   "upstream": null,
+   "at": 1796631099.101,
+   "hidden": true
+  },
+  {
+   "id": "c30",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"discountPct\":[\"The value 'abc' is not valid.\"]},\"traceId\":\"00-77e04d247313c927b43f498af1b02a37-5e6feff2ff92e15b-00\"}",
+   "db_diff": {},
+   "ms": 1.4,
+   "upstream": null,
+   "at": 1796631099.109,
+   "hidden": false
+  },
+  {
+   "id": "c31",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":0,\"tax\":100,\"total\":110,\"note\":null}",
+   "db_diff": {},
+   "ms": 0.7,
+   "upstream": null,
+   "at": 1796631099.118,
+   "hidden": false
+  },
+  {
+   "id": "c32",
+   "status": 400,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"error\":\"qty must be positive\"}",
+   "db_diff": {},
+   "ms": 0.4,
+   "upstream": null,
+   "at": 1796631099.125,
+   "hidden": true
+  },
+  {
+   "id": "c33",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":1,\"tax\":90,\"total\":99,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.5,
+   "upstream": null,
+   "at": 1796631099.132,
+   "hidden": false
+  },
+  {
+   "id": "c34",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":0,\"quantity\":1,\"subtotal\":0,\"discount\":0,\"tax\":0,\"total\":0,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.4,
+   "upstream": null,
+   "at": 1796631099.138,
+   "hidden": false
+  },
+  {
+   "id": "c35",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":0.01,\"quantity\":1,\"subtotal\":0.01,\"discount\":0.00,\"tax\":0.10,\"total\":0.11,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.4,
+   "upstream": null,
+   "at": 1796631099.145,
+   "hidden": true
+  },
+  {
+   "id": "c36",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":10,\"tax\":0,\"total\":0,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.4,
+   "upstream": null,
+   "at": 1796631099.151,
+   "hidden": false
+  },
+  {
+   "id": "c37",
+   "status": 400,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"error\":\"price or discount out of range\"}",
+   "db_diff": {},
+   "ms": 0.5,
+   "upstream": null,
+   "at": 1796631099.161,
+   "hidden": false
+  },
+  {
+   "id": "c38",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":0,\"tax\":100,\"total\":110,\"note\":null}",
+   "db_diff": {},
+   "ms": 0.4,
+   "upstream": null,
+   "at": 1796631099.167,
+   "hidden": true
+  },
+  {
+   "id": "c39",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":0.00,\"tax\":100.00,\"total\":110.00,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.7,
+   "upstream": null,
+   "at": 1796631099.176,
+   "hidden": false
+  },
+  {
+   "id": "lower-path",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"unitPrice\":10,\"quantity\":1,\"subtotal\":10,\"discount\":1,\"tax\":90,\"total\":99,\"note\":\"promo\"}",
+   "db_diff": {},
+   "ms": 0.4,
+   "upstream": null,
+   "at": 1796631099.183,
+   "hidden": false
+  }
+ ],
+ "php_errors": "warn: Microsoft.AspNetCore.Hosting.Diagnostics[15]\n      Overriding HTTP_PORTS '8080' and HTTPS_PORTS ''. Binding to values defined by URLS instead 'http://127.0.0.1:8001'.\n",
+ "seed": [
+  "INSERT INTO `customers` (`id`, `name`, `email`, `created_at`) VALUES (1, 'name-1', 'user1@example.test', '2026-11-30 10:01:00')",
+  "INSERT INTO `customers` (`id`, `name`, `email`, `created_at`) VALUES (2, 'name-2', 'user2@example.test', '2026-11-23 10:02:00')",
+  "INSERT INTO `customers` (`id`, `name`, `email`, `created_at`) VALUES (3, 'name-3', 'user3@example.test', '2026-11-16 10:03:00')",
+  "INSERT INTO `products` (`id`, `sku`, `name`, `unit_price`, `tax_rate`) VALUES (1, 'sku-1', 'name-1', 12.75, 12.75)",
+  "INSERT INTO `products` (`id`, `sku`, `name`, `unit_price`, `tax_rate`) VALUES (2, 'sku-2', 'name-2', 25.25, 25.25)",
+  "INSERT INTO `products` (`id`, `sku`, `name`, `unit_price`, `tax_rate`) VALUES (3, 'sku-3', 'name-3', 37.75, 37.75)",
+  "INSERT INTO `orders` (`id`, `customer_id`, `status`, `total`, `note`, `created_at`) VALUES (1, 1, 'open', 12.75, 'note-1', '2026-11-30 10:01:00')",
+  "INSERT INTO `orders` (`id`, `customer_id`, `status`, `total`, `note`, `created_at`) VALUES (2, 2, 'paid', 25.25, 'note-2', '2026-11-23 10:02:00')",
+  "INSERT INTO `orders` (`id`, `customer_id`, `status`, `total`, `note`, `created_at`) VALUES (3, 3, 'pending', 37.75, 'note-3', '2026-11-16 10:03:00')",
+  "INSERT INTO `order_lines` (`id`, `order_id`, `product_id`, `quantity`, `unit_price`) VALUES (1, 1, 1, 10, 12.75)",
+  "INSERT INTO `order_lines` (`id`, `order_id`, `product_id`, `quantity`, `unit_price`) VALUES (2, 2, 2, 20, 25.25)",
+  "INSERT INTO `order_lines` (`id`, `order_id`, `product_id`, `quantity`, `unit_price`) VALUES (3, 3, 3, 30, 37.75)"
+ ],
+ "cases": [
+  {
+   "id": "typical",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "typical request",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c01",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "19.99",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "price='19.99': two decimals",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c02",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "2.675",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": true,
+   "why": "price='2.675': midpoint: decimal ToEven gives 2.68, a float gives 2.67",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c03",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "2.665",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "price='2.665': midpoint: ToEven gives 2.66, AwayFromZero 2.67",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c04",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "0.125",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "price='0.125': midpoint at the third decimal",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c05",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "-2.5",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": true,
+   "why": "price='-2.5': negative midpoint",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c06",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "1e3",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "price='1e3': exponent form",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c07",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "abc",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "price='abc': not a number (binding error)",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c08",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": true,
+   "why": "price missing (default None)",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c09",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "2",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "qty='2': another value",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c10",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "0",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "qty='0': zero",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c11",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "-1",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": true,
+   "why": "qty='-1': negative",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c12",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "999",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "qty='999': no such row",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c13",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "abc",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "qty='abc': not a number (binding error)",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c14",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "2.5",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": true,
+   "why": "qty='2.5': decimal text for an int",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c15",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "qty missing (default 1)",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c16",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "19.99",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "taxRate='19.99': two decimals",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c17",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "2.675",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": true,
+   "why": "taxRate='2.675': midpoint: decimal ToEven gives 2.68, a float gives 2.67",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c18",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "2.665",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "taxRate='2.665': midpoint: ToEven gives 2.66, AwayFromZero 2.67",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c19",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "0.125",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "taxRate='0.125': midpoint at the third decimal",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c20",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "-2.5",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": true,
+   "why": "taxRate='-2.5': negative midpoint",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c21",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "1e3",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "taxRate='1e3': exponent form",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c22",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "abc",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "taxRate='abc': not a number (binding error)",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c23",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": true,
+   "why": "taxRate missing (default 0.2m)",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c24",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "19.99"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "discountPct='19.99': two decimals",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c25",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "2.675"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "discountPct='2.675': midpoint: decimal ToEven gives 2.68, a float gives 2.67",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c26",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "2.665"
+   },
+   "form": {},
+   "hidden": true,
+   "why": "discountPct='2.665': midpoint: ToEven gives 2.66, AwayFromZero 2.67",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c27",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "0.125"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "discountPct='0.125': midpoint at the third decimal",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c28",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "-2.5"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "discountPct='-2.5': negative midpoint",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c29",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "1e3"
+   },
+   "form": {},
+   "hidden": true,
+   "why": "discountPct='1e3': exponent form",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c30",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "abc"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "discountPct='abc': not a number (binding error)",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c31",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "discountPct missing (default 0m)",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c32",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "0",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": true,
+   "why": "qty=0: at qty <= 0",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c33",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "qty=1: just above qty <= 0",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c34",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "0",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "price=0: at price < 0",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c35",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "0.01",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": true,
+   "why": "price=0.01: just above price < 0",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c36",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "100"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "discountPct=100: at discountPct > 100",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c37",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "100.01"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "discountPct=100.01: just above discountPct > 100",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c38",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "0"
+   },
+   "form": {},
+   "hidden": true,
+   "why": "discountPct=0: at discountPct > 0",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "c39",
+   "method": "GET",
+   "path": "/api/Quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "0.01"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "discountPct=0.01: just above discountPct > 0",
+   "session": null,
+   "json_body": null
+  },
+  {
+   "id": "lower-path",
+   "method": "GET",
+   "path": "/api/quote",
+   "query": {
+    "price": "10",
+    "qty": "1",
+    "taxRate": "10",
+    "discountPct": "10"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "route in lower case",
+   "session": null,
+   "json_body": null
+  }
+ ],
+ "tables": [
+  "customers",
+  "products",
+  "orders",
+  "order_lines"
+ ],
+ "sql_sources": [
+  "db/schema.sql"
+ ]
+}
