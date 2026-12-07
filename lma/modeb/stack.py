@@ -28,6 +28,25 @@ DB_IMAGE = "mariadb:11.4"
 PY_IMAGE = "lma-python:3.12"
 PROXY_IMAGE = "nginx:1.27-alpine"
 SOCKET_DIR = "/run/mysqld"
+SMTP_PORT = 2525  # the driver's mail catcher, on the app's loopback
+# Shared with the driver at /lma: PHP session files (session.save_path) and captured mail.
+SENDMAIL_SH = '#!/bin/sh\ncat > "$(mktemp /lma/mail/m.XXXXXXXX)"\n'
+
+
+def prepare_work(work: Path) -> None:
+    """Folders the driver and the app share: the session store and the mail drop."""
+    for d in ("sessions", "mail"):
+        (work / d).mkdir(parents=True, exist_ok=True)
+    sh = work / "sendmail.sh"
+    sh.write_text(SENDMAIL_SH)
+    sh.chmod(0o755)
+
+
+def host_args(hosts: list[str] | None) -> list[str]:
+    """Other services' host names point at loopback, where the driver's stubs listen."""
+    return [x for h in hosts or [] for x in ("--add-host", f"{h}:127.0.0.1")]
+
+
 LIMITS = ["--memory", "1g", "--cpus", "1", "--pids-limit", "256"]
 
 
@@ -163,8 +182,10 @@ class Stack:
         env: dict[str, str],
         work: Path,
         port: int = 8000,
+        hosts: list[str] | None = None,
     ) -> str:
         work.mkdir(parents=True, exist_ok=True)
+        prepare_work(work)
         (work / "routes.json").write_text(json.dumps(routes))
         (work / "router.php").write_text(ROUTER_PHP)
         name = self._name("legacy")
@@ -177,6 +198,7 @@ class Stack:
                 name,
                 "--network",
                 "none",
+                *host_args(hosts),
                 *LIMITS,
                 *envs,
                 "-v",
@@ -195,6 +217,10 @@ class Stack:
                 "log_errors=1",
                 "-d",
                 "error_log=/lma/php-errors.log",
+                "-d",
+                "session.save_path=/lma/sessions",
+                "-d",
+                "sendmail_path=/lma/sendmail.sh",
                 "-S",
                 f"127.0.0.1:{port}",
                 "-t",
@@ -206,11 +232,25 @@ class Stack:
         return name
 
     def start_python(
-        self, app_dir: Path, env: dict[str, str], port: int = 8001, network: str = "none"
+        self,
+        app_dir: Path,
+        env: dict[str, str],
+        port: int = 8001,
+        network: str = "none",
+        work: Path | None = None,
+        hosts: list[str] | None = None,
     ) -> str:
         """The migrated app. `network` = container:<name> shares that container's loopback
-        (the strangler check runs legacy, new app and proxy side by side, still offline)."""
+        (the strangler check runs legacy, new app and proxy side by side, still offline).
+        `work` shares the session store and mail catcher with the driver (SESSION_DIR,
+        MAIL_HOST/MAIL_PORT), as legacy and new share them during a strangler cut-over."""
         name = self._name("target")
+        mounts: list[str] = []
+        if work is not None:
+            prepare_work(work)
+            mounts = ["-v", f"{work.resolve()}:/lma"]
+            env = {"SESSION_DIR": "/lma/sessions", "MAIL_HOST": "127.0.0.1",
+                   "MAIL_PORT": str(SMTP_PORT), **env}  # fmt: skip
         envs = [x for k, v in env.items() for x in ("-e", f"{k}={v}")]
         docker(
             [
@@ -220,8 +260,10 @@ class Stack:
                 name,
                 "--network",
                 network,
+                *(host_args(hosts) if network == "none" else []),
                 *LIMITS,
                 *envs,
+                *mounts,
                 "-v",
                 f"{app_dir.resolve()}:/app:ro",
                 "-v",
@@ -328,13 +370,18 @@ return false;
 """
 
 DRIVER_PY = r'''
-"""lma case driver: reset + seed the database, send each case, snapshot, diff."""
-import json, sys, time, decimal, datetime
+"""lma case driver: reset + seed the database, prime the session, send each case, then
+snapshot and diff the database, read the session back, and collect the calls the app made
+to other services (stubbed here, on the app's loopback) and the mail it sent."""
+import email, glob, json, os, socketserver, sys, threading, time, decimal, datetime
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import httpx, pymysql
 
 p = json.load(open(sys.argv[1]))
 db = pymysql.connect(unix_socket="/run/mysqld/mysqld.sock", user="root", database=p["database"],
                      autocommit=True, charset="utf8mb4")
+SESS, MAIL = "/lma/sessions", "/lma/mail"
 
 def q(sql, args=None):
     with db.cursor() as c:
@@ -363,6 +410,129 @@ def reset():
         q(stmt)
     q("SET FOREIGN_KEY_CHECKS=1")
 
+# ---- PHP session files (serialize_handler=php): key|<serialized value>...
+def php_value(b, i):
+    t = b[i:i + 1]
+    if t == b"N": return None, i + 2
+    if t in (b"i", b"d", b"b"):
+        j = b.index(b";", i)
+        raw = b[i + 2:j].decode()
+        v = int(raw) if t == b"i" else float(raw) if t == b"d" else raw == "1"
+        return v, j + 1
+    if t == b"s":
+        j = b.index(b":", i + 2)
+        n = int(b[i + 2:j])
+        return b[j + 2:j + 2 + n].decode("utf-8", "replace"), j + 2 + n + 2
+    if t == b"a":
+        j = b.index(b":", i + 2)
+        n, k, out = int(b[i + 2:j]), j + 2, {}
+        for _ in range(n):
+            key, k = php_value(b, k)
+            val, k = php_value(b, k)
+            out[str(key)] = val
+        return out, k + 1
+    raise ValueError(f"unsupported session value at {i}: {b[i:i + 20]!r}")
+
+def read_session(path):
+    try:
+        b = open(path, "rb").read()
+    except OSError:
+        return {}
+    out, i = {}, 0
+    while i < len(b):
+        j = b.index(b"|", i)
+        out[b[i:j].decode()], i = php_value(b, j + 1)
+    return out
+
+def write_session(sid, data):
+    parts = []
+    for k, v in data.items():
+        raw = str(v).encode()
+        parts.append(k.encode() + b"|s:" + str(len(raw)).encode() + b':"' + raw + b'";')
+    with open(f"{SESS}/sess_{sid}", "wb") as f:
+        f.write(b"".join(parts))
+
+def clear(d):
+    for f in glob.glob(d + "/*"):
+        os.remove(f)
+
+# ---- stubs for the services the endpoint calls; every call is recorded
+calls = []
+
+def norm_body(body, ctype):
+    text = body.decode("utf-8", "replace")
+    if "json" in ctype:
+        try: return json.loads(text)
+        except ValueError: return text
+    if "form" in ctype or ("=" in text and " " not in text.strip()):
+        return {k: v if len(v) > 1 else v[0]
+                for k, v in sorted(urllib.parse.parse_qs(text, keep_blank_values=True).items())}
+    return text
+
+class Stub(BaseHTTPRequestHandler):
+    def _any(self):
+        n = int(self.headers.get("content-length") or 0)
+        body = self.rfile.read(n) if n else b""
+        u = urllib.parse.urlsplit(self.path)
+        ctype = (self.headers.get("content-type") or "").split(";")[0].strip()
+        host = (self.headers.get("host") or "").split(":")[0]
+        calls.append({"method": self.command, "host": host,
+                      "path": u.path, "query": dict(urllib.parse.parse_qsl(u.query)),
+                      "body": norm_body(body, ctype)})
+        resp = {"status": 200, "content_type": "application/json", "body": "{}"}
+        for r in self.server.responses:
+            if r["path"] == u.path and r.get("method", "ANY") in ("ANY", self.command):
+                resp = r
+                break
+        out = resp["body"].encode()
+        self.send_response(resp["status"])
+        self.send_header("Content-Type", resp["content_type"])
+        self.send_header("Content-Length", str(len(out)))
+        self.end_headers()
+        self.wfile.write(out)
+    do_GET = do_POST = do_PUT = do_DELETE = do_PATCH = _any
+    def log_message(self, *a): pass
+
+for st in p.get("stubs") or []:
+    srv = ThreadingHTTPServer(("127.0.0.1", st["port"]), Stub)
+    srv.responses = st.get("responses") or []
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+# ---- mail: legacy mail() drops files via sendmail_path; the new app sends over SMTP here
+smtp_msgs = []
+
+class Smtp(socketserver.StreamRequestHandler):
+    def handle(self):
+        def w(s):
+            self.wfile.write(s.encode() + b"\r\n")
+            self.wfile.flush()
+        w("220 lma mail catcher")
+        data = None
+        while True:
+            line = self.rfile.readline()
+            if not line: return
+            if data is not None:
+                if line.rstrip(b"\r\n") == b".":
+                    smtp_msgs.append(b"".join(data)); data = None; w("250 ok"); continue
+                data.append(line[1:] if line.startswith(b"..") else line); continue
+            cmd = line.strip().upper()
+            if cmd.startswith(b"EHLO") or cmd.startswith(b"HELO"): w("250 lma")
+            elif cmd == b"DATA": data = []; w("354 end with .")
+            elif cmd == b"QUIT": w("221 bye"); return
+            else: w("250 ok")
+
+def parse_mail(raw):
+    m = email.message_from_bytes(raw)
+    part = m.get_payload(0) if m.is_multipart() else m
+    body = part.get_payload(decode=True) or b""
+    return {"to": (m.get("To") or "").strip(), "subject": (m.get("Subject") or "").strip(),
+            "body": " ".join(body.decode("utf-8", "replace").split())}
+
+if p.get("mail"):
+    socketserver.ThreadingTCPServer.allow_reuse_address = True
+    ms = socketserver.ThreadingTCPServer(("127.0.0.1", p.get("smtp_port", 2525)), Smtp)
+    threading.Thread(target=ms.serve_forever, daemon=True).start()
+
 base = p["base_url"]
 deadline = time.time() + 60
 while True:
@@ -373,14 +543,25 @@ while True:
         if time.time() > deadline: raise
         time.sleep(0.5)
 
+session_on = bool(p.get("session")) and os.path.isdir(SESS)
 results = []
 with httpx.Client(base_url=base, timeout=30, follow_redirects=False) as cl:
-    for case in p["cases"]:
+    for n, case in enumerate(p["cases"]):
         reset()
+        cookies, sid = {}, None
+        if session_on:
+            clear(SESS)
+            if case.get("session") is not None:
+                sid = f"lmacase{n:04d}"
+                write_session(sid, case["session"])
+                cookies = {"PHPSESSID": sid}
+        if os.path.isdir(MAIL): clear(MAIL)
+        calls.clear(); smtp_msgs.clear()
         before = snapshot()
         t0 = time.perf_counter()
+        cl.cookies.clear()
         r = cl.request(case["method"], case["path"], params=case.get("query") or None,
-                       data=case.get("form") or None)
+                       data=case.get("form") or None, cookies=cookies or None)
         ms = round((time.perf_counter() - t0) * 1000, 1)
         after = snapshot()
         diff = {}
@@ -391,10 +572,20 @@ with httpx.Client(base_url=base, timeout=30, follow_redirects=False) as cl:
             removed = [json.loads(x) for x in b if x not in a]
             if added or removed:
                 diff[t] = {"added": added, "removed": removed}
-        results.append({"id": case["id"], "status": r.status_code,
-                        "content_type": r.headers.get("content-type", "").split(";")[0].strip(),
-                        "location": r.headers.get("location"), "body": r.text[:20000],
-                        "db_diff": diff, "ms": ms,
-                        "upstream": r.headers.get("x-lma-upstream")})
+        res = {"id": case["id"], "status": r.status_code,
+               "content_type": r.headers.get("content-type", "").split(";")[0].strip(),
+               "location": r.headers.get("location"), "body": r.text[:20000],
+               "db_diff": diff, "ms": ms, "upstream": r.headers.get("x-lma-upstream")}
+        if session_on:
+            time.sleep(0.05)  # PHP writes the session at request shutdown
+            files = [f"{SESS}/sess_{sid}"] if sid else sorted(glob.glob(SESS + "/sess_*"))
+            res["session_after"] = read_session(files[0]) if files else {}
+        if p.get("stubs"):
+            res["outbound"] = list(calls)
+        if p.get("mail"):
+            dropped = sorted(glob.glob(MAIL + "/*"), key=os.path.getmtime)
+            res["mail"] = ([parse_mail(open(f, "rb").read()) for f in dropped]
+                           + [parse_mail(m) for m in smtp_msgs])
+        results.append(res)
 print(json.dumps({"results": results}))
 '''

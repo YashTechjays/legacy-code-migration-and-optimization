@@ -56,7 +56,7 @@ packages = ["lma"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-extend-exclude = ["workspaces", "lma/ui"]
+extend-exclude = ["workspaces", "lma/ui", ".claude"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "ASYNC", "RUF", "S"]

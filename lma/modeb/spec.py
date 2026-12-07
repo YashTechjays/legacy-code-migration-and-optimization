@@ -31,6 +31,13 @@ _BOUNDARY = re.compile(
 )
 MAX_BOUNDARIES = 4
 _COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*|#[^\n]*", re.S)
+_URL_CONST = re.compile(
+    r"define\(\s*['\"](\w+)['\"]\s*,\s*['\"](https?://[^'\"/]+)[^'\"]*['\"]", re.I
+)
+_URL_LITERAL = re.compile(r"['\"](https?://[A-Za-z0-9.\-]+(?::\d+)?)(?:/[^'\"]*)?['\"]")
+_OUTBOUND = re.compile(r"\bcurl_init\b|\bfsockopen\s*\(|file_get_contents\(\s*['\"]?https?:", re.I)
+# `'notify_by_' . $channel`: a function name built from a variable (dynamic dispatch)
+_DYN_PREFIX = re.compile(r"['\"]([A-Za-z_]\w*_)['\"]\s*\.\s*\$\w+")
 _INT_CAST = re.compile(r"\(int\)\s*\$_(GET|POST|REQUEST)\[\s*['\"](\w+)['\"]\s*\]")
 
 
@@ -43,6 +50,9 @@ class Case:
     form: dict[str, str] = field(default_factory=dict)
     hidden: bool = False  # held out: never shown to the agent, only used to verify
     why: str = ""
+    # $_SESSION before the request (None: no session cookie sent). Primed into the shared
+    # session store for both the legacy app and the migrated one.
+    session: dict[str, str] | None = None
 
 
 @dataclass
@@ -66,6 +76,11 @@ class EndpointSpec:
     boundaries: list[str] = field(default_factory=list)  # numbers the code compares with
     # PHPStan findings in the endpoint's files (D25): type juggling, removed APIs, ...
     static_findings: list[dict[str, Any]] = field(default_factory=list)
+    # session keys the code reads -> synthetic values to prime them with (first = default)
+    session_values: dict[str, list[str]] = field(default_factory=dict)
+    # other services the endpoint calls over HTTP: stubbed in the sandbox, calls recorded
+    stubs: list[dict[str, Any]] = field(default_factory=list)
+    mail: bool = False  # mail() is called: messages are captured and compared
     cases: list[Case] = field(default_factory=list)
     unsupported: list[str] = field(default_factory=list)
 
@@ -142,17 +157,23 @@ def build_spec(
         spec.database = m.group(1) or m.group(2)
     spec.session = "session_start" in text or "SESSION" in spec.inputs
     if spec.session:
-        spec.unsupported.append("reads $_SESSION: needs session priming (not recorded yet)")
-    if "curl_" in text:
-        spec.externals.append("HTTP via curl")
-        spec.unsupported.append("calls another service over HTTP: needs a recorded stub")
-    if re.search(r"\bmail\s*\(", text):
+        spec.session_values = session_values(spec.inputs.get("SESSION", []), code)
+    if re.search(r"\bmail\s*\(", code):
         spec.externals.append("mail()")
+        spec.mail = True
     fn_ids = {nid for nid, n in g.nodes.items() if n.repo == repo and n.path in files}
+    calls_http = []
     for e in g.edges.values():
         if e.src in fn_ids and e.kind.value in ("READS", "WRITES"):
             table = e.dst.split(":")[-1]
             (spec.reads if e.kind.value == "READS" else spec.writes).append(table)
+        if e.src in fn_ids and e.kind.value == "CALLS_HTTP":
+            calls_http.append(e)
+    if _OUTBOUND.search(code):
+        spec.externals.append("HTTP")
+        spec.stubs, problem = http_stubs(code, calls_http)
+        if problem:
+            spec.unsupported.append(problem)
     spec.reads = sorted(set(spec.reads))
     spec.writes = sorted(set(spec.writes))
     return spec
@@ -168,6 +189,66 @@ def _normal(p: str) -> str:
         else:
             parts.append(x)
     return "/".join(parts)
+
+
+def session_values(keys: list[str], code: str) -> dict[str, list[str]]:
+    """Synthetic values for each session key (never client data). `*_id` keys get ids of
+    seeded rows. A key the code turns into a function name (`'notify_by_' . $channel`) gets
+    the suffixes of the functions that exist with that prefix, so every recorded branch is a
+    real one; which branch production takes is still decided at runtime, never guessed."""
+    defined = re.findall(r"function\s+(\w+)\s*\(", code)
+    dispatch: list[str] = []
+    for prefix in dict.fromkeys(_DYN_PREFIX.findall(code)):
+        dispatch += [f[len(prefix) :] for f in defined if f.startswith(prefix) and f != prefix]
+    out: dict[str, list[str]] = {}
+    used_dispatch = False
+    for k in keys:
+        low = k.lower()
+        if low in ("id", "uid", "userid") or low.endswith("_id"):
+            out[k] = ["1", "2"]
+        elif dispatch and not used_dispatch:
+            out[k] = dispatch[:3]
+            used_dispatch = True
+        elif any(w in low for w in ("lang", "locale")):
+            out[k] = ["en", "de"]
+        else:
+            out[k] = [f"{low}-1", f"{low}-2"]
+    return out
+
+
+def http_stubs(code: str, edges: list[Any]) -> tuple[list[dict[str, Any]], str]:
+    """The services the endpoint calls, as stub targets: (stubs, problem or "").
+    Addresses come from string constants and literals in the code, and from the graph's
+    CALLS_HTTP edges (which also name the endpoint called, for its recorded responses)."""
+    bases = {m.group(2) for m in _URL_CONST.finditer(code)} | {
+        m.group(1) for m in _URL_LITERAL.finditer(code)
+    }
+    calls = [
+        {"url": str(e.props.get("url") or ""), "method": str(e.props.get("method") or "ANY"),
+         "endpoint": e.dst}
+        for e in edges
+    ]  # fmt: skip
+    for c in calls:
+        m = re.match(r"https?://[^/]+", c["url"])
+        if m:
+            bases.add(m.group(0))
+    if not bases:
+        return [], "calls another service at an address that is not a static string: needs a person"
+    stubs, problems = [], []
+    for b in sorted(bases):
+        scheme, _, hostport = b.partition("://")
+        if scheme.lower() == "https":
+            problems.append(f"calls {b} over HTTPS: a TLS stub is not built yet")
+            continue
+        host, _, port = hostport.partition(":")
+        if host in ("localhost", "127.0.0.1"):
+            problems.append(f"calls {b} on the app's own host: needs a person")
+            continue
+        stubs.append(
+            {"base": b, "host": host, "port": int(port or 80),
+             "calls": [c for c in calls if c["url"].startswith(b)]}
+        )  # fmt: skip
+    return stubs, "; ".join(problems)
 
 
 SEED_N = 3  # base rows per table
@@ -240,6 +321,21 @@ def make_cases(spec: EndpointSpec) -> list[Case]:
                 cases.append(
                     Case(f"get-j{i}", "GET", path, query={gets[0]: v}, why=f"{why} ({why_all})")
                 )
+    if spec.session_values:
+        first = {k: v[0] for k, v in spec.session_values.items()}
+        for c in cases:
+            c.session = dict(first)
+        base = cases[0]
+        for j in range(1, max(len(v) for v in spec.session_values.values())):
+            alt = {k: v[min(j, len(v) - 1)] for k, v in spec.session_values.items()}
+            cases.append(
+                Case(f"session-{j}", base.method, path, dict(base.query), dict(base.form),
+                     why=f"session {alt}", session=alt)
+            )  # fmt: skip
+        cases.append(
+            Case("no-session", base.method, path, dict(base.query), dict(base.form),
+                 why="no session cookie (not logged in)", session=None)
+        )  # fmt: skip
     for i, c in enumerate(cases):
         c.hidden = i % 3 == 2
     return cases

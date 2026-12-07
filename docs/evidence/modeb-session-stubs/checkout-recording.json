@@ -1,0 +1,545 @@
+{
+ "endpoint": "/checkout.php",
+ "stubs": [
+  {
+   "host": "billing.internal",
+   "port": 80,
+   "responses": [
+    {
+     "method": "ANY",
+     "path": "/api/invoice",
+     "status": 200,
+     "source": "recorded response of Endpoint:billing-api:ANY /api/invoice"
+    }
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "id": "post-0",
+   "method": "POST",
+   "path": "/checkout.php",
+   "query": {},
+   "form": {
+    "total": "1"
+   },
+   "hidden": false,
+   "why": "existing row",
+   "session": {
+    "notify_channel": "email",
+    "user_id": "1"
+   }
+  },
+  {
+   "id": "post-1",
+   "method": "POST",
+   "path": "/checkout.php",
+   "query": {},
+   "form": {
+    "total": "2"
+   },
+   "hidden": false,
+   "why": "another existing row",
+   "session": {
+    "notify_channel": "email",
+    "user_id": "1"
+   }
+  },
+  {
+   "id": "post-2",
+   "method": "POST",
+   "path": "/checkout.php",
+   "query": {},
+   "form": {
+    "total": "999"
+   },
+   "hidden": true,
+   "why": "no such row",
+   "session": {
+    "notify_channel": "email",
+    "user_id": "1"
+   }
+  },
+  {
+   "id": "post-3",
+   "method": "POST",
+   "path": "/checkout.php",
+   "query": {},
+   "form": {
+    "total": "abc"
+   },
+   "hidden": false,
+   "why": "not a number",
+   "session": {
+    "notify_channel": "email",
+    "user_id": "1"
+   }
+  },
+  {
+   "id": "post-4",
+   "method": "POST",
+   "path": "/checkout.php",
+   "query": {},
+   "form": {
+    "total": "2x"
+   },
+   "hidden": false,
+   "why": "numeric prefix (PHP juggling)",
+   "session": {
+    "notify_channel": "email",
+    "user_id": "1"
+   }
+  },
+  {
+   "id": "post-5",
+   "method": "POST",
+   "path": "/checkout.php",
+   "query": {},
+   "form": {
+    "total": "3"
+   },
+   "hidden": true,
+   "why": "third row",
+   "session": {
+    "notify_channel": "email",
+    "user_id": "1"
+   }
+  },
+  {
+   "id": "post-6",
+   "method": "POST",
+   "path": "/checkout.php",
+   "query": {},
+   "form": {
+    "total": "-1"
+   },
+   "hidden": false,
+   "why": "negative",
+   "session": {
+    "notify_channel": "email",
+    "user_id": "1"
+   }
+  },
+  {
+   "id": "post-missing",
+   "method": "POST",
+   "path": "/checkout.php",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "input missing",
+   "session": {
+    "notify_channel": "email",
+    "user_id": "1"
+   }
+  },
+  {
+   "id": "get-no-input",
+   "method": "GET",
+   "path": "/checkout.php",
+   "query": {},
+   "form": {},
+   "hidden": true,
+   "why": "GET without POST data",
+   "session": {
+    "notify_channel": "email",
+    "user_id": "1"
+   }
+  },
+  {
+   "id": "session-1",
+   "method": "POST",
+   "path": "/checkout.php",
+   "query": {},
+   "form": {
+    "total": "1"
+   },
+   "hidden": false,
+   "why": "session {'notify_channel': 'sms', 'user_id': '2'}",
+   "session": {
+    "notify_channel": "sms",
+    "user_id": "2"
+   }
+  },
+  {
+   "id": "no-session",
+   "method": "POST",
+   "path": "/checkout.php",
+   "query": {},
+   "form": {
+    "total": "1"
+   },
+   "hidden": false,
+   "why": "no session cookie (not logged in)",
+   "session": null
+  }
+ ],
+ "results": [
+  {
+   "id": "post-0",
+   "hidden": false,
+   "status": 302,
+   "location": "thanks.php?order=4",
+   "session_after": {
+    "notify_channel": "email",
+    "user_id": "1"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "host": "billing.internal",
+     "path": "/api/invoice",
+     "query": {},
+     "body": {
+      "order_id": "4"
+     }
+    }
+   ],
+   "mail": [
+    {
+     "to": "orders@example.com",
+     "subject": "Order 4",
+     "body": "Thanks for your order"
+    }
+   ],
+   "db_diff": {
+    "orders": {
+     "added": [
+      {
+       "created_at": "2026-12-07 07:22:42",
+       "id": 4,
+       "status": "pending",
+       "total": "1.00",
+       "user_id": 1
+      }
+     ],
+     "removed": []
+    }
+   }
+  },
+  {
+   "id": "post-1",
+   "hidden": false,
+   "status": 302,
+   "location": "thanks.php?order=4",
+   "session_after": {
+    "notify_channel": "email",
+    "user_id": "1"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "host": "billing.internal",
+     "path": "/api/invoice",
+     "query": {},
+     "body": {
+      "order_id": "4"
+     }
+    }
+   ],
+   "mail": [
+    {
+     "to": "orders@example.com",
+     "subject": "Order 4",
+     "body": "Thanks for your order"
+    }
+   ],
+   "db_diff": {
+    "orders": {
+     "added": [
+      {
+       "created_at": "2026-12-07 07:22:42",
+       "id": 4,
+       "status": "pending",
+       "total": "2.00",
+       "user_id": 1
+      }
+     ],
+     "removed": []
+    }
+   }
+  },
+  {
+   "id": "post-2",
+   "hidden": true,
+   "status": 302,
+   "location": "thanks.php?order=4",
+   "session_after": {
+    "notify_channel": "email",
+    "user_id": "1"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "host": "billing.internal",
+     "path": "/api/invoice",
+     "query": {},
+     "body": {
+      "order_id": "4"
+     }
+    }
+   ],
+   "mail": [
+    {
+     "to": "orders@example.com",
+     "subject": "Order 4",
+     "body": "Thanks for your order"
+    }
+   ],
+   "db_diff": {
+    "orders": {
+     "added": [
+      {
+       "created_at": "2026-12-07 07:22:42",
+       "id": 4,
+       "status": "pending",
+       "total": "999.00",
+       "user_id": 1
+      }
+     ],
+     "removed": []
+    }
+   }
+  },
+  {
+   "id": "post-3",
+   "hidden": false,
+   "status": 302,
+   "location": "thanks.php?order=0",
+   "session_after": {
+    "notify_channel": "email",
+    "user_id": "1"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "host": "billing.internal",
+     "path": "/api/invoice",
+     "query": {},
+     "body": {
+      "order_id": "0"
+     }
+    }
+   ],
+   "mail": [
+    {
+     "to": "orders@example.com",
+     "subject": "Order 0",
+     "body": "Thanks for your order"
+    }
+   ],
+   "db_diff": {}
+  },
+  {
+   "id": "post-4",
+   "hidden": false,
+   "status": 302,
+   "location": "thanks.php?order=0",
+   "session_after": {
+    "notify_channel": "email",
+    "user_id": "1"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "host": "billing.internal",
+     "path": "/api/invoice",
+     "query": {},
+     "body": {
+      "order_id": "0"
+     }
+    }
+   ],
+   "mail": [
+    {
+     "to": "orders@example.com",
+     "subject": "Order 0",
+     "body": "Thanks for your order"
+    }
+   ],
+   "db_diff": {}
+  },
+  {
+   "id": "post-5",
+   "hidden": true,
+   "status": 302,
+   "location": "thanks.php?order=4",
+   "session_after": {
+    "notify_channel": "email",
+    "user_id": "1"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "host": "billing.internal",
+     "path": "/api/invoice",
+     "query": {},
+     "body": {
+      "order_id": "4"
+     }
+    }
+   ],
+   "mail": [
+    {
+     "to": "orders@example.com",
+     "subject": "Order 4",
+     "body": "Thanks for your order"
+    }
+   ],
+   "db_diff": {
+    "orders": {
+     "added": [
+      {
+       "created_at": "2026-12-07 07:22:43",
+       "id": 4,
+       "status": "pending",
+       "total": "3.00",
+       "user_id": 1
+      }
+     ],
+     "removed": []
+    }
+   }
+  },
+  {
+   "id": "post-6",
+   "hidden": false,
+   "status": 302,
+   "location": "thanks.php?order=4",
+   "session_after": {
+    "notify_channel": "email",
+    "user_id": "1"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "host": "billing.internal",
+     "path": "/api/invoice",
+     "query": {},
+     "body": {
+      "order_id": "4"
+     }
+    }
+   ],
+   "mail": [
+    {
+     "to": "orders@example.com",
+     "subject": "Order 4",
+     "body": "Thanks for your order"
+    }
+   ],
+   "db_diff": {
+    "orders": {
+     "added": [
+      {
+       "created_at": "2026-12-07 07:22:43",
+       "id": 4,
+       "status": "pending",
+       "total": "-1.00",
+       "user_id": 1
+      }
+     ],
+     "removed": []
+    }
+   }
+  },
+  {
+   "id": "post-missing",
+   "hidden": false,
+   "status": 302,
+   "location": "thanks.php?order=0",
+   "session_after": {
+    "notify_channel": "email",
+    "user_id": "1"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "host": "billing.internal",
+     "path": "/api/invoice",
+     "query": {},
+     "body": {
+      "order_id": "0"
+     }
+    }
+   ],
+   "mail": [
+    {
+     "to": "orders@example.com",
+     "subject": "Order 0",
+     "body": "Thanks for your order"
+    }
+   ],
+   "db_diff": {}
+  },
+  {
+   "id": "get-no-input",
+   "hidden": true,
+   "status": 200,
+   "location": null,
+   "session_after": {
+    "notify_channel": "email",
+    "user_id": "1"
+   },
+   "outbound": [],
+   "mail": [],
+   "db_diff": {}
+  },
+  {
+   "id": "session-1",
+   "hidden": false,
+   "status": 302,
+   "location": "thanks.php?order=4",
+   "session_after": {
+    "notify_channel": "sms",
+    "user_id": "2"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "host": "billing.internal",
+     "path": "/api/invoice",
+     "query": {},
+     "body": {
+      "order_id": "4"
+     }
+    }
+   ],
+   "mail": [],
+   "db_diff": {
+    "orders": {
+     "added": [
+      {
+       "created_at": "2026-12-07 07:22:43",
+       "id": 4,
+       "status": "pending",
+       "total": "1.00",
+       "user_id": 2
+      }
+     ],
+     "removed": []
+    }
+   }
+  },
+  {
+   "id": "no-session",
+   "hidden": false,
+   "status": 500,
+   "location": null,
+   "session_after": {},
+   "outbound": [
+    {
+     "method": "POST",
+     "host": "billing.internal",
+     "path": "/api/invoice",
+     "query": {},
+     "body": {
+      "order_id": "0"
+     }
+    }
+   ],
+   "mail": [],
+   "db_diff": {}
+  }
+ ]
+}

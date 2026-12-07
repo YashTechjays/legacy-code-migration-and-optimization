@@ -54,10 +54,12 @@ def test_spec_facts_for_the_invoice_endpoint(demo: Any) -> None:
     assert any(c.form.get("order_id") == "2x" for c in s.cases)  # PHP juggling case
 
 
-def test_session_and_http_endpoints_are_gated(demo: Any) -> None:
+def test_session_and_http_endpoints_are_primed_and_stubbed(demo: Any) -> None:
     s = _spec(demo, "shop-web")
-    assert s.session and any("SESSION" in u for u in s.unsupported)
-    assert any("HTTP" in u for u in s.unsupported)
+    assert s.session and not s.unsupported  # no longer gated
+    assert s.session_values == {"notify_channel": ["email", "sms"], "user_id": ["1", "2"]}
+    assert [st["host"] for st in s.stubs] == ["billing.internal"] and s.mail
+    assert {c.id for c in s.cases} >= {"session-1", "no-session"}
 
 
 def test_seed_is_synthetic_and_consistent() -> None:

@@ -41,6 +41,7 @@ from lma.verification.ladder import DEFAULT_NOT_RUN, Ladder, status_for
 from lma.verification.review import Reviewer, ReviewOutcome, apply_review
 
 Log = Callable[[str, dict[str, Any]], None]
+_SKEL = Path(__file__).parent / "skeleton"  # helpers copied into the output repo
 REQUIRED = (1, 3, 4)  # compile, recorded behaviour, database diff
 
 SKELETON = {
@@ -69,6 +70,8 @@ for _m in pkgutil.iter_modules(routes.__path__):
     if hasattr(_mod, "router"):
         app.include_router(_mod.router)
 ''',
+    "app/session.py": (_SKEL / "session.py").read_text(),
+    "app/mail.py": (_SKEL / "mail.py").read_text(),
     "requirements.txt": "fastapi==0.115.6\nuvicorn==0.34.0\nsqlalchemy==2.0.36\npymysql==1.1.1\n"
     "python-multipart==0.0.20\n",
 }
@@ -110,6 +113,12 @@ def output_repo(m: Manifest, repo: str) -> Path:
         git(["config", "user.email", "lma@localhost"], root)
         git(["add", "-A"], root)
         git(["commit", "-q", "-m", f"skeleton: FastAPI target for {repo} (Mode B, B3)"], root)
+    missing = [rel for rel in SKELETON if not (root / rel).exists()]
+    for rel in missing:  # helpers added after this repo was created (session, mail)
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(SKELETON[rel])
+    if missing:
+        _commit(root, f"skeleton: add {', '.join(missing)}")
     return root
 
 
@@ -159,6 +168,28 @@ def visible_spec(spec: EndpointSpec, recording: dict[str, Any]) -> dict[str, Any
         "Recorded on the legacy runtime against a synthetic database (reset to this seed "
         "before every case). Hidden cases exist and are checked after you finish."
     )
+    contract = []
+    if spec.session:
+        contract.append(
+            "Session: $_SESSION is the PHP session store shared with the legacy app. Use "
+            "app.session.load(request) / app.session.save(request, data) (PHPSESSID cookie). "
+            "Each case's `session` is the session before the request (null: no cookie); "
+            "recorded `session_after` must match."
+        )
+    if spec.stubs:
+        contract.append(
+            "Other services: calls go to the same host names as in the legacy code (read the "
+            "base URL from an environment variable, defaulting to the legacy value); in the "
+            "sandbox they reach stubs. Recorded `outbound` lists every call (method, host, "
+            "path, query, body): make the same calls in the same order."
+        )
+    if spec.mail:
+        contract.append(
+            "Mail: PHP mail() becomes app.mail.send(to, subject, body). Recorded `mail` lists "
+            "the messages (to, subject, body) and must match."
+        )
+    if contract:
+        d["contract"] = contract
     return d
 
 
@@ -495,6 +526,7 @@ async def run_modeb(
                 log("unit_unchanged", {"unit": s.route})
                 continue
             todo.append((s, hashes, s_changed))
+        harness.recordings = base / "recordings"
         if todo:
             harness.start(todo[0][0].database)
         for s, hashes, s_changed in todo:

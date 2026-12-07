@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 from dataclasses import dataclass
@@ -11,7 +12,7 @@ from typing import Any
 from lma.ingest.manifest import Manifest
 from lma.modeb.compare import compare_all
 from lma.modeb.spec import SEED_N, EndpointSpec, seed_rows, table_columns
-from lma.modeb.stack import PY_IMAGE, SOCKET_DIR, Stack, StackError
+from lma.modeb.stack import PY_IMAGE, SMTP_PORT, SOCKET_DIR, Stack, StackError
 
 _SQL_OBJECT = re.compile(
     r"CREATE\s+(?:OR\s+REPLACE\s+)?(?:DEFINER\s*=\s*\S+\s+)?"
@@ -39,6 +40,37 @@ def init_sql(m: Manifest) -> tuple[str, list[str]]:
     return "\n\n".join(parts) + "\n", sources
 
 
+def _slug(repo: str, route: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", f"{repo}-{route}".lower()).strip("-")
+
+
+def stub_responses(spec: EndpointSpec, recordings: Path | None) -> list[dict[str, Any]]:
+    """What each stubbed service answers: for a call the graph links to another repo's
+    endpoint (CALLS_HTTP), that endpoint's own recorded 200 response when it has been
+    recorded; otherwise the driver's default (200, `{}`), and the evidence says so."""
+    out = []
+    for st in spec.stubs:
+        responses = []
+        for c in st["calls"]:
+            path = "/" + c["url"].split("://", 1)[-1].partition("/")[2]
+            parts = str(c["endpoint"]).split(":", 2)  # Endpoint:<repo>:<METHOD> <route>
+            r = None
+            if recordings is not None and len(parts) == 3 and " " in parts[2]:
+                f = recordings / f"{_slug(parts[1], parts[2].split(' ', 1)[1])}.json"
+                if f.is_file():
+                    rec = json.loads(f.read_text())
+                    r = next((x for x in rec["results"] if x["status"] == 200), None)
+            responses.append(
+                {"method": "ANY", "path": path.split("?")[0],
+                 "status": r["status"] if r else 200,
+                 "content_type": (r["content_type"] or "text/html") if r else "application/json",
+                 "body": r["body"] if r else "{}",
+                 "source": f"recorded response of {c['endpoint']}" if r else "default stub"}
+            )  # fmt: skip
+        out.append({"host": st["host"], "port": st["port"], "responses": responses})
+    return out
+
+
 @dataclass
 class Harness:
     manifest: Manifest
@@ -48,6 +80,7 @@ class Harness:
     tables: list[str] | None = None
     cols: dict[str, list[tuple[str, str]]] | None = None
     sql_sources: list[str] | None = None
+    recordings: Path | None = None  # earlier recordings: answers for the HTTP stubs
 
     def start(self, database: str) -> None:
         self.work.mkdir(parents=True, exist_ok=True)
@@ -76,13 +109,18 @@ class Harness:
             "seed": seed,
             "base_url": f"http://127.0.0.1:{port}",
             "cases": cases,
+            "session": spec.session,
+            "stubs": stub_responses(spec, self.recordings),
+            "mail": spec.mail,
+            "smtp_port": SMTP_PORT,
         }
 
     def record(
         self, spec: EndpointSpec, image: str, src: Path, env: dict[str, str]
     ) -> dict[str, Any]:
         work = self.work / f"legacy-{spec.slug}"
-        app = self.stack.start_php(image, src, {spec.pattern: spec.script}, env, work)
+        hosts = [st["host"] for st in spec.stubs]
+        app = self.stack.start_php(image, src, {spec.pattern: spec.script}, env, work, hosts=hosts)
         try:
             seed = self.seed_for(spec)
             out = self.stack.drive(app, work, self._payload(spec, 8000, True, seed))
@@ -98,6 +136,17 @@ class Harness:
             r["hidden"] = r["id"] in hidden
         return {
             "endpoint": spec.route,
+            "stubs": [
+                {
+                    "host": st["host"],
+                    "port": st["port"],
+                    "responses": [
+                        {k: r[k] for k in ("method", "path", "status", "source")}
+                        for r in st["responses"]
+                    ],
+                }
+                for st in self._payload(spec, 8000, True, [])["stubs"]
+            ],
             "image": image,
             "results": out["results"],
             "php_errors": errors[-4000:],
@@ -117,7 +166,9 @@ class Harness:
             "DATABASE_URL": f"mysql+pymysql://root@localhost/{self.database}"
             f"?unix_socket={SOCKET_DIR}/mysqld.sock&charset=utf8mb4"
         }
-        app = self.stack.start_python(app_dir, env)
+        app = self.stack.start_python(
+            app_dir, env, work=work, hosts=[st["host"] for st in spec.stubs]
+        )
         try:
             out = self.stack.drive(
                 app, work, self._payload(spec, 8001, hidden, recording["seed"]), timeout=300

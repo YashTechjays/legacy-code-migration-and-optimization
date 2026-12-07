@@ -37,6 +37,15 @@ def body_equal(a: str, b: str, kind: str) -> tuple[bool, str]:
     return norm_text(a) == norm_text(b), "body"
 
 
+def _side(key: str, v: Any) -> Any:
+    """Side effects compared as values: a missing session is an empty one; outbound calls
+    compare method, host, path, query and body (headers vary by HTTP client)."""
+    if key == "session_after":
+        return {k: str(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else x
+                for k, x in (v or {}).items()}  # fmt: skip
+    return v or []
+
+
 def compare_case(rec: dict[str, Any], got: dict[str, Any]) -> list[str]:
     out = []
     if rec["status"] != got["status"]:
@@ -48,6 +57,18 @@ def compare_case(rec: dict[str, Any], got: dict[str, Any]) -> list[str]:
     ok, what = body_equal(rec["body"], got["body"], rec["content_type"])
     if not ok:
         out.append(f"{what} differs: got {got['body'][:300]!r}, recorded {rec['body'][:300]!r}")
+    for key, what in (
+        ("session_after", "session after the request"),
+        ("outbound", "calls to other services"),
+        ("mail", "mail sent"),
+    ):
+        if key not in rec:
+            continue
+        if norm_json(_side(key, rec.get(key))) != norm_json(_side(key, got.get(key))):
+            out.append(
+                f"{what} differs: got {json.dumps(got.get(key))[:300]}, "
+                f"recorded {json.dumps(rec.get(key))[:300]}"
+            )
     if norm_json(rec["db_diff"]) != norm_json(got["db_diff"]):
         out.append(
             f"database changes differ: got {json.dumps(got['db_diff'])[:400]}, "
