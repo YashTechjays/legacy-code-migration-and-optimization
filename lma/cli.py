@@ -10,6 +10,7 @@ lma demo [dir]                       ingest demo-targets/, then ask the 3 demo q
 lma doctor                           pre-demo checks (Neo4j, project, Claude login)
 lma eval [--cases ...week3.yaml]     golden set: code-based pass/fail, agent vs no-agent baseline
 lma eval-report <run.json>...        Markdown tables from eval results (per model, per tag)
+lma eval-repeats <run.json>...       spread over repeats: CIs, pass^k, flaky cases
 lma ui                               demo web page on http://127.0.0.1:8420 (live runs + evidence)
 lma fetch <dir> [--packages]         clone the manifest's git repos (+ NuGet packages)
 lma triage <dir> --solution <sln>    .NET triage: reuse/refactor/rewrite per project + hotspots
@@ -50,6 +51,8 @@ from lma.evals.metrics import (
     merge_runs,
     summarise_run,
 )
+from lma.evals.repeats import markdown as repeats_markdown
+from lma.evals.repeats import repeat_report, stratified_sample
 from lma.gateway.base import GatewayError
 from lma.gateway.claude_code import AuthError, claude_login_status
 from lma.gateway.gateway import ModelGateway
@@ -514,19 +517,29 @@ def _eval_printer(rec: dict[str, Any]) -> None:
         console.print(f"  [yellow]citation check rejected attempt {rec['attempt']}; retrying[/]")
 
 
+def _write_skip(dest: Path, cases_file: Path, model: str, worker: str | None, reason: str) -> None:
+    """A result file for a run that could not start (missing key, server down)."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    rel = cases_file.relative_to(REPO_ROOT) if cases_file.is_relative_to(REPO_ROOT) else cases_file
+    dest.write_text(json.dumps({"cases_file": str(rel), "model": model, "worker": worker,
+                                "skipped": reason, "cases": []}, indent=1))  # fmt: skip
+    console.print(f"[dim]skip recorded in {dest}[/]")
+
+
 class EvalBudgetExceeded(Exception):
     """`lma eval --max-cost`: the run stopped after the case that crossed the cap."""
 
 
 def _run_eval_cases(
     cases: list[Case], opts: SessionOptions, trace: RunTrace, rows: list[dict[str, Any]],
-    max_cost: float | None = None,
+    max_cost: float | None = None, repeat: int = 1,
 ) -> None:  # fmt: skip
     """Run the cases (one workflow session per project), scoring each answer into `rows`
-    as it arrives. With `max_cost`, raise EvalBudgetExceeded after the case that takes the
-    run's API-equivalent cost over the cap; the rows scored so far stay in `rows`."""
+    as it arrives (tagged with `repeat`). With `max_cost`, raise EvalBudgetExceeded after
+    the case that takes the run's API-equivalent cost (all rows so far, every repeat) over
+    the cap; the rows scored so far stay in `rows`."""
     s = get_settings()
-    spent = 0.0
+    spent = sum(float(r.get("cost_usd") or 0.0) for r in rows)
     for project in dict.fromkeys(c.project for c in cases):
         group = iter([c for c in cases if c.project == project])
 
@@ -540,7 +553,8 @@ def _run_eval_cases(
             base = case_metrics(case, briefing, None)
             cost = float(o.totals.get("cost_usd") or 0.0)
             rows.append({
-                "id": case.id, "project": case.project, "tags": list(case.tags),
+                "id": case.id, "repeat": repeat, "project": case.project,
+                "tags": list(case.tags),
                 "question": case.question, "agent_pass": agent["pass"],
                 "agent_failures": agent["failures"], "baseline_pass": base["pass"],
                 "baseline_failures": base["failures"], "attempts": st.get("attempts"),
@@ -552,7 +566,8 @@ def _run_eval_cases(
             })  # fmt: skip
             spent += cost
             mark = "[green]PASS[/]" if agent["pass"] else "[red]FAIL[/]"
-            console.print(f"  {mark} {case.id} ({o.seconds:.1f}s, ${cost:.3f}, run ${spent:.2f})"
+            console.print(f"  {mark} {case.id} #{repeat} ({o.seconds:.1f}s, ${cost:.3f}, "
+                          f"run ${spent:.2f})"
                           + (f" [red]{escape('; '.join(agent['failures']))}[/]"
                              if agent["failures"] else ""))  # fmt: skip
             if max_cost is not None and spent > max_cost:
@@ -590,28 +605,61 @@ def eval_golden(
     out: Annotated[
         Path | None, typer.Option(help="results JSON (default runs/eval-<ts>.json)")
     ] = None,
+    repeats: Annotated[
+        int, typer.Option("--repeats", min=1, max=20, help="run every selected case N times")
+    ] = 1,
+    same_cases: Annotated[
+        list[Path] | None,
+        typer.Option(
+            "--same-cases",
+            exists=True,
+            dir_okay=False,
+            help="keep only the case ids found in these `lma eval` result JSONs",
+        ),
+    ] = None,
+    sample: Annotated[
+        int | None,
+        typer.Option("--sample", min=1, help="stratified sample of N cases (by project)"),
+    ] = None,
+    seed: Annotated[int, typer.Option(help="seed of --sample")] = 1,
 ) -> None:
     """Golden set: each case runs through the workflow; code-based checks score the answer
     and, as a no-agent baseline, the deterministic graph briefing alone. Also reports
-    citation precision, cross-repo link recall, cost and latency (lma/evals/metrics.py)."""
+    citation precision, cross-repo link recall, cost and latency (lma/evals/metrics.py).
+    With --repeats N each case runs N times (`lma eval-repeats` reports the spread)."""
     cases = load_cases(cases_file)
     if only:
         cases = [c for c in cases if c.id in only or c.project in only or set(c.tags) & set(only)]
+    if same_cases:
+        keep = {r["id"] for f in same_cases
+                for r in json.loads(f.read_text(encoding="utf-8")).get("cases", [])}  # fmt: skip
+        cases = [c for c in cases if c.id in keep]
+    if sample:
+        cases = stratified_sample(cases, sample, seed)
     if not cases:
         console.print("[yellow]no cases selected[/]")
         raise typer.Exit(1)
     trace = RunTrace(RUNS_DIR, _eval_printer)
     opts = SessionOptions(worker=worker, model=model, checkpointer=checkpointer, cwd=RUNS_DIR)
+    stamp = time.strftime("%Y%m%dT%H%M%S")
+    dest = out or RUNS_DIR / f"eval-{stamp}.json"
     t0 = time.monotonic()
     rows: list[dict[str, Any]] = []
     stopped = None
     try:
-        _run_eval_cases(cases, opts, trace, rows, max_cost)
+        for rep in range(1, repeats + 1):
+            if repeats > 1:
+                console.print(f"[bold]repeat {rep}/{repeats}[/]")
+            _run_eval_cases(cases, opts, trace, rows, max_cost, repeat=rep)
     except EvalBudgetExceeded as e:
         stopped = str(e)
         console.print(f"[yellow]stopped: {escape(stopped)}; writing partial results[/]")
     except WorkerUnavailable as e:
-        console.print(f"[yellow]skipped: {escape(str(e))}[/]")
+        # e.g. no GEMINI_API_KEY: record the skip (no cases, nothing spent) and exit 0, so a
+        # script that runs several models goes on with the next one
+        reason = str(e)
+        console.print(f"[yellow]skipped {escape(model or worker or 'run')}: {escape(reason)}[/]")
+        _write_skip(dest, cases_file, model or get_settings().lma_default_model, worker, reason)
         raise typer.Exit(0) from e
     except AuthError as e:
         console.print(f"[red]AUTH: {escape(str(e))}[/]")
@@ -648,8 +696,6 @@ def eval_golden(
                   f"{', '.join(models)} · by tag: "
                   + ", ".join(f"{t} {v['agent']}/{v['total']} (base {v['baseline']})"
                               for t, v in by_tag.items()))  # fmt: skip
-    stamp = time.strftime("%Y%m%dT%H%M%S")
-    dest = out or RUNS_DIR / f"eval-{stamp}.json"
     dest.parent.mkdir(parents=True, exist_ok=True)
     trace_rel = (
         trace.path.relative_to(REPO_ROOT) if trace.path.is_relative_to(REPO_ROOT) else trace.path
@@ -658,10 +704,14 @@ def eval_golden(
         "cases_file": str(cases_file.relative_to(REPO_ROOT) if cases_file.is_relative_to(REPO_ROOT)
                           else cases_file),
         "model": model or get_settings().lma_default_model, "models": models,
-        "selected": len(cases), "stopped": stopped,
+        "selected": len(cases), "repeats": repeats, "stopped": stopped,
         "trace": str(trace_rel), "seconds": wall, "agent": agent, "baseline": base,
         "by_tag": by_tag, "metrics": metrics, "cases": rows,
     }, indent=1, default=str))  # fmt: skip
+    if repeats > 1:
+        label = model or get_settings().lma_default_model
+        spread = repeat_report([{"label": label, "cases": rows}])
+        console.print(repeats_markdown(spread), markup=False, highlight=False)
     console.print(f"[dim]results {dest} · trace {trace_rel}[/]")
 
 
@@ -678,6 +728,12 @@ def eval_report(
     parts = []
     for f in results:
         data = json.loads(f.read_text(encoding="utf-8"))
+        if data.get("skipped"):
+            console.print(f"[yellow]{f.name}: {data.get('model')} skipped ({data['skipped']})[/]")
+            continue
+        if int(data.get("repeats") or 1) > 1:
+            console.print(f"[red]{f}: a --repeats run; use `lma eval-repeats`[/]")
+            raise typer.Exit(1)
         if "metrics" not in data:
             console.print(f"[red]{f}: no metrics (a run from before Week 3?)[/]")
             raise typer.Exit(1)
@@ -692,6 +748,52 @@ def eval_report(
         text += f"\n### Failed cases: {r['label']}\n\n{failure_table(r)}\n"
     if out:
         out.write_text(text + "\n", encoding="utf-8")
+        console.print(f"[dim]wrote {out}[/]")
+    else:
+        console.print(text, markup=False, highlight=False)
+
+
+@app.command("eval-repeats")
+def eval_repeats(
+    results: Annotated[
+        list[Path], typer.Argument(exists=True, dir_okay=False, help="`lma eval` result JSONs")
+    ],
+    common: Annotated[
+        bool, typer.Option(help="also report on the case ids every model ran")
+    ] = True,
+    out: Annotated[Path | None, typer.Option(help="write the Markdown here")] = None,
+    json_out: Annotated[Path | None, typer.Option("--json", help="write the numbers here")] = None,
+) -> None:
+    """Spread over repeated runs (lma/evals/repeats.py): per model mean accuracy, per-pass
+    min/max, 95% intervals (bootstrap over cases, Wilson), pass^k, pass@k, flaky cases;
+    the same for citation precision, link recall, cost and latency. Trials of one case are
+    pooled across files of the same model, in the order given. No model call."""
+    runs, skipped = [], []
+    for f in results:
+        data = json.loads(f.read_text(encoding="utf-8"))
+        label = data.get("model") or f.stem
+        if data.get("skipped"):
+            skipped.append(f"- {label}: skipped ({data['skipped']})")
+            continue
+        runs.append({"label": label, "cases": data.get("cases", [])})
+    report = repeat_report(runs)
+    text = "### All trials each model ran\n\n" + repeats_markdown(report)
+    data_out: dict[str, Any] = {"all": report}
+    if common and len(report) > 1:
+        per_label: dict[str, set[str]] = {}
+        for run in runs:
+            per_label.setdefault(run["label"], set()).update(r["id"] for r in run["cases"])
+        ids = set.intersection(*(v for v in per_label.values() if v))
+        shared = repeat_report(runs, ids)
+        data_out["common"] = {"case_ids": sorted(ids), "models": shared}
+        text += f"\n### Like for like: the {len(ids)} cases every model ran\n\n"
+        text += repeats_markdown(shared)
+    if skipped:
+        text += "\n### Skipped runs\n\n" + "\n".join(skipped) + "\n"
+    if json_out:
+        json_out.write_text(json.dumps(data_out, indent=1), encoding="utf-8")
+    if out:
+        out.write_text(text, encoding="utf-8")
         console.print(f"[dim]wrote {out}[/]")
     else:
         console.print(text, markup=False, highlight=False)
