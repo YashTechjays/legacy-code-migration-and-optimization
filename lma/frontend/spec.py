@@ -110,6 +110,9 @@ def parse_aspx(text: str, path: str) -> dict[str, Any]:
     """Web Forms server controls -> the fields, buttons and links they render. Rendered
     names are mangled by the page at runtime (ctl00$...), so names here are the control IDs."""
     out = parse_markup(_ASP.sub("", text), path)
+    server_forms = re.findall(r"<form\b[^>]*runat\s*=\s*[\"']?server", text, re.I)
+    for f in out["forms"][: len(server_forms)]:
+        f["method"] = "post"  # ASP.NET renders a server form as a post back to the page
     required = {
         _attrs(m.group(2)).get("controltovalidate", "")
         for m in _ASP.finditer(text)
@@ -227,7 +230,7 @@ def source_kind(script: str) -> str:
         return "webforms"
     if ext in RAZOR:
         return "razor"
-    return "php"
+    return "php" if ext in PHP_KINDS else "other"
 
 
 def pages(g: IRGraph, repo: str) -> list[tuple[str, str, str]]:
