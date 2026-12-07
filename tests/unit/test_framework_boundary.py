@@ -24,6 +24,7 @@ CORE = [
     "delivery",
     "modeb",
     "optimize",
+    "summarise",
 ]
 FORBIDDEN = ("langgraph", "langchain", "langchain_core", "claude_agent_sdk")
 

@@ -1,0 +1,2425 @@
+{
+ "project": "demo",
+ "model": "claude-opus-5-5",
+ "worker": "claude",
+ "filters": {
+  "repo": null,
+  "path": null,
+  "max_level": "repo"
+ },
+ "caps": {
+  "max_calls": 200,
+  "max_cost_usd": 1.5,
+  "concurrency": 4
+ },
+ "stats": {
+  "units": 44,
+  "hits": 0,
+  "calls": 44,
+  "cost_usd": 1.4062644,
+  "calls_without_cost": 0,
+  "skipped_cap": 0,
+  "skipped_stale": 0,
+  "skipped_children": 0,
+  "not_cached": 0,
+  "failed": 0,
+  "redactions": 2,
+  "injection_units": [],
+  "claims_kept": 228,
+  "claims_dropped": 0,
+  "by_level": {
+   "function": {
+    "call": 21
+   },
+   "file": {
+    "call": 12
+   },
+   "module": {
+    "call": 8
+   },
+   "repo": {
+    "call": 3
+   }
+  },
+  "seconds": 93.1,
+  "errors": [],
+  "hit_rate": 0.0
+ },
+ "summaries": {
+  "Function:billing-api:billing_db": {
+   "summary": "billing_db provides a single shared connection to the MySQL 'shop' database for the billing API, creating it on first use and reusing it afterwards. It logs in as the 'billing' user with a password read from the BILLING_DB_PASS environment setting. It is used by the invoice-creation code.",
+   "claims": [
+    {
+     "text": "Opens a connection to a MySQL database named 'shop' on the local host, logging in as user 'billing'.",
+     "cite": "[billing-api/inc/db.php:L5-L5]"
+    },
+    {
+     "text": "The database password is taken from the BILLING_DB_PASS environment/config setting rather than hard-coded.",
+     "cite": "[billing-api/inc/db.php:L5-L5]"
+    },
+    {
+     "text": "The connection is created only once per request and then reused for later calls.",
+     "cite": "[billing-api/inc/db.php:L3-L7]"
+    },
+    {
+     "text": "Invoice creation (create_invoice) relies on this function for database access.",
+     "cite": "[billing-api/api/invoice.php:L5-L5]"
+    }
+   ],
+   "unknowns": [
+    "Which tables in the 'shop' database are used through this connection is not shown.",
+    "No error handling or connection options (e.g. error mode, charset) are visible; behaviour on connection failure is unknown.",
+    "How BILLING_DB_PASS is set in each environment is not shown."
+   ],
+   "dropped": [],
+   "node": "Function:billing-api:billing_db",
+   "level": "function",
+   "name": "billing_db",
+   "cite": "[billing-api/inc/db.php:L2-L8]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "uses config/session key BILLING_DB_PASS",
+     "cite": "[billing-api/inc/db.php:L5-L5]"
+    },
+    {
+     "text": "called by create_invoice (Function:billing-api:create_invoice)",
+     "cite": "[billing-api/api/invoice.php:L5-L5]"
+    },
+    {
+     "text": "calls builtins/unknown functions: getenv",
+     "cite": null
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:02:53+00:00"
+  },
+  "Function:billing-api:create_invoice": {
+   "summary": "Creates an invoice for a given order: it looks up the order's customer and total in the orders table and inserts a new invoice with status 'open' into the invoices table, returning the new invoice's ID. It is invoked from the main entry point of the invoice API script.",
+   "claims": [
+    {
+     "text": "Obtains a billing database connection via billing_db().",
+     "cite": "[billing-api/api/invoice.php:L5-L5]"
+    },
+    {
+     "text": "Reads the order's user_id and total from the orders table by order ID.",
+     "cite": "[billing-api/api/invoice.php:L6-L6]"
+    },
+    {
+     "text": "Inserts a new row into the invoices table with the order ID, user ID, amount and status 'open'.",
+     "cite": "[billing-api/api/invoice.php:L9-L9]"
+    },
+    {
+     "text": "Sets the invoice amount equal to the order total and links it to the order's user.",
+     "cite": "[billing-api/api/invoice.php:L10-L10]"
+    },
+    {
+     "text": "Returns the ID of the newly created invoice.",
+     "cite": "[billing-api/api/invoice.php:L11-L11]"
+    },
+    {
+     "text": "Called by the main entry point of api/invoice.php.",
+     "cite": "[billing-api/api/invoice.php:L15-L15]"
+    }
+   ],
+   "unknowns": [
+    "Behaviour when the order ID does not exist: no check is shown, so the outcome of inserting with missing user_id/total is unknown.",
+    "Which database billing_db() connects to and how it is configured is not shown.",
+    "Whether the read and insert run in a transaction, and how errors are handled, is not shown.",
+    "How the order ID is supplied by the main entry point (e.g. from request input) and whether it is validated is not shown."
+   ],
+   "dropped": [],
+   "node": "Function:billing-api:create_invoice",
+   "level": "function",
+   "name": "create_invoice",
+   "cite": "[billing-api/api/invoice.php:L4-L12]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "reads table orders",
+     "cite": "[billing-api/api/invoice.php:L6-L6]"
+    },
+    {
+     "text": "calls Function billing_db (Function:billing-api:billing_db)",
+     "cite": "[billing-api/api/invoice.php:L5-L5]"
+    },
+    {
+     "text": "writes table invoices",
+     "cite": "[billing-api/api/invoice.php:L9-L9]"
+    },
+    {
+     "text": "called by api/invoice.php#main (Function:billing-api:api/invoice.php#main)",
+     "cite": "[billing-api/api/invoice.php:L15-L15]"
+    },
+    {
+     "text": "calls builtins/unknown functions: execute, fetch, lastInsertId, prepare",
+     "cite": null
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:02:54+00:00"
+  },
+  "Function:billing-api:api/invoice.php#main": {
+   "summary": "This script is the web entry point for creating an invoice: it takes an order ID from a POST request, creates an open invoice for that order, and returns the new invoice ID as JSON. The invoice copies the order's customer and total from the orders table into the invoices table.",
+   "claims": [
+    {
+     "text": "The script is reachable as the endpoint /api/invoice.php (any HTTP method).",
+     "cite": "[billing-api/api/invoice.php:L1-L17]"
+    },
+    {
+     "text": "It is also exposed as /api/invoice through a web-server rewrite rule.",
+     "cite": "[billing-api/.htaccess:L2-L2]"
+    },
+    {
+     "text": "It reads the order_id from the POSTed form data, converts it to an integer, and passes it to create_invoice.",
+     "cite": "[billing-api/api/invoice.php:L15-L15]"
+    },
+    {
+     "text": "create_invoice looks up the order's customer (user_id) and total from the orders table in the billing database.",
+     "cite": "[billing-api/api/invoice.php:L5-L8]"
+    },
+    {
+     "text": "It inserts a new invoice with status 'open' into the invoices table, using the order's customer and total as the amount, and returns the new invoice ID.",
+     "cite": "[billing-api/api/invoice.php:L9-L11]"
+    },
+    {
+     "text": "The response is JSON containing the new invoice_id.",
+     "cite": "[billing-api/api/invoice.php:L14-L16]"
+    }
+   ],
+   "unknowns": [
+    "How billing_db() connects to the database (defined in inc/db.php, not shown).",
+    "Behaviour when the order does not exist: no check is shown before the insert, so the outcome depends on database constraints not shown.",
+    "Whether any authentication, authorization or request-method restriction applies to this endpoint.",
+    "Full contents of the .htaccess rewrite rule beyond the cited line.",
+    "Line 17 is included in the entry-point span but its content was not shown."
+   ],
+   "dropped": [],
+   "node": "Function:billing-api:api/invoice.php#main",
+   "level": "function",
+   "name": "api/invoice.php#main",
+   "cite": "[billing-api/api/invoice.php:L1-L17]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "calls Function create_invoice (Function:billing-api:create_invoice)",
+     "cite": "[billing-api/api/invoice.php:L15-L15]"
+    },
+    {
+     "text": "handles entry point ANY /api/invoice.php",
+     "cite": "[billing-api/api/invoice.php:L1-L17]"
+    },
+    {
+     "text": "handles entry point ANY /api/invoice",
+     "cite": "[billing-api/.htaccess:L2-L2]"
+    },
+    {
+     "text": "calls builtins/unknown functions: header, json_encode",
+     "cite": null
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:02:57+00:00"
+  },
+  "Function:billing-api:inc/db.php#main": {
+   "summary": "Provides a shared, lazily created database connection for the billing API to a MySQL database named 'shop' on the local host. The connection is created once per request/process and reused on later calls.",
+   "claims": [
+    {
+     "text": "Defines billing_db(), which returns a single reusable database connection object, creating it only on first use.",
+     "cite": "[billing-api/inc/db.php:L2-L8]"
+    },
+    {
+     "text": "Connects to a MySQL database named 'shop' on localhost using the 'billing' database user.",
+     "cite": "[billing-api/inc/db.php:L5-L5]"
+    },
+    {
+     "text": "The database password is read from the BILLING_DB_PASS environment variable rather than stored in code.",
+     "cite": "[billing-api/inc/db.php:L5-L5]"
+    }
+   ],
+   "unknowns": [
+    "Which callers use billing_db() and which tables in the 'shop' database they access is not shown.",
+    "The value of BILLING_DB_PASS and how the environment is configured in deployment are unknown.",
+    "No error handling or connection options (e.g. PDO error mode, charset) are set in the shown code; whether they are configured elsewhere is unknown.",
+    "The node span is L1-L9 but only lines 1-8 were shown; line 9 content is unknown."
+   ],
+   "dropped": [],
+   "node": "Function:billing-api:inc/db.php#main",
+   "level": "function",
+   "name": "inc/db.php#main",
+   "cite": "[billing-api/inc/db.php:L1-L9]",
+   "children": [],
+   "partial": false,
+   "facts": [],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:02:58+00:00"
+  },
+  "DbView:default:v_monthly_revenue": {
+   "summary": "v_monthly_revenue is a reporting view that produces a month-by-month revenue rollup for roughly the last 24 months, built from orders and their invoices. For each month it reports order count, total order revenue, the amount of paid invoices, and the number of open invoices.",
+   "claims": [
+    {
+     "text": "The view groups orders by calendar month (year-month of the order creation date) and counts orders per month.",
+     "cite": "[reports/sql/v_monthly_revenue.sql:L3-L16]"
+    },
+    {
+     "text": "Monthly revenue is the sum of order totals, and paid_amount sums only invoice amounts whose status is 'paid'.",
+     "cite": "[reports/sql/v_monthly_revenue.sql:L3-L16]"
+    },
+    {
+     "text": "open_invoices counts invoices with status 'open' whose linked order was created in the same month.",
+     "cite": "[reports/sql/v_monthly_revenue.sql:L3-L16]"
+    },
+    {
+     "text": "Only orders created within the last 24 months relative to the current time are included.",
+     "cite": "[reports/sql/v_monthly_revenue.sql:L3-L16]"
+    },
+    {
+     "text": "The view reads from the invoices table.",
+     "cite": "[reports/sql/v_monthly_revenue.sql:L9-L9]"
+    },
+    {
+     "text": "The view reads from the orders table, joining invoices to orders by order id.",
+     "cite": "[reports/sql/v_monthly_revenue.sql:L10-L10]"
+    }
+   ],
+   "unknowns": [
+    "Which reports, jobs or applications consume this view.",
+    "Whether an order can have multiple invoices; if so, the LEFT JOIN would inflate order_count and revenue per month, but the data cardinality is not shown.",
+    "Other possible invoice status values beyond 'paid' and 'open' and how they should be treated.",
+    "Units/currency of orders.total and invoices.amount.",
+    "Database engine/version beyond the MySQL-style functions (DATE_FORMAT, DATE_SUB) used, and lines L1-L2 of the file which were not shown."
+   ],
+   "dropped": [],
+   "node": "DbView:default:v_monthly_revenue",
+   "level": "function",
+   "name": "v_monthly_revenue",
+   "cite": "[reports/sql/v_monthly_revenue.sql:L3-L16]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "depends on DbTable invoices",
+     "cite": "[reports/sql/v_monthly_revenue.sql:L9-L9]"
+    },
+    {
+     "text": "depends on DbTable orders",
+     "cite": "[reports/sql/v_monthly_revenue.sql:L10-L10]"
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:02:59+00:00"
+  },
+  "Function:reports:cron/daily_revenue.php#main": {
+   "summary": "Nightly cron job (01:15 daily) that produces the daily_revenue report: it pulls orders created since yesterday together with their invoice status from the reports database and writes them to a dated CSV file under /var/reports.",
+   "claims": [
+    {
+     "text": "Runs as a scheduled cron job at 01:15 every day.",
+     "cite": "[reports/crontab:L2-L2]"
+    },
+    {
+     "text": "It is registered as the entry code of the daily_revenue report.",
+     "cite": "[reports/report_registry.ini:L7-L7]"
+    },
+    {
+     "text": "Opens its database connection through the shared reports_db helper.",
+     "cite": "[reports/cron/daily_revenue.php:L4-L4]"
+    },
+    {
+     "text": "Reads order id and total from the orders table, joined with invoice status from the invoices table, limited to orders created since the start of the previous day; orders without an invoice are still included.",
+     "cite": "[reports/cron/daily_revenue.php:L5-L6]"
+    },
+    {
+     "text": "Writes each result row to a CSV file at /var/reports/revenue-<today's date>.csv, overwriting any existing file of that name.",
+     "cite": "[reports/cron/daily_revenue.php:L8-L12]"
+    },
+    {
+     "text": "Uses the legacy mysql_* PHP extension, which a migration will need to replace.",
+     "cite": "[reports/cron/daily_revenue.php:L7-L9]"
+    }
+   ],
+   "unknowns": [
+    "Which database/server reports_db connects to (its body was not shown).",
+    "Contents of lib/db.php beyond being required.",
+    "Line 13 of the stated span was not shown in the source.",
+    "No error handling is visible for query or file-open failures; how failures are detected or alerted is unknown.",
+    "Which downstream consumers read the generated CSV files is unknown."
+   ],
+   "dropped": [],
+   "node": "Function:reports:cron/daily_revenue.php#main",
+   "level": "function",
+   "name": "cron/daily_revenue.php#main",
+   "cite": "[reports/cron/daily_revenue.php:L1-L13]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "reads table orders",
+     "cite": "[reports/cron/daily_revenue.php:L5-L6]"
+    },
+    {
+     "text": "reads table invoices",
+     "cite": "[reports/cron/daily_revenue.php:L5-L6]"
+    },
+    {
+     "text": "calls Function reports_db (Function:reports:reports_db)",
+     "cite": "[reports/cron/daily_revenue.php:L4-L4]"
+    },
+    {
+     "text": "handles entry point CRON cron/daily_revenue.php (schedule 15 1 * * *)",
+     "cite": "[reports/crontab:L2-L2]"
+    },
+    {
+     "text": "entry code of report daily_revenue",
+     "cite": "[reports/report_registry.ini:L7-L7]"
+    },
+    {
+     "text": "calls builtins/unknown functions: date, fclose, fopen, fputcsv, mysql_fetch_assoc, mysql_query",
+     "cite": null
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:01+00:00"
+  },
+  "Function:reports:lib/db.php#main": {
+   "summary": "Defines a helper that opens a MySQL database connection for the reports component and selects the 'shop' database. The password comes from an environment variable rather than being hard-coded. It uses the legacy mysql_* PHP extension, which is relevant for migration.",
+   "claims": [
+    {
+     "text": "The function reports_db connects to a MySQL server on localhost as user 'reports'.",
+     "cite": "[reports/lib/db.php:L3-L3]"
+    },
+    {
+     "text": "The database password is read from the REPORTS_DB_PASS environment variable.",
+     "cite": "[reports/lib/db.php:L3-L3]"
+    },
+    {
+     "text": "After connecting, it selects the 'shop' database, so reports read data from the shop's database.",
+     "cite": "[reports/lib/db.php:L4-L4]"
+    },
+    {
+     "text": "It returns the open connection handle for callers to use.",
+     "cite": "[reports/lib/db.php:L5-L5]"
+    },
+    {
+     "text": "It uses the legacy mysql_connect/mysql_select_db API, which has been removed from modern PHP versions and will need replacing during migration.",
+     "cite": "[reports/lib/db.php:L3-L4]"
+    }
+   ],
+   "unknowns": [
+    "Which callers use reports_db and what queries they run against the 'shop' database is not shown.",
+    "No error handling is shown for connection or database-selection failures; how failures surface to callers is unknown.",
+    "The source shown ends at line 6 although the span is L1-L7; line 7 was not shown."
+   ],
+   "dropped": [],
+   "node": "Function:reports:lib/db.php#main",
+   "level": "function",
+   "name": "lib/db.php#main",
+   "cite": "[reports/lib/db.php:L1-L7]",
+   "children": [],
+   "partial": false,
+   "facts": [],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:05+00:00"
+  },
+  "Function:reports:reports_db": {
+   "summary": "reports_db opens a connection to the local MySQL server as the 'reports' user, using a password taken from the REPORTS_DB_PASS environment setting, selects the 'shop' database and returns the connection. It is the shared database entry point for both the daily revenue cron job and the monthly revenue web page.",
+   "claims": [
+    {
+     "text": "Connects to a MySQL server on localhost as user 'reports', with the password read from the REPORTS_DB_PASS environment variable.",
+     "cite": "[reports/lib/db.php:L3-L3]"
+    },
+    {
+     "text": "Selects the 'shop' database on that connection, so reports read shop data.",
+     "cite": "[reports/lib/db.php:L4-L4]"
+    },
+    {
+     "text": "Returns the open connection to the caller for later queries.",
+     "cite": "[reports/lib/db.php:L5-L5]"
+    },
+    {
+     "text": "Used by the daily revenue cron job.",
+     "cite": "[reports/cron/daily_revenue.php:L4-L4]"
+    },
+    {
+     "text": "Used by the monthly revenue web page.",
+     "cite": "[reports/web/monthly_revenue.php:L4-L4]"
+    }
+   ],
+   "unknowns": [
+    "No error handling is shown: what happens if the connection or database selection fails is not visible.",
+    "The mysql_connect, mysql_select_db and getenv calls are unresolved builtins in the graph (no evidence); the legacy mysql_* extension implies an old PHP runtime, but the version is not shown.",
+    "The tables and queries used on the 'shop' database are not shown here.",
+    "Where REPORTS_DB_PASS is set and what value it holds is not shown."
+   ],
+   "dropped": [],
+   "node": "Function:reports:reports_db",
+   "level": "function",
+   "name": "reports_db",
+   "cite": "[reports/lib/db.php:L2-L6]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "uses config/session key REPORTS_DB_PASS",
+     "cite": "[reports/lib/db.php:L3-L3]"
+    },
+    {
+     "text": "called by cron/daily_revenue.php#main (Function:reports:cron/daily_revenue.php#main)",
+     "cite": "[reports/cron/daily_revenue.php:L4-L4]"
+    },
+    {
+     "text": "called by web/monthly_revenue.php#main (Function:reports:web/monthly_revenue.php#main)",
+     "cite": "[reports/web/monthly_revenue.php:L4-L4]"
+    },
+    {
+     "text": "calls builtins/unknown functions: getenv, mysql_connect, mysql_select_db",
+     "cite": null
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:06+00:00"
+  },
+  "Function:reports:web/monthly_revenue.php#main": {
+   "summary": "This page is the web entry point for the 'monthly_revenue' report: it reads an optional year from the request (defaulting to the current year), runs the stored procedure sp_monthly_revenue_report for that year on the reports database, and renders every returned row as an HTML table. It uses the legacy mysql_* PHP API.",
+   "claims": [
+    {
+     "text": "The script serves as the web entry point ANY /monthly_revenue.php.",
+     "cite": "[reports/web/monthly_revenue.php:L1-L12]"
+    },
+    {
+     "text": "It is registered as the entry code of the report 'monthly_revenue' in the report registry.",
+     "cite": "[reports/report_registry.ini:L2-L2]"
+    },
+    {
+     "text": "It obtains its database connection from the reports_db function, loaded from the shared lib/db.php.",
+     "cite": "[reports/web/monthly_revenue.php:L4-L4]"
+    },
+    {
+     "text": "The report year comes from the 'year' query parameter, forced to an integer, and defaults to the current year when absent.",
+     "cite": "[reports/web/monthly_revenue.php:L5-L5]"
+    },
+    {
+     "text": "It calls the stored procedure sp_monthly_revenue_report with the year, using the deprecated mysql_query API.",
+     "cite": "[reports/web/monthly_revenue.php:L6-L6]"
+    },
+    {
+     "text": "Each result row is written out as an HTML table row under a 'Monthly revenue <year>' heading, with values output unescaped.",
+     "cite": "[reports/web/monthly_revenue.php:L7-L11]"
+    }
+   ],
+   "unknowns": [
+    "Which database/server reports_db connects to and with what credentials (lib/db.php not shown).",
+    "What sp_monthly_revenue_report computes, which tables it reads and which columns it returns.",
+    "Line 12 of the file was not shown in the source excerpt.",
+    "Whether any authentication or access control applies to this page (none visible in the shown lines).",
+    "No error handling is visible if the query fails; its runtime behaviour in that case is unknown."
+   ],
+   "dropped": [],
+   "node": "Function:reports:web/monthly_revenue.php#main",
+   "level": "function",
+   "name": "web/monthly_revenue.php#main",
+   "cite": "[reports/web/monthly_revenue.php:L1-L12]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "calls StoredProc sp_monthly_revenue_report (StoredProc:default:sp_monthly_revenue_report)",
+     "cite": "[reports/web/monthly_revenue.php:L6-L6]"
+    },
+    {
+     "text": "calls Function reports_db (Function:reports:reports_db)",
+     "cite": "[reports/web/monthly_revenue.php:L4-L4]"
+    },
+    {
+     "text": "handles entry point ANY /monthly_revenue.php",
+     "cite": "[reports/web/monthly_revenue.php:L1-L12]"
+    },
+    {
+     "text": "entry code of report monthly_revenue",
+     "cite": "[reports/report_registry.ini:L2-L2]"
+    },
+    {
+     "text": "calls builtins/unknown functions: date, implode, isset, mysql_fetch_assoc, mysql_query",
+     "cite": null
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:07+00:00"
+  },
+  "Function:shop-web:checkout.php#main": {
+   "summary": "This is the checkout page script, the entry point for /checkout.php. On a POST it places an order for the logged-in user with the submitted total and redirects to a thank-you page; otherwise it shows a simple checkout form.",
+   "claims": [
+    {
+     "text": "The script serves as the entry point for requests to /checkout.php (any HTTP method).",
+     "cite": "[shop-web/checkout.php:L1-L29]"
+    },
+    {
+     "text": "On a POST request it places an order using the user_id from the session and the total submitted in the form.",
+     "cite": "[shop-web/checkout.php:L20-L20]"
+    },
+    {
+     "text": "After placing the order it redirects the browser to thanks.php with the new order number.",
+     "cite": "[shop-web/checkout.php:L21-L21]"
+    },
+    {
+     "text": "Placing an order inserts a 'pending' row into the orders database table, then requests an invoice and notifies the customer.",
+     "cite": "[shop-web/checkout.php:L10-L17]"
+    },
+    {
+     "text": "For non-POST requests it renders an HTML checkout form with a single total field and a 'Place order' button.",
+     "cite": "[shop-web/checkout.php:L25-L28]"
+    },
+    {
+     "text": "The file holds a checkout API key, which is redacted; how it is used is not shown in this file.",
+     "cite": "[shop-web/checkout.php:L8-L8]"
+    }
+   ],
+   "unknowns": [
+    "The contents of config.php, lib/db.php, lib/billing.php and lib/notify.php, so the behaviour of db_connect, request_invoice and notify_customer is unknown.",
+    "Which billing and notification systems are contacted is unknown.",
+    "Whether the order total or user_id are validated anywhere is not shown. The INSERT query builds its SQL directly from the request values.",
+    "How the redacted checkout API key is used is unknown.",
+    "The facts list the entry point as L1-L29, but the source shown ends at line 28."
+   ],
+   "dropped": [],
+   "node": "Function:shop-web:checkout.php#main",
+   "level": "function",
+   "name": "checkout.php#main",
+   "cite": "[shop-web/checkout.php:L1-L29]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "calls Function place_order (Function:shop-web:place_order)",
+     "cite": "[shop-web/checkout.php:L20-L20]"
+    },
+    {
+     "text": "handles entry point ANY /checkout.php",
+     "cite": "[shop-web/checkout.php:L1-L29]"
+    },
+    {
+     "text": "uses config/session key user_id",
+     "cite": "[shop-web/checkout.php:L20-L20]"
+    },
+    {
+     "text": "calls builtins/unknown functions: header, session_start",
+     "cite": null
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 1,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:08+00:00"
+  },
+  "Function:shop-web:config.php#main": {
+   "summary": "This file holds the shop web application's connection settings: it defines where the database lives, which account to use, and the address of an internal billing service. It contains no business logic itself; it only declares constants for other code to use.",
+   "claims": [
+    {
+     "text": "Defines the database host as 'localhost', meaning the shop's database is expected to run on the same machine as the web app.",
+     "cite": "[shop-web/config.php:L2-L2]"
+    },
+    {
+     "text": "Defines the database user account as 'shop'.",
+     "cite": "[shop-web/config.php:L3-L3]"
+    },
+    {
+     "text": "Defines a database password constant; its value is redacted and is stored directly in the source file.",
+     "cite": "[shop-web/config.php:L4-L4]"
+    },
+    {
+     "text": "Defines the address of an internal billing system (http://billing.internal), reached over plain HTTP rather than HTTPS.",
+     "cite": "[shop-web/config.php:L5-L5]"
+    }
+   ],
+   "unknowns": [
+    "Which files or functions read these constants is not shown (the graph lists no facts).",
+    "The database type, name or schema is not specified.",
+    "What the billing system does and how the shop calls it is not shown.",
+    "The summary was asked for lines L1-L6, but only lines 1-5 were provided; the content of line 6, if any, is unknown."
+   ],
+   "dropped": [],
+   "node": "Function:shop-web:config.php#main",
+   "level": "function",
+   "name": "config.php#main",
+   "cite": "[shop-web/config.php:L1-L6]",
+   "children": [],
+   "partial": false,
+   "facts": [],
+   "injection_lines": [],
+   "redactions": 1,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:11+00:00"
+  },
+  "Function:shop-web:db_connect": {
+   "summary": "db_connect opens a connection to the MySQL database server using configured host, user and password constants, selects the 'shop' database, and returns the connection handle. It is used by the checkout flow when placing an order.",
+   "claims": [
+    {
+     "text": "Connects to a MySQL server using the DB_HOST, DB_USER and DB_PASS constants via the legacy mysql_connect API.",
+     "cite": "[shop-web/lib/db.php:L3-L3]"
+    },
+    {
+     "text": "Selects the database named 'shop' on that connection.",
+     "cite": "[shop-web/lib/db.php:L4-L4]"
+    },
+    {
+     "text": "Returns the connection handle to the caller.",
+     "cite": "[shop-web/lib/db.php:L5-L5]"
+    },
+    {
+     "text": "Called by place_order during checkout.",
+     "cite": "[shop-web/checkout.php:L11-L11]"
+    }
+   ],
+   "unknowns": [
+    "Values and definition location of DB_HOST, DB_USER and DB_PASS are not shown.",
+    "No error handling is visible; behaviour on connection or database-selection failure is unknown.",
+    "mysql_connect and mysql_select_db are unresolved in the graph (no evidence); they are assumed to be the PHP built-in legacy mysql extension, which is not confirmed by the facts."
+   ],
+   "dropped": [],
+   "node": "Function:shop-web:db_connect",
+   "level": "function",
+   "name": "db_connect",
+   "cite": "[shop-web/lib/db.php:L2-L6]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "called by place_order (Function:shop-web:place_order)",
+     "cite": "[shop-web/checkout.php:L11-L11]"
+    },
+    {
+     "text": "calls builtins/unknown functions: mysql_connect, mysql_select_db",
+     "cite": null
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:12+00:00"
+  },
+  "Function:shop-web:lib/billing.php#main": {
+   "summary": "Defines request_invoice, which asks an external billing service to create an invoice for a given order and returns the service's decoded JSON reply. It sends the order ID in an HTTP POST to the billing system's /api/invoice endpoint.",
+   "claims": [
+    {
+     "text": "request_invoice takes an order ID and calls the billing service endpoint built from BILLING_URL plus '/api/invoice'.",
+     "cite": "[shop-web/lib/billing.php:L2-L3]"
+    },
+    {
+     "text": "The order ID is sent as a form-encoded POST body field named order_id, without visible encoding or validation.",
+     "cite": "[shop-web/lib/billing.php:L4-L5]"
+    },
+    {
+     "text": "The billing service's response is captured, decoded from JSON into an associative array, and returned to the caller.",
+     "cite": "[shop-web/lib/billing.php:L6-L9]"
+    },
+    {
+     "text": "No error handling is shown for failed HTTP requests or invalid JSON; the decoded result is returned as-is.",
+     "cite": "[shop-web/lib/billing.php:L7-L9]"
+    }
+   ],
+   "unknowns": [
+    "Where BILLING_URL is defined and which billing system it points to.",
+    "What the billing API returns and how callers use the result.",
+    "Which code calls request_invoice.",
+    "Whether authentication, timeouts or TLS settings are applied elsewhere."
+   ],
+   "dropped": [],
+   "node": "Function:shop-web:lib/billing.php#main",
+   "level": "function",
+   "name": "lib/billing.php#main",
+   "cite": "[shop-web/lib/billing.php:L1-L11]",
+   "children": [],
+   "partial": false,
+   "facts": [],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:13+00:00"
+  },
+  "Function:shop-web:lib/db.php#main": {
+   "summary": "This file defines a helper that opens a connection to a MySQL database server and selects the 'shop' database, returning the connection for use by other code. It relies on connection settings (host, user, password) defined elsewhere and uses the legacy mysql_* extension, which was removed in PHP 7.",
+   "claims": [
+    {
+     "text": "db_connect() opens a MySQL connection using host, user and password settings named DB_HOST, DB_USER and DB_PASS.",
+     "cite": "[shop-web/lib/db.php:L3-L3]"
+    },
+    {
+     "text": "After connecting, it selects the database named 'shop' on that connection.",
+     "cite": "[shop-web/lib/db.php:L4-L4]"
+    },
+    {
+     "text": "It returns the open connection handle to the caller.",
+     "cite": "[shop-web/lib/db.php:L5-L5]"
+    },
+    {
+     "text": "It uses the legacy mysql_connect/mysql_select_db API and performs no error handling if the connection or database selection fails.",
+     "cite": "[shop-web/lib/db.php:L2-L6]"
+    }
+   ],
+   "unknowns": [
+    "Where and how DB_HOST, DB_USER and DB_PASS are defined (values, config file, environment) is not shown.",
+    "Which parts of the application call db_connect() is not shown; the graph provided no facts.",
+    "Line 7 of the cited span was not included in the source shown."
+   ],
+   "dropped": [],
+   "node": "Function:shop-web:lib/db.php#main",
+   "level": "function",
+   "name": "lib/db.php#main",
+   "cite": "[shop-web/lib/db.php:L1-L7]",
+   "children": [],
+   "partial": false,
+   "facts": [],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:15+00:00"
+  },
+  "Function:shop-web:lib/notify.php#main": {
+   "summary": "This file sends order notifications to customers, choosing a delivery channel at runtime and handing the order ID to a channel-specific handler. Email notifications are sent through PHP mail, and SMS notifications are currently only written to the error log. Which handler actually runs depends on a runtime value, so the full set of reachable channels cannot be determined statically.",
+   "claims": [
+    {
+     "text": "notify_customer builds a handler function name from the runtime channel value and calls it dynamically with the order ID.",
+     "cite": "[shop-web/lib/notify.php:L2-L6]"
+    },
+    {
+     "text": "Email notification sends a message via PHP mail() to orders@example.com with the order ID in the subject and a thank-you body.",
+     "cite": "[shop-web/lib/notify.php:L8-L10]"
+    },
+    {
+     "text": "The SMS notification does not send an SMS; it only writes a line to the error log.",
+     "cite": "[shop-web/lib/notify.php:L12-L14]"
+    }
+   ],
+   "unknowns": [
+    "The target of the dynamic call $handler($order_id) is unresolved; channels other than 'email' and 'sms' may map to functions not shown or to none.",
+    "Where the channel value comes from and whether it is validated is not shown (only a comment says it comes from the user's session).",
+    "The cited span is L1-L15 but only lines 1-14 were shown; line 15 content is unknown.",
+    "No graph facts were provided about callers of notify_customer."
+   ],
+   "dropped": [],
+   "node": "Function:shop-web:lib/notify.php#main",
+   "level": "function",
+   "name": "lib/notify.php#main",
+   "cite": "[shop-web/lib/notify.php:L1-L15]",
+   "children": [],
+   "partial": false,
+   "facts": [],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:17+00:00"
+  },
+  "Function:shop-web:notify_by_email": {
+   "summary": "Sends a fixed order-confirmation email for a given order ID. The message goes to a hard-coded orders@example.com address with the order ID in the subject and a generic thank-you body.",
+   "claims": [
+    {
+     "text": "The function takes an order ID and sends an email notification about that order.",
+     "cite": "[shop-web/lib/notify.php:L8-L10]"
+    },
+    {
+     "text": "The email is always sent to the hard-coded address orders@example.com, not to the customer, with subject 'Order <id>' and body 'Thanks for your order'.",
+     "cite": "[shop-web/lib/notify.php:L9-L9]"
+    },
+    {
+     "text": "Delivery uses the mail function, which the analysis graph flags as a builtin/unknown call with no evidence of how it is resolved.",
+     "cite": "[shop-web/lib/notify.php:L9-L9]"
+    }
+   ],
+   "unknowns": [
+    "Which mail transport or server the mail call actually uses (graph lists it as builtin/unknown with no evidence).",
+    "Whether the email send result is checked or failures are handled; nothing beyond these lines is shown.",
+    "Who calls this function and when in the order flow."
+   ],
+   "dropped": [],
+   "node": "Function:shop-web:notify_by_email",
+   "level": "function",
+   "name": "notify_by_email",
+   "cite": "[shop-web/lib/notify.php:L8-L10]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "calls builtins/unknown functions: mail",
+     "cite": null
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:17+00:00"
+  },
+  "Function:shop-web:notify_by_sms": {
+   "summary": "notify_by_sms is a placeholder SMS notification for an order: it does not send any SMS, it only writes a log line naming the order ID. No external SMS provider or data store is touched in the code shown.",
+   "claims": [
+    {
+     "text": "The function takes an order ID and is named as an SMS notification for that order.",
+     "cite": "[shop-web/lib/notify.php:L12-L14]"
+    },
+    {
+     "text": "Its only action is writing the message 'SMS for order <id>' to the server error log via error_log; no SMS is actually sent.",
+     "cite": "[shop-web/lib/notify.php:L13-L13]"
+    }
+   ],
+   "unknowns": [
+    "Which callers invoke notify_by_sms and whether the business expects real SMS delivery is not shown.",
+    "Where error_log output is routed (file, syslog, etc.) depends on PHP configuration not provided."
+   ],
+   "dropped": [],
+   "node": "Function:shop-web:notify_by_sms",
+   "level": "function",
+   "name": "notify_by_sms",
+   "cite": "[shop-web/lib/notify.php:L12-L14]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "calls builtins/unknown functions: error_log",
+     "cite": null
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:18+00:00"
+  },
+  "Function:shop-web:notify_customer": {
+   "summary": "notify_customer sends an order notification to the customer through a channel chosen at runtime, by building a handler function name from the channel and calling it with the order id. It is invoked during checkout by place_order. Which notification functions actually run cannot be determined statically.",
+   "claims": [
+    {
+     "text": "The function takes an order id and a channel and builds a handler name by prefixing the channel with 'notify_by_'.",
+     "cite": "[shop-web/lib/notify.php:L2-L4]"
+    },
+    {
+     "text": "It calls the constructed handler dynamically with the order id; the graph marks this call as unresolved, so its target is not known statically.",
+     "cite": "[shop-web/lib/notify.php:L5-L5]"
+    },
+    {
+     "text": "A code comment states the channel comes from the user's session at runtime, with examples 'email' and 'sms'.",
+     "cite": "[shop-web/lib/notify.php:L3-L3]"
+    },
+    {
+     "text": "It is called by place_order in the checkout flow.",
+     "cite": "[shop-web/checkout.php:L15-L15]"
+    }
+   ],
+   "unknowns": [
+    "The actual target(s) of the dynamic call $handler (e.g. which notify_by_* functions exist and are invoked) are not resolved by the graph.",
+    "The full set of allowed channel values and whether the session-derived channel is validated before building the function name are not shown.",
+    "What data or external systems (email/SMS providers) the notification handlers touch is unknown."
+   ],
+   "dropped": [],
+   "node": "Function:shop-web:notify_customer",
+   "level": "function",
+   "name": "notify_customer",
+   "cite": "[shop-web/lib/notify.php:L2-L6]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "UNRESOLVED dynamic call `$handler`: the target is not known statically",
+     "cite": "[shop-web/lib/notify.php:L5-L5]"
+    },
+    {
+     "text": "called by place_order (Function:shop-web:place_order)",
+     "cite": "[shop-web/checkout.php:L15-L15]"
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:21+00:00"
+  },
+  "StoredProc:default:sp_monthly_revenue_report": {
+   "summary": "sp_monthly_revenue_report builds a month-by-month revenue report for a given year, combining revenue, paid amount and open-invoice counts from the v_monthly_revenue view with a count of distinct ordering customers per month from the orders table. It is invoked by the monthly revenue web page and returns the rows sorted by month.",
+   "claims": [
+    {
+     "text": "Takes a single year parameter and reads month, revenue, paid amount and open invoice counts from the v_monthly_revenue view for months in that year.",
+     "cite": "[reports/sql/sp_monthly_revenue_report.sql:L11-L11]"
+    },
+    {
+     "text": "Stages results in a temporary table tmp_monthly_report holding month, revenue, paid, open invoices and customer count.",
+     "cite": "[reports/sql/sp_monthly_revenue_report.sql:L14-L17]"
+    },
+    {
+     "text": "For each month it counts distinct customers (user_id) who placed orders in that month, using the orders table.",
+     "cite": "[reports/sql/sp_monthly_revenue_report.sql:L25-L27]"
+    },
+    {
+     "text": "Returns all report rows ordered by month.",
+     "cite": "[reports/sql/sp_monthly_revenue_report.sql:L31-L31]"
+    },
+    {
+     "text": "The procedure is called from the main function of the monthly revenue web page.",
+     "cite": "[reports/web/monthly_revenue.php:L6-L6]"
+    }
+   ],
+   "unknowns": [
+    "How v_monthly_revenue computes revenue, paid amount and open invoices (view definition not shown).",
+    "How the web page uses or displays the returned rows."
+   ],
+   "dropped": [],
+   "node": "StoredProc:default:sp_monthly_revenue_report",
+   "level": "function",
+   "name": "sp_monthly_revenue_report",
+   "cite": "[reports/sql/sp_monthly_revenue_report.sql:L3-L32]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "depends on DbView v_monthly_revenue",
+     "cite": "[reports/sql/sp_monthly_revenue_report.sql:L11-L11]"
+    },
+    {
+     "text": "depends on DbTable orders",
+     "cite": "[reports/sql/sp_monthly_revenue_report.sql:L27-L27]"
+    },
+    {
+     "text": "called by web/monthly_revenue.php#main (Function:reports:web/monthly_revenue.php#main)",
+     "cite": "[reports/web/monthly_revenue.php:L6-L6]"
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:24+00:00"
+  },
+  "Function:shop-web:place_order": {
+   "summary": "place_order creates a new customer order in the orders table with status 'pending', then requests an invoice and notifies the customer for that order, returning the new order ID. It is the checkout entry point used by the checkout page's main flow.",
+   "claims": [
+    {
+     "text": "Opens a database connection via db_connect before writing the order.",
+     "cite": "[shop-web/checkout.php:L11-L11]"
+    },
+    {
+     "text": "Inserts a new row into the orders table with the user ID, order total, status 'pending' and the current timestamp; values are interpolated directly into the SQL string.",
+     "cite": "[shop-web/checkout.php:L12-L12]"
+    },
+    {
+     "text": "Requests an invoice for the newly created order ID.",
+     "cite": "[shop-web/checkout.php:L14-L14]"
+    },
+    {
+     "text": "Notifies the customer about the order using the notification channel stored in the session key notify_channel.",
+     "cite": "[shop-web/checkout.php:L15-L15]"
+    },
+    {
+     "text": "Returns the new order's ID to its caller.",
+     "cite": "[shop-web/checkout.php:L16-L16]"
+    },
+    {
+     "text": "Called from the main flow of checkout.php.",
+     "cite": "[shop-web/checkout.php:L20-L20]"
+    }
+   ],
+   "unknowns": [
+    "What request_invoice does (external invoicing system or internal) is not shown.",
+    "How notify_customer delivers notifications and which channels are valid is not shown.",
+    "Which database db_connect connects to is not shown.",
+    "Whether user_id and total are validated or escaped before the query is not shown; the source shows no escaping.",
+    "No error handling is visible for a failed insert, invoice request or notification."
+   ],
+   "dropped": [],
+   "node": "Function:shop-web:place_order",
+   "level": "function",
+   "name": "place_order",
+   "cite": "[shop-web/checkout.php:L10-L17]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "calls Function notify_customer (Function:shop-web:notify_customer)",
+     "cite": "[shop-web/checkout.php:L15-L15]"
+    },
+    {
+     "text": "calls Function request_invoice (Function:shop-web:request_invoice)",
+     "cite": "[shop-web/checkout.php:L14-L14]"
+    },
+    {
+     "text": "calls Function db_connect (Function:shop-web:db_connect)",
+     "cite": "[shop-web/checkout.php:L11-L11]"
+    },
+    {
+     "text": "uses config/session key notify_channel",
+     "cite": "[shop-web/checkout.php:L15-L15]"
+    },
+    {
+     "text": "writes table orders",
+     "cite": "[shop-web/checkout.php:L12-L12]"
+    },
+    {
+     "text": "called by checkout.php#main (Function:shop-web:checkout.php#main)",
+     "cite": "[shop-web/checkout.php:L20-L20]"
+    },
+    {
+     "text": "calls builtins/unknown functions: mysql_insert_id, mysql_query",
+     "cite": null
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:25+00:00"
+  },
+  "Function:shop-web:request_invoice": {
+   "summary": "request_invoice asks the internal billing service to create an invoice for a given order by sending the order ID in an HTTP POST to the billing API's /api/invoice endpoint, and returns the service's JSON reply as data. It is used during checkout by place_order, linking the shop-web storefront to the separate billing-api system.",
+   "claims": [
+    {
+     "text": "The function sends an HTTP POST to the billing service's /api/invoice endpoint, which the graph resolves to the ANY /api/invoice endpoint in the billing-api repo.",
+     "cite": "[shop-web/lib/billing.php:L3-L3]"
+    },
+    {
+     "text": "The only data sent to the billing service is the order ID, passed as a form field named order_id.",
+     "cite": "[shop-web/lib/billing.php:L5-L5]"
+    },
+    {
+     "text": "The billing service's response is decoded from JSON and returned to the caller as an associative array.",
+     "cite": "[shop-web/lib/billing.php:L7-L9]"
+    },
+    {
+     "text": "The function is called by place_order in the checkout flow, so invoice creation is triggered as part of placing an order.",
+     "cite": "[shop-web/checkout.php:L14-L14]"
+    }
+   ],
+   "unknowns": [
+    "The value and definition of the BILLING_URL constant are not shown; the graph links it to http://billing.internal, but its source definition was not provided.",
+    "No error handling is visible: behaviour when the billing service is unreachable, times out or returns non-JSON is not shown, and what place_order does with a failed or null result is unknown.",
+    "The structure and meaning of the JSON returned by billing-api (e.g. invoice ID, status fields) are not shown.",
+    "No authentication, timeout or TLS settings are visible in the request; whether billing-api requires any is unknown.",
+    "The order_id is concatenated into the request body without visible encoding; whether it is validated or escaped elsewhere is unknown."
+   ],
+   "dropped": [],
+   "node": "Function:shop-web:request_invoice",
+   "level": "function",
+   "name": "request_invoice",
+   "cite": "[shop-web/lib/billing.php:L2-L10]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "calls HTTP POST http://billing.internal/api/invoice -> endpoint ANY /api/invoice in repo billing-api",
+     "cite": "[shop-web/lib/billing.php:L3-L3]"
+    },
+    {
+     "text": "called by place_order (Function:shop-web:place_order)",
+     "cite": "[shop-web/checkout.php:L14-L14]"
+    },
+    {
+     "text": "calls builtins/unknown functions: curl_close, curl_exec, curl_init, curl_setopt, json_decode",
+     "cite": null
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:25+00:00"
+  },
+  "File:billing-api:inc/db.php": {
+   "summary": "This file provides the billing API's shared database access: a function that opens a connection to the local MySQL 'shop' database as the 'billing' user, creating it on first use and reusing it afterwards. The password comes from the BILLING_DB_PASS environment setting rather than being stored in code. It is included by the invoice API, whose invoice-creation code uses this connection.",
+   "claims": [
+    {
+     "text": "Defines billing_db(), which returns a single reusable database connection, creating it only on first use and reusing it on later calls.",
+     "cite": "[billing-api/inc/db.php:L2-L8]"
+    },
+    {
+     "text": "Connects to a MySQL database named 'shop' on localhost using the 'billing' database user.",
+     "cite": "[billing-api/inc/db.php:L5-L5]"
+    },
+    {
+     "text": "The database password is read from the BILLING_DB_PASS environment setting rather than hard-coded.",
+     "cite": "[billing-api/inc/db.php:L5-L5]"
+    },
+    {
+     "text": "The file is included by the invoice API endpoint.",
+     "cite": "[billing-api/api/invoice.php:L2-L2]"
+    },
+    {
+     "text": "Invoice creation (create_invoice) relies on billing_db() for database access.",
+     "cite": "[billing-api/api/invoice.php:L5-L5]"
+    }
+   ],
+   "unknowns": [
+    "Which tables in the 'shop' database are accessed through this connection is not shown.",
+    "No error handling or connection options (e.g. error mode, charset) are visible; behaviour on connection failure is unknown.",
+    "How BILLING_DB_PASS is set in each deployment environment is not shown.",
+    "Whether callers other than api/invoice.php use billing_db() is not shown."
+   ],
+   "dropped": [],
+   "node": "File:billing-api:inc/db.php",
+   "level": "file",
+   "name": "billing-api/inc/db.php",
+   "cite": "[billing-api/inc/db.php:L1-L9]",
+   "children": [
+    "Function:billing-api:billing_db",
+    "Function:billing-api:inc/db.php#main"
+   ],
+   "partial": false,
+   "facts": [
+    {
+     "text": "included by api/invoice.php",
+     "cite": "[billing-api/api/invoice.php:L2-L2]"
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:32+00:00"
+  },
+  "File:reports:cron/daily_revenue.php": {
+   "summary": "This file is the nightly daily_revenue report job: at 01:15 each day it reads orders created since the start of the previous day, together with their invoice status, from the reports database. It writes them to a dated CSV file under /var/reports. It depends on the shared lib/db.php helper and the legacy mysql_* extension, which a migration must replace.",
+   "claims": [
+    {
+     "text": "The file pulls in the shared database library lib/db.php.",
+     "cite": "[reports/cron/daily_revenue.php:L2-L2]"
+    },
+    {
+     "text": "It runs as a scheduled cron job at 01:15 every day.",
+     "cite": "[reports/crontab:L2-L2]"
+    },
+    {
+     "text": "It is registered as the entry code of the daily_revenue report.",
+     "cite": "[reports/report_registry.ini:L7-L7]"
+    },
+    {
+     "text": "It reads order id and total from the orders table, joined with invoice status from the invoices table, for orders created since the start of the previous day; orders without an invoice are still included.",
+     "cite": "[reports/cron/daily_revenue.php:L5-L6]"
+    },
+    {
+     "text": "Each result row is written to /var/reports/revenue-<today's date>.csv, overwriting any existing file of that name.",
+     "cite": "[reports/cron/daily_revenue.php:L8-L12]"
+    },
+    {
+     "text": "It uses the legacy mysql_* PHP extension, which a migration will need to replace.",
+     "cite": "[reports/cron/daily_revenue.php:L7-L9]"
+    }
+   ],
+   "unknowns": [
+    "Which database/server the reports_db helper connects to (its body was not shown).",
+    "Contents of lib/db.php beyond being required.",
+    "Line 13 of the stated span was not shown in the source."
+   ],
+   "dropped": [],
+   "node": "File:reports:cron/daily_revenue.php",
+   "level": "file",
+   "name": "reports/cron/daily_revenue.php",
+   "cite": "[reports/cron/daily_revenue.php:L1-L13]",
+   "children": [
+    "Function:reports:cron/daily_revenue.php#main"
+   ],
+   "partial": false,
+   "facts": [
+    {
+     "text": "includes lib/db.php",
+     "cite": "[reports/cron/daily_revenue.php:L2-L2]"
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:32+00:00"
+  },
+  "File:reports:lib/db.php": {
+   "summary": "This file provides the reports component's shared database helper, reports_db, which connects to the local MySQL server as the 'reports' user and selects the shop's database. It is included by both the daily revenue cron job and the monthly revenue web page. It relies on the legacy mysql_* PHP extension, which will need replacing during migration.",
+   "claims": [
+    {
+     "text": "reports_db connects to a MySQL server on localhost as user 'reports', reading the password from the REPORTS_DB_PASS environment variable rather than hard-coding it.",
+     "cite": "[reports/lib/db.php:L3-L3]"
+    },
+    {
+     "text": "It selects the 'shop' database, so the reports read the shop's data.",
+     "cite": "[reports/lib/db.php:L4-L4]"
+    },
+    {
+     "text": "It returns the open connection handle for callers to run their queries.",
+     "cite": "[reports/lib/db.php:L5-L5]"
+    },
+    {
+     "text": "It uses the legacy mysql_connect/mysql_select_db API, which modern PHP no longer supports, so it must be replaced in migration.",
+     "cite": "[reports/lib/db.php:L3-L4]"
+    },
+    {
+     "text": "The file is included by the daily revenue cron job.",
+     "cite": "[reports/cron/daily_revenue.php:L2-L2]"
+    },
+    {
+     "text": "The file is included by the monthly revenue web page.",
+     "cite": "[reports/web/monthly_revenue.php:L2-L2]"
+    }
+   ],
+   "unknowns": [
+    "No error handling is shown; how connection or database-selection failures reach callers is unknown.",
+    "The tables and queries that callers run against the 'shop' database are not shown.",
+    "The PHP runtime version is not shown; mysql_connect, mysql_select_db and getenv are unresolved builtins in the graph.",
+    "Line 7 of the file was not shown in the part summaries."
+   ],
+   "dropped": [],
+   "node": "File:reports:lib/db.php",
+   "level": "file",
+   "name": "reports/lib/db.php",
+   "cite": "[reports/lib/db.php:L1-L7]",
+   "children": [
+    "Function:reports:lib/db.php#main",
+    "Function:reports:reports_db"
+   ],
+   "partial": false,
+   "facts": [
+    {
+     "text": "included by cron/daily_revenue.php",
+     "cite": "[reports/cron/daily_revenue.php:L2-L2]"
+    },
+    {
+     "text": "included by web/monthly_revenue.php",
+     "cite": "[reports/web/monthly_revenue.php:L2-L2]"
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:32+00:00"
+  },
+  "File:billing-api:api/invoice.php": {
+   "summary": "This file is the web endpoint that creates an invoice for an existing order: it takes an order ID from a POST request, copies the order's customer and total from the orders table into a new 'open' invoice in the invoices table, and returns the new invoice ID as JSON. It relies on a shared database helper included from inc/db.php.",
+   "claims": [
+    {
+     "text": "The file includes the shared database helper inc/db.php.",
+     "cite": "[billing-api/api/invoice.php:L2-L2]"
+    },
+    {
+     "text": "The script is reachable as /api/invoice.php and is also exposed as /api/invoice through a web-server rewrite rule.",
+     "cite": "[billing-api/.htaccess:L2-L2]"
+    },
+    {
+     "text": "It reads order_id from the POSTed form data, converts it to an integer, and passes it to create_invoice.",
+     "cite": "[billing-api/api/invoice.php:L15-L15]"
+    },
+    {
+     "text": "create_invoice looks up the order's customer (user_id) and total from the orders table via a billing database connection.",
+     "cite": "[billing-api/api/invoice.php:L5-L8]"
+    },
+    {
+     "text": "It inserts a new invoice with status 'open' into the invoices table, using the order's customer and total as the amount, and returns the new invoice ID.",
+     "cite": "[billing-api/api/invoice.php:L9-L11]"
+    },
+    {
+     "text": "The response is JSON containing the new invoice_id.",
+     "cite": "[billing-api/api/invoice.php:L14-L16]"
+    }
+   ],
+   "unknowns": [
+    "How billing_db() connects to the database and which database it uses (defined in inc/db.php, not shown).",
+    "Behaviour when the order does not exist: no check is shown before the insert, so the outcome depends on database constraints not shown.",
+    "Whether any authentication, authorization or HTTP-method restriction applies to this endpoint.",
+    "Whether the read and insert run in a transaction, and how errors are handled."
+   ],
+   "dropped": [],
+   "node": "File:billing-api:api/invoice.php",
+   "level": "file",
+   "name": "billing-api/api/invoice.php",
+   "cite": "[billing-api/api/invoice.php:L1-L17]",
+   "children": [
+    "Function:billing-api:api/invoice.php#main",
+    "Function:billing-api:create_invoice"
+   ],
+   "partial": false,
+   "facts": [
+    {
+     "text": "includes inc/db.php",
+     "cite": "[billing-api/api/invoice.php:L2-L2]"
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:33+00:00"
+  },
+  "File:reports:sql/sp_monthly_revenue_report.sql": {
+   "summary": "This file defines a single stored procedure, sp_monthly_revenue_report, which produces a month-by-month revenue report for a given year. It combines revenue, paid amount and open-invoice counts from the v_monthly_revenue view with a monthly count of distinct ordering customers from the orders table. The report is used by the monthly revenue web page.",
+   "claims": [
+    {
+     "text": "The procedure takes a year and reads month, revenue, paid amount and open invoice counts for that year from the v_monthly_revenue view.",
+     "cite": "[reports/sql/sp_monthly_revenue_report.sql:L11-L11]"
+    },
+    {
+     "text": "Intermediate results are staged in a temporary table tmp_monthly_report holding month, revenue, paid, open invoices and customer count.",
+     "cite": "[reports/sql/sp_monthly_revenue_report.sql:L14-L17]"
+    },
+    {
+     "text": "For each month it counts distinct customers (user_id) who placed orders that month, using the orders table.",
+     "cite": "[reports/sql/sp_monthly_revenue_report.sql:L25-L27]"
+    },
+    {
+     "text": "The report rows are returned ordered by month.",
+     "cite": "[reports/sql/sp_monthly_revenue_report.sql:L31-L31]"
+    },
+    {
+     "text": "The procedure is called from the main function of the monthly revenue web page.",
+     "cite": "[reports/web/monthly_revenue.php:L6-L6]"
+    }
+   ],
+   "unknowns": [
+    "How v_monthly_revenue computes revenue, paid amount and open invoices (view definition not shown).",
+    "How the web page uses or displays the returned rows.",
+    "What lines L1-L2 of the file contain (outside the procedure span)."
+   ],
+   "dropped": [],
+   "node": "File:reports:sql/sp_monthly_revenue_report.sql",
+   "level": "file",
+   "name": "reports/sql/sp_monthly_revenue_report.sql",
+   "cite": "[reports/sql/sp_monthly_revenue_report.sql:L1-L32]",
+   "children": [
+    "StoredProc:default:sp_monthly_revenue_report"
+   ],
+   "partial": false,
+   "facts": [],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:39+00:00"
+  },
+  "File:reports:web/monthly_revenue.php": {
+   "summary": "This file is the web entry point for the 'monthly_revenue' report: it takes an optional year (defaulting to the current year), runs the stored procedure sp_monthly_revenue_report on the reports database, and renders the results as an HTML table. It relies on a shared database helper from lib/db.php and uses the legacy, deprecated mysql_* PHP API.",
+   "claims": [
+    {
+     "text": "The file is the web entry point for the 'monthly_revenue' report, served as /monthly_revenue.php.",
+     "cite": "[reports/web/monthly_revenue.php:L1-L12]"
+    },
+    {
+     "text": "It is registered as the entry code of the 'monthly_revenue' report in the report registry.",
+     "cite": "[reports/report_registry.ini:L2-L2]"
+    },
+    {
+     "text": "It includes the shared lib/db.php and gets its database connection from the reports_db function.",
+     "cite": "[reports/web/monthly_revenue.php:L4-L4]"
+    },
+    {
+     "text": "The report year comes from the 'year' query parameter, forced to an integer, and defaults to the current year.",
+     "cite": "[reports/web/monthly_revenue.php:L5-L5]"
+    },
+    {
+     "text": "It calls the stored procedure sp_monthly_revenue_report for that year using the deprecated mysql_query API.",
+     "cite": "[reports/web/monthly_revenue.php:L6-L6]"
+    },
+    {
+     "text": "Each result row is output as an HTML table row under a 'Monthly revenue <year>' heading, with values not escaped.",
+     "cite": "[reports/web/monthly_revenue.php:L7-L11]"
+    }
+   ],
+   "unknowns": [
+    "Which database or server reports_db connects to, and with what credentials (lib/db.php not shown).",
+    "What sp_monthly_revenue_report computes, which tables it reads and which columns it returns.",
+    "The content of line 12 of the file was not shown."
+   ],
+   "dropped": [],
+   "node": "File:reports:web/monthly_revenue.php",
+   "level": "file",
+   "name": "reports/web/monthly_revenue.php",
+   "cite": "[reports/web/monthly_revenue.php:L1-L12]",
+   "children": [
+    "Function:reports:web/monthly_revenue.php#main"
+   ],
+   "partial": false,
+   "facts": [
+    {
+     "text": "includes lib/db.php",
+     "cite": "[reports/web/monthly_revenue.php:L2-L2]"
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:39+00:00"
+  },
+  "File:reports:sql/v_monthly_revenue.sql": {
+   "summary": "This file defines a single reporting view, v_monthly_revenue, that rolls up orders and their invoices into month-by-month revenue figures for roughly the last 24 months. For each month it reports order count, total order revenue, the amount of paid invoices and the number of open invoices, drawing on the orders and invoices tables.",
+   "claims": [
+    {
+     "text": "The view groups orders by the calendar month of their creation date and counts orders per month.",
+     "cite": "[reports/sql/v_monthly_revenue.sql:L3-L16]"
+    },
+    {
+     "text": "Monthly revenue is the sum of order totals, and paid_amount sums only invoice amounts with status 'paid'.",
+     "cite": "[reports/sql/v_monthly_revenue.sql:L3-L16]"
+    },
+    {
+     "text": "open_invoices counts invoices with status 'open' whose linked order was created in that month.",
+     "cite": "[reports/sql/v_monthly_revenue.sql:L3-L16]"
+    },
+    {
+     "text": "Only orders created within the last 24 months relative to the current time are included.",
+     "cite": "[reports/sql/v_monthly_revenue.sql:L3-L16]"
+    },
+    {
+     "text": "The view reads from the invoices table.",
+     "cite": "[reports/sql/v_monthly_revenue.sql:L9-L9]"
+    },
+    {
+     "text": "The view reads from the orders table, joining invoices to orders by order id.",
+     "cite": "[reports/sql/v_monthly_revenue.sql:L10-L10]"
+    }
+   ],
+   "unknowns": [
+    "Which reports, jobs or applications consume this view.",
+    "Whether an order can have multiple invoices; if so, the LEFT JOIN would inflate order_count and revenue per month, but data cardinality is not shown.",
+    "Other possible invoice status values beyond 'paid' and 'open' and how they should be treated.",
+    "Contents of lines L1-L2 of the file (outside the view definition) were not described."
+   ],
+   "dropped": [],
+   "node": "File:reports:sql/v_monthly_revenue.sql",
+   "level": "file",
+   "name": "reports/sql/v_monthly_revenue.sql",
+   "cite": "[reports/sql/v_monthly_revenue.sql:L1-L16]",
+   "children": [
+    "DbView:default:v_monthly_revenue"
+   ],
+   "partial": false,
+   "facts": [],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:40+00:00"
+  },
+  "File:shop-web:checkout.php": {
+   "summary": "checkout.php is the web checkout page: on a POST it creates a 'pending' order for the logged-in user, requests an invoice, notifies the customer and redirects to a thank-you page; otherwise it shows a simple checkout form. It depends on shared configuration, database, billing and notification libraries whose contents were not shown.",
+   "claims": [
+    {
+     "text": "The file pulls in shared configuration plus database, billing and notification libraries (config.php, lib/db.php, lib/billing.php, lib/notify.php).",
+     "cite": "[shop-web/checkout.php:L3-L6]"
+    },
+    {
+     "text": "On a POST request it places an order using the session's user_id and the total submitted in the form.",
+     "cite": "[shop-web/checkout.php:L20-L20]"
+    },
+    {
+     "text": "Placing an order inserts a 'pending' row into the orders database table, requests an invoice for it and notifies the customer.",
+     "cite": "[shop-web/checkout.php:L10-L17]"
+    },
+    {
+     "text": "The order INSERT builds its SQL by putting the user ID and total directly into the query string.",
+     "cite": "[shop-web/checkout.php:L12-L12]"
+    },
+    {
+     "text": "After placing the order the browser is redirected to thanks.php with the new order number.",
+     "cite": "[shop-web/checkout.php:L21-L21]"
+    },
+    {
+     "text": "For non-POST requests it renders an HTML checkout form with a single total field and a 'Place order' button.",
+     "cite": "[shop-web/checkout.php:L25-L28]"
+    }
+   ],
+   "unknowns": [
+    "The contents of config.php, lib/db.php, lib/billing.php and lib/notify.php were not shown, so the behaviour of db_connect, request_invoice and notify_customer is unknown.",
+    "Which database, invoicing system and notification channels are contacted is unknown; the channel comes from the session key notify_channel.",
+    "Whether the order total or user_id are validated anywhere is not shown.",
+    "The file contains a redacted checkout API key (line 8); how it is used is not shown."
+   ],
+   "dropped": [],
+   "node": "File:shop-web:checkout.php",
+   "level": "file",
+   "name": "shop-web/checkout.php",
+   "cite": "[shop-web/checkout.php:L1-L29]",
+   "children": [
+    "Function:shop-web:checkout.php#main",
+    "Function:shop-web:place_order"
+   ],
+   "partial": false,
+   "facts": [
+    {
+     "text": "includes config.php",
+     "cite": "[shop-web/checkout.php:L3-L3]"
+    },
+    {
+     "text": "includes lib/billing.php",
+     "cite": "[shop-web/checkout.php:L5-L5]"
+    },
+    {
+     "text": "includes lib/notify.php",
+     "cite": "[shop-web/checkout.php:L6-L6]"
+    },
+    {
+     "text": "includes lib/db.php",
+     "cite": "[shop-web/checkout.php:L4-L4]"
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:42+00:00"
+  },
+  "File:shop-web:config.php": {
+   "summary": "This file is the shop web application's central connection configuration: it declares constants for the database host, database account and password, and the address of an internal billing service. It contains no business logic and is pulled in by the checkout page. Note that a database password is stored directly in source and the billing service is addressed over plain HTTP.",
+   "claims": [
+    {
+     "text": "The file is included by checkout.php, so the checkout flow depends on these settings.",
+     "cite": "[shop-web/checkout.php:L3-L3]"
+    },
+    {
+     "text": "The shop's database is configured to run on the same machine as the web app ('localhost').",
+     "cite": "[shop-web/config.php:L2-L2]"
+    },
+    {
+     "text": "The application connects to the database using the account 'shop'.",
+     "cite": "[shop-web/config.php:L3-L3]"
+    },
+    {
+     "text": "A database password is hard-coded in the source file (value redacted), a secret that should move to secure configuration during migration.",
+     "cite": "[shop-web/config.php:L4-L4]"
+    },
+    {
+     "text": "The address of an internal billing system is set to http://billing.internal, reached over plain HTTP rather than HTTPS.",
+     "cite": "[shop-web/config.php:L5-L5]"
+    }
+   ],
+   "unknowns": [
+    "Which functions in checkout.php (or other files) actually read these constants is not shown.",
+    "The database type, name and schema are not specified.",
+    "What the billing system does and how the shop calls it is not shown.",
+    "Whether files other than checkout.php include this config is not shown."
+   ],
+   "dropped": [],
+   "node": "File:shop-web:config.php",
+   "level": "file",
+   "name": "shop-web/config.php",
+   "cite": "[shop-web/config.php:L1-L6]",
+   "children": [
+    "Function:shop-web:config.php#main"
+   ],
+   "partial": false,
+   "facts": [
+    {
+     "text": "included by checkout.php",
+     "cite": "[shop-web/checkout.php:L3-L3]"
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:46+00:00"
+  },
+  "File:shop-web:lib/db.php": {
+   "summary": "This file provides a database helper, db_connect, that opens a connection to a MySQL server using configured host, user and password settings, selects the 'shop' database and hands the connection back to the caller. It is included by the checkout page and used when an order is placed. It relies on the legacy mysql_* API and shows no error handling, which matters for migration.",
+   "claims": [
+    {
+     "text": "db_connect opens a MySQL connection using connection settings named DB_HOST, DB_USER and DB_PASS via the legacy mysql_connect API.",
+     "cite": "[shop-web/lib/db.php:L3-L3]"
+    },
+    {
+     "text": "After connecting, it selects the database named 'shop'.",
+     "cite": "[shop-web/lib/db.php:L4-L4]"
+    },
+    {
+     "text": "It returns the open connection handle to the caller.",
+     "cite": "[shop-web/lib/db.php:L5-L5]"
+    },
+    {
+     "text": "No error handling is visible for connection or database-selection failure.",
+     "cite": "[shop-web/lib/db.php:L2-L6]"
+    },
+    {
+     "text": "The file is included by checkout.php.",
+     "cite": "[shop-web/checkout.php:L4-L4]"
+    },
+    {
+     "text": "db_connect is called by place_order during checkout.",
+     "cite": "[shop-web/checkout.php:L11-L11]"
+    }
+   ],
+   "unknowns": [
+    "Where and how DB_HOST, DB_USER and DB_PASS are defined (values, config file or environment) is not shown.",
+    "mysql_connect and mysql_select_db are unresolved in the graph; that they are the PHP built-in legacy mysql extension is assumed, not confirmed.",
+    "Behaviour when the connection or database selection fails is unknown.",
+    "Line 7 of the file was not shown in the part summaries.",
+    "Whether callers other than place_order in checkout.php use db_connect is not shown."
+   ],
+   "dropped": [],
+   "node": "File:shop-web:lib/db.php",
+   "level": "file",
+   "name": "shop-web/lib/db.php",
+   "cite": "[shop-web/lib/db.php:L1-L7]",
+   "children": [
+    "Function:shop-web:db_connect",
+    "Function:shop-web:lib/db.php#main"
+   ],
+   "partial": false,
+   "facts": [
+    {
+     "text": "included by checkout.php",
+     "cite": "[shop-web/checkout.php:L4-L4]"
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:47+00:00"
+  },
+  "File:shop-web:lib/billing.php": {
+   "summary": "This file provides the shop's link to the separate billing service: its request_invoice function sends an order ID to the billing API's /api/invoice endpoint to create an invoice and returns the service's JSON reply. It is included by checkout.php, and invoice creation is triggered when an order is placed. No error handling is visible for failed calls or bad replies.",
+   "claims": [
+    {
+     "text": "The file is included by checkout.php.",
+     "cite": "[shop-web/checkout.php:L5-L5]"
+    },
+    {
+     "text": "request_invoice calls the billing service endpoint formed from BILLING_URL plus '/api/invoice', which the graph resolves to the /api/invoice endpoint in the billing-api repo.",
+     "cite": "[shop-web/lib/billing.php:L3-L3]"
+    },
+    {
+     "text": "The only data sent to the billing service is the order ID, as a form field named order_id, with no visible encoding or validation.",
+     "cite": "[shop-web/lib/billing.php:L4-L5]"
+    },
+    {
+     "text": "The billing service's reply is decoded from JSON into an associative array and returned to the caller as-is, with no visible error handling.",
+     "cite": "[shop-web/lib/billing.php:L7-L9]"
+    },
+    {
+     "text": "request_invoice is called by place_order, so an invoice is requested as part of placing an order at checkout.",
+     "cite": "[shop-web/checkout.php:L14-L14]"
+    }
+   ],
+   "unknowns": [
+    "Where BILLING_URL is defined; the graph links it to http://billing.internal but its source definition was not shown.",
+    "What happens when the billing service is unreachable, times out or returns non-JSON, and how place_order handles a failed or null result.",
+    "The structure and meaning of the JSON returned by billing-api (e.g. invoice ID or status fields)."
+   ],
+   "dropped": [],
+   "node": "File:shop-web:lib/billing.php",
+   "level": "file",
+   "name": "shop-web/lib/billing.php",
+   "cite": "[shop-web/lib/billing.php:L1-L11]",
+   "children": [
+    "Function:shop-web:lib/billing.php#main",
+    "Function:shop-web:request_invoice"
+   ],
+   "partial": false,
+   "facts": [
+    {
+     "text": "included by checkout.php",
+     "cite": "[shop-web/checkout.php:L5-L5]"
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:48+00:00"
+  },
+  "File:shop-web:lib/notify.php": {
+   "summary": "This file handles order notifications during checkout: notify_customer picks a delivery channel at runtime and dynamically calls a matching notify_by_* handler with the order ID. Email notifications go via PHP mail to a hard-coded address, while SMS notifications are only a placeholder that writes to the error log. Because the handler is chosen from a runtime (reportedly session-derived) value, the set of reachable channels cannot be determined statically.",
+   "claims": [
+    {
+     "text": "The file is included by checkout.php, and notify_customer is called by place_order in the checkout flow.",
+     "cite": "[shop-web/checkout.php:L15-L15]"
+    },
+    {
+     "text": "notify_customer builds a handler name by prefixing the channel with 'notify_by_' and calls it dynamically with the order ID; the graph leaves this call unresolved.",
+     "cite": "[shop-web/lib/notify.php:L2-L6]"
+    },
+    {
+     "text": "A code comment says the channel value comes from the user's session at runtime, with examples 'email' and 'sms'.",
+     "cite": "[shop-web/lib/notify.php:L3-L3]"
+    },
+    {
+     "text": "The email notification uses PHP mail() to send 'Order <id>' with a generic thank-you body to the hard-coded address orders@example.com rather than to the customer.",
+     "cite": "[shop-web/lib/notify.php:L9-L9]"
+    },
+    {
+     "text": "The SMS notification sends no SMS; it only writes 'SMS for order <id>' to the server error log.",
+     "cite": "[shop-web/lib/notify.php:L13-L13]"
+    }
+   ],
+   "unknowns": [
+    "The actual target(s) of the dynamic handler call are unresolved; channel values other than 'email' and 'sms' may map to functions not shown or to none.",
+    "Whether the session-derived channel value is validated before being used to build a function name is not shown.",
+    "Which mail transport or server PHP mail() uses, and whether send failures are checked, is unknown.",
+    "Where error_log output is routed depends on PHP configuration not provided.",
+    "Content of line 15 of the file was not shown."
+   ],
+   "dropped": [],
+   "node": "File:shop-web:lib/notify.php",
+   "level": "file",
+   "name": "shop-web/lib/notify.php",
+   "cite": "[shop-web/lib/notify.php:L1-L15]",
+   "children": [
+    "Function:shop-web:lib/notify.php#main",
+    "Function:shop-web:notify_by_email",
+    "Function:shop-web:notify_by_sms",
+    "Function:shop-web:notify_customer"
+   ],
+   "partial": false,
+   "facts": [
+    {
+     "text": "included by checkout.php",
+     "cite": "[shop-web/checkout.php:L6-L6]"
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:51+00:00"
+  },
+  "Dir:billing-api:inc": {
+   "summary": "The billing-api/inc module holds the billing API's shared database access code. Its single file, db.php, provides one reusable connection to the local MySQL 'shop' database as the 'billing' user, with the password supplied via the BILLING_DB_PASS environment setting. The invoice API endpoint includes it and uses this connection for invoice creation.",
+   "claims": [
+    {
+     "text": "The module defines billing_db(), which creates a single database connection on first use and reuses it on later calls.",
+     "cite": "[billing-api/inc/db.php:L2-L8]"
+    },
+    {
+     "text": "The connection targets a MySQL database named 'shop' on localhost using the 'billing' database user.",
+     "cite": "[billing-api/inc/db.php:L5-L5]"
+    },
+    {
+     "text": "The database password is read from the BILLING_DB_PASS environment setting rather than hard-coded.",
+     "cite": "[billing-api/inc/db.php:L5-L5]"
+    },
+    {
+     "text": "The invoice API endpoint includes the module's database file.",
+     "cite": "[billing-api/api/invoice.php:L2-L2]"
+    },
+    {
+     "text": "Invoice creation (create_invoice) relies on billing_db() for its database access.",
+     "cite": "[billing-api/api/invoice.php:L5-L5]"
+    }
+   ],
+   "unknowns": [
+    "Which tables in the 'shop' database are accessed through this connection is not shown.",
+    "No error handling or connection options (e.g. error mode, charset) are visible; behaviour on connection failure is unknown.",
+    "How BILLING_DB_PASS is set in each deployment environment is not shown.",
+    "Whether other files in billing-api/inc or other callers exist beyond those summarised is not shown; the graph provided no module-level facts."
+   ],
+   "dropped": [],
+   "node": "Dir:billing-api:inc",
+   "level": "module",
+   "name": "billing-api/inc",
+   "cite": null,
+   "children": [
+    "File:billing-api:inc/db.php"
+   ],
+   "partial": false,
+   "facts": [],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:58+00:00"
+  },
+  "Dir:reports:cron": {
+   "summary": "The reports/cron module contains the nightly daily_revenue report job, which runs at 01:15 each day and is registered as the entry code of the daily_revenue report. It reads the previous day's orders with their invoice status from the reports database and writes them to a dated CSV file under /var/reports. It relies on the shared lib/db.php helper and the legacy mysql_* PHP extension, which a migration must replace.",
+   "claims": [
+    {
+     "text": "The daily_revenue job runs as a scheduled cron job at 01:15 every day.",
+     "cite": "[reports/crontab:L2-L2]"
+    },
+    {
+     "text": "daily_revenue.php is registered as the entry code of the daily_revenue report.",
+     "cite": "[reports/report_registry.ini:L7-L7]"
+    },
+    {
+     "text": "It reads order id and total from the orders table, joined with invoice status from the invoices table, for orders created since the start of the previous day; orders without an invoice are still included.",
+     "cite": "[reports/cron/daily_revenue.php:L5-L6]"
+    },
+    {
+     "text": "Each result row is written to /var/reports/revenue-<today's date>.csv, overwriting any existing file of that name.",
+     "cite": "[reports/cron/daily_revenue.php:L8-L12]"
+    },
+    {
+     "text": "The job depends on the shared database library lib/db.php.",
+     "cite": "[reports/cron/daily_revenue.php:L2-L2]"
+    },
+    {
+     "text": "It uses the legacy mysql_* PHP extension, which a migration will need to replace.",
+     "cite": "[reports/cron/daily_revenue.php:L7-L9]"
+    }
+   ],
+   "unknowns": [
+    "Which database or server the reports_db helper connects to (its body was not shown).",
+    "Contents of lib/db.php beyond being required.",
+    "Line 13 of daily_revenue.php was not shown in the source.",
+    "Whether reports/cron contains other files besides daily_revenue.php (only this part was provided)."
+   ],
+   "dropped": [],
+   "node": "Dir:reports:cron",
+   "level": "module",
+   "name": "reports/cron",
+   "cite": null,
+   "children": [
+    "File:reports:cron/daily_revenue.php"
+   ],
+   "partial": false,
+   "facts": [],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:58+00:00"
+  },
+  "Dir:reports:lib": {
+   "summary": "The reports/lib module holds the reports component's shared database helper, reports_db, which connects to the local MySQL server as the 'reports' user and opens the shop's database. Both the daily revenue cron job and the monthly revenue web page use it. It is built on the legacy mysql_* PHP extension, which has to be replaced during migration.",
+   "claims": [
+    {
+     "text": "reports_db connects to a MySQL server on localhost as user 'reports' and reads the password from the REPORTS_DB_PASS environment variable instead of hard-coding it.",
+     "cite": "[reports/lib/db.php:L3-L3]"
+    },
+    {
+     "text": "It selects the 'shop' database, so the reports read the shop's data.",
+     "cite": "[reports/lib/db.php:L4-L4]"
+    },
+    {
+     "text": "It returns the open connection handle so callers can run their own queries.",
+     "cite": "[reports/lib/db.php:L5-L5]"
+    },
+    {
+     "text": "It uses the legacy mysql_connect/mysql_select_db API, which modern PHP no longer supports, so it must be replaced in migration.",
+     "cite": "[reports/lib/db.php:L3-L4]"
+    },
+    {
+     "text": "The daily revenue cron job includes this helper.",
+     "cite": "[reports/cron/daily_revenue.php:L2-L2]"
+    },
+    {
+     "text": "The monthly revenue web page includes this helper.",
+     "cite": "[reports/web/monthly_revenue.php:L2-L2]"
+    }
+   ],
+   "unknowns": [
+    "No error handling is shown, so it is unknown how connection or database-selection failures reach callers.",
+    "The tables and queries that callers run against the 'shop' database are not shown.",
+    "The PHP runtime version is not shown; mysql_connect, mysql_select_db and getenv are unresolved builtins in the graph.",
+    "The graph gave no module-level facts, and it is unknown whether reports/lib contains files other than db.php."
+   ],
+   "dropped": [],
+   "node": "Dir:reports:lib",
+   "level": "module",
+   "name": "reports/lib",
+   "cite": null,
+   "children": [
+    "File:reports:lib/db.php"
+   ],
+   "partial": false,
+   "facts": [],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:58+00:00"
+  },
+  "Dir:billing-api:api": {
+   "summary": "The billing-api/api module provides a single web endpoint that turns an existing order into a billable invoice. Given an order ID posted to it, it copies the order's customer and total from the orders table into a new 'open' invoice in the invoices table and returns the new invoice ID as JSON. It depends on a shared database helper in inc/db.php for its billing database connection.",
+   "claims": [
+    {
+     "text": "The module's endpoint is reachable as /api/invoice.php and also as /api/invoice via a web-server rewrite rule.",
+     "cite": "[billing-api/.htaccess:L2-L2]"
+    },
+    {
+     "text": "The endpoint reads an order_id from POSTed form data, converts it to an integer, and uses it to create an invoice.",
+     "cite": "[billing-api/api/invoice.php:L15-L15]"
+    },
+    {
+     "text": "It looks up the order's customer (user_id) and total from the orders table through a billing database connection.",
+     "cite": "[billing-api/api/invoice.php:L5-L8]"
+    },
+    {
+     "text": "It inserts a new invoice with status 'open' into the invoices table, using the order's customer and total as the amount.",
+     "cite": "[billing-api/api/invoice.php:L9-L11]"
+    },
+    {
+     "text": "It responds with JSON containing the new invoice_id.",
+     "cite": "[billing-api/api/invoice.php:L14-L16]"
+    },
+    {
+     "text": "Database access relies on the shared helper included from inc/db.php.",
+     "cite": "[billing-api/api/invoice.php:L2-L2]"
+    }
+   ],
+   "unknowns": [
+    "How billing_db() connects to the database and which database it uses (defined in inc/db.php, not shown).",
+    "Behaviour when the order does not exist: no check is shown before the insert; outcome depends on database constraints not shown.",
+    "Whether any authentication, authorization or HTTP-method restriction applies to the endpoint.",
+    "Whether the module contains other files beyond api/invoice.php; only that part was provided."
+   ],
+   "dropped": [],
+   "node": "Dir:billing-api:api",
+   "level": "module",
+   "name": "billing-api/api",
+   "cite": null,
+   "children": [
+    "File:billing-api:api/invoice.php"
+   ],
+   "partial": false,
+   "facts": [],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:03:59+00:00"
+  },
+  "Dir:reports:web": {
+   "summary": "The reports/web module holds the web entry point for the 'monthly_revenue' report, which takes an optional year, runs the stored procedure sp_monthly_revenue_report on the reports database, and renders the results as an HTML table. It depends on the shared database helper lib/db.php and uses the legacy, deprecated mysql_* PHP API. Output values are written into the HTML without escaping.",
+   "claims": [
+    {
+     "text": "The module's only shown part, monthly_revenue.php, is the web entry point for the 'monthly_revenue' report, served as /monthly_revenue.php.",
+     "cite": "[reports/web/monthly_revenue.php:L1-L12]"
+    },
+    {
+     "text": "monthly_revenue.php is registered as the entry code of the 'monthly_revenue' report in the report registry.",
+     "cite": "[reports/report_registry.ini:L2-L2]"
+    },
+    {
+     "text": "It gets its database connection from the reports_db function in the shared lib/db.php.",
+     "cite": "[reports/web/monthly_revenue.php:L4-L4]"
+    },
+    {
+     "text": "The report year comes from the 'year' query parameter, forced to an integer, and defaults to the current year.",
+     "cite": "[reports/web/monthly_revenue.php:L5-L5]"
+    },
+    {
+     "text": "It calls the stored procedure sp_monthly_revenue_report for that year through the deprecated mysql_query API.",
+     "cite": "[reports/web/monthly_revenue.php:L6-L6]"
+    },
+    {
+     "text": "Each result row is output as an HTML table row under a 'Monthly revenue <year>' heading, without escaping the values.",
+     "cite": "[reports/web/monthly_revenue.php:L7-L11]"
+    }
+   ],
+   "unknowns": [
+    "Whether reports/web contains other files besides monthly_revenue.php; only this part was provided and the graph gave no module-level facts.",
+    "Which database or server reports_db connects to, and with what credentials (lib/db.php not shown).",
+    "What sp_monthly_revenue_report computes, which tables it reads and which columns it returns.",
+    "The content of line 12 of monthly_revenue.php was not shown."
+   ],
+   "dropped": [],
+   "node": "Dir:reports:web",
+   "level": "module",
+   "name": "reports/web",
+   "cite": null,
+   "children": [
+    "File:reports:web/monthly_revenue.php"
+   ],
+   "partial": false,
+   "facts": [],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:04:06+00:00"
+  },
+  "Dir:reports:sql": {
+   "summary": "The reports/sql module provides the database side of the monthly revenue report: a view that rolls up orders and invoices into per-month revenue figures for roughly the last 24 months, and a stored procedure that turns that view into a year-specific report with ordering-customer counts. The procedure feeds the monthly revenue web page. It touches the orders and invoices tables.",
+   "claims": [
+    {
+     "text": "The v_monthly_revenue view groups orders by creation month over roughly the last 24 months, reporting order count, total order revenue, paid invoice amount and open invoice count.",
+     "cite": "[reports/sql/v_monthly_revenue.sql:L3-L16]"
+    },
+    {
+     "text": "The view joins invoices to orders by order id.",
+     "cite": "[reports/sql/v_monthly_revenue.sql:L10-L10]"
+    },
+    {
+     "text": "The sp_monthly_revenue_report procedure takes a year and reads month, revenue, paid amount and open invoice counts for that year from v_monthly_revenue.",
+     "cite": "[reports/sql/sp_monthly_revenue_report.sql:L11-L11]"
+    },
+    {
+     "text": "For each month the procedure counts distinct customers who placed orders, using the orders table.",
+     "cite": "[reports/sql/sp_monthly_revenue_report.sql:L25-L27]"
+    },
+    {
+     "text": "The procedure stages results in a temporary table and returns them ordered by month.",
+     "cite": "[reports/sql/sp_monthly_revenue_report.sql:L31-L31]"
+    },
+    {
+     "text": "The procedure is called from the monthly revenue web page.",
+     "cite": "[reports/web/monthly_revenue.php:L6-L6]"
+    }
+   ],
+   "unknowns": [
+    "Whether an order can have multiple invoices; if so, the view's join could inflate order counts and revenue.",
+    "Invoice status values other than 'paid' and 'open' and how they should be treated.",
+    "How the web page uses or displays the report rows.",
+    "Whether consumers other than the procedure use v_monthly_revenue.",
+    "Because the view only covers about the last 24 months, reports requested for older years may return incomplete data. This cannot be confirmed from what was shown."
+   ],
+   "dropped": [],
+   "node": "Dir:reports:sql",
+   "level": "module",
+   "name": "reports/sql",
+   "cite": null,
+   "children": [
+    "File:reports:sql/sp_monthly_revenue_report.sql",
+    "File:reports:sql/v_monthly_revenue.sql"
+   ],
+   "partial": false,
+   "facts": [],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:04:06+00:00"
+  },
+  "Dir:shop-web:(root)": {
+   "summary": "The shop-web root module is a small PHP web shop checkout: a checkout page that records a 'pending' order, requests an invoice, notifies the customer and redirects to a thank-you page, plus a central configuration file holding database and billing-service settings. It depends on shared database, billing and notification libraries whose contents were not shown. Migration risks visible here include SQL built by inserting values directly into the query string, a database password hard-coded in source, and a billing service addressed over plain HTTP.",
+   "claims": [
+    {
+     "text": "Placing an order inserts a 'pending' row into the orders database table, requests an invoice for it and notifies the customer.",
+     "cite": "[shop-web/checkout.php:L10-L17]"
+    },
+    {
+     "text": "Orders are placed on POST using the session's user_id and the total submitted in the form, after which the browser is redirected to thanks.php with the new order number.",
+     "cite": "[shop-web/checkout.php:L20-L21]"
+    },
+    {
+     "text": "The order INSERT builds its SQL by putting the user ID and total directly into the query string.",
+     "cite": "[shop-web/checkout.php:L12-L12]"
+    },
+    {
+     "text": "The checkout page depends on shared configuration plus database, billing and notification libraries (config.php, lib/db.php, lib/billing.php, lib/notify.php).",
+     "cite": "[shop-web/checkout.php:L3-L6]"
+    },
+    {
+     "text": "A database password is hard-coded in the configuration file (value redacted) and should move to secure configuration during migration.",
+     "cite": "[shop-web/config.php:L4-L4]"
+    },
+    {
+     "text": "The internal billing system is configured at http://billing.internal, reached over plain HTTP rather than HTTPS.",
+     "cite": "[shop-web/config.php:L5-L5]"
+    }
+   ],
+   "unknowns": [
+    "The contents of lib/db.php, lib/billing.php and lib/notify.php were not shown, so the behaviour of db_connect, request_invoice and notify_customer is unknown.",
+    "Which database type, name and schema are used is not specified.",
+    "What the billing system does and how the shop calls it is not shown.",
+    "Which notification channels are used is unknown; the channel comes from the session key notify_channel.",
+    "Whether the order total or user_id are validated anywhere is not shown.",
+    "Which code actually reads the configuration constants is not shown."
+   ],
+   "dropped": [],
+   "node": "Dir:shop-web:(root)",
+   "level": "module",
+   "name": "shop-web/(root)",
+   "cite": null,
+   "children": [
+    "File:shop-web:checkout.php",
+    "File:shop-web:config.php"
+   ],
+   "partial": false,
+   "facts": [],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:04:06+00:00"
+  },
+  "Dir:shop-web:lib": {
+   "summary": "The shop-web/lib module holds the shared helpers used by the checkout flow when an order is placed: a MySQL connection helper, a client for the separate billing service that requests invoices, and a customer-notification dispatcher. It touches the 'shop' MySQL database, the billing-api /api/invoice endpoint, PHP mail and the server error log. All three helpers rely on legacy or loosely controlled patterns (legacy mysql_* API, no visible error handling, a dynamically resolved notification handler), which matter for migration.",
+   "claims": [
+    {
+     "text": "db_connect opens a MySQL connection with configured DB_HOST, DB_USER and DB_PASS settings using the legacy mysql_connect API.",
+     "cite": "[shop-web/lib/db.php:L3-L3]"
+    },
+    {
+     "text": "db_connect selects the database named 'shop' and is called by place_order during checkout.",
+     "cite": "[shop-web/checkout.php:L11-L11]"
+    },
+    {
+     "text": "request_invoice sends the order ID to the billing service's /api/invoice endpoint, which the graph resolves to the billing-api repo.",
+     "cite": "[shop-web/lib/billing.php:L3-L3]"
+    },
+    {
+     "text": "The billing reply is decoded from JSON and returned as-is, with no visible error handling.",
+     "cite": "[shop-web/lib/billing.php:L7-L9]"
+    },
+    {
+     "text": "notify_customer dynamically calls a notify_by_* handler built from a runtime channel value, which the graph leaves unresolved.",
+     "cite": "[shop-web/lib/notify.php:L2-L6]"
+    },
+    {
+     "text": "Email notifications go via PHP mail() to the hard-coded address orders@example.com rather than the customer, and SMS notifications only write to the error log.",
+     "cite": "[shop-web/lib/notify.php:L9-L9]"
+    }
+   ],
+   "unknowns": [
+    "Where DB_HOST, DB_USER, DB_PASS and BILLING_URL are defined; the graph links BILLING_URL to http://billing.internal but its definition was not shown.",
+    "Behaviour on database connection failure, billing service failure or non-JSON reply, and how place_order handles these.",
+    "The structure and meaning of the JSON returned by billing-api.",
+    "The actual targets of the dynamic notification call and whether the session-derived channel value is validated.",
+    "Which mail transport PHP mail() uses and whether send failures are checked.",
+    "That mysql_connect/mysql_select_db are the PHP built-in legacy extension is assumed, not confirmed by the graph."
+   ],
+   "dropped": [],
+   "node": "Dir:shop-web:lib",
+   "level": "module",
+   "name": "shop-web/lib",
+   "cite": null,
+   "children": [
+    "File:shop-web:lib/billing.php",
+    "File:shop-web:lib/db.php",
+    "File:shop-web:lib/notify.php"
+   ],
+   "partial": false,
+   "facts": [],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:04:08+00:00"
+  },
+  "Repo:billing-api": {
+   "summary": "billing-api is a small PHP service that turns an existing shop order into an open invoice: it takes an order ID, copies the order's customer and total from the orders table into a new invoices record, and returns the new invoice ID as JSON. It is called over HTTP by the shop-web repo and uses one shared MySQL connection to the local 'shop' database as the 'billing' user.",
+   "claims": [
+    {
+     "text": "The service exposes one invoice-creation endpoint, reachable as /api/invoice.php and as /api/invoice through a web-server rewrite rule.",
+     "cite": "[billing-api/.htaccess:L2-L2]"
+    },
+    {
+     "text": "The shop-web repo calls this service over HTTP to request invoices.",
+     "cite": "[shop-web/lib/billing.php:L3-L3]"
+    },
+    {
+     "text": "It reads the order's customer and total from the orders table.",
+     "cite": "[billing-api/api/invoice.php:L5-L8]"
+    },
+    {
+     "text": "It writes a new invoice with status 'open' to the invoices table, using the order's customer and total as the amount.",
+     "cite": "[billing-api/api/invoice.php:L9-L11]"
+    },
+    {
+     "text": "It returns JSON containing the new invoice_id.",
+     "cite": "[billing-api/api/invoice.php:L14-L16]"
+    },
+    {
+     "text": "Database access goes through a shared helper that connects to the MySQL 'shop' database on localhost as the 'billing' user, with the password taken from the BILLING_DB_PASS environment setting.",
+     "cite": "[billing-api/inc/db.php:L5-L5]"
+    }
+   ],
+   "unknowns": [
+    "Whether any authentication, authorization or HTTP-method restriction applies to the endpoint.",
+    "What happens when the order does not exist; no check is shown before the insert.",
+    "Error handling and connection options when the database connection fails.",
+    "How BILLING_DB_PASS is set in each deployment environment.",
+    "What shop-web does with the returned invoice ID."
+   ],
+   "dropped": [],
+   "node": "Repo:billing-api",
+   "level": "repo",
+   "name": "billing-api",
+   "cite": null,
+   "children": [
+    "Dir:billing-api:api",
+    "Dir:billing-api:inc"
+   ],
+   "partial": false,
+   "facts": [
+    {
+     "text": "entry point ANY /api/invoice",
+     "cite": "[billing-api/.htaccess:L2-L2]"
+    },
+    {
+     "text": "entry point ANY /api/invoice.php",
+     "cite": "[billing-api/api/invoice.php:L1-L17]"
+    },
+    {
+     "text": "reads table orders",
+     "cite": "[billing-api/api/invoice.php:L6-L6]"
+    },
+    {
+     "text": "writes table invoices",
+     "cite": "[billing-api/api/invoice.php:L9-L9]"
+    },
+    {
+     "text": "called over HTTP by repo shop-web (request_invoice)",
+     "cite": "[shop-web/lib/billing.php:L3-L3]"
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:04:15+00:00"
+  },
+  "Repo:reports": {
+   "summary": "The reports repo produces revenue reports from the shop database: a nightly cron job writes the previous day's orders and invoice status to a dated CSV file, and a web page shows a monthly revenue report for a chosen year. The monthly report is computed in the database by a view and a stored procedure over the orders and invoices tables. All PHP code goes through a shared helper built on the legacy mysql_* extension, which a migration must replace.",
+   "claims": [
+    {
+     "text": "A cron job runs the daily revenue report at 01:15 every day.",
+     "cite": "[reports/crontab:L2-L2]"
+    },
+    {
+     "text": "The daily job reads orders created since the start of the previous day, together with their invoice status, and writes them to /var/reports/revenue-<date>.csv.",
+     "cite": "[reports/cron/daily_revenue.php:L8-L12]"
+    },
+    {
+     "text": "The /monthly_revenue.php web page takes an optional year, calls the sp_monthly_revenue_report stored procedure and renders the rows as an HTML table without escaping the values.",
+     "cite": "[reports/web/monthly_revenue.php:L1-L12]"
+    },
+    {
+     "text": "The v_monthly_revenue view rolls orders and invoices up into per-month order counts, revenue, paid amounts and open invoice counts for roughly the last 24 months.",
+     "cite": "[reports/sql/v_monthly_revenue.sql:L3-L16]"
+    },
+    {
+     "text": "The shared reports_db helper connects to MySQL on localhost as user 'reports', reads the password from the REPORTS_DB_PASS environment variable and selects the 'shop' database.",
+     "cite": "[reports/lib/db.php:L3-L3]"
+    },
+    {
+     "text": "The database access uses the legacy mysql_connect/mysql_select_db API, which modern PHP no longer supports, so it must be replaced in migration.",
+     "cite": "[reports/lib/db.php:L3-L4]"
+    }
+   ],
+   "unknowns": [
+    "Whether an order can have several invoices; if so, the view's join could inflate order counts and revenue.",
+    "Invoice status values other than 'paid' and 'open', and how they should be treated.",
+    "How database connection or selection failures are handled; no error handling was shown.",
+    "The PHP runtime version in use.",
+    "Line 13 of daily_revenue.php was not shown.",
+    "Whether reports/web contains files other than monthly_revenue.php."
+   ],
+   "dropped": [],
+   "node": "Repo:reports",
+   "level": "repo",
+   "name": "reports",
+   "cite": null,
+   "children": [
+    "Dir:reports:cron",
+    "Dir:reports:lib",
+    "Dir:reports:sql",
+    "Dir:reports:web"
+   ],
+   "partial": false,
+   "facts": [
+    {
+     "text": "entry point ANY /monthly_revenue.php",
+     "cite": "[reports/web/monthly_revenue.php:L1-L12]"
+    },
+    {
+     "text": "entry point CRON cron/daily_revenue.php",
+     "cite": "[reports/crontab:L2-L2]"
+    },
+    {
+     "text": "reads table invoices",
+     "cite": "[reports/cron/daily_revenue.php:L5-L6]"
+    },
+    {
+     "text": "reads table orders",
+     "cite": "[reports/cron/daily_revenue.php:L5-L6]"
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:04:17+00:00"
+  },
+  "Repo:shop-web": {
+   "summary": "shop-web is a small PHP web shop checkout: a /checkout.php page records a 'pending' order in the orders table, requests an invoice from the separate billing-api service, notifies the customer and redirects to a thank-you page. Shared helpers in lib handle the MySQL connection, the billing-service call and customer notification. Migration risks include SQL built by string insertion, a hard-coded database password, plain-HTTP billing calls, the legacy mysql_* API and a dynamically resolved notification handler.",
+   "claims": [
+    {
+     "text": "The repo's entry point is /checkout.php, which on placing an order inserts a 'pending' row into the orders table, requests an invoice and notifies the customer.",
+     "cite": "[shop-web/checkout.php:L10-L17]"
+    },
+    {
+     "text": "The order INSERT builds its SQL by putting the session user ID and submitted total directly into the query string.",
+     "cite": "[shop-web/checkout.php:L12-L12]"
+    },
+    {
+     "text": "Invoices are requested by sending the order ID to the /api/invoice endpoint of the billing-api repo over HTTP.",
+     "cite": "[shop-web/lib/billing.php:L3-L3]"
+    },
+    {
+     "text": "A database password is hard-coded in the configuration file (value redacted).",
+     "cite": "[shop-web/config.php:L4-L4]"
+    },
+    {
+     "text": "The database connection uses the legacy mysql_connect API.",
+     "cite": "[shop-web/lib/db.php:L3-L3]"
+    },
+    {
+     "text": "Customer notification dynamically calls a notify_by_* handler chosen from a runtime channel value, which the graph leaves unresolved.",
+     "cite": "[shop-web/lib/notify.php:L2-L6]"
+    }
+   ],
+   "unknowns": [
+    "Where DB_HOST, DB_USER, DB_PASS and BILLING_URL are defined.",
+    "Database type details beyond MySQL 'shop', and the orders table schema.",
+    "Structure and meaning of the JSON returned by billing-api, and behaviour when the database or billing service fails.",
+    "Which notify_by_* handlers can actually be invoked at runtime."
+   ],
+   "dropped": [],
+   "node": "Repo:shop-web",
+   "level": "repo",
+   "name": "shop-web",
+   "cite": null,
+   "children": [
+    "Dir:shop-web:(root)",
+    "Dir:shop-web:lib"
+   ],
+   "partial": false,
+   "facts": [
+    {
+     "text": "entry point ANY /checkout.php",
+     "cite": "[shop-web/checkout.php:L1-L29]"
+    },
+    {
+     "text": "writes table orders",
+     "cite": "[shop-web/checkout.php:L12-L12]"
+    },
+    {
+     "text": "calls repo billing-api over HTTP (ANY /api/invoice)",
+     "cite": "[shop-web/lib/billing.php:L3-L3]"
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:04:19+00:00"
+  }
+ }
+}

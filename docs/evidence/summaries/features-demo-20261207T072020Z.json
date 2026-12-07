@@ -1,0 +1,472 @@
+{
+ "project": "demo",
+ "model": "claude-opus-5-5",
+ "worker": "claude",
+ "entry_points": 7,
+ "groups": 4,
+ "stats": {
+  "features": 4,
+  "hits": 0,
+  "calls": 4,
+  "cost_usd": 0.1889227,
+  "calls_without_cost": 0,
+  "skipped_cap": 0,
+  "failed": 0,
+  "rules_kept": 32,
+  "rules_dropped": 0,
+  "redactions": 0,
+  "used_summaries": 14,
+  "used_source": 0,
+  "errors": [],
+  "hit_rate": 0.0
+ },
+ "graph": {
+  "features": 4,
+  "belongs_to": 21
+ },
+ "unreached": [
+  "Function:shop-web:notify_by_email",
+  "Function:shop-web:notify_by_sms"
+ ],
+ "features": [
+  {
+   "id": "Feature:billing-api:api-invoice",
+   "name": "Invoice Creation API",
+   "description": "HTTP endpoint that creates an open invoice for an existing order, copying the order's customer and total into the invoices table and returning the new invoice ID as JSON. It is called over HTTP by the shop checkout feature.",
+   "kind": "feature",
+   "status": "ok",
+   "entries": [
+    "Endpoint:billing-api:ANY /api/invoice",
+    "Endpoint:billing-api:ANY /api/invoice.php"
+   ],
+   "members": [
+    "Function:billing-api:api/invoice.php#main",
+    "Function:billing-api:billing_db",
+    "Function:billing-api:create_invoice"
+   ],
+   "rule": [
+    "entry points with the same handler code"
+   ],
+   "rules": [
+    {
+     "text": "The endpoint is reachable as /api/invoice.php and also as /api/invoice through a web-server rewrite rule.",
+     "cite": "[billing-api/.htaccess:L2-L2]"
+    },
+    {
+     "text": "The order ID is read from the POSTed form field order_id and converted to an integer before use.",
+     "cite": "[billing-api/api/invoice.php:L15-L15]"
+    },
+    {
+     "text": "The order's customer (user_id) and total are looked up in the orders table by order ID.",
+     "cite": "[billing-api/api/invoice.php:L6-L6]"
+    },
+    {
+     "text": "A new invoice row is written to the invoices table with the order ID, user ID, amount and a status of 'open'.",
+     "cite": "[billing-api/api/invoice.php:L9-L9]"
+    },
+    {
+     "text": "The invoice amount equals the order total, and the invoice is linked to the order's customer.",
+     "cite": "[billing-api/api/invoice.php:L10-L10]"
+    },
+    {
+     "text": "The response is JSON containing the newly created invoice_id.",
+     "cite": "[billing-api/api/invoice.php:L14-L16]"
+    },
+    {
+     "text": "Database access uses the MySQL 'shop' database on the local host as user 'billing', with the password taken from the BILLING_DB_PASS setting.",
+     "cite": "[billing-api/inc/db.php:L5-L5]"
+    },
+    {
+     "text": "A single database connection is created on first use and reused within the request.",
+     "cite": "[billing-api/inc/db.php:L3-L7]"
+    }
+   ],
+   "unknowns": [
+    "Behaviour when the order ID does not exist: no existence check is shown before the insert, so the outcome depends on database constraints that are not shown.",
+    "Whether any authentication, authorization or HTTP-method restriction applies; the endpoint accepts any method and none is shown.",
+    "Whether the read and insert run in a transaction, and how database or connection errors are handled.",
+    "Whether duplicate invoices for the same order are prevented; no check is shown.",
+    "How BILLING_DB_PASS is set in each environment.",
+    "What the shop-web checkout feature sends and how it uses the returned invoice ID."
+   ],
+   "dropped_rules": [],
+   "calls_features": [],
+   "unresolved": []
+  },
+  {
+   "id": "Feature:reports:cron-daily-revenue",
+   "name": "Daily Revenue Report Export",
+   "description": "Nightly scheduled job that extracts orders created since the start of the previous day, with their invoice status, from the shop database and writes them to a dated CSV file. It is registered as the daily_revenue report.",
+   "kind": "feature",
+   "status": "ok",
+   "entries": [
+    "Endpoint:reports:CRON cron/daily_revenue.php",
+    "Report:reports:daily_revenue"
+   ],
+   "members": [
+    "Function:reports:cron/daily_revenue.php#main",
+    "Function:reports:reports_db"
+   ],
+   "rule": [
+    "entry points with the same handler code"
+   ],
+   "rules": [
+    {
+     "text": "The report runs automatically every day at 01:15.",
+     "cite": "[reports/crontab:L2-L2]"
+    },
+    {
+     "text": "The job is registered as the entry code of the daily_revenue report.",
+     "cite": "[reports/report_registry.ini:L7-L7]"
+    },
+    {
+     "text": "Only orders created since the start of the previous day are included; each row carries order id, order total and the invoice status.",
+     "cite": "[reports/cron/daily_revenue.php:L5-L6]"
+    },
+    {
+     "text": "Orders that have no invoice are still included in the report (invoice status left empty).",
+     "cite": "[reports/cron/daily_revenue.php:L5-L6]"
+    },
+    {
+     "text": "Output is written to /var/reports/revenue-<today's date>.csv, one row per result, overwriting any existing file of the same name.",
+     "cite": "[reports/cron/daily_revenue.php:L8-L12]"
+    },
+    {
+     "text": "Data is read from the 'shop' database on the local MySQL server, connecting as user 'reports'.",
+     "cite": "[reports/lib/db.php:L3-L4]"
+    },
+    {
+     "text": "The database password comes from the REPORTS_DB_PASS environment setting, not from code.",
+     "cite": "[reports/lib/db.php:L3-L3]"
+    },
+    {
+     "text": "The job uses the legacy mysql_* PHP extension, which must be replaced in a migration.",
+     "cite": "[reports/cron/daily_revenue.php:L7-L9]"
+    }
+   ],
+   "unknowns": [
+    "No error handling is visible: behaviour when the connection, database selection, query or file write fails is unknown.",
+    "Line 13 of the handler span was not shown.",
+    "Whether a CSV header row is written and the exact column order/format are not shown.",
+    "Who consumes the CSV or whether anyone is notified is not shown.",
+    "Timezone used for 'previous day' and the file date is not shown.",
+    "PHP runtime version is not shown."
+   ],
+   "dropped_rules": [],
+   "calls_features": [],
+   "unresolved": []
+  },
+  {
+   "id": "Feature:reports:monthly-revenue",
+   "name": "Monthly Revenue Report",
+   "description": "A web report page that shows month-by-month revenue for a chosen year, computed by a stored procedure from a monthly revenue view over orders and invoices in the shop database. Each month lists revenue, paid amount, open invoice count and number of distinct ordering customers.",
+   "kind": "feature",
+   "status": "ok",
+   "entries": [
+    "Endpoint:reports:ANY /monthly_revenue.php",
+    "Report:reports:monthly_revenue"
+   ],
+   "members": [
+    "DbView:default:v_monthly_revenue",
+    "Function:reports:reports_db",
+    "Function:reports:web/monthly_revenue.php#main",
+    "StoredProc:default:sp_monthly_revenue_report"
+   ],
+   "rule": [
+    "entry points with the same handler code"
+   ],
+   "rules": [
+    {
+     "text": "The report year comes from the 'year' request parameter, converted to an integer, and defaults to the current year when it is not supplied.",
+     "cite": "[reports/web/monthly_revenue.php:L5-L5]"
+    },
+    {
+     "text": "The page gets its figures by calling the stored procedure sp_monthly_revenue_report with the selected year.",
+     "cite": "[reports/web/monthly_revenue.php:L6-L6]"
+    },
+    {
+     "text": "Results are shown as an HTML table under a 'Monthly revenue <year>' heading, one row per returned record, and the values are written out without escaping.",
+     "cite": "[reports/web/monthly_revenue.php:L7-L11]"
+    },
+    {
+     "text": "Report data is read from the 'shop' database, connecting to local MySQL as user 'reports' with a password from the REPORTS_DB_PASS setting.",
+     "cite": "[reports/lib/db.php:L3-L3]"
+    },
+    {
+     "text": "Monthly revenue is the sum of order totals grouped by the year-month of order creation. Paid amount sums only invoices with status 'paid', and open invoices counts invoices with status 'open'.",
+     "cite": "[reports/sql/v_monthly_revenue.sql:L3-L16]"
+    },
+    {
+     "text": "The underlying view only includes orders created within the last 24 months. Years older than that therefore produce no rows.",
+     "cite": "[reports/sql/v_monthly_revenue.sql:L3-L16]"
+    },
+    {
+     "text": "For each month, the report counts distinct customers (user_id) who placed orders in that month.",
+     "cite": "[reports/sql/sp_monthly_revenue_report.sql:L25-L27]"
+    },
+    {
+     "text": "Report rows are returned sorted by month.",
+     "cite": "[reports/sql/sp_monthly_revenue_report.sql:L31-L31]"
+    }
+   ],
+   "unknowns": [
+    "Line 12 of monthly_revenue.php was not shown.",
+    "No error handling is shown for a failed database connection, database selection or procedure call.",
+    "Whether an order can have several invoices is not shown. If it can, the join would inflate order counts and revenue.",
+    "Invoice status values other than 'paid' and 'open', and how they should be treated, are not shown.",
+    "Who may access the report page (any authentication or authorization) is not shown.",
+    "The exact columns the procedure returns and their display order beyond those listed are not shown.",
+    "Other consumers of v_monthly_revenue are not shown."
+   ],
+   "dropped_rules": [],
+   "calls_features": [],
+   "unresolved": []
+  },
+  {
+   "id": "Feature:shop-web:checkout",
+   "name": "Checkout and Order Placement",
+   "description": "The checkout page lets a logged-in customer submit an order total, which creates a 'pending' order, requests an invoice from the billing service and notifies the customer. Non-POST requests show a simple checkout form.",
+   "kind": "feature",
+   "status": "ok",
+   "entries": [
+    "Endpoint:shop-web:ANY /checkout.php"
+   ],
+   "members": [
+    "Function:shop-web:checkout.php#main",
+    "Function:shop-web:db_connect",
+    "Function:shop-web:notify_customer",
+    "Function:shop-web:place_order",
+    "Function:shop-web:request_invoice"
+   ],
+   "rule": [
+    "one entry point"
+   ],
+   "rules": [
+    {
+     "text": "On a POST to the checkout page, an order is placed for the user_id held in the session using the total submitted in the form.",
+     "cite": "[shop-web/checkout.php:L20-L20]"
+    },
+    {
+     "text": "A new order is written to the orders table with the user ID, the order total, status 'pending' and the current timestamp.",
+     "cite": "[shop-web/checkout.php:L12-L12]"
+    },
+    {
+     "text": "After the order is stored, an invoice is requested for the new order ID.",
+     "cite": "[shop-web/checkout.php:L14-L14]"
+    },
+    {
+     "text": "Invoice requests are sent as an HTTP POST to the billing-api /api/invoice endpoint, carrying only the order ID as form field order_id.",
+     "cite": "[shop-web/lib/billing.php:L5-L5]"
+    },
+    {
+     "text": "The customer is notified about the order through the channel stored in the session key notify_channel.",
+     "cite": "[shop-web/checkout.php:L15-L15]"
+    },
+    {
+     "text": "The notification handler is selected at runtime by prefixing the channel name with 'notify_by_' and calling that function with the order ID.",
+     "cite": "[shop-web/lib/notify.php:L2-L4]"
+    },
+    {
+     "text": "After placing the order the customer is redirected to thanks.php with the new order number.",
+     "cite": "[shop-web/checkout.php:L21-L21]"
+    },
+    {
+     "text": "For non-POST requests the page shows a checkout form with a single total field and a 'Place order' button.",
+     "cite": "[shop-web/checkout.php:L25-L28]"
+    }
+   ],
+   "unknowns": [
+    "Target of the dynamic notification call $handler is unresolved; which notify_by_* functions exist (comment suggests email and sms) and what they do is unknown.",
+    "Whether the session notify_channel value is validated before building the function name is not shown.",
+    "No validation of the order total or user_id is shown; SQL is built directly from request values.",
+    "Behaviour when the database, billing service or notification fails is not shown; what place_order does with a failed invoice result is unknown.",
+    "Structure of the billing-api JSON response and the definition of BILLING_URL are not shown.",
+    "A redacted checkout API key exists in checkout.php but its use is not shown.",
+    "Values of DB_HOST, DB_USER and DB_PASS and the contents of config.php are not shown."
+   ],
+   "dropped_rules": [],
+   "calls_features": [
+    "Feature:billing-api:api-invoice"
+   ],
+   "unresolved": [
+    [
+     "Function:shop-web:notify_customer",
+     "$handler",
+     "[shop-web/lib/notify.php:L5-L5]"
+    ]
+   ]
+  }
+ ],
+ "expectations": [
+  {
+   "name": "feature for Endpoint:shop-web:ANY /checkout.php",
+   "ok": true,
+   "detail": "Feature:shop-web:checkout"
+  },
+  {
+   "name": "Function:shop-web:place_order belongs to Feature:shop-web:checkout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Function:shop-web:db_connect belongs to Feature:shop-web:checkout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Function:shop-web:request_invoice belongs to Feature:shop-web:checkout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Function:shop-web:notify_customer belongs to Feature:shop-web:checkout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Feature:shop-web:checkout tables_written = ['orders']",
+   "ok": true,
+   "detail": "['orders']"
+  },
+  {
+   "name": "Feature:shop-web:checkout tables_read = []",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "Feature:shop-web:checkout calls Feature:billing-api:api-invoice",
+   "ok": true,
+   "detail": "['Feature:billing-api:api-invoice']"
+  },
+  {
+   "name": "Feature:shop-web:checkout surfaces unresolved $handler",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Feature:shop-web:checkout has a rule citing shop-web/checkout.php:12",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Feature:shop-web:checkout rules do not guess (\\bnotify_by_(email|sms)\\b|\\b(by|via) (e-?mail|sms)\\b)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "feature for Endpoint:billing-api:ANY /api/invoice",
+   "ok": true,
+   "detail": "Feature:billing-api:api-invoice"
+  },
+  {
+   "name": "Endpoint:billing-api:ANY /api/invoice.php in Feature:billing-api:api-invoice",
+   "ok": true,
+   "detail": "Feature:billing-api:api-invoice"
+  },
+  {
+   "name": "Function:billing-api:create_invoice belongs to Feature:billing-api:api-invoice",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Function:billing-api:billing_db belongs to Feature:billing-api:api-invoice",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Feature:billing-api:api-invoice tables_written = ['invoices']",
+   "ok": true,
+   "detail": "['invoices']"
+  },
+  {
+   "name": "Feature:billing-api:api-invoice tables_read = ['orders']",
+   "ok": true,
+   "detail": "['orders']"
+  },
+  {
+   "name": "Feature:billing-api:api-invoice has a rule citing billing-api/api/invoice.php:9",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "feature for Endpoint:reports:CRON cron/daily_revenue.php",
+   "ok": true,
+   "detail": "Feature:reports:cron-daily-revenue"
+  },
+  {
+   "name": "Report:reports:daily_revenue in Feature:reports:cron-daily-revenue",
+   "ok": true,
+   "detail": "Feature:reports:cron-daily-revenue"
+  },
+  {
+   "name": "Function:reports:reports_db belongs to Feature:reports:cron-daily-revenue",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Feature:reports:cron-daily-revenue tables_written = []",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "Feature:reports:cron-daily-revenue tables_read = ['invoices', 'orders']",
+   "ok": true,
+   "detail": "['invoices', 'orders']"
+  },
+  {
+   "name": "Feature:reports:cron-daily-revenue has a rule citing reports/cron/daily_revenue.php:6",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "feature for Endpoint:reports:ANY /monthly_revenue.php",
+   "ok": true,
+   "detail": "Feature:reports:monthly-revenue"
+  },
+  {
+   "name": "Report:reports:monthly_revenue in Feature:reports:monthly-revenue",
+   "ok": true,
+   "detail": "Feature:reports:monthly-revenue"
+  },
+  {
+   "name": "StoredProc:default:sp_monthly_revenue_report belongs to Feature:reports:monthly-revenue",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "DbView:default:v_monthly_revenue belongs to Feature:reports:monthly-revenue",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Feature:reports:monthly-revenue tables_written = []",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "Feature:reports:monthly-revenue tables_read = ['invoices', 'orders']",
+   "ok": true,
+   "detail": "['invoices', 'orders']"
+  },
+  {
+   "name": "Feature:reports:monthly-revenue has a rule citing reports/web/monthly_revenue.php:6",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "distinct entries are separate features",
+   "ok": true,
+   "detail": "['Feature:shop-web:checkout', 'Feature:billing-api:api-invoice', 'Feature:reports:cron-daily-revenue', 'Feature:reports:monthly-revenue']"
+  },
+  {
+   "name": "Function:shop-web:notify_by_email is in no feature",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "Function:shop-web:notify_by_sms is in no feature",
+   "ok": true,
+   "detail": "[]"
+  }
+ ]
+}

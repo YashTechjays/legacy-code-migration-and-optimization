@@ -1,0 +1,44 @@
+# Feature expectations for demo-targets, written from demo-targets/EXPECTED.md (Q1-Q4).
+# Checked by `lma features -p demo --expect <this file>` and by the unit/integration tests.
+project: demo
+features:
+  - entry: "Endpoint:shop-web:ANY /checkout.php"           # Q2 step 1
+    members:
+      - Function:shop-web:place_order                       # Q2 step 2
+      - Function:shop-web:db_connect
+      - Function:shop-web:request_invoice
+      - Function:shop-web:notify_customer
+    tables_written: [orders]                                # Q1: place_order INSERT
+    tables_read: []
+    calls_entry: "Endpoint:billing-api:ANY /api/invoice"    # Q2 step 3 (HTTP)
+    unresolved: ["$handler"]                                # Q3: dynamic call
+    rule_lines: ["shop-web/checkout.php:12"]                # the INSERT into orders
+    forbid_in_rules: '\bnotify_by_(email|sms)\b|\b(by|via) (e-?mail|sms)\b'  # Q3: never pick one
+  - entry: "Endpoint:billing-api:ANY /api/invoice"
+    same_feature: ["Endpoint:billing-api:ANY /api/invoice.php"]  # rewrite route, same script
+    members: [Function:billing-api:create_invoice, Function:billing-api:billing_db]
+    tables_written: [invoices]                              # Q1 / Q2 step 4
+    tables_read: [orders]
+    rule_lines: ["billing-api/api/invoice.php:9"]           # INSERT INTO invoices
+  - entry: "Endpoint:reports:CRON cron/daily_revenue.php"
+    same_feature: ["Report:reports:daily_revenue"]
+    members: [Function:reports:reports_db]
+    tables_written: []
+    tables_read: [invoices, orders]                         # Q1 / Q2 step 5
+    rule_lines: ["reports/cron/daily_revenue.php:6"]        # last-day window
+  - entry: "Endpoint:reports:ANY /monthly_revenue.php"
+    same_feature: ["Report:reports:monthly_revenue"]        # Q4 chain step 1
+    members:
+      - StoredProc:default:sp_monthly_revenue_report        # Q4 chain step 2
+      - DbView:default:v_monthly_revenue                    # Q4 chain step 3
+    tables_written: []
+    tables_read: [invoices, orders]                         # Q4 chain steps 3-4
+    rule_lines: ["reports/web/monthly_revenue.php:6"]       # CALL sp_monthly_revenue_report
+distinct_entries:
+  - "Endpoint:shop-web:ANY /checkout.php"
+  - "Endpoint:billing-api:ANY /api/invoice"
+  - "Endpoint:reports:CRON cron/daily_revenue.php"
+  - "Endpoint:reports:ANY /monthly_revenue.php"
+not_members:                                                # Q3: candidates by naming only
+  - Function:shop-web:notify_by_email
+  - Function:shop-web:notify_by_sms
