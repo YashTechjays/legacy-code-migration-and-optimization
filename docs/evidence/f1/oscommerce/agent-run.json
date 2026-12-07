@@ -1,0 +1,313 @@
+{
+ "kind": "f1-run",
+ "project": "oscommerce",
+ "repo": "storefront",
+ "path": "F1 PHP templates / jQuery -> React + TypeScript",
+ "runtime": {
+  "image": "lma-php:5.6",
+  "label": "runs with stand-ins"
+ },
+ "base_data": "the schema files' own rows (installer sample data) + fixture pin-random-boxes.sql",
+ "output_repo": "workspaces/oscommerce/f1/storefront-react",
+ "output_head": "967b2f8f93dc9d560320cb0a9f2a37004797612a",
+ "started_at": "2026-12-07T07:41:34+00:00",
+ "finished_at": "2026-12-07T07:51:30+00:00",
+ "worker": {
+  "backend": "claude_sdk",
+  "model": "claude-opus-5-5"
+ },
+ "cost_usd": 2.3609,
+ "counts": {
+  "needs-review": 2
+ },
+ "pages": [
+  {
+   "route": "/conditions.php",
+   "status": "needs-review",
+   "detail": "the port still references jQuery",
+   "evidence": "workspaces/oscommerce/f1/evidence/storefront-conditions-php.json",
+   "attempts": 1,
+   "cost_usd": 1.648,
+   "parity": {
+    "cases": [
+     {
+      "id": "base",
+      "hidden": false,
+      "ok": true,
+      "checks": {
+       "text": true,
+       "forms": true,
+       "links": true,
+       "interactions": true,
+       "screenshot": true
+      },
+      "problems": [],
+      "shot_ratio": 8.680555555555556e-07
+     },
+     {
+      "id": "manufacturers-manufacturers_id-change",
+      "hidden": false,
+      "ok": true,
+      "checks": {
+       "text": true,
+       "forms": true,
+       "links": true,
+       "interactions": true,
+       "screenshot": true
+      },
+      "problems": [],
+      "shot_ratio": 8.680555555555556e-07
+     },
+     {
+      "id": "quick_find-fill-submit",
+      "hidden": true,
+      "ok": true,
+      "checks": {
+       "text": true,
+       "forms": true,
+       "links": true,
+       "interactions": true,
+       "screenshot": true
+      },
+      "problems": [],
+      "shot_ratio": 8.680555555555556e-07
+     },
+     {
+      "id": "quick_find-empty-submit",
+      "hidden": false,
+      "ok": true,
+      "checks": {
+       "text": true,
+       "forms": true,
+       "links": true,
+       "interactions": true,
+       "screenshot": true
+      },
+      "problems": [],
+      "shot_ratio": 8.680555555555556e-07
+     },
+     {
+      "id": "currencies-currency-change",
+      "hidden": true,
+      "ok": true,
+      "checks": {
+       "text": true,
+       "forms": true,
+       "links": true,
+       "interactions": true,
+       "screenshot": true
+      },
+      "problems": [],
+      "shot_ratio": 8.680555555555556e-07
+     },
+     {
+      "id": "data-rename",
+      "hidden": true,
+      "ok": true,
+      "checks": {
+       "text": true,
+       "forms": true,
+       "links": true,
+       "interactions": true,
+       "screenshot": true
+      },
+      "problems": [],
+      "shot_ratio": 8.680555555555556e-07
+     },
+     {
+      "id": "data-drop",
+      "hidden": true,
+      "ok": true,
+      "checks": {
+       "text": true,
+       "forms": true,
+       "links": true,
+       "interactions": true,
+       "screenshot": true
+      },
+      "problems": [],
+      "shot_ratio": 8.680555555555556e-07
+     },
+     {
+      "id": "data-bump",
+      "hidden": true,
+      "ok": true,
+      "checks": {
+       "text": true,
+       "forms": true,
+       "links": true,
+       "interactions": true,
+       "screenshot": true
+      },
+      "problems": [],
+      "shot_ratio": 8.680555555555556e-07
+     }
+    ],
+    "total": 8,
+    "passed": 8,
+    "per_check": {
+     "text": 8,
+     "forms": 8,
+     "links": 8,
+     "interactions": 8,
+     "screenshot": 8
+    },
+    "shot_threshold": 0.01,
+    "hidden_failed": [],
+    "visible_failed": [],
+    "console_errors": {}
+   }
+  },
+  {
+   "route": "/contact_us.php",
+   "status": "needs-review",
+   "detail": "the port still references jQuery",
+   "evidence": "workspaces/oscommerce/f1/evidence/storefront-contact-us-php.json",
+   "attempts": 1,
+   "cost_usd": 0.7129,
+   "parity": {
+    "cases": [
+     {
+      "id": "base",
+      "hidden": false,
+      "ok": true,
+      "checks": {
+       "text": true,
+       "forms": true,
+       "links": true,
+       "interactions": true,
+       "screenshot": true
+      },
+      "problems": [],
+      "shot_ratio": 8.680555555555556e-07
+     },
+     {
+      "id": "contact_us-fill-submit",
+      "hidden": false,
+      "ok": true,
+      "checks": {
+       "text": true,
+       "forms": true,
+       "links": true,
+       "interactions": true,
+       "screenshot": true
+      },
+      "problems": [],
+      "shot_ratio": 8.680555555555556e-07
+     },
+     {
+      "id": "contact_us-empty-submit",
+      "hidden": true,
+      "ok": true,
+      "checks": {
+       "text": true,
+       "forms": true,
+       "links": true,
+       "interactions": true,
+       "screenshot": true
+      },
+      "problems": [],
+      "shot_ratio": 8.680555555555556e-07
+     },
+     {
+      "id": "manufacturers-manufacturers_id-change",
+      "hidden": false,
+      "ok": true,
+      "checks": {
+       "text": true,
+       "forms": true,
+       "links": true,
+       "interactions": true,
+       "screenshot": true
+      },
+      "problems": [],
+      "shot_ratio": 8.680555555555556e-07
+     },
+     {
+      "id": "quick_find-fill-submit",
+      "hidden": true,
+      "ok": true,
+      "checks": {
+       "text": true,
+       "forms": true,
+       "links": true,
+       "interactions": true,
+       "screenshot": true
+      },
+      "problems": [],
+      "shot_ratio": 8.680555555555556e-07
+     },
+     {
+      "id": "quick_find-empty-submit",
+      "hidden": false,
+      "ok": true,
+      "checks": {
+       "text": true,
+       "forms": true,
+       "links": true,
+       "interactions": true,
+       "screenshot": true
+      },
+      "problems": [],
+      "shot_ratio": 8.680555555555556e-07
+     },
+     {
+      "id": "data-rename",
+      "hidden": true,
+      "ok": true,
+      "checks": {
+       "text": true,
+       "forms": true,
+       "links": true,
+       "interactions": true,
+       "screenshot": true
+      },
+      "problems": [],
+      "shot_ratio": 8.680555555555556e-07
+     },
+     {
+      "id": "data-drop",
+      "hidden": true,
+      "ok": true,
+      "checks": {
+       "text": true,
+       "forms": true,
+       "links": true,
+       "interactions": true,
+       "screenshot": true
+      },
+      "problems": [],
+      "shot_ratio": 8.680555555555556e-07
+     },
+     {
+      "id": "data-bump",
+      "hidden": true,
+      "ok": true,
+      "checks": {
+       "text": true,
+       "forms": true,
+       "links": true,
+       "interactions": true,
+       "screenshot": true
+      },
+      "problems": [],
+      "shot_ratio": 8.680555555555556e-07
+     }
+    ],
+    "total": 9,
+    "passed": 9,
+    "per_check": {
+     "text": 9,
+     "forms": 9,
+     "links": 9,
+     "interactions": 9,
+     "screenshot": 9
+    },
+    "shot_threshold": 0.01,
+    "hidden_failed": [],
+    "visible_failed": [],
+    "console_errors": {}
+   }
+  }
+ ]
+}

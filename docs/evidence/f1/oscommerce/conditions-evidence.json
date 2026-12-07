@@ -1,0 +1,471 @@
+{
+ "kind": "unit-evidence",
+ "project": "oscommerce",
+ "path": "F1 PHP templates / jQuery -> React + TypeScript",
+ "unit": {
+  "name": "/conditions.php",
+  "repo": "storefront",
+  "path": "conditions.php",
+  "kind": "page"
+ },
+ "cutoff": "",
+ "branch": "main (output repo)",
+ "commit": "967b2f8f93dc9d560320cb0a9f2a37004797612a",
+ "generated_at": "2026-12-07T07:52:45+00:00",
+ "status": "verified",
+ "prompt_version": "f1-v1",
+ "ladder": [
+  {
+   "n": 1,
+   "name": "compile",
+   "what": "builds on .NET 10 in the sandbox",
+   "ran": true,
+   "passed": true,
+   "detail": "tsc --noEmit (strict) and vite build pass",
+   "reason": ""
+  },
+  {
+   "n": 2,
+   "name": "tests",
+   "what": "existing tests covering the unit pass, unchanged",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "the legacy page has no UI tests"
+  },
+  {
+   "n": 3,
+   "name": "recorded",
+   "what": "characterization tests from recorded traffic",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "F1 compares rendered screens (rung 6); backend responses are Mode B's rung 3"
+  },
+  {
+   "n": 4,
+   "name": "db-diff",
+   "what": "database diff",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "F1 changes no database code path; form posts go to the legacy actions"
+  },
+  {
+   "n": 5,
+   "name": "second-model",
+   "what": "second-model review",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "no second model approved by the client for this project (D25)"
+  },
+  {
+   "n": 6,
+   "name": "ui-parity",
+   "what": "UI parity",
+   "ran": true,
+   "passed": true,
+   "detail": "8/8 screens identical (incl. 5 hidden): text 8, forms 8, links 8, interactions 8, screenshot 8 (worst 0.00%, threshold 1.00%)",
+   "reason": ""
+  },
+  {
+   "n": 7,
+   "name": "performance",
+   "what": "performance baseline",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "no frontend performance baseline"
+  }
+ ],
+ "guards": {
+  "fired": [],
+  "methods_legacy": 0,
+  "methods_migrated": 0
+ },
+ "review": {
+  "ran": false,
+  "reason": "no second model approved by the client for this project (D25)",
+  "verdict": "",
+  "findings": [],
+  "notes": "",
+  "model": "",
+  "partial": false,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "cost_usd": null,
+  "seconds": 0.0,
+  "redactions": 0,
+  "prompt_version": "review-v1"
+ },
+ "untrusted_text": [],
+ "deterministic": {
+  "changes": [],
+  "notes": [
+   "source php; files ['conditions.php', 'includes/application_top.php', 'includes/classes/action_recorder.php', 'includes/configure.php']; reads ['categories_description', 'configuration', 'manufacturers', 'products', 'products_notifications']; writes ['action_recorder', 'products_notifications']; inputs {}",
+   "markup from source: 0 form(s), 0 link(s), 0 behaviour(s) (jQuery / inline handlers)",
+   "fixture pin-random-boxes.sql sha256 20dfc52a326c3a84",
+   "stand-in includes/configure.php (sha256 5ed18a8ac25d416f)",
+   "base data: the schema files' own rows (installer sample data) + fixture pin-random-boxes.sql",
+   "determinism: two identical legacy visits matched (screenshot 0.00%)",
+   "the page starts a session: recorded as a first-time visitor (empty session); signed-in views need session priming"
+  ],
+  "missing": []
+ },
+ "attempts": [],
+ "stop_reason": "",
+ "build": {
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "log": ""
+ },
+ "tests": null,
+ "changed_files": [
+  "index.html",
+  "server/routes/__init__.py",
+  "server/routes/conditions.py",
+  "server/routes/contact_us.py",
+  "src/api/conditions.ts",
+  "src/api/contact_us.ts",
+  "src/components/Boxes.tsx",
+  "src/components/Layout.tsx",
+  "src/main.tsx",
+  "src/pages/Conditions.tsx",
+  "src/pages/ContactUs.tsx",
+  "src/pages/index.ts"
+ ],
+ "ui_parity": {
+  "cases": [
+   {
+    "id": "base",
+    "hidden": false,
+    "ok": true,
+    "checks": {
+     "text": true,
+     "forms": true,
+     "links": true,
+     "interactions": true,
+     "screenshot": true
+    },
+    "problems": [],
+    "shot_ratio": 8.680555555555556e-07
+   },
+   {
+    "id": "manufacturers-manufacturers_id-change",
+    "hidden": false,
+    "ok": true,
+    "checks": {
+     "text": true,
+     "forms": true,
+     "links": true,
+     "interactions": true,
+     "screenshot": true
+    },
+    "problems": [],
+    "shot_ratio": 8.680555555555556e-07
+   },
+   {
+    "id": "quick_find-fill-submit",
+    "hidden": true,
+    "ok": true,
+    "checks": {
+     "text": true,
+     "forms": true,
+     "links": true,
+     "interactions": true,
+     "screenshot": true
+    },
+    "problems": [],
+    "shot_ratio": 8.680555555555556e-07
+   },
+   {
+    "id": "quick_find-empty-submit",
+    "hidden": false,
+    "ok": true,
+    "checks": {
+     "text": true,
+     "forms": true,
+     "links": true,
+     "interactions": true,
+     "screenshot": true
+    },
+    "problems": [],
+    "shot_ratio": 8.680555555555556e-07
+   },
+   {
+    "id": "currencies-currency-change",
+    "hidden": true,
+    "ok": true,
+    "checks": {
+     "text": true,
+     "forms": true,
+     "links": true,
+     "interactions": true,
+     "screenshot": true
+    },
+    "problems": [],
+    "shot_ratio": 8.680555555555556e-07
+   },
+   {
+    "id": "data-rename",
+    "hidden": true,
+    "ok": true,
+    "checks": {
+     "text": true,
+     "forms": true,
+     "links": true,
+     "interactions": true,
+     "screenshot": true
+    },
+    "problems": [],
+    "shot_ratio": 8.680555555555556e-07
+   },
+   {
+    "id": "data-drop",
+    "hidden": true,
+    "ok": true,
+    "checks": {
+     "text": true,
+     "forms": true,
+     "links": true,
+     "interactions": true,
+     "screenshot": true
+    },
+    "problems": [],
+    "shot_ratio": 8.680555555555556e-07
+   },
+   {
+    "id": "data-bump",
+    "hidden": true,
+    "ok": true,
+    "checks": {
+     "text": true,
+     "forms": true,
+     "links": true,
+     "interactions": true,
+     "screenshot": true
+    },
+    "problems": [],
+    "shot_ratio": 8.680555555555556e-07
+   }
+  ],
+  "total": 8,
+  "passed": 8,
+  "per_check": {
+   "text": 8,
+   "forms": 8,
+   "links": 8,
+   "interactions": 8,
+   "screenshot": 8
+  },
+  "shot_threshold": 0.01,
+  "hidden_failed": [],
+  "visible_failed": [],
+  "console_errors": {}
+ },
+ "screens": {
+  "legacy": "workspaces/oscommerce/f1/evidence/screens/storefront-conditions-php-legacy.png",
+  "port": "workspaces/oscommerce/f1/evidence/screens/storefront-conditions-php-port.png",
+  "diff": "workspaces/oscommerce/f1/evidence/screens/storefront-conditions-php-diff.png"
+ },
+ "cases": [
+  {
+   "id": "base",
+   "variant": "base",
+   "path": "/conditions.php",
+   "query": {},
+   "steps": [],
+   "hidden": false,
+   "why": "the page as a first-time visitor sees it"
+  },
+  {
+   "id": "manufacturers-manufacturers_id-change",
+   "variant": "base",
+   "path": "/conditions.php",
+   "query": {},
+   "steps": [
+    {
+     "kind": "select",
+     "selector": "[name=\"manufacturers_id\"]",
+     "index": 1,
+     "form": "form[name=\"manufacturers\"]"
+    }
+   ],
+   "hidden": false,
+   "why": "a select that submits its form on change"
+  },
+  {
+   "id": "quick_find-fill-submit",
+   "variant": "base",
+   "path": "/conditions.php",
+   "query": {},
+   "steps": [
+    {
+     "kind": "fill",
+     "selector": "[name=\"keywords\"]",
+     "value": "lma keywords",
+     "form": "form[name=\"quick_find\"]"
+    },
+    {
+     "kind": "submit",
+     "form": "form[name=\"quick_find\"]"
+    }
+   ],
+   "hidden": true,
+   "why": "fill every field and submit"
+  },
+  {
+   "id": "quick_find-empty-submit",
+   "variant": "base",
+   "path": "/conditions.php",
+   "query": {},
+   "steps": [
+    {
+     "kind": "submit",
+     "form": "form[name=\"quick_find\"]"
+    }
+   ],
+   "hidden": false,
+   "why": "submit without filling (client-side validation)"
+  },
+  {
+   "id": "currencies-currency-change",
+   "variant": "base",
+   "path": "/conditions.php",
+   "query": {},
+   "steps": [
+    {
+     "kind": "select",
+     "selector": "[name=\"currency\"]",
+     "index": 1,
+     "form": "form[name=\"currencies\"]"
+    }
+   ],
+   "hidden": true,
+   "why": "a select that submits its form on change"
+  },
+  {
+   "id": "data-rename",
+   "variant": "data-rename",
+   "path": "/conditions.php",
+   "query": {},
+   "steps": [],
+   "hidden": true,
+   "why": "database text shown on the page changes"
+  },
+  {
+   "id": "data-drop",
+   "variant": "data-drop",
+   "path": "/conditions.php",
+   "query": {},
+   "steps": [],
+   "hidden": true,
+   "why": "one products_description row shown on the page is gone"
+  },
+  {
+   "id": "data-bump",
+   "variant": "data-bump",
+   "path": "/conditions.php",
+   "query": {},
+   "steps": [],
+   "hidden": true,
+   "why": "numbers the page reads change"
+  }
+ ],
+ "variants": [
+  {
+   "name": "data-rename",
+   "sql": [
+    "UPDATE `reviews_description` SET `reviews_text` = CONCAT(`reviews_text`, ' Zq&\u00fc') WHERE `reviews_text` IN ('This has to be one of the funniest movies released for 1999!')",
+    "UPDATE `products_description` SET `products_name` = CONCAT(`products_name`, ' Zq&\u00fc') WHERE `products_name` IN ('Microsoft IntelliMouse Pro', 'Samsung Galaxy Tab')",
+    "UPDATE `manufacturers` SET `manufacturers_name` = CONCAT(`manufacturers_name`, ' Zq&\u00fc') WHERE `manufacturers_name` IN ('Hewlett Packard', 'GT Interactive', 'Microsoft', 'Logitech')"
+   ],
+   "why": "database text shown on the page changes"
+  },
+  {
+   "name": "data-drop",
+   "sql": [
+    "DELETE FROM `products_description` WHERE `products_name` = 'Samsung Galaxy Tab' LIMIT 1"
+   ],
+   "why": "one products_description row shown on the page is gone"
+  },
+  {
+   "name": "data-bump",
+   "sql": [
+    "UPDATE `products` SET `products_price` = `products_price` + 7",
+    "UPDATE `products` SET `products_weight` = `products_weight` + 7"
+   ],
+   "why": "numbers the page reads change"
+  }
+ ],
+ "data_values": [
+  {
+   "table": "reviews_description",
+   "column": "reviews_text",
+   "value": "This has to be one of the funniest movies released for 1999!"
+  },
+  {
+   "table": "products_description",
+   "column": "products_name",
+   "value": "Microsoft IntelliMouse Pro"
+  },
+  {
+   "table": "products_description",
+   "column": "products_name",
+   "value": "Samsung Galaxy Tab"
+  },
+  {
+   "table": "manufacturers",
+   "column": "manufacturers_name",
+   "value": "Hewlett Packard"
+  },
+  {
+   "table": "manufacturers",
+   "column": "manufacturers_name",
+   "value": "GT Interactive"
+  },
+  {
+   "table": "currencies",
+   "column": "title",
+   "value": "U.S. Dollar"
+  },
+  {
+   "table": "banners",
+   "column": "banners_title",
+   "value": "osCommerce"
+  },
+  {
+   "table": "categories_description",
+   "column": "categories_name",
+   "value": "DVD Movies"
+  },
+  {
+   "table": "manufacturers",
+   "column": "manufacturers_name",
+   "value": "Microsoft"
+  },
+  {
+   "table": "categories_description",
+   "column": "categories_name",
+   "value": "Hardware"
+  },
+  {
+   "table": "categories_description",
+   "column": "categories_name",
+   "value": "Software"
+  },
+  {
+   "table": "manufacturers",
+   "column": "manufacturers_name",
+   "value": "Logitech"
+  }
+ ],
+ "form_targets": [],
+ "recording": {
+  "image": "lma-php:5.6",
+  "cases": 8,
+  "php_errors": ""
+ }
+}

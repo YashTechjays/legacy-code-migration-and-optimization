@@ -1,0 +1,14 @@
+// Migrated from legacy checkout.php (GET view). The POST handling (order insert,
+// invoice request, customer notification, redirect to thanks.php) stays in the
+// legacy backend: the form keeps posting to /checkout.php with field "total".
+export default function Checkout() {
+  return (
+    <>
+      <h1>Checkout</h1>
+      <form method="post" action="/checkout.php">
+        <input name="total" />
+        <button>Place order</button>
+      </form>
+    </>
+  );
+}
