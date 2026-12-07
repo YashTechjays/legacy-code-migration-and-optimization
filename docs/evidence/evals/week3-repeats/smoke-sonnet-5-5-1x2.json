@@ -1,0 +1,275 @@
+{
+ "cases_file": "lma/evals/week3.yaml",
+ "model": "claude-sonnet-5-5",
+ "models": [
+  "claude_sdk:claude-sonnet-5-5"
+ ],
+ "selected": 1,
+ "repeats": 2,
+ "stopped": null,
+ "trace": "runs/20261207T192644785260Z.jsonl",
+ "seconds": 36.6,
+ "agent": {
+  "passed": 2,
+  "total": 2,
+  "rate": 1.0
+ },
+ "baseline": {
+  "passed": 2,
+  "total": 2,
+  "rate": 1.0
+ },
+ "by_tag": {
+  "trace": {
+   "agent": 2,
+   "baseline": 2,
+   "total": 2
+  }
+ },
+ "metrics": {
+  "overall": {
+   "agent": {
+    "cases": 2,
+    "passed": 2,
+    "accuracy": 1.0,
+    "citation_precision": {
+     "hit": 5,
+     "total": 7,
+     "rate": 0.714
+    },
+    "link_recall": {
+     "hit": 0,
+     "total": 0,
+     "rate": null
+    },
+    "cost_usd": 0.0709,
+    "cost_usd_per_case": 0.0354,
+    "latency_s": {
+     "mean": 17.4,
+     "median": 17.4,
+     "max": 26.7
+    },
+    "tokens": 35613
+   },
+   "baseline": {
+    "cases": 2,
+    "passed": 2,
+    "accuracy": 1.0,
+    "citation_precision": {
+     "hit": 6,
+     "total": 18,
+     "rate": 0.333
+    },
+    "link_recall": {
+     "hit": 0,
+     "total": 0,
+     "rate": null
+    }
+   }
+  },
+  "by_tag": {
+   "trace": {
+    "agent": {
+     "cases": 2,
+     "passed": 2,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 5,
+      "total": 7,
+      "rate": 0.714
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "cost_usd": 0.0709,
+     "cost_usd_per_case": 0.0354,
+     "latency_s": {
+      "mean": 17.4,
+      "median": 17.4,
+      "max": 26.7
+     },
+     "tokens": 35613
+    },
+    "baseline": {
+     "cases": 2,
+     "passed": 2,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 6,
+      "total": 18,
+      "rate": 0.333
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     }
+    }
+   }
+  },
+  "by_project": {
+   "demo": {
+    "agent": {
+     "cases": 2,
+     "passed": 2,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 5,
+      "total": 7,
+      "rate": 0.714
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "cost_usd": 0.0709,
+     "cost_usd_per_case": 0.0354,
+     "latency_s": {
+      "mean": 17.4,
+      "median": 17.4,
+      "max": 26.7
+     },
+     "tokens": 35613
+    },
+    "baseline": {
+     "cases": 2,
+     "passed": 2,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 6,
+      "total": 18,
+      "rate": 0.333
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     }
+    }
+   }
+  }
+ },
+ "cases": [
+  {
+   "id": "demo-billing-db",
+   "repeat": 1,
+   "project": "demo",
+   "tags": [
+    "trace"
+   ],
+   "question": "In billing-api, which function opens the database connection, and which functions use it?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": true,
+   "baseline_failures": [],
+   "attempts": 2,
+   "citations": {
+    "total": 10,
+    "valid": 10,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v7"
+   },
+   "seconds": 26.7,
+   "tokens": 24325,
+   "tool_calls": 4,
+   "cost_usd": 0.0624,
+   "cost_usd_api_equivalent": 0.0624,
+   "models": [
+    "claude_sdk:claude-sonnet-5-5"
+   ],
+   "answer": "- **billing-api: `billing_db` is the connection function.** It is defined in `inc/db.php` and reads the env config key `BILLING_DB_PASS` [billing-api/inc/db.php:L5-L5]. Its extent is lines 2\u20138 [billing-api/inc/db.php:L2-L8].\n- **`create_invoice` is the only function that uses it.** `create_invoice` calls `billing_db` [billing-api/api/invoice.php:L5-L5].\n  - `create_invoice` reads `orders` [billing-api/api/invoice.php:L6-L6].\n  - `create_invoice` writes `invoices` [billing-api/api/invoice.php:L9-L9].\n- **`api/invoice.php#main` reaches the connection only through `create_invoice`.** `main` calls `create_invoice` [billing-api/api/invoice.php:L15-L15]. `main` is the handler for `/api/invoice.php` [billing-api/api/invoice.php:L1-L17] and `/api/invoice` [billing-api/.htaccess:L2-L2].\n- **No other callers of `billing_db` turned up.** The only call edge into `billing_db` is the one from `create_invoice` [billing-api/api/invoice.php:L5-L5].\n\nUnknown / unresolved: the graph doesn't show the literal `new PDO(...)` statement, so I can't confirm from it that `billing_db` itself opens the connection. I'm inferring that from the function's name and its use of the DB password. The only unresolved edge in the briefing is `shop-web` `notify_customer` \u2192 `$handler`, a dynamic call that can't be statically resolved. It is outside billing-api [shop-web/lib/notify.php:L5-L5].",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 3,
+     "total": 4,
+     "off_list": [
+      "shop-web/lib/notify.php"
+     ]
+    },
+    "links": null
+   },
+   "baseline": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 3,
+     "total": 9,
+     "off_list": [
+      "reports/cron/daily_revenue.php",
+      "reports/crontab",
+      "reports/web/monthly_revenue.php",
+      "shop-web/checkout.php",
+      "shop-web/lib/billing.php",
+      "shop-web/lib/notify.php"
+     ]
+    },
+    "links": null
+   }
+  },
+  {
+   "id": "demo-billing-db",
+   "repeat": 2,
+   "project": "demo",
+   "tags": [
+    "trace"
+   ],
+   "question": "In billing-api, which function opens the database connection, and which functions use it?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": true,
+   "baseline_failures": [],
+   "attempts": 1,
+   "citations": {
+    "total": 9,
+    "valid": 9,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v7"
+   },
+   "seconds": 8.2,
+   "tokens": 11288,
+   "tool_calls": 2,
+   "cost_usd": 0.0085,
+   "cost_usd_api_equivalent": 0.0085,
+   "models": [
+    "claude_sdk:claude-sonnet-5-5"
+   ],
+   "answer": "- **Opens the connection:** `billing_db` in billing-api creates a `new PDO('mysql:host=localhost;dbname=shop', 'billing', getenv('BILLING_DB_PASS'))` [billing-api/inc/db.php:L5-L5]. The function spans lines 2\u20138 [billing-api/inc/db.php:L2-L8]. It reads the password from the env config key `BILLING_DB_PASS` [billing-api/inc/db.php:L5-L5].\n- **Uses the connection:** `create_invoice` is the only caller of `billing_db` in the graph. It runs `$db = billing_db();` [billing-api/api/invoice.php:L5-L5].\n- **How it is reached:** `create_invoice` is defined at [billing-api/api/invoice.php:L4-L12]. The graph shows the `/api/invoice.php` entry point handled by `api/invoice.php#main` [billing-api/api/invoice.php:L1-L17]. I did not confirm an edge from `main` to `create_invoice`.\n- **Tables touched in the same file:** billing-api reads `orders` [billing-api/api/invoice.php:L6-L6] and writes `invoices` [billing-api/api/invoice.php:L9-L9].\n\nUnknown / unresolved: whether `main` calls `create_invoice` is not shown in the graph. The only unresolved edge in the briefing is shop-web's `notify_customer -> $handler`, which is a dynamic call and doesn't affect billing-api [shop-web/lib/notify.php:L5-L5].",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 2,
+     "total": 3,
+     "off_list": [
+      "shop-web/lib/notify.php"
+     ]
+    },
+    "links": null
+   },
+   "baseline": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 3,
+     "total": 9,
+     "off_list": [
+      "reports/cron/daily_revenue.php",
+      "reports/crontab",
+      "reports/web/monthly_revenue.php",
+      "shop-web/checkout.php",
+      "shop-web/lib/billing.php",
+      "shop-web/lib/notify.php"
+     ]
+    },
+    "links": null
+   }
+  }
+ ]
+}

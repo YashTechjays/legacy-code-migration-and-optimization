@@ -26,6 +26,7 @@ class SessionOptions:
     require_approval: bool = False
     approve: Callable[[dict[str, Any]], bool] | None = None
     cwd: Path | None = None
+    thread_tag: str = ""  # part of every checkpoint thread id (e.g. "r2" for eval repeat 2)
 
 
 @dataclass
@@ -36,11 +37,12 @@ class QuestionOutcome:
     totals: dict[str, Any] = field(default_factory=dict)
 
 
-def thread_id(run_id: str, project: str, index: int) -> str:
+def thread_id(run_id: str, project: str, index: int, tag: str = "") -> str:
     """Checkpoint thread per question. It includes the project: one trace can span several
     sessions (`lma eval` runs one per project), and a shared id would resume another
-    question's state (attempts, briefing, previous answer)."""
-    return f"{run_id}-{project}-q{index}"
+    question's state (attempts, briefing, previous answer). `tag` keeps the repeats of
+    `lma eval --repeats` apart in the same way."""
+    return f"{run_id}{'-' + tag if tag else ''}-{project}-q{index}"
 
 
 def resolve_workers(settings: Settings, opts: SessionOptions) -> dict[str, Worker | None]:
@@ -88,8 +90,9 @@ async def run_session(
             for i, q in enumerate(questions, start=1):
                 trace.emit("question", index=i, question=q)
                 t0 = time.monotonic()
+                tid = thread_id(trace.run_id, project, i, opts.thread_tag)
                 state = await run_question(
-                    app, q, project=project, thread_id=thread_id(trace.run_id, project, i),
+                    app, q, project=project, thread_id=tid,
                     require_approval=opts.require_approval, reject_first=opts.reject_first,
                     approve=opts.approve,
                 )  # fmt: skip
