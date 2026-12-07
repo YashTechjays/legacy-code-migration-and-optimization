@@ -20,6 +20,7 @@ lma verify-graph <dir>               call edges vs the compiler, second build, N
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
 import os
 import sys
@@ -574,7 +575,8 @@ def _run_eval_cases(
                 raise EvalBudgetExceeded(f"spent ${spent:.2f} > --max-cost ${max_cost:.2f}")
 
         qs = [c.question for c in cases if c.project == project]
-        asyncio.run(run_session(s, project, qs, trace, opts, on_outcome=on_outcome))
+        tagged = dataclasses.replace(opts, thread_tag=f"r{repeat}") if repeat > 1 else opts
+        asyncio.run(run_session(s, project, qs, trace, tagged, on_outcome=on_outcome))
 
 
 @app.command("eval")
