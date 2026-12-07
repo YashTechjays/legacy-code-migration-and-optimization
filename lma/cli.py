@@ -924,6 +924,9 @@ def demo_acme(
 from lma.cli_migrate import register as _register_migrate  # noqa: E402
 
 _register_migrate(app)
+from lma.cli_ui import register as _register_ui  # noqa: E402
+
+_register_ui(app)  # F2 `lma ui-port`
 
 if __name__ == "__main__":
     app()

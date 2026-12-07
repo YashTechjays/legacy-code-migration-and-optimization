@@ -1,0 +1,1 @@
+// jquery stand-in (fixture)

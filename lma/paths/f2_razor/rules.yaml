@@ -1,0 +1,137 @@
+# F2 rule pack: .NET Framework UI -> ASP.NET Core (.NET 10) Razor, deterministic part.
+# Used by lma/paths/f2_razor/convert.py (MVC 5 views) and webforms.py (Web Forms spec).
+# Target: like-for-like ASP.NET Core MVC views (controllers kept, same URLs, same markup).
+# A helper is converted to a tag helper only where the tag helper renders the same HTML;
+# helpers that still exist on IHtmlHelper with the same output are kept as they are; the
+# rest is listed for the agent and, where marked `human`, for a person.
+version: f2-razor-v1
+
+view_imports:
+  # Views/web.config <namespaces> that do not exist in ASP.NET Core
+  drop_namespaces: [System.Web.Mvc, System.Web.Mvc.Ajax, System.Web.Mvc.Html,
+                    System.Web.Optimization, System.Web.Routing, System.Web, System.Web.WebPages,
+                    System.Web.Helpers]
+  tag_helpers: ["*, Microsoft.AspNetCore.Mvc.TagHelpers"]
+  # types MVC 5 views got from System.Web: their ASP.NET Core namespace, added when used
+  add_when: {HtmlString: Microsoft.AspNetCore.Html, IHtmlContent: Microsoft.AspNetCore.Html}
+
+# HtmlHelper call -> tag helper. The converter (razor.py) only fires when every argument
+# is a literal, a simple lambda or an anonymous object it can read; otherwise the call is
+# kept (it compiles on IHtmlHelper) and the reason is recorded.
+convert:
+  LabelFor: {to: "<label asp-for>", note: "same <label for> and display name"}
+  TextBoxFor: {to: "<input asp-for type=\"text\">", note: "type=\"text\" kept explicit (the tag helper would infer number/date)"}
+  HiddenFor: {to: "<input asp-for type=\"hidden\">"}
+  PasswordFor: {to: "<input asp-for type=\"password\">"}
+  ValidationMessageFor: {to: "<span asp-validation-for>", note: "same data-valmsg-for span"}
+  ValidationSummary: {to: "<div asp-validation-summary>", note: "true -> ModelOnly, false/none -> All"}
+  ActionLink: {to: "<a asp-action asp-controller asp-route-*>", note: "link text HTML-encoded as before"}
+  Partial: {to: "<partial name model>", note: "synchronous Html.Partial is deprecated (MVC1000)"}
+  RenderPartial: {to: "<partial name model>"}
+  Scripts.Render: {to: "<script src> per bundle file", note: "bundles resolved from BundleConfig.cs"}
+  Styles.Render: {to: "<link rel=stylesheet href> per bundle file"}
+
+keep:  # on IHtmlHelper / IUrlHelper / RazorPage in ASP.NET Core with the same output
+  - BeginForm
+  - BeginRouteForm
+  - AntiForgeryToken
+  - EditorFor
+  - Editor
+  - DisplayFor
+  - Display
+  - DisplayNameFor
+  - DisplayName
+  - DropDownList
+  - DropDownListFor
+  - ListBoxFor
+  - TextAreaFor
+  - TextArea
+  - CheckBoxFor
+  - CheckBox
+  - RadioButtonFor
+  - TextBox
+  - Hidden
+  - Password
+  - ValidationMessage
+  - RouteLink
+  - Raw
+  - Encode
+  - IdFor
+  - NameFor
+
+# Plain text rewrites in views (regex -> replacement); each hit is recorded with its line.
+replace:
+  - {id: request-isauthenticated, from: '\bRequest\.IsAuthenticated\b', to: 'User.Identity.IsAuthenticated'}
+  - {id: request-querystring, from: '\bRequest\.QueryString\[', to: 'Context.Request.Query['}
+  - {id: httpcontext-current, from: '\bHttpContext\.Current\.', to: 'Context.'}
+  - {id: request-rawurl, from: '\bRequest\.RawUrl\b', to: 'Context.Request.Path'}
+  - {id: ihtmlstring, from: '\bIHtmlString\b', to: 'IHtmlContent'}
+  - {id: mvchtmlstring, from: '\bMvcHtmlString\b', to: 'HtmlString'}
+
+# No deterministic mapping: left for the agent (with file/line); `human: true` also makes
+# the unit need a person's review after the agent's port.
+flag:
+  - {id: child-action, pattern: '@Html\.Action\(|Html\.RenderAction\(', human: true,
+     reason: "child action: ASP.NET Core has no child actions; port to a view component (same output)"}
+  - {id: razor-helper, pattern: '^\s*@helper\s', human: false,
+     reason: "@helper blocks do not exist in ASP.NET Core Razor: a local function in @functions or a partial"}
+  - {id: ajax-helper, pattern: '@Ajax\.|Ajax\.BeginForm\(', human: true,
+     reason: "Ajax helpers do not exist in ASP.NET Core: unobtrusive-ajax data attributes or fetch"}
+  - {id: enum-dropdown, pattern: 'EnumDropDownListFor\(', human: false,
+     reason: "EnumDropDownListFor -> <select asp-for asp-items=\"Html.GetEnumSelectList<T>()\">"}
+  - {id: session-in-view, pattern: '\bSession\[', human: false,
+     reason: "Session indexer: ASP.NET Core session stores strings/bytes (Context.Session.GetString)"}
+  - {id: viewcontext-controller, pattern: '\bViewContext\.Controller\b', human: false,
+     reason: "ViewContext.Controller does not exist: use ViewContext.RouteData / ActionDescriptor"}
+  - {id: request-url, pattern: '\bRequest\.Url\b', human: false,
+     reason: "Request.Url does not exist: Context.Request.GetDisplayUrl() / Scheme + Host + Path"}
+  - {id: html-partial-viewdata, pattern: 'Html\.Partial\([^)]*new\s+ViewDataDictionary', human: false,
+     reason: "Partial with a ViewDataDictionary: <partial view-data> or Html.PartialAsync"}
+  - {id: webgrid, pattern: '\bnew\s+WebGrid\(', human: true,
+     reason: "WebGrid (System.Web.Helpers) does not exist: a table or a grid component"}
+
+# C# in the web project that the views depend on (scanned, never rewritten here).
+csharp_flags:
+  - {id: child-action-only, pattern: '\[\s*ChildActionOnly\s*\]', human: true,
+     reason: "[ChildActionOnly] action: becomes a view component"}
+  - {id: htmlhelper-extension, pattern: '\bthis\s+HtmlHelper\b(?:\s*<[^>]+>)?', human: true,
+     reason: "HtmlHelper extension method: port to IHtmlHelper with identical output"}
+  - {id: html-string, pattern: '\bMvcHtmlString\b', human: false,
+     reason: "MvcHtmlString -> IHtmlContent / HtmlString"}
+
+bundles:
+  # BundleTable debug-mode rules: these files are never part of a bundle's output
+  ignore: ['*.intellisense.js', '*-vsdoc.js', '*.debug.js', '*.map']
+  # like-for-like with debug bundling: the non-minified file when both exist
+  prefer_unminified: true
+
+# Web Forms: spec + draft only, always to a person (CLAUDE.md "Do not").
+webforms:
+  inputs:  # server control -> (draft element, bound property type)
+    TextBox: {element: input, type: string}
+    DropDownList: {element: select, type: string}
+    ListBox: {element: select, type: string}
+    CheckBox: {element: checkbox, type: bool}
+    RadioButton: {element: radio, type: bool}
+    RadioButtonList: {element: radio-list, type: string}
+    CheckBoxList: {element: checkbox-list, type: string}
+    HiddenField: {element: hidden, type: string}
+    FileUpload: {element: file, type: IFormFile}
+  buttons: [Button, LinkButton, ImageButton]
+  display: [Label, Literal, HyperLink, Image, Panel, PlaceHolder]
+  data: [GridView, ListView, Repeater, DataList, DetailsView, FormView, DataPager]
+  validators: [RequiredFieldValidator, RangeValidator, RegularExpressionValidator,
+               CompareValidator, CustomValidator, ValidationSummary]
+  datasources: [SqlDataSource, ObjectDataSource, EntityDataSource, LinqDataSource, XmlDataSource]
+  events: [OnClick, OnCommand, OnTextChanged, OnSelectedIndexChanged, OnCheckedChanged,
+           OnRowCommand, OnRowEditing, OnRowUpdating, OnRowDeleting, OnItemCommand,
+           OnItemDataBound, OnRowDataBound, OnPageIndexChanging, OnSorting, OnServerValidate]
+  code_markers:  # code-behind / markup patterns a person must see, with lines
+    viewstate: '\bViewState\s*\['
+    postback: '\bIsPostBack\b|__doPostBack|AutoPostBack\s*=\s*"true"'
+    session: '\bSession\s*\['
+    redirect: '\bResponse\.Redirect\(|\bServer\.Transfer\('
+    response-write: '\bResponse\.Write\('
+    findcontrol: '\bFindControl\('
+    page-lifecycle: '\b(?:Page_Load|Page_Init|Page_PreRender|Page_PreInit|OnInit|OnLoad)\b'
+    model-binding: '\bSelectMethod\s*=|\bInsertMethod\s*=|\bUpdateMethod\s*=|\bDeleteMethod\s*='

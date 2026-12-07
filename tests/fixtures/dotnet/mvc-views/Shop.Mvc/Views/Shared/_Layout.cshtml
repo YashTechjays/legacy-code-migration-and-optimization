@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>@ViewBag.Title - Shop</title>
+    @Styles.Render("~/Content/css")
+</head>
+<body>
+    <nav>
+        @Html.ActionLink("Home", "Index", "Home")
+        @Html.ActionLink("Contact us", "Contact", "Home", null, new { @class = "nav-link" })
+        @Html.Action("Menu", "Home")
+    </nav>
+    @RenderBody()
+    @{ var since = new HtmlString(Request.IsAuthenticated ? "member" : "guest"); }
+    <footer>@since</footer>
+    @Scripts.Render("~/bundles/jquery", "~/bundles/app")
+    @RenderSection("scripts", required: false)
+</body>
+</html>
