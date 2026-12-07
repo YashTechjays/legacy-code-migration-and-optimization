@@ -1,0 +1,8 @@
+# F2 fixture: an ASP.NET MVC 5 project (synthetic, ours) with Razor views, bundles, a child
+# action, an HtmlHelper extension and a form, for `lma ui-port` (lma/paths/f2_razor).
+project: mvc-views
+description: F2 Razor view conversion fixture
+repos:
+  - name: shop
+    source: {type: local, path: mvc-views}
+    language: dotnet

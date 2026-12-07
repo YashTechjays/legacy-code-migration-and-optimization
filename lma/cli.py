@@ -932,5 +932,9 @@ from lma.cli_checks import register as _register_checks  # noqa: E402
 
 _register_checks(app)
 
+from lma.cli_ui import register as _register_ui  # noqa: E402
+
+_register_ui(app)  # F2 `lma ui-port`
+
 if __name__ == "__main__":
     app()

@@ -1,0 +1,67 @@
+default Catalog Index seeds ['/', '/Catalog', '/Catalog/Create']
+[('Catalog', 'Index', 'ANY', [], ['Index']), ('Catalog', 'Details', 'ANY', ['int? id'], ['Details']), ('Catalog', 'Create', 'ANY', [], ['Create']), ('Catalog', 'Create', 'POST', [], ['Create']), ('Catalog', 'Edit', 'ANY', ['int? id'], ['Edit']), ('Catalog', 'Edit', 'POST', [], ['Edit']), ('Catalog', 'Delete', 'ANY', ['int? id'], ['Delete'])]
+{
+ "ran": true,
+ "reason": "",
+ "started": true,
+ "ok": false,
+ "failures": [
+  "/ (src/eShopLegacyMVC/Views/Catalog/Index.cshtml): missing or wrong: attr-in-url '/Catalog/Create?class=btn%20esh-button%20esh-button-primary'",
+  "/Catalog (src/eShopLegacyMVC/Views/Catalog/Index.cshtml): missing or wrong: attr-in-url '/Catalog/Create?class=btn%20esh-button%20esh-button-primary'",
+  "/Catalog/Create (src/eShopLegacyMVC/Views/Catalog/Create.cshtml): missing or wrong: attr-in-url '/?class=btn%20esh-button%20esh-button-secondary'",
+  "/Catalog/Create?class=btn%20esh-button%20esh-button-primary (src/eShopLegacyMVC/Views/Catalog/Create.cshtml): missing or wrong: attr-in-url '/?class=btn%20esh-button%20esh-button-secondary'",
+  "/Catalog/Edit/1 (src/eShopLegacyMVC/Views/Catalog/Edit.cshtml): missing or wrong: attr-in-url '/?class=btn%20esh-button%20esh-button-secondary'",
+  "/Catalog/Details/1 (src/eShopLegacyMVC/Views/Catalog/Details.cshtml): missing or wrong: attr-in-url '/?class=esh-link-item'",
+  "/Catalog/Delete/1 (src/eShopLegacyMVC/Views/Catalog/Delete.cshtml): missing or wrong: attr-in-url '/?class=btn%20esh-button%20esh-button-secondary'",
+  "/Catalog/Edit/2 (src/eShopLegacyMVC/Views/Catalog/Edit.cshtml): missing or wrong: attr-in-url '/?class=btn%20esh-button%20esh-button-secondary'",
+  "/Catalog/Details/2 (src/eShopLegacyMVC/Views/Catalog/Details.cshtml): missing or wrong: attr-in-url '/?class=esh-link-item'",
+  "/Catalog/Delete/2 (src/eShopLegacyMVC/Views/Catalog/Delete.cshtml): missing or wrong: attr-in-url '/?class=btn%20esh-button%20esh-button-secondary'",
+  "/?pageSize=10&pageIndex=-1 (src/eShopLegacyMVC/Views/Catalog/Index.cshtml): missing or wrong: attr-in-url '/Catalog/Create?class=btn%20esh-button%20esh-button-primary'",
+  "/?pageSize=10&pageIndex=1 (src/eShopLegacyMVC/Views/Catalog/Index.cshtml): missing or wrong: attr-in-url '/Catalog/Create?class=btn%20esh-button%20esh-button-primary'",
+  "/?class=btn%20esh-button%20esh-button-secondary (src/eShopLegacyMVC/Views/Catalog/Index.cshtml): missing or wrong: attr-in-url '/Catalog/Create?class=btn%20esh-button%20esh-button-primary'",
+  "/?class=esh-link-item (src/eShopLegacyMVC/Views/Catalog/Index.cshtml): missing or wrong: attr-in-url '/Catalog/Create?class=btn%20esh-button%20esh-button-primary'",
+  "/?pageSize=10&pageIndex=-2 (src/eShopLegacyMVC/Views/Catalog/Index.cshtml): missing or wrong: attr-in-url '/Catalog/Create?class=btn%20esh-button%20esh-button-primary'",
+  "/?pageSize=10&pageIndex=0 (src/eShopLegacyMVC/Views/Catalog/Index.cshtml): missing or wrong: attr-in-url '/Catalog/Create?class=btn%20esh-button%20esh-button-primary'"
+ ],
+ "settings": [
+  "eShopLegacyMVC.dll.config: UseMockData=true",
+  "appsettings.json: UseMockData=true"
+ ],
+ "views_not_reached": [
+  "src/eShopLegacyMVC/Views/Catalog/CatalogTable.cshtml"
+ ],
+ "seconds": 4.3
+}
+/ 200 src/eShopLegacyMVC/Views/Catalog/Index.cshtml [{'kind': 'attr-in-url', 'key': '/Catalog/Create?class=btn%20esh-button%20esh-button-primary'}] 
+/Catalog 200 src/eShopLegacyMVC/Views/Catalog/Index.cshtml [{'kind': 'attr-in-url', 'key': '/Catalog/Create?class=btn%20esh-button%20esh-button-primary'}] 
+/Catalog/Create 200 src/eShopLegacyMVC/Views/Catalog/Create.cshtml [{'kind': 'attr-in-url', 'key': '/?class=btn%20esh-button%20esh-button-secondary'}] 
+/Catalog/Create?class=btn%20esh-button%20esh-button-primary 200 src/eShopLegacyMVC/Views/Catalog/Create.cshtml [{'kind': 'attr-in-url', 'key': '/?class=btn%20esh-button%20esh-button-secondary'}] 
+/Catalog/Edit/1 200 src/eShopLegacyMVC/Views/Catalog/Edit.cshtml [{'kind': 'attr-in-url', 'key': '/?class=btn%20esh-button%20esh-button-secondary'}] 
+/Catalog/Details/1 200 src/eShopLegacyMVC/Views/Catalog/Details.cshtml [{'kind': 'attr-in-url', 'key': '/?class=esh-link-item'}] 
+/Catalog/Delete/1 200 src/eShopLegacyMVC/Views/Catalog/Delete.cshtml [{'kind': 'attr-in-url', 'key': '/?class=btn%20esh-button%20esh-button-secondary'}] 
+/Catalog/Edit/2 200 src/eShopLegacyMVC/Views/Catalog/Edit.cshtml [{'kind': 'attr-in-url', 'key': '/?class=btn%20esh-button%20esh-button-secondary'}] 
+/Catalog/Details/2 200 src/eShopLegacyMVC/Views/Catalog/Details.cshtml [{'kind': 'attr-in-url', 'key': '/?class=esh-link-item'}] 
+/Catalog/Delete/2 200 src/eShopLegacyMVC/Views/Catalog/Delete.cshtml [{'kind': 'attr-in-url', 'key': '/?class=btn%20esh-button%20esh-button-secondary'}] 
+/?pageSize=10&pageIndex=-1 200 src/eShopLegacyMVC/Views/Catalog/Index.cshtml [{'kind': 'attr-in-url', 'key': '/Catalog/Create?class=btn%20esh-button%20esh-button-primary'}] 
+/?pageSize=10&pageIndex=1 200 src/eShopLegacyMVC/Views/Catalog/Index.cshtml [{'kind': 'attr-in-url', 'key': '/Catalog/Create?class=btn%20esh-button%20esh-button-primary'}] 
+/?class=btn%20esh-button%20esh-button-secondary 200 src/eShopLegacyMVC/Views/Catalog/Index.cshtml [{'kind': 'attr-in-url', 'key': '/Catalog/Create?class=btn%20esh-button%20esh-button-primary'}] 
+/?class=esh-link-item 200 src/eShopLegacyMVC/Views/Catalog/Index.cshtml [{'kind': 'attr-in-url', 'key': '/Catalog/Create?class=btn%20esh-button%20esh-button-primary'}] 
+/?pageSize=10&pageIndex=-2 200 src/eShopLegacyMVC/Views/Catalog/Index.cshtml [{'kind': 'attr-in-url', 'key': '/Catalog/Create?class=btn%20esh-button%20esh-button-primary'}] 
+/?pageSize=10&pageIndex=0 200 src/eShopLegacyMVC/Views/Catalog/Index.cshtml [{'kind': 'attr-in-url', 'key': '/Catalog/Create?class=btn%20esh-button%20esh-button-primary'}] 
+Mvc.Infrastructure.ControllerActionInvoker[102]
+      Route matched with {action = "Index", controller = "Pic"}. Executing controller action with signature Microsoft.AspNetCore.Mvc.ActionResult Index(Int32) on controller eShopLegacyMVC.Controllers.PicController (eShopLegacyMVC).
+info: Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker[101]
+      Executing action method eShopLegacyMVC.Controllers.PicController.Index (eShopLegacyMVC) - Validation state: Valid
+info: Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker[103]
+      Executed action method eShopLegacyMVC.Controllers.PicController.Index (eShopLegacyMVC), returned result Microsoft.AspNetCore.Mvc.FileContentResult in 0.7416ms.
+info: Microsoft.AspNetCore.Mvc.Infrastructure.FileContentResultExecutor[2]
+      Executing FileContentResult, sending file with download name '' ...
+info: Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker[105]
+      Executed action eShopLegacyMVC.Controllers.PicController.Index (eShopLegacyMVC) in 1.1546ms
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'eShopLegacyMVC.Controllers.PicController.Index (eShopLegacyMVC)'
+info: Microsoft.AspNetCore.Session.DistributedSession[3]
+      Session started; Key:1274ace9-2a13-4197-fcf7-49ca0f5dd102, Id:fd7f8e6b-7d86-f31b-0efd-2fa188aa7411
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/items/12/pic - 200 168886 image/png 1.7584ms
+

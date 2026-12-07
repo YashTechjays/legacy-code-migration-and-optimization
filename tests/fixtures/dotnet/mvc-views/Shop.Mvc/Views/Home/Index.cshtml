@@ -1,0 +1,12 @@
+@using System.Web.Mvc.Html
+@{
+    ViewBag.Title = "Home";
+}
+
+<h2>Welcome</h2>
+@Html.Badge("new")
+@Html.Partial("_Promo")
+<p>@Html.ActionLink("Product 7", "Product", new { id = 7 }, new { @class = "product", data_kind = "promo" })</p>
+<p>@Html.ActionLink(ViewBag.Title, "Index")</p>
+@* @Html.ActionLink("Old link", "Old") *@
+<a href="@Url.Action("Contact")">Write to us</a>
