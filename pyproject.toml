@@ -22,6 +22,8 @@ dependencies = [
     "tree-sitter>=0.23",
     "tree-sitter-php>=0.23",
     "sqlglot>=25.0",
+    # Optimization serving layer (AES-GCM for cached values and report blobs)
+    "cryptography>=42",
     # Agents + tools
     "mcp>=1.2",
     "claude-agent-sdk>=0.1",

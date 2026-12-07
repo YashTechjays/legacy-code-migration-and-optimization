@@ -145,6 +145,29 @@ print(json.dumps(res))
 '''
 
 
+WRITES_PY = r'''
+"""lma write driver: run each statement once in order, frozen NOW(), timed."""
+import json, sys, time
+import pymysql
+
+p = json.load(open(sys.argv[1]))
+db = pymysql.connect(unix_socket="/run/mysqld/mysqld.sock", user="root", database=p["database"],
+                     autocommit=True, charset="utf8mb4")
+out = []
+with db.cursor() as c:
+    c.execute(f"SET timestamp = {p['epoch']}")
+    for w in p["writes"]:
+        t0 = time.perf_counter()
+        try:
+            n = c.execute(w["sql"])
+            ms = round((time.perf_counter() - t0) * 1000, 2)
+            out.append({"id": w["id"], "rows": n, "ms": ms})
+        except Exception as e:
+            out.append({"id": w["id"], "error": f"{type(e).__name__}: {e}"[:300]})
+print(json.dumps({"writes": out}))
+'''
+
+
 class OptSandbox:
     def __init__(self, m: Manifest, database: str, work: Path, scale: Scale) -> None:
         self.stack = Stack()
@@ -208,3 +231,19 @@ class OptSandbox:
         )
         data: dict[str, Any] = json.loads(out.strip().splitlines()[-1])
         return data
+
+    def run_writes(self, writes: list[dict[str, Any]], tag: str = "w") -> list[dict[str, Any]]:
+        """Run DML statements once each, in order (NOW() frozen), timed in the container."""
+        work = self.h.work
+        (work / "writes.py").write_text(WRITES_PY)
+        (work / f"{tag}.json").write_text(
+            json.dumps({"database": self.database, "epoch": FROZEN_EPOCH, "writes": writes})
+        )
+        out = docker(
+            ["run", "--rm", "--network", "none", *LIMITS, "-v", f"{work.resolve()}:/lma",
+             "-v", f"{self.stack.sock_volume}:{SOCKET_DIR}", PY_IMAGE,
+             "python", "/lma/writes.py", f"/lma/{tag}.json"],
+            timeout=600,
+        )  # fmt: skip
+        res: list[dict[str, Any]] = json.loads(out.strip().splitlines()[-1])["writes"]
+        return res

@@ -498,6 +498,14 @@ def optimize(
     orders: Annotated[int, typer.Option(help="synthetic rows in the main table")] = 20_000,
     runs: Annotated[int, typer.Option(help="timed runs per probe (after a warm-up)")] = 3,
     budget: Annotated[float, typer.Option(help="USD cap for the rewrite agent")] = 3.0,
+    ladder: Annotated[
+        bool,
+        typer.Option(help="also run ladder steps c-f (summary table, cache, blobs, async job)"),
+    ] = False,
+    policy: Annotated[
+        Path | None,
+        typer.Option(help="freshness policy YAML (default: <target>/optimization-policy.yaml)"),
+    ] = None,
 ) -> None:
     """Optimization after parity: evaluate rewrites and indexes on a sandbox (identical
     results + measured speed-up), write reviewed scripts. Never touches a client database."""
@@ -532,7 +540,16 @@ def optimize(
             console.print(f"[yellow]{escape(msg)}[/]")
     elif worker != "none":
         raise typer.BadParameter("--worker must be claude or none")
-    cfg = OptConfig(scale=Scale(orders=orders), runs=runs, budget_usd=budget)
+    if policy is None:
+        guess = (target if target.is_dir() else target.parent) / "optimization-policy.yaml"
+        policy = guess if guess.is_file() else None
+    cfg = OptConfig(
+        scale=Scale(orders=orders),
+        runs=runs,
+        budget_usd=budget,
+        ladder=ladder,
+        policy_path=policy,
+    )
     r = asyncio.run(
         optimize_report(
             m,
