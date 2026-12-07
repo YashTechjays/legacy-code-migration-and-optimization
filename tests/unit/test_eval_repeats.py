@@ -198,6 +198,13 @@ def test_eval_repeats_cli_reports_spread_and_skips(tmp_path: Path) -> None:
     data = json.loads(js.read_text())
     assert data["common"]["case_ids"] == ["A", "B"]
     assert data["all"]["m1"]["agent"]["flaky"] == ["B (2/3)"]
+    only_a = tmp_path / "only_a.json"
+    only_a.write_text(json.dumps({"model": "x", "cases": [_row("A", True)]}))
+    res = CliRunner().invoke(
+        app, ["eval-repeats", str(a), "--same-cases", str(only_a), "--json", str(js)]
+    )
+    assert res.exit_code == 0, res.output
+    assert json.loads(js.read_text())["all"]["m1"]["agent"]["cases"] == 1
 
 
 @pytest.mark.usefixtures("cli_logging")

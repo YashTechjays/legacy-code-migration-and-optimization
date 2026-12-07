@@ -765,6 +765,15 @@ def eval_repeats(
     ] = True,
     out: Annotated[Path | None, typer.Option(help="write the Markdown here")] = None,
     json_out: Annotated[Path | None, typer.Option("--json", help="write the numbers here")] = None,
+    same_cases: Annotated[
+        list[Path] | None,
+        typer.Option(
+            "--same-cases",
+            exists=True,
+            dir_okay=False,
+            help="keep only the case ids found in these `lma eval` result JSONs",
+        ),
+    ] = None,
 ) -> None:
     """Spread over repeated runs (lma/evals/repeats.py): per model mean accuracy, per-pass
     min/max, 95% intervals (bootstrap over cases, Wilson), pass^k, pass@k, flaky cases;
@@ -778,6 +787,10 @@ def eval_repeats(
             skipped.append(f"- {label}: skipped ({data['skipped']})")
             continue
         runs.append({"label": label, "cases": data.get("cases", [])})
+    if same_cases:
+        keep = {r["id"] for f in same_cases
+                for r in json.loads(f.read_text(encoding="utf-8")).get("cases", [])}  # fmt: skip
+        runs = [{**run, "cases": [r for r in run["cases"] if r["id"] in keep]} for run in runs]
     report = repeat_report(runs)
     text = "### All trials each model ran\n\n" + repeats_markdown(report)
     data_out: dict[str, Any] = {"all": report}
