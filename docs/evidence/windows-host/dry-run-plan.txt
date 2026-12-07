@@ -1,0 +1,17 @@
+$ lma winhost plan --purpose f2-rung6
+# no Windows host configured: placeholder project your-gcp-project
+host: gcp:your-gcp-project/us-central1-a e2-standard-4
+vm: lma-run-20261207-200459-9f82  labels: {'lma': 'run', 'lma-run': '20261207-200459-9f82', 'lma-expires': '1796681099', 'lma-purpose': 'f2-rung6'}
+image: --image-family=windows-2022 --image-project=windows-cloud  golden image: False
+SSH allowed from: <this machine's public IP>/32 (everything else denied)
+$ gcloud compute firewall-rules create lma-run-20261207-200459-9f82-ssh --network=default --direction=INGRESS --target-tags=lma-run-20261207-200459-9f82 --priority=100 --action=ALLOW --rules=tcp:22 '--source-ranges=<this machine'"'"'s public IP>/32' '--description=lma run: SSH from the operator only' --project=your-gcp-project
+$ gcloud compute firewall-rules create lma-run-20261207-200459-9f82-deny --network=default --direction=INGRESS --target-tags=lma-run-20261207-200459-9f82 --priority=200 --action=DENY --rules=all --source-ranges=0.0.0.0/0 '--description=lma run: no other ingress (no RDP, no WinRM)' --project=your-gcp-project
+$ gcloud compute instances create lma-run-20261207-200459-9f82 --machine-type=e2-standard-4 --image-family=windows-2022 --image-project=windows-cloud --boot-disk-size=64GB --boot-disk-type=pd-balanced --boot-disk-auto-delete --network=default --tags=lma-run-20261207-200459-9f82 --labels=lma=run,lma-run=20261207-200459-9f82,lma-expires=1796681099,lma-purpose=f2-rung6 --max-run-duration=120m --instance-termination-action=DELETE --no-service-account --no-scopes --shielded-secure-boot --shielded-vtpm --shielded-integrity-monitoring --metadata=enable-windows-ssh=TRUE '--metadata-from-file=ssh-keys=runs/winhost/20261207-200459-9f82/ssh-keys.txt,windows-startup-script-ps1=runs/winhost/20261207-200459-9f82/startup.ps1,sysprep-specialize-script-cmd=runs/winhost/20261207-200459-9f82/specialize.cmd' --project=your-gcp-project --zone=us-central1-a
+$ gcloud compute instances delete lma-run-20261207-200459-9f82 --delete-disks=all --quiet --project=your-gcp-project --zone=us-central1-a
+$ gcloud compute firewall-rules delete lma-run-20261207-200459-9f82-ssh lma-run-20261207-200459-9f82-deny --quiet --project=your-gcp-project
+Estimated cost, e2-standard-4 for at most 120 min:
+  - machine: unknown (set LMA_WINHOST_USD_PER_HOUR from the GCP pricing page (not verified here))
+  - Windows Server license: $0.3680 (4 vCPU x $0.046/vCPU-h, cloud.google.com/compute/disks-image-pricing (read 2026-12-08))
+  - boot disk 64 GiB pd-balanced: $0.0175 ($0.000136986/GiB-h, cloud.google.com/compute/disks-image-pricing (read 2026-12-08))
+  = total unknown: machine price not set; not included: external IPv4 address, network egress, discounts, taxes
+golden image storage (if baked, 64 GiB): $3.20/month

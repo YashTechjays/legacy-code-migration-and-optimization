@@ -21,6 +21,7 @@ import time
 import uuid
 import xml.etree.ElementTree as ET
 from collections import deque
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -211,7 +212,10 @@ class RenderCheck:
         settings: dict[str, str] | None = None,
         extra_pages: list[str] | None = None,
         views: list[str] | None = None,
+        while_running: Callable[[str, int], None] | None = None,
     ) -> RenderResult:
+        """`while_running(container, port)` is called while the app is up (e.g. the
+        Playwright capture for UI parity, sharing the container's loopback)."""
         t0 = time.monotonic()
         why = self.available()
         if why:
@@ -248,6 +252,8 @@ class RenderCheck:
                 for u in assets[:80]:
                     code, _ = self._curl(name, u, body=False)
                     res.assets.append({"url": u, "status": code})
+                if while_running is not None:
+                    while_running(name, PORT)
         finally:
             logs = self._docker(["logs", "--tail", "200", name], 60)
             res.log_tail = (logs.stdout + logs.stderr)[-6000:]

@@ -43,6 +43,7 @@ from lma.verification.evidence import write_evidence
 from lma.verification.guards import GuardReport, analyzer_hits, compare, method_index, policy_hits
 from lma.verification.ladder import DEFAULT_NOT_RUN, Ladder, Rung, status_for
 from lma.verification.review import Reviewer, ReviewOutcome, apply_review
+from lma.winhost.jobs import LegacyTests, compare_baseline
 
 # (repo root, unit folder, repo-relative files) -> {"Type::Method": arity}
 MethodIndexer = Callable[[Path, str, list[str]], dict[str, int]]
@@ -126,8 +127,11 @@ class Migrator:
         playbook: Playbook | None = None,
         log: Log | None = None,
         reviewer: Reviewer | None = None,
+        legacy_tests: LegacyTests | None = None,
     ) -> None:
         self.project = project
+        # legacy test results from the Windows host (None: no host, behaviour as before)
+        self.legacy_tests = legacy_tests
         self.reviewer = reviewer
         self.ws = ws
         self.units = units
@@ -398,12 +402,13 @@ class Migrator:
         if u.is_test:
             t = check.tests
             if t is not None and t.ran:
-                ladder.record(
-                    2,
-                    t.failed == 0 and t.total > 0,
-                    f"{t.passed}/{t.total} passed, {t.failed} failed, {t.skipped} skipped",
-                )
-                tests_ev = _tests_ev(t, [u.path])
+                base = baseline_for(self.legacy_tests, u.name, t)
+                proven = base is None or base.get("ok") is not False
+                detail = f"{t.passed}/{t.total} passed, {t.failed} failed, {t.skipped} skipped"
+                if base is not None:
+                    detail += "; " + str(base["note"])
+                ladder.record(2, t.failed == 0 and t.total > 0 and proven, detail)
+                tests_ev = _tests_ev(t, [u.path], base)
             else:
                 ladder.skip(2, "the test project did not build")
         elif covering:
@@ -692,7 +697,36 @@ def _summary(ladder: Ladder) -> str:
     return ", ".join(f"rung {r.n} {r.name} {'passed' if r.passed else 'FAILED'}" for r in ran)
 
 
-def _tests_ev(t: TestRun, projects: list[str]) -> dict[str, Any]:
+NO_BASELINE = (
+    "legacy tests not run: .NET Framework needs a Windows build host "
+    "(open decision); the test code itself is the baseline (guards)"
+)
+
+
+def baseline_for(legacy: LegacyTests | None, name: str, t: TestRun) -> dict[str, Any] | None:
+    """The legacy (.NET Framework) run of this test project on the Windows host, compared
+    with the migrated run: every test that passed there must pass here, by name. None when
+    there is no host run (the text baseline above applies)."""
+    if legacy is None:
+        return None
+    s = legacy.summary(name)
+    if not s["ran"]:
+        return {"ok": None, "legacy": s,
+                "note": f"legacy baseline not available: {s['reason']}"}  # fmt: skip
+    cmp = compare_baseline(legacy.runs[name], t.cases)
+    note = (f"legacy baseline on the Windows host: {cmp['still_pass']}/{cmp['proven']} "
+            "tests that passed on .NET Framework still pass")  # fmt: skip
+    if cmp["missing"] or cmp["now_failing"]:
+        note += (f" (missing {len(cmp['missing'])}, now failing "
+                 f"{len(cmp['now_failing'])})")  # fmt: skip
+    if not cmp["proven"]:
+        note += " (no test passed on legacy: nothing proven)"
+    return {"ok": cmp["ok"], "legacy": s, "compare": cmp, "note": note}
+
+
+def _tests_ev(
+    t: TestRun, projects: list[str], baseline: dict[str, Any] | None = None
+) -> dict[str, Any]:
     return {
         "passed": t.passed,
         "failed": t.failed,
@@ -700,8 +734,7 @@ def _tests_ev(t: TestRun, projects: list[str]) -> dict[str, Any]:
         "total": t.total,
         "projects": projects,
         "cases": [c.__dict__ for c in t.cases][:200],
-        "baseline": "legacy tests not run: .NET Framework needs a Windows build host "
-        "(open decision); the test code itself is the baseline (guards)",
+        "baseline": NO_BASELINE if baseline is None else baseline,
     }
 
 

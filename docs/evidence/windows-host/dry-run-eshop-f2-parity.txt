@@ -1,0 +1,72 @@
+$ lma winhost run f2-capture --source workspaces/eshop-legacy/eShopModernizing@main/eShopLegacyMVCSolution --solution eShopLegacyMVC.sln --project-dir src/eShopLegacyMVC --setting UseMockData=true --page / --page '/?pageSize=10&pageIndex=1' --page /Catalog/Details/1 --page /Catalog/Create --page /Catalog/Edit/1 --page /Catalog/Delete/1 --dry-run
+# no Windows host configured: placeholder project your-gcp-project
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── dry run: run f2-capture ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+$ ssh-keygen -q -t ed25519 -N '' -C lma-run-20261207-200506-ad7a -f 'runs/winhost/20261207-200506-ad7a/id_ed25519'
+$ curl -4 -s --max-time 15 https://checkip.amazonaws.com
+$ gcloud compute firewall-rules create lma-run-20261207-200506-ad7a-ssh --network=default --direction=INGRESS --target-tags=lma-run-20261207-200506-ad7a --priority=100 --action=ALLOW --rules=tcp:22 --source-ranges=198.51.100.7/32 '--description=lma run: SSH from the operator only' --project=your-gcp-project
+$ gcloud compute firewall-rules create lma-run-20261207-200506-ad7a-deny --network=default --direction=INGRESS --target-tags=lma-run-20261207-200506-ad7a --priority=200 --action=DENY --rules=all --source-ranges=0.0.0.0/0 '--description=lma run: no other ingress (no RDP, no WinRM)' --project=your-gcp-project
+$ gcloud compute instances create lma-run-20261207-200506-ad7a --machine-type=e2-standard-4 --image-family=windows-2022 --image-project=windows-cloud --boot-disk-size=64GB --boot-disk-type=pd-balanced --boot-disk-auto-delete --network=default --tags=lma-run-20261207-200506-ad7a --labels=lma=run,lma-run=20261207-200506-ad7a,lma-expires=1796681106,lma-purpose=f2-rung6 --max-run-duration=120m --instance-termination-action=DELETE --no-service-account --no-scopes --shielded-secure-boot --shielded-vtpm --shielded-integrity-monitoring --metadata=enable-windows-ssh=TRUE '--metadata-from-file=ssh-keys=runs/winhost/20261207-200506-ad7a/ssh-keys.txt,windows-startup-script-ps1=runs/winhost/20261207-200506-ad7a/startup.ps1,sysprep-specialize-script-cmd=runs/winhost/20261207-200506-ad7a/specialize.cmd' --project=your-gcp-project --zone=us-central1-a
+$ gcloud compute instances get-serial-port-output lma-run-20261207-200506-ad7a --port=1 --project=your-gcp-project --zone=us-central1-a
+$ gcloud compute instances describe lma-run-20261207-200506-ad7a '--format=value(networkInterfaces[0].accessConfigs[0].natIP)' --project=your-gcp-project --zone=us-central1-a
+$ ssh -i 'runs/winhost/20261207-200506-ad7a/id_ed25519' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o 'UserKnownHostsFile=runs/winhost/20261207-200506-ad7a/known_hosts' -o ConnectTimeout=20 -o ServerAliveInterval=30 lma@203.0.113.10 'echo lma-ok'
+$ tar -czf 'runs/winhost/20261207-200506-ad7a/src.tgz' --exclude=.git --exclude=bin --exclude=obj --exclude=.vs --exclude=packages --exclude=node_modules --exclude=TestResults -C 'workspaces/eshop-legacy/eShopModernizing@main/eShopLegacyMVCSolution' .
+$ scp -i 'runs/winhost/20261207-200506-ad7a/id_ed25519' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o 'UserKnownHostsFile=runs/winhost/20261207-200506-ad7a/known_hosts' -o ConnectTimeout=20 -o ServerAliveInterval=30 'runs/winhost/20261207-200506-ad7a/src.tgz' lma@203.0.113.10:C:/lma/src.tgz
+$ ssh -i 'runs/winhost/20261207-200506-ad7a/id_ed25519' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o 'UserKnownHostsFile=runs/winhost/20261207-200506-ad7a/known_hosts' -o ConnectTimeout=20 -o ServerAliveInterval=30 lma@203.0.113.10 'cmd /c "mkdir C:\lma\src 2>nul & tar -xzf C:\lma\src.tgz -C C:\lma\src & del C:\lma\src.tgz"'
+$ scp -i 'runs/winhost/20261207-200506-ad7a/id_ed25519' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o 'UserKnownHostsFile=runs/winhost/20261207-200506-ad7a/known_hosts' -o ConnectTimeout=20 -o ServerAliveInterval=30 'runs/winhost/20261207-200506-ad7a/scripts/build.ps1' lma@203.0.113.10:C:/lma/run/build.ps1
+$ ssh -i 'runs/winhost/20261207-200506-ad7a/id_ed25519' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o 'UserKnownHostsFile=runs/winhost/20261207-200506-ad7a/known_hosts' -o ConnectTimeout=20 -o ServerAliveInterval=30 lma@203.0.113.10 'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\lma\run\build.ps1'
+$ ssh -i 'runs/winhost/20261207-200506-ad7a/id_ed25519' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o 'UserKnownHostsFile=runs/winhost/20261207-200506-ad7a/known_hosts' -o ConnectTimeout=20 -o ServerAliveInterval=30 lma@203.0.113.10 'tar -czf C:\lma\pull.tgz -C C:\lma\out .'
+$ scp -i 'runs/winhost/20261207-200506-ad7a/id_ed25519' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o 'UserKnownHostsFile=runs/winhost/20261207-200506-ad7a/known_hosts' -o ConnectTimeout=20 -o ServerAliveInterval=30 lma@203.0.113.10:C:/lma/pull.tgz 'runs/winhost/20261207-200506-ad7a/out/pulled.tgz'
+$ tar -xzf 'runs/winhost/20261207-200506-ad7a/out/pulled.tgz' -C 'runs/winhost/20261207-200506-ad7a/out'
+$ scp -i 'runs/winhost/20261207-200506-ad7a/id_ed25519' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o 'UserKnownHostsFile=runs/winhost/20261207-200506-ad7a/known_hosts' -o ConnectTimeout=20 -o ServerAliveInterval=30 'runs/winhost/20261207-200506-ad7a/scripts/serve.ps1' lma@203.0.113.10:C:/lma/run/serve.ps1
+$ ssh -i 'runs/winhost/20261207-200506-ad7a/id_ed25519' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o 'UserKnownHostsFile=runs/winhost/20261207-200506-ad7a/known_hosts' -o ConnectTimeout=20 -o ServerAliveInterval=30 lma@203.0.113.10 'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\lma\run\serve.ps1'
+$ ssh -i 'runs/winhost/20261207-200506-ad7a/id_ed25519' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o 'UserKnownHostsFile=runs/winhost/20261207-200506-ad7a/known_hosts' -o ConnectTimeout=20 -o ServerAliveInterval=30 lma@203.0.113.10 'tar -czf C:\lma\pull.tgz -C C:\lma\out .'
+$ scp -i 'runs/winhost/20261207-200506-ad7a/id_ed25519' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o 'UserKnownHostsFile=runs/winhost/20261207-200506-ad7a/known_hosts' -o ConnectTimeout=20 -o ServerAliveInterval=30 lma@203.0.113.10:C:/lma/pull.tgz 'runs/winhost/20261207-200506-ad7a/out/pulled.tgz'
+$ tar -xzf 'runs/winhost/20261207-200506-ad7a/out/pulled.tgz' -C 'runs/winhost/20261207-200506-ad7a/out'
+$ ssh -i 'runs/winhost/20261207-200506-ad7a/id_ed25519' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o 'UserKnownHostsFile=runs/winhost/20261207-200506-ad7a/known_hosts' -o ConnectTimeout=20 -o ServerAliveInterval=30 -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18080:127.0.0.1:8080 lma@203.0.113.10
+$ docker run -d --name 'lma-win-fwd-<id>' --pull never --add-host host.docker.internal:host-gateway --memory 1g --cpus 1 --pids-limit 256 lma-python:3.12 python -c '<FORWARD_PY from lma/winhost/forward.py>' 5080 host.docker.internal 18080
+$ docker run --rm --network 'container:lma-win-fwd-<id>' lma-ui:1 node /lma/driver.mjs /lma/payload.json '# base_url=http://127.0.0.1:5080 cases=6'
+$ docker rm -f 'lma-win-fwd-<id>'
+$ gcloud compute instances delete lma-run-20261207-200506-ad7a --delete-disks=all --quiet --project=your-gcp-project --zone=us-central1-a
+$ gcloud compute firewall-rules delete lma-run-20261207-200506-ad7a-ssh lma-run-20261207-200506-ad7a-deny --quiet --project=your-gcp-project
+{
+ "job": "f2-capture",
+ "host": "gcp:your-gcp-project/us-central1-a e2-standard-4",
+ "dry_run": true,
+ "note": "dry run: nothing ran; job outputs are simulated (exit 0)",
+ "cases": [
+  {
+   "id": "p00-root",
+   "path": "/",
+   "query": {}
+  },
+  {
+   "id": "p01-pagesize-10-pageindex-1",
+   "path": "/",
+   "query": {
+    "pageSize": "10",
+    "pageIndex": "1"
+   }
+  },
+  {
+   "id": "p02-catalog-details-1",
+   "path": "/Catalog/Details/1",
+   "query": {}
+  },
+  {
+   "id": "p03-catalog-create",
+   "path": "/Catalog/Create",
+   "query": {}
+  },
+  {
+   "id": "p04-catalog-edit-1",
+   "path": "/Catalog/Edit/1",
+   "query": {}
+  },
+  {
+   "id": "p05-catalog-delete-1",
+   "path": "/Catalog/Delete/1",
+   "query": {}
+  }
+ ],
+ "captured": 0
+}

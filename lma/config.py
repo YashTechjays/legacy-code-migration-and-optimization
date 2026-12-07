@@ -55,6 +55,22 @@ class Settings(BaseSettings):
     # `lma fetch --packages` only: the NuGet v3 flat-container feed (a client's internal mirror)
     lma_nuget_url: str = "https://api.nuget.org/v3-flatcontainer"
 
+    # Windows host for .NET Framework runs (D25, lma/winhost). Empty provider = no host:
+    # every Windows-only step stays gated. The GCP project is always passed explicitly,
+    # never taken from the gcloud default configuration.
+    lma_winhost_provider: str = ""  # gcp | "" (none)
+    lma_gcp_project: str = ""
+    lma_gcp_zone: str = "us-central1-a"
+    lma_gcp_network: str = "default"
+    lma_winhost_machine_type: str = "e2-standard-4"
+    lma_winhost_image_family: str = "windows-2022"
+    lma_winhost_image_project: str = "windows-cloud"
+    lma_winhost_golden_family: str = ""  # e.g. lma-winhost, after `lma winhost bake-image`
+    lma_winhost_disk_gb: int = 64
+    lma_winhost_max_minutes: int = 120  # server-side auto-delete (--max-run-duration)
+    lma_winhost_operator_cidr: str = ""  # default: this machine's public IP /32
+    lma_winhost_usd_per_hour: float | None = None  # machine price, from the pricing page
+
 
 DEFAULT_NODE_WORKERS = {
     "planner": "none",

@@ -3,8 +3,10 @@
 Specs for every ASP.NET (Core) endpoint in the graph. Recording needs the legacy app to run:
   - .NET Core 3.1 / .NET 5-9 with a pinned runtime in the catalogue: built and run in
     Docker on Linux (lma.modeb.sources.dotnet_runtime) against the Mode B MariaDB
-  - .NET Framework: needs the Windows host (not available yet): specs only, every endpoint
-    gated, nothing marked verified
+  - .NET Framework: needs the Windows host. Without one (the default): specs only, every
+    endpoint gated, nothing marked verified. With `--windows-host` and a configured host:
+    built and served under IIS on the VM (lma.modeb.sources.netfx_runtime), for apps
+    without a database provider; with one, still gated (no seeded database on the host)
   - a database provider other than MySQL / MariaDB (SQL Server, PostgreSQL, ...): gated,
     the sandbox database is MariaDB only
 """
@@ -28,14 +30,21 @@ from lma.modeb.sources.dotnet_spec import (
     dotnet_endpoints,
     make_dotnet_cases,
 )
+from lma.modeb.sources.netfx_runtime import NetfxRuntime, netfx_web_project, solution_for
 from lma.modeb.spec import EndpointSpec, table_columns
 from lma.paths.b2_dotnet_python import load_rule_pack
+from lma.winhost.base import WindowsHost
 
 if TYPE_CHECKING:
     from lma.modeb.run import ModeBConfig
 
 _SKEL = Path(__file__).parents[1] / "skeleton"
 WINDOWS = "gated: .NET Framework: the legacy runtime needs the Windows host (not set up yet)"
+NETFX_DB = (
+    "gated: .NET Framework on the Windows host: the app uses a database; a database on the "
+    "host seeded like the sandbox (and its diff, rung 4) is not built"
+)
+NETFX_STUBS = "gated: outbound HTTP stubs are not reachable from the Windows host"
 PROVIDERS = (  # (pattern, provider, supported by the MariaDB sandbox)
     (re.compile(r"\bUseMySql\b|\bUseMySQL\b|\bMySqlConnection\b|MySqlConnector|Pomelo"),
      "mysql", True),
@@ -100,7 +109,18 @@ class DotnetSource:
         report["providers"] = provs
         entry = core_entry(list(res.profile.get("versions_seen", [])))
         if runtime_kind == "netfx":
-            gate = WINDOWS
+            host = getattr(cfg, "windows_host", None)
+            if host is None:
+                gate = WINDOWS
+            else:
+                gate, runtime_fx = self._netfx(root, specs, provs, host, report)
+                if runtime_fx is not None:
+                    info |= {"image": runtime_fx.image, "label": "Windows host",
+                             "rung": "exact"}  # fmt: skip
+                    for s in specs:
+                        if s.stubs:
+                            s.unsupported.insert(0, NETFX_STUBS)
+                    return Prepared(specs, runtime_fx, info, report)
         elif runtime_kind != "netcore":
             gate = "gated: no target framework found in the project files"
         elif entry is None:
@@ -138,6 +158,29 @@ class DotnetSource:
                 s.unsupported.insert(0, gate)
             info["gate"] = gate
         return Prepared(specs, runtime, info, report)
+
+    def _netfx(
+        self,
+        root: Path,
+        specs: list[EndpointSpec],
+        provs: dict[str, bool],
+        host: WindowsHost,
+        report: dict[str, Any],
+    ) -> tuple[str, NetfxRuntime | None]:
+        """.NET Framework with a Windows host: (gate, None) or ("", runtime)."""
+        report["windows_host"] = host.label
+        if provs:
+            return (f"{NETFX_DB} ({', '.join(sorted(provs))})", None)
+        projects = {netfx_web_project(root, s.script) for s in specs}
+        csproj = projects.pop() if len(projects) == 1 else None
+        if csproj is None:
+            return ("gated: endpoints not in exactly one ASP.NET project (one per run)", None)
+        sln = solution_for(root, csproj)
+        if sln is None:
+            return (f"gated: no .sln lists {csproj.name} (MSBuild needs the solution)", None)
+        rel = csproj.parent.relative_to(root).as_posix()
+        report["legacy_build"] = {"project": csproj.name, "solution": sln, "on": host.label}
+        return "", NetfxRuntime(host, root, sln, "" if rel == "." else rel)
 
     def guards(self, spec: EndpointSpec, code: str) -> list[str]:
         return self.pack.guards([r["id"] for r in spec.rules], code)

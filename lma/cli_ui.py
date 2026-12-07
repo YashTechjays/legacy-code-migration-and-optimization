@@ -94,10 +94,18 @@ def ui_port(
     key: Annotated[
         str | None, typer.Option(help="job-table project key (default <project>/f2)")
     ] = None,
+    windows_host: Annotated[
+        bool,
+        typer.Option(
+            help="rung 6: run the legacy MVC 5 app on the configured Windows host "
+            "and compare with Playwright (creates and deletes a cloud VM)"
+        ),
+    ] = False,
 ) -> None:
     """F2: port a .NET web project's UI to ASP.NET Core Razor (.NET 10), with checks.
     MVC 5 views are converted (rule pack, then the agent) and built; Web Forms get a spec
-    and a Razor Pages draft for a person. UI parity (rung 6) is not run."""
+    and a Razor Pages draft for a person. UI parity (rung 6) runs only with
+    --windows-host (the legacy UI needs .NET Framework on Windows)."""
     from lma.adapters.dotnet.sidecar import SidecarUnavailable
     from lma.cli_migrate import _store
     from lma.migrate.loop import sidecar_indexer
@@ -135,6 +143,21 @@ def ui_port(
         pages=list(page or []),
         key=key,
     )
+    legacy_ui = None
+    if windows_host and plan.kind == "mvc":
+        from lma.uiport.parity import LegacyUi
+        from lma.winhost.config import require_host
+
+        try:
+            host = require_host(s)
+        except ValueError as e:
+            console.print(f"[red]{escape(str(e))}[/]")
+            raise typer.Exit(2) from e
+        if not solution:
+            console.print("[red]--windows-host needs --solution (MSBuild builds the .sln)[/]")
+            raise typer.Exit(2)
+        legacy_ui = LegacyUi(host, plan.ws.repo_dir(plan.ws.legacy_checkout()), solution,
+                             plan.project.dir, cfg.settings)  # fmt: skip
     porter = UiPorter(
         plan,
         store=_store(store),
@@ -144,6 +167,7 @@ def ui_port(
         indexer=sidecar_indexer(s.lma_roslyn_image),
         cfg=cfg,
         log=_printer,
+        legacy_ui=legacy_ui,
     )
     t0 = datetime.now(UTC)
     job = asyncio.run(porter.run())

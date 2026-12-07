@@ -40,6 +40,7 @@ from lma.modeb.tools import ModeBTools
 from lma.verification.evidence import write_evidence
 from lma.verification.ladder import DEFAULT_NOT_RUN, Ladder, status_for
 from lma.verification.review import Reviewer, ReviewOutcome, apply_review
+from lma.winhost.base import WindowsHost
 
 Log = Callable[[str, dict[str, Any]], None]
 _SKEL = Path(__file__).parent / "skeleton"  # helpers copied into the output repo
@@ -88,6 +89,9 @@ class ModeBConfig:
     perf_tolerance: float = 1.5  # new p50 may be up to 1.5x legacy (+20 ms) before it flags
     changed_only: bool = False  # catch-up: skip endpoints verified on the same legacy files
     phpstan: bool = True  # PHPStan findings feed the spec and add juggling cases (D25)
+    # B2 .NET Framework: the Windows host that records the legacy app (lma.winhost);
+    # None = no host, .NET Framework endpoints stay gated as before
+    windows_host: WindowsHost | None = None
 
 
 @dataclass
@@ -559,6 +563,9 @@ async def run_modeb(
             )
     finally:
         stack.close()
+        close = getattr(prep.runtime, "close", None)
+        if callable(close):  # e.g. the Windows host VM behind a .NET Framework recording
+            close()
     counts: dict[str, int] = {}
     for o in outcomes:
         counts[o.status] = counts.get(o.status, 0) + 1

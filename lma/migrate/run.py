@@ -14,7 +14,7 @@ from lma.adapters.dotnet.projects import ProjectInfo
 from lma.adapters.dotnet.semantic import analyse_repo, dotnet_repos
 from lma.ingest.manifest import Manifest, RepoSpec
 from lma.migrate.jobs import Job, JobStore
-from lma.migrate.loop import Log, LoopConfig, MethodIndexer, Migrator, Playbook
+from lma.migrate.loop import NO_BASELINE, Log, LoopConfig, MethodIndexer, Migrator, Playbook
 from lma.migrate.sandbox import DotnetSandbox
 from lma.migrate.units import Unit, plan_units
 from lma.migrate.worker import FixWorker
@@ -23,6 +23,8 @@ from lma.paths.b1_dotnet10 import load_triage_rules
 from lma.planning.run import load_target
 from lma.planning.triage import Thresholds, triage_projects
 from lma.verification.review import Reviewer
+from lma.winhost.base import WindowsHost
+from lma.winhost.jobs import LegacyTests, assembly_of, run_legacy_tests
 
 
 @dataclass
@@ -87,7 +89,9 @@ async def run_migration(
     command: str,
     playbook: Playbook | None = None,
     log: Log | None = None,
+    windows_host: WindowsHost | None = None,
 ) -> tuple[dict[str, Any], Path, Path]:
+    legacy = legacy_baseline(plan, windows_host, log) if windows_host is not None else None
     mig = Migrator(
         project=plan.manifest.project,
         ws=plan.ws,
@@ -102,12 +106,39 @@ async def run_migration(
         playbook=playbook,
         log=log,
         reviewer=Reviewer.for_manifest(plan.manifest, getattr(worker, "model", None)),
+        legacy_tests=legacy,
     )
     t0 = datetime.now(UTC)
     jobs = await mig.run()
     result = report(plan, jobs, command, t0, mig.spent, worker)
+    result["legacy_tests"] = (
+        legacy.as_dict() if legacy is not None else {"ran": False, "reason": NO_BASELINE}
+    )
     jpath, mpath = write_run(runs_dir, f"migrate-{plan.manifest.project}", t0, result)
     return result, jpath, mpath
+
+
+def legacy_baseline(
+    plan: MigrationPlan, host: WindowsHost, log: Log | None = None
+) -> LegacyTests | None:
+    """Run the legacy test projects on .NET Framework (Windows host), once per run."""
+    tests = {
+        u.name: (u.dir, assembly_of(plan.ws.repo_dir(plan.ws.legacy_checkout()), u.path))
+        for u in plan.units
+        if u.is_test
+    }
+    if not tests or not plan.solution:
+        if log:
+            log("legacy_tests", {"ran": False, "reason": "no test project or no solution"})
+        return None
+    root = plan.ws.repo_dir(plan.ws.legacy_checkout())
+    if log:
+        log("legacy_tests_start", {"host": host.label, "projects": sorted(tests)})
+    res = run_legacy_tests(host, root, plan.solution, tests)
+    if log:
+        log("legacy_tests", {"build_ok": res.build.ok,
+                             "projects": {n: res.summary(n) for n in tests}})  # fmt: skip
+    return res
 
 
 def write_run(

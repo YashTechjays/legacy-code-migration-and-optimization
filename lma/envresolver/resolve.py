@@ -77,7 +77,9 @@ def pick_php(prof: RuntimeProfile) -> tuple[str | None, bool]:
     return nearest, False
 
 
-def resolve_repo(spec: RepoSpec, root: Path) -> Resolution:
+def resolve_repo(spec: RepoSpec, root: Path, *, windows_host: str | None = None) -> Resolution:
+    """`windows_host`: the configured Windows host's label (lma.winhost), or None. Only
+    .NET Framework repos use it; without it they stay "client only" as before."""
     if spec.language == "php":
         prof = detect_php(spec.name, root)
         ver, exact = pick_php(prof)
@@ -121,6 +123,21 @@ def resolve_repo(spec: RepoSpec, root: Path) -> Resolution:
         )
     if spec.language == "dotnet":
         prof = detect_dotnet(spec.name, root)
+        if prof.runtime == "netfx" and windows_host:
+            e = catalogue()["dotnet"]["netfx"]
+            return Resolution(
+                spec.name,
+                prof.as_dict(),
+                1,
+                "exact",
+                "fully runs",
+                e["image"],
+                notes=[
+                    f"on the Windows host ({windows_host}): MSBuild, vstest and IIS on "
+                    "Windows Server 2022, one VM per run, deleted afterwards (D25); "
+                    "no smoke test is recorded for it here"
+                ],
+            )
         if prof.runtime == "netfx":
             e = catalogue()["dotnet"]["netfx"]
             return Resolution(
@@ -292,7 +309,9 @@ def save_recipe(root: Path, res: Resolution) -> None:
     path.write_text(json.dumps(data, indent=1, sort_keys=True))
 
 
-def resolve_project(m: Manifest, *, build: bool = False, smoke: bool = True) -> list[Resolution]:
+def resolve_project(
+    m: Manifest, *, build: bool = False, smoke: bool = True, windows_host: str | None = None
+) -> list[Resolution]:
     out = []
     for spec in m.repos:
         root = m.repo_root(spec)
@@ -308,7 +327,7 @@ def resolve_project(m: Manifest, *, build: bool = False, smoke: bool = True) -> 
                 )
             )
             continue
-        res = resolve_repo(spec, root)
+        res = resolve_repo(spec, root, windows_host=windows_host)
         if res.image and res.recipe and not image_present(res.image):
             if build:
                 err = build_recipe(res)

@@ -1,0 +1,253 @@
+# ruff: noqa: E501 - PowerShell templates keep their natural line length
+"""PowerShell run on the Windows VM: the startup script, the golden-image bake, and the
+jobs (build, legacy tests, serve under IIS). Plain text, built here so tests can read it.
+
+Every download comes from a Microsoft / NuGet URL that answered 200 on 2026-12-08 (HEAD
+check; the files themselves were not run here). Installer arguments follow the vendors'
+documented silent-install switches; a bake that fails prints LMA-BAKE-FAILED and the
+image is not made.
+"""
+
+from __future__ import annotations
+
+import re
+
+READY = "LMA-READY"
+BAKE_DONE = "LMA-BAKE-DONE"
+BAKE_FAILED = "LMA-BAKE-FAILED"
+SITE_PORT = 8080  # IIS site on the VM, bound to 127.0.0.1 only (reached through SSH -L)
+SSH_USER = "lma"
+
+URLS = {
+    "buildtools": "https://aka.ms/vs/17/release/vs_buildtools.exe",
+    "devpack48": "https://go.microsoft.com/fwlink/?linkid=2088517",  # NDP48-DevPack-ENU.exe
+    "nuget": "https://dist.nuget.org/win-x86-commandline/latest/nuget.exe",
+    "urlrewrite": "https://download.microsoft.com/download/1/2/8/"
+    "128E2E22-C1B9-44A4-BE2A-5859ED1D4592/rewrite_amd64_en-US.msi",
+    "sqlexpress": "https://go.microsoft.com/fwlink/p/?linkid=2216019",  # SSEI bootstrapper
+}
+# Build Tools 2022 workloads / components: MSBuild for web projects, .NET Framework 4.8 SDK
+# and targeting packs 4.6.2-4.8.1, the test platform (vstest.console).
+BUILDTOOLS_ADD = (
+    "Microsoft.VisualStudio.Workload.MSBuildTools",
+    "Microsoft.VisualStudio.Workload.WebBuildTools",
+    "Microsoft.Net.Component.4.8.SDK",
+    "Microsoft.Net.Component.4.8.TargetingPack",
+    "Microsoft.Net.Component.4.8.1.TargetingPack",
+    "Microsoft.Net.Component.4.7.2.TargetingPack",
+    "Microsoft.Net.Component.4.7.1.TargetingPack",
+    "Microsoft.Net.Component.4.7.TargetingPack",
+    "Microsoft.Net.Component.4.6.2.TargetingPack",
+    "Microsoft.VisualStudio.Component.TestTools.BuildTools",
+)
+# Older targets (4.5-4.6.1) are not in Build Tools 2022: their reference assemblies come
+# from Microsoft's NuGet packages, copied where MSBuild looks for them.
+REF_ASSEMBLIES = {"v4.5": "net45", "v4.5.1": "net451", "v4.5.2": "net452", "v4.6": "net46",
+                  "v4.6.1": "net461"}  # fmt: skip
+REF_ASSEMBLIES_VERSION = "1.0.3"
+IIS_FEATURES = (
+    "Web-Server",
+    "Web-Asp-Net45",
+    "Web-Net-Ext45",
+    "Web-ISAPI-Ext",
+    "Web-ISAPI-Filter",
+    "Web-Mgmt-Console",
+    "NET-Framework-45-ASPNET",
+)
+
+_SAFE = re.compile(r"^[\w.\- /\\]+$")
+
+
+def ps_quote(s: str) -> str:
+    """A PowerShell single-quoted literal."""
+    return "'" + s.replace("'", "''") + "'"
+
+
+def win_path(rel: str) -> str:
+    """A repo-relative path under C:\\lma\\src, refusing anything that climbs out."""
+    p = rel.replace("/", "\\").strip("\\")
+    if p in ("", "."):
+        return "C:\\lma\\src"
+    if ".." in p.split("\\") or ":" in p or not _SAFE.match(p):
+        raise ValueError(f"unsafe path for the Windows host: {rel!r}")
+    return "C:\\lma\\src\\" + p
+
+
+def install_tools() -> str:
+    """Everything the golden image holds. Also run at boot when no golden image is set."""
+    add = " ".join(f"--add {c}" for c in BUILDTOOLS_ADD)
+    feats = ",".join(IIS_FEATURES)
+    refs = "\n".join(
+        f"  Install-RefAssemblies {ps_quote(v)} {ps_quote(n)}" for v, n in REF_ASSEMBLIES.items()
+    )
+    return f"""
+function Step($m) {{ Write-Host "LMA-STEP: $m" }}
+function Get-File($url, $dest) {{
+  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+  Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing
+}}
+function Run-Installer($exe, $argList) {{
+  $p = Start-Process -FilePath $exe -ArgumentList $argList -Wait -PassThru
+  if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) {{ throw "$exe exited $($p.ExitCode)" }}
+}}
+function Install-RefAssemblies($ver, $pkg) {{
+  $dest = "${{env:ProgramFiles(x86)}}\\Reference Assemblies\\Microsoft\\Framework\\.NETFramework\\$ver"
+  if (Test-Path "$dest\\mscorlib.dll") {{ return }}
+  & C:\\lma\\tools\\nuget.exe install "Microsoft.NETFramework.ReferenceAssemblies.$pkg" `
+    -Version {REF_ASSEMBLIES_VERSION} -OutputDirectory C:\\lma\\tools\\refasm -NonInteractive | Out-Null
+  $from = Get-ChildItem C:\\lma\\tools\\refasm -Directory -Filter "*$pkg*" | Select-Object -First 1
+  New-Item -ItemType Directory -Force -Path $dest | Out-Null
+  Copy-Item -Recurse -Force "$($from.FullName)\\build\\.NETFramework\\$ver\\*" $dest
+}}
+New-Item -ItemType Directory -Force -Path C:\\lma\\tools | Out-Null
+Step 'iis'
+Install-WindowsFeature -Name {feats} -IncludeManagementTools | Out-Null
+Step 'openssh'
+if (-not (Get-Service sshd -ErrorAction SilentlyContinue)) {{
+  Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0 | Out-Null
+}}
+googet -noconfirm=true install google-compute-engine-ssh
+Step 'devpack48'
+Get-File {ps_quote(URLS["devpack48"])} C:\\lma\\tools\\ndp48-devpack.exe
+Run-Installer C:\\lma\\tools\\ndp48-devpack.exe '/install /quiet /norestart'
+Step 'buildtools'
+Get-File {ps_quote(URLS["buildtools"])} C:\\lma\\tools\\vs_buildtools.exe
+Run-Installer C:\\lma\\tools\\vs_buildtools.exe '--quiet --wait --norestart --nocache {add}'
+Step 'nuget'
+Get-File {ps_quote(URLS["nuget"])} C:\\lma\\tools\\nuget.exe
+Step 'reference-assemblies'
+{refs}
+Step 'urlrewrite'
+Get-File {ps_quote(URLS["urlrewrite"])} C:\\lma\\tools\\rewrite.msi
+Run-Installer msiexec.exe '/i C:\\lma\\tools\\rewrite.msi /qn /norestart'
+Step 'localdb'
+Get-File {ps_quote(URLS["sqlexpress"])} C:\\lma\\tools\\sql-ssei.exe
+Run-Installer C:\\lma\\tools\\sql-ssei.exe '/ACTION=Download /MEDIAPATH=C:\\lma\\tools\\sql /MEDIATYPE=LocalDB /QUIET'
+Run-Installer msiexec.exe '/i C:\\lma\\tools\\sql\\SqlLocalDB.msi /qn IACCEPTSQLLOCALDBLICENSETERMS=YES'
+Step 'manifest'
+$msb = & "${{env:ProgramFiles(x86)}}\\Microsoft Visual Studio\\Installer\\vswhere.exe" -latest -products * `
+  -requires Microsoft.Component.MSBuild -find MSBuild\\**\\Bin\\MSBuild.exe | Select-Object -First 1
+@{{ msbuild = (& $msb -version -nologo | Select-Object -Last 1); built = (Get-Date -Format o);
+   nuget = (Get-Item C:\\lma\\tools\\nuget.exe).VersionInfo.FileVersion }} |
+  ConvertTo-Json | Set-Content C:\\lma\\golden.json
+"""
+
+
+def startup_script(*, bootstrap: bool) -> str:
+    """Per-run startup (windows-startup-script-ps1). With the golden image it only makes
+    sure sshd runs; without it, it installs the tools first (slow; see the runbook)."""
+    tools = install_tools() if bootstrap else ""
+    return f"""$ErrorActionPreference = 'Stop'
+try {{
+New-Item -ItemType Directory -Force -Path C:\\lma\\src, C:\\lma\\out, C:\\lma\\run | Out-Null
+# No RDP inside the VM either (the firewall denies all ingress but SSH from the operator).
+Set-ItemProperty 'HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server' -Name fDenyTSConnections -Value 1
+{tools}
+if (-not (Get-Service sshd -ErrorAction SilentlyContinue)) {{
+  Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0 | Out-Null
+}}
+Set-Service sshd -StartupType Automatic
+Start-Service sshd
+Write-Host '{READY}'
+}} catch {{ Write-Host "LMA-STARTUP-FAILED: $_" }}
+"""
+
+
+def bake_script() -> str:
+    """Golden image: install everything, then GCESysprep (generalises and shuts down)."""
+    return f"""$ErrorActionPreference = 'Stop'
+try {{
+{install_tools()}
+Write-Host '{BAKE_DONE}'
+& "$env:ProgramFiles\\Google\\Compute Engine\\sysprep\\gcesysprep.bat"
+}} catch {{ Write-Host "{BAKE_FAILED}: $_" }}
+"""
+
+
+_TOOLS_PS = r"""$ErrorActionPreference = 'Continue'
+$out = 'C:\lma\out'
+New-Item -ItemType Directory -Force -Path $out | Out-Null
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+$msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild `
+  -find MSBuild\**\Bin\MSBuild.exe | Select-Object -First 1
+$vstest = & $vswhere -latest -products * -find **\vstest.console.exe | Select-Object -First 1
+"""
+
+
+def build_job(solution: str, configuration: str = "Release") -> str:
+    """nuget restore + MSBuild of the solution; logs and exit codes land in C:\\lma\\out."""
+    sln = ps_quote(win_path(solution))
+    return (
+        _TOOLS_PS
+        + f"""$sln = {sln}
+& C:\\lma\\tools\\nuget.exe restore $sln -NonInteractive *> "$out\\restore.log"
+Set-Content "$out\\restore.rc" $LASTEXITCODE
+& $msbuild $sln /p:Configuration={configuration} /m /nologo /v:m /nr:false *> "$out\\build.log"
+Set-Content "$out\\build.rc" $LASTEXITCODE
+exit $LASTEXITCODE
+"""
+    )
+
+
+def trx_name(name: str) -> str:
+    return re.sub(r"[^\w.-]", "_", name)
+
+
+def tests_job(tests: dict[str, tuple[str, str]]) -> str:
+    """vstest.console per test project: name -> (repo-relative project folder, assembly).
+    The assembly is looked up under the project's bin folder (Release first). One TRX each;
+    a missing assembly is recorded as rc 404, never skipped silently."""
+    lines = []
+    for name, (folder, assembly) in sorted(tests.items()):
+        safe = trx_name(name)
+        dll = ps_quote(f"{assembly}.dll")
+        bin_dir = ps_quote(win_path(folder) + "\\bin")
+        lines.append(
+            f"$dll = Get-ChildItem -Recurse -File -Path {bin_dir} "
+            f"-Filter {dll} -ErrorAction SilentlyContinue | Sort-Object "
+            "{ $_.FullName -notmatch '\\\\Release\\\\' } | Select-Object -First 1\n"
+            f'if (-not $dll) {{ Set-Content "$out\\test-{safe}.rc" 404 }} else {{\n'
+            f"  & $vstest $dll.FullName /Logger:'trx;LogFileName={safe}.trx' "
+            f'/ResultsDirectory:"$out\\trx" *> "$out\\test-{safe}.log"\n'
+            f'  Set-Content "$out\\test-{safe}.rc" $LASTEXITCODE }}'
+        )
+    return _TOOLS_PS + "\n".join(lines) + "\nexit 0\n"
+
+
+def serve_job(project_dir: str, settings: dict[str, str], port: int = SITE_PORT) -> str:
+    """The built web project under IIS on 127.0.0.1:<port>. appSettings overrides (e.g. the
+    app's own mock-data switch) go into a copy of Web.config, never the source."""
+    site = "C:\\lma\\site"
+    sets = "\n".join(
+        f"Set-AppSetting $cfg {ps_quote(k)} {ps_quote(v)}" for k, v in sorted(settings.items())
+    )
+    return f"""$ErrorActionPreference = 'Stop'
+Import-Module WebAdministration
+$out = 'C:\\lma\\out'
+New-Item -ItemType Directory -Force -Path $out | Out-Null
+if (Test-Path {site}) {{ Remove-Item -Recurse -Force {site} }}
+Copy-Item -Recurse {ps_quote(win_path(project_dir))} {site}
+function Set-AppSetting($cfg, $k, $v) {{
+  $node = $cfg.configuration.appSettings.add | Where-Object {{ $_.key -eq $k }}
+  if ($node) {{ $node.value = $v }} else {{
+    $n = $cfg.CreateElement('add'); $n.SetAttribute('key', $k); $n.SetAttribute('value', $v)
+    $cfg.configuration.appSettings.AppendChild($n) | Out-Null }}
+}}
+[xml]$cfg = Get-Content {site}\\Web.config
+{sets}
+$cfg.Save('{site}\\Web.config')
+if (Get-Website -Name lma) {{ Remove-Website -Name lma }}
+if (Test-Path IIS:\\AppPools\\lma) {{ Remove-WebAppPool -Name lma }}
+New-WebAppPool -Name lma | Out-Null
+Set-ItemProperty IIS:\\AppPools\\lma -Name managedRuntimeVersion -Value v4.0
+New-Website -Name lma -PhysicalPath {site} -IPAddress 127.0.0.1 -Port {port} -ApplicationPool lma | Out-Null
+Start-Website -Name lma
+$code = 0
+for ($i = 0; $i -lt 30 -and $code -eq 0; $i++) {{
+  try {{ $code = (Invoke-WebRequest "http://127.0.0.1:{port}/" -UseBasicParsing -TimeoutSec 60).StatusCode }}
+  catch {{ if ($_.Exception.Response) {{ $code = [int]$_.Exception.Response.StatusCode }} else {{ Start-Sleep 5 }} }}
+}}
+Set-Content "$out\\serve.status" $code
+if ($code -ge 500 -or $code -eq 0) {{ exit 1 }}
+exit 0
+"""

@@ -82,6 +82,13 @@ def migrate(
     store: Annotated[str, typer.Option(help="job table: postgres | memory")] = "postgres",
     checkpointer: Annotated[str, typer.Option(help="postgres | memory")] = "postgres",
     thread: Annotated[str | None, typer.Option(help="resume this workflow thread")] = None,
+    windows_host: Annotated[
+        bool,
+        typer.Option(
+            help="run the legacy tests on the configured Windows host first "
+            "(rung 2 baseline; creates and deletes a cloud VM)"
+        ),
+    ] = False,
 ) -> None:
     """Mode A (B1): migrate a .NET Framework solution to .NET 10, unit by unit, with checks."""
     from lma.adapters.dotnet.sidecar import SidecarUnavailable
@@ -124,6 +131,17 @@ def migrate(
     )
     w = _worker(worker, model)
     jobs_store = _store(store)
+    legacy = None
+    if windows_host:
+        from lma.migrate.run import legacy_baseline
+        from lma.winhost.base import HostError
+        from lma.winhost.config import require_host
+
+        try:
+            legacy = legacy_baseline(plan, require_host(s), _printer)
+        except (ValueError, HostError) as e:
+            console.print(f"[red]{escape(str(e))}[/]")
+            raise typer.Exit(2) from e
     mig = Migrator(
         project=plan.manifest.project,
         ws=plan.ws,
@@ -138,6 +156,7 @@ def migrate(
         playbook=playbook_for(s.lma_workspace_root.resolve(), plan.manifest.project),
         log=_printer,
         reviewer=Reviewer.for_manifest(plan.manifest, getattr(w, "model", None)),
+        legacy_tests=legacy,
     )
 
     def decide(payload: dict[str, Any]) -> str | bool:
@@ -163,6 +182,8 @@ def migrate(
         jobs: list[Any] = await jobs_store.list(plan.manifest.project, plan.spec.name)
         result = report(plan, jobs, "lma migrate " + " ".join(sys.argv[2:]), t0, mig.spent, w)
         result["thread"] = tid
+        if legacy is not None:
+            result["legacy_tests"] = legacy.as_dict()
         result["memory"] = record_outcomes(
             s.lma_workspace_root.resolve(), plan.manifest.project, plan.ws.evidence_dir()
         )
@@ -351,7 +372,10 @@ def env(
 
     s = get_settings()
     m = load_target(target, s.lma_workspace_root)
-    rs = resolve_project(m, build=build, smoke=smoke)
+    from lma.winhost.config import configured_host
+
+    host = configured_host(s)
+    rs = resolve_project(m, build=build, smoke=smoke, windows_host=host.label if host else None)
     md = render_env(m.project, rs)
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
     stem = f"env-{m.project}-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
@@ -392,6 +416,13 @@ def modeb(
     phpstan: Annotated[
         bool, typer.Option(help="PHPStan findings feed the spec and add juggling cases")
     ] = True,
+    windows_host: Annotated[
+        bool,
+        typer.Option(
+            help="B2 .NET Framework: record on the configured Windows host "
+            "(creates and deletes a cloud VM)"
+        ),
+    ] = False,
 ) -> None:
     """Mode B (B3 PHP, B2 .NET): record legacy endpoints, generate FastAPI, replay, verify.
     Re-running is the catch-up: endpoints are re-recorded and the existing port replayed;
@@ -422,6 +453,14 @@ def modeb(
         changed_only=changed_only,
         phpstan=phpstan,
     )
+    if windows_host:
+        from lma.winhost.config import require_host
+
+        try:
+            cfg.windows_host = require_host(s)
+        except ValueError as e:
+            console.print(f"[red]{escape(str(e))}[/]")
+            raise typer.Exit(2) from e
     try:
         result = asyncio.run(run_modeb(m, repo, worker=w, cfg=cfg, log=_printer))
     except (ValueError, StackError) as e:
