@@ -1,6 +1,6 @@
 COMPOSE = docker compose -f infra/docker-compose.yml --env-file .env
 
-.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan yarp-check
+.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan yarp-check opt-image
 
 install:   ## Create .venv and install all deps
 	uv sync
@@ -47,6 +47,9 @@ phpstan:   ## Build the PHPStan sidecar image (strict rules), lma-phpstan:2 (Doc
 
 yarp-check:  ## Build the YARP config check image (.NET 10 + YARP), lma-yarp-check:1
 	docker build -t lma-yarp-check:1 infra/yarp-check
+
+opt-image: ## Build the optimization serving sandbox image (redis + AES-GCM), lma-python-opt:3.12
+	docker build -t lma-python-opt:3.12 infra/sidecars/optimize
 
 roslyn-fixture: roslyn  ## Re-record the sidecar output the .NET unit tests use
 	docker run --rm --pull never --network none -v "$(CURDIR)/tests/fixtures/dotnet/legacy-orders:/src:ro" lma-roslyn:1 /src | python3 -m json.tool --indent 1 > tests/fixtures/dotnet/legacy-orders.sidecar.json

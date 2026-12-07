@@ -35,6 +35,9 @@ class OptConfig:
     max_attempts: int = 2
     max_turns: int = 40
     budget_usd: float = 3.0
+    ladder: bool = False  # also run steps (c)-(f) (summary table, cache, blobs, async)
+    policy_path: Path | None = None  # per-report freshness policy (client sign-off)
+    hit_runs: int = 50  # timed cache hits / blob reads per request
 
 
 def sql_objects(m: Manifest) -> dict[str, tuple[str, str]]:
@@ -354,16 +357,39 @@ async def optimize_report(
             "-- Never applied to a client database by the agent: a person applies it.\n\n" + c.sql
         )
         res["scripts"].append(str(p))
-    res["remaining_ladder"] = [
-        {
-            "step": s["step"],
-            "title": s.get("title"),
-            "why_not_executed": "needs a client / "
-            "product decision (freshness policy, infrastructure, UX); recommendation only",
-        }
-        for s in analysis.get("suggestions", [])
-        if s.get("step") not in ("rewrite", "index")
-    ]
+    if cfg.ladder:
+        from lma.optimize.ladder import run_ladder
+        from lma.optimize.policy import load_policy
+
+        res["ladder"] = run_ladder(
+            m,
+            report,
+            names=names,
+            objects=objects,
+            probes=probes,
+            earlier=[(c, verdicts[c.id]) for c in cands],
+            index_sql=ic.sql if ic is not None and verdicts[ic.id].status == "accepted" else "",
+            policy=load_policy(cfg.policy_path, report),
+            database=database,
+            work=work,
+            out_dir=out_dir,
+            scale=cfg.scale,
+            runs=cfg.runs,
+            hit_runs=cfg.hit_runs,
+            log=log,
+        )
+        res["scripts"] += res["ladder"]["scripts"]
+    else:
+        res["remaining_ladder"] = [
+            {
+                "step": s["step"],
+                "title": s.get("title"),
+                "why_not_executed": "not run (`lma optimize --ladder` runs steps c-f on "
+                "the sandbox); delivery needs the client's freshness sign-off",
+            }
+            for s in analysis.get("suggestions", [])
+            if s.get("step") not in ("rewrite", "index")
+        ]
     _write(out_dir, res)
     return res
 
@@ -402,6 +428,10 @@ def render_optimization(r: dict[str, Any]) -> str:
     if r.get("remaining_ladder"):
         out += ["", "Not executed (recommendations only):", ""]
         out += [f"- {s['step']}: {s['title']}" for s in r["remaining_ladder"]]
+    if r.get("ladder"):
+        from lma.optimize.ladder import render_ladder
+
+        out += ["", *render_ladder(r["ladder"])]
     if r.get("notes"):
         out += ["", *[f"- note: {n}" for n in r["notes"]]]
     return "\n".join(out) + "\n"

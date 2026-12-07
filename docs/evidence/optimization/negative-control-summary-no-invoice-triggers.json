@@ -1,0 +1,46 @@
+{
+ "candidate": "summary-no-invoice-triggers",
+ "what": "the generated (c) script with the three refresh triggers on invoices dropped",
+ "scale": {
+  "users": 500,
+  "orders": 20000,
+  "months": 30,
+  "invoice_share": 80,
+  "extra": {}
+ },
+ "status": "rejected",
+ "why": [
+  "after writes: sp_monthly_revenue_report(2026): results differ (11 legacy rows, 11 candidate rows); first difference at row 8: legacy ['2026-09', '172351.76', '33950.09', 131, 343] vs candidate ['2026-09', '171902.64', '33463.96', 131, 343]",
+  "after writes: sp_monthly_revenue_report(2025): results differ (12 legacy rows, 12 candidate rows); first difference at row 3: legacy ['2025-04', '163736.93', '28650.02', 123, 334] vs candidate ['2025-04', '163736.93', '28589.87', 123, 334]",
+  "after writes: v_monthly_revenue: results differ (25 legacy rows, 25 candidate rows); first difference at row 5: legacy [\"2025-04\", 692, \"163736.93\", \"28650.02\", 123] vs candidate [\"2025-04\", 692, \"163736.93\", \"28589.87\", 123]"
+ ],
+ "parity": {
+  "sp_monthly_revenue_report(2026)": true,
+  "sp_monthly_revenue_report(2025)": true,
+  "sp_monthly_revenue_report(2024)": true,
+  "sp_monthly_revenue_report(1999)": true,
+  "v_monthly_revenue": true,
+  "after-writes:sp_monthly_revenue_report(2026)": false,
+  "after-writes:sp_monthly_revenue_report(2025)": false,
+  "after-writes:sp_monthly_revenue_report(2024)": true,
+  "after-writes:sp_monthly_revenue_report(1999)": true,
+  "after-writes:v_monthly_revenue": false
+ },
+ "speedup": 6130.75,
+ "incremental_refresh": {
+  "parity_after_writes": {
+   "sp_monthly_revenue_report(2026)": false,
+   "sp_monthly_revenue_report(2025)": false,
+   "sp_monthly_revenue_report(2024)": true,
+   "sp_monthly_revenue_report(1999)": true,
+   "v_monthly_revenue": false
+  },
+  "identical_after_writes": false,
+  "results_changed_by_writes": [
+   "sp_monthly_revenue_report(2024)",
+   "sp_monthly_revenue_report(2025)",
+   "sp_monthly_revenue_report(2026)",
+   "v_monthly_revenue"
+  ]
+ }
+}
