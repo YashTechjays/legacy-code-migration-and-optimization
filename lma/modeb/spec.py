@@ -53,6 +53,9 @@ class Case:
     # $_SESSION before the request (None: no session cookie sent). Primed into the shared
     # session store for both the legacy app and the migrated one.
     session: dict[str, str] | None = None
+    # raw request body sent as application/json (None: no JSON body). Raw text, so malformed
+    # JSON can be a case too.
+    json_body: str | None = None
 
 
 @dataclass
@@ -83,10 +86,21 @@ class EndpointSpec:
     mail: bool = False  # mail() is called: messages are captured and compared
     cases: list[Case] = field(default_factory=list)
     unsupported: list[str] = field(default_factory=list)
+    language: str = "php"  # source language of the legacy endpoint
+    # typed parameters with their binding source (.NET: route / query / body / header)
+    params: list[dict[str, Any]] = field(default_factory=list)
+    body_model: dict[str, Any] | None = None  # JSON body schema from the request DTO
+    rules: list[dict[str, str]] = field(default_factory=list)  # rule pack guidance that applies
+    input_bounds: list[str] = field(default_factory=list)  # `qty <= 0`: inputs vs literals
+
+    @property
+    def name(self) -> str:
+        """Unit name: the route, with the verb when the endpoint answers one method only."""
+        return self.route if self.method == "ANY" else f"{self.method} {self.route}"
 
     @property
     def slug(self) -> str:
-        return re.sub(r"[^a-z0-9]+", "-", f"{self.repo}-{self.route}".lower()).strip("-")
+        return re.sub(r"[^a-z0-9]+", "-", f"{self.repo}-{self.name}".lower()).strip("-")
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)

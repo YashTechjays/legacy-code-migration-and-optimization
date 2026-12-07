@@ -1,0 +1,892 @@
+{
+ "version": 1,
+ "files": [
+  {
+   "path": "Controllers/CustomersController.cs",
+   "lines": 23,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "CustomersController",
+     "namespace": "OrdersApi.Controllers",
+     "kind": "class",
+     "line_start": 6,
+     "line_end": 22,
+     "bases": [
+      "ControllerBase"
+     ],
+     "attributes": [
+      {
+       "name": "ApiController",
+       "args": [],
+       "named": {},
+       "line": 6
+      },
+      {
+       "name": "Route",
+       "args": [
+        "api/customers"
+       ],
+       "named": {},
+       "line": 7
+      }
+     ],
+     "methods": [
+      {
+       "name": ".ctor",
+       "line_start": 12,
+       "line_end": 12,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "stats"
+       ],
+       "calls": [],
+       "external_calls": [],
+       "http": [],
+       "sql": [],
+       "ef": []
+      },
+      {
+       "name": "Stats",
+       "line_start": 14,
+       "line_end": 21,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [
+        {
+         "name": "HttpGet",
+         "args": [
+          "{id:int}/stats"
+         ],
+         "named": {},
+         "line": 14
+        }
+       ],
+       "parameters": [
+        "id",
+        "includeOpen"
+       ],
+       "calls": [
+        {
+         "target": "OrdersApi.Services.ICustomerStats::ForCustomer",
+         "line": 17
+        }
+       ],
+       "external_calls": [
+        "NotFound",
+        "Ok"
+       ],
+       "http": [],
+       "sql": [],
+       "ef": []
+      }
+     ]
+    }
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Controllers/OrdersController.cs",
+   "lines": 72,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "OrdersController",
+     "namespace": "OrdersApi.Controllers",
+     "kind": "class",
+     "line_start": 9,
+     "line_end": 71,
+     "bases": [
+      "ControllerBase"
+     ],
+     "attributes": [
+      {
+       "name": "ApiController",
+       "args": [],
+       "named": {},
+       "line": 9
+      },
+      {
+       "name": "Route",
+       "args": [
+        "api/orders"
+       ],
+       "named": {},
+       "line": 10
+      }
+     ],
+     "methods": [
+      {
+       "name": ".ctor",
+       "line_start": 16,
+       "line_end": 20,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "db",
+        "pricing"
+       ],
+       "calls": [],
+       "external_calls": [],
+       "http": [],
+       "sql": [],
+       "ef": []
+      },
+      {
+       "name": "Get",
+       "line_start": 22,
+       "line_end": 33,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [
+        {
+         "name": "HttpGet",
+         "args": [
+          "{id:int}"
+         ],
+         "named": {},
+         "line": 22
+        }
+       ],
+       "parameters": [
+        "id"
+       ],
+       "calls": [
+        {
+         "target": "OrdersApi.Models.OrderDto::From",
+         "line": 32
+        }
+       ],
+       "external_calls": [
+        "AsNoTracking",
+        "FirstOrDefaultAsync",
+        "Include",
+        "NotFound",
+        "ThenInclude"
+       ],
+       "http": [],
+       "sql": [],
+       "ef": [
+        {
+         "entity": "Order",
+         "set": "Orders",
+         "access": "R",
+         "line": 25
+        }
+       ]
+      },
+      {
+       "name": "Create",
+       "line_start": 35,
+       "line_end": 70,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [
+        {
+         "name": "HttpPost",
+         "args": [],
+         "named": {},
+         "line": 35
+        }
+       ],
+       "parameters": [
+        "req"
+       ],
+       "calls": [
+        {
+         "target": "OrdersApi.Services.IPricing::GrossUnit",
+         "line": 63
+        },
+        {
+         "target": "OrdersApi.Models.OrderDto::From",
+         "line": 69
+        }
+       ],
+       "external_calls": [
+        "Add",
+        "BadRequest",
+        "Contains",
+        "ContainsKey",
+        "CreatedAtAction",
+        "Distinct",
+        "FindAsync",
+        "FirstOrDefault",
+        "NotFound",
+        "SaveChangesAsync",
+        "Select",
+        "Sum",
+        "ToDictionaryAsync",
+        "ToList",
+        "Where",
+        "nameof"
+       ],
+       "http": [],
+       "sql": [],
+       "ef": [
+        {
+         "entity": "Customer",
+         "set": "Customers",
+         "access": "R",
+         "line": 38
+        },
+        {
+         "entity": "Product",
+         "set": "Products",
+         "access": "R",
+         "line": 42
+        },
+        {
+         "entity": "Order",
+         "set": "Orders",
+         "access": "W",
+         "line": 67
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Controllers/QuoteController.cs",
+   "lines": 27,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "QuoteController",
+     "namespace": "OrdersApi.Controllers",
+     "kind": "class",
+     "line_start": 7,
+     "line_end": 26,
+     "bases": [
+      "ControllerBase"
+     ],
+     "attributes": [
+      {
+       "name": "ApiController",
+       "args": [],
+       "named": {},
+       "line": 7
+      },
+      {
+       "name": "Route",
+       "args": [
+        "api/[controller]"
+       ],
+       "named": {},
+       "line": 8
+      }
+     ],
+     "methods": [
+      {
+       "name": ".ctor",
+       "line_start": 13,
+       "line_end": 13,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "pricing"
+       ],
+       "calls": [],
+       "external_calls": [],
+       "http": [],
+       "sql": [],
+       "ef": []
+      },
+      {
+       "name": "Get",
+       "line_start": 16,
+       "line_end": 25,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [
+        {
+         "name": "HttpGet",
+         "args": [],
+         "named": {},
+         "line": 16
+        }
+       ],
+       "parameters": [
+        "price",
+        "qty",
+        "taxRate",
+        "discountPct"
+       ],
+       "calls": [
+        {
+         "target": "OrdersApi.Services.IPricing::Quote",
+         "line": 24
+        }
+       ],
+       "external_calls": [
+        "BadRequest"
+       ],
+       "http": [],
+       "sql": [],
+       "ef": []
+      }
+     ]
+    }
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Controllers/ReportsController.cs",
+   "lines": 51,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "ReportsController",
+     "namespace": "OrdersApi.Controllers",
+     "kind": "class",
+     "line_start": 8,
+     "line_end": 50,
+     "bases": [
+      "ControllerBase"
+     ],
+     "attributes": [
+      {
+       "name": "ApiController",
+       "args": [],
+       "named": {},
+       "line": 8
+      },
+      {
+       "name": "Route",
+       "args": [
+        "api/reports"
+       ],
+       "named": {},
+       "line": 9
+      }
+     ],
+     "methods": [
+      {
+       "name": ".ctor",
+       "line_start": 15,
+       "line_end": 15,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "db"
+       ],
+       "calls": [],
+       "external_calls": [],
+       "http": [],
+       "sql": [],
+       "ef": []
+      },
+      {
+       "name": "Sales",
+       "line_start": 18,
+       "line_end": 49,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [
+        {
+         "name": "HttpGet",
+         "args": [
+          "sales"
+         ],
+         "named": {},
+         "line": 18
+        }
+       ],
+       "parameters": [
+        "from",
+        "to",
+        "culture"
+       ],
+       "calls": [],
+       "external_calls": [
+        "AddDays",
+        "BadRequest",
+        "Contains",
+        "Count",
+        "GetCultureInfo",
+        "GroupBy",
+        "Ok",
+        "OrderByDescending",
+        "Round",
+        "Select",
+        "Sum",
+        "ThenBy",
+        "ToList",
+        "ToListAsync",
+        "ToString",
+        "Where"
+       ],
+       "http": [],
+       "sql": [],
+       "ef": [
+        {
+         "entity": "Order",
+         "set": "Orders",
+         "access": "R",
+         "line": 28
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Data/Entities.cs",
+   "lines": 49,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "Customer",
+     "namespace": "OrdersApi.Data",
+     "kind": "class",
+     "line_start": 5,
+     "line_end": 12,
+     "bases": [],
+     "attributes": [
+      {
+       "name": "Table",
+       "args": [
+        "customers"
+       ],
+       "named": {},
+       "line": 5
+      }
+     ],
+     "methods": []
+    },
+    {
+     "name": "Product",
+     "namespace": "OrdersApi.Data",
+     "kind": "class",
+     "line_start": 14,
+     "line_end": 22,
+     "bases": [],
+     "attributes": [
+      {
+       "name": "Table",
+       "args": [
+        "products"
+       ],
+       "named": {},
+       "line": 14
+      }
+     ],
+     "methods": []
+    },
+    {
+     "name": "Order",
+     "namespace": "OrdersApi.Data",
+     "kind": "class",
+     "line_start": 24,
+     "line_end": 36,
+     "bases": [],
+     "attributes": [
+      {
+       "name": "Table",
+       "args": [
+        "orders"
+       ],
+       "named": {},
+       "line": 24
+      }
+     ],
+     "methods": []
+    },
+    {
+     "name": "OrderLine",
+     "namespace": "OrdersApi.Data",
+     "kind": "class",
+     "line_start": 38,
+     "line_end": 48,
+     "bases": [],
+     "attributes": [
+      {
+       "name": "Table",
+       "args": [
+        "order_lines"
+       ],
+       "named": {},
+       "line": 38
+      }
+     ],
+     "methods": []
+    }
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Data/ShopDbContext.cs",
+   "lines": 21,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "ShopDbContext",
+     "namespace": "OrdersApi.Data",
+     "kind": "class",
+     "line_start": 5,
+     "line_end": 20,
+     "bases": [
+      "DbContext"
+     ],
+     "attributes": [],
+     "methods": [
+      {
+       "name": ".ctor",
+       "line_start": 7,
+       "line_end": 7,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "options"
+       ],
+       "calls": [],
+       "external_calls": [],
+       "http": [],
+       "sql": [],
+       "ef": []
+      },
+      {
+       "name": "OnModelCreating",
+       "line_start": 14,
+       "line_end": 19,
+       "is_public": false,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "b"
+       ],
+       "calls": [],
+       "external_calls": [
+        "Entity",
+        "HasForeignKey",
+        "HasOne",
+        "WithMany"
+       ],
+       "http": [],
+       "sql": [],
+       "ef": []
+      }
+     ]
+    }
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Models/Dtos.cs",
+   "lines": 52,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "QuoteDto",
+     "namespace": "OrdersApi.Models",
+     "kind": "record",
+     "line_start": 6,
+     "line_end": 8,
+     "bases": [],
+     "attributes": [],
+     "methods": []
+    },
+    {
+     "name": "OrderLineDto",
+     "namespace": "OrdersApi.Models",
+     "kind": "record",
+     "line_start": 10,
+     "line_end": 11,
+     "bases": [],
+     "attributes": [],
+     "methods": []
+    },
+    {
+     "name": "OrderDto",
+     "namespace": "OrdersApi.Models",
+     "kind": "record",
+     "line_start": 13,
+     "line_end": 27,
+     "bases": [],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "From",
+       "line_start": 16,
+       "line_end": 26,
+       "is_public": true,
+       "is_static": true,
+       "attributes": [],
+       "parameters": [
+        "o"
+       ],
+       "calls": [],
+       "external_calls": [
+        "OrderBy",
+        "Select",
+        "ToList"
+       ],
+       "http": [],
+       "sql": [],
+       "ef": []
+      }
+     ]
+    },
+    {
+     "name": "CreateOrderRequest",
+     "namespace": "OrdersApi.Models",
+     "kind": "class",
+     "line_start": 29,
+     "line_end": 39,
+     "bases": [],
+     "attributes": [],
+     "methods": []
+    },
+    {
+     "name": "OrderLineRequest",
+     "namespace": "OrdersApi.Models",
+     "kind": "class",
+     "line_start": 41,
+     "line_end": 48,
+     "bases": [],
+     "attributes": [],
+     "methods": []
+    },
+    {
+     "name": "CustomerStatsDto",
+     "namespace": "OrdersApi.Models",
+     "kind": "record",
+     "line_start": 50,
+     "line_end": 51,
+     "bases": [],
+     "attributes": [],
+     "methods": []
+    }
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Program.cs",
+   "lines": 19,
+   "parse_errors": 0,
+   "types": [],
+   "ef_tables": []
+  },
+  {
+   "path": "Services/CustomerStats.cs",
+   "lines": 42,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "ICustomerStats",
+     "namespace": "OrdersApi.Services",
+     "kind": "interface",
+     "line_start": 7,
+     "line_end": 10,
+     "bases": [],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "ForCustomer",
+       "line_start": 9,
+       "line_end": 9,
+       "is_public": false,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "id",
+        "includeOpen"
+       ],
+       "calls": [],
+       "external_calls": [],
+       "http": [],
+       "sql": [],
+       "ef": []
+      }
+     ]
+    },
+    {
+     "name": "CustomerStats",
+     "namespace": "OrdersApi.Services",
+     "kind": "class",
+     "line_start": 13,
+     "line_end": 41,
+     "bases": [
+      "ICustomerStats"
+     ],
+     "attributes": [],
+     "methods": [
+      {
+       "name": ".ctor",
+       "line_start": 17,
+       "line_end": 18,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "configuration"
+       ],
+       "calls": [],
+       "external_calls": [
+        "GetConnectionString"
+       ],
+       "http": [],
+       "sql": [],
+       "ef": []
+      },
+      {
+       "name": "ForCustomer",
+       "line_start": 20,
+       "line_end": 40,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "id",
+        "includeOpen"
+       ],
+       "calls": [],
+       "external_calls": [
+        "AddWithValue",
+        "ExecuteReaderAsync",
+        "GetDateTime",
+        "GetDecimal",
+        "GetInt64",
+        "GetString",
+        "IsDBNull",
+        "OpenAsync",
+        "ReadAsync",
+        "Round",
+        "ToInt32",
+        "ToString"
+       ],
+       "http": [],
+       "sql": [
+        {
+         "text": "SELECT c.name, c.created_at, COUNT(o.id), COALESCE(SUM(o.total), 0), MAX(o.created_at) FROM customers c LEFT JOIN orders o ON o.customer_id = c.id AND (@open = 1 OR o.status <> 'open') WHERE c.id = @id GROUP BY c.id, c.name, c.created_at",
+         "literal": true,
+         "line": 25
+        }
+       ],
+       "ef": []
+      }
+     ]
+    }
+   ],
+   "ef_tables": []
+  },
+  {
+   "path": "Services/Pricing.cs",
+   "lines": 27,
+   "parse_errors": 0,
+   "types": [
+    {
+     "name": "IPricing",
+     "namespace": "OrdersApi.Services",
+     "kind": "interface",
+     "line_start": 5,
+     "line_end": 9,
+     "bases": [],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "Quote",
+       "line_start": 7,
+       "line_end": 7,
+       "is_public": false,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "price",
+        "qty",
+        "taxRate",
+        "discountPct"
+       ],
+       "calls": [],
+       "external_calls": [],
+       "http": [],
+       "sql": [],
+       "ef": []
+      },
+      {
+       "name": "GrossUnit",
+       "line_start": 8,
+       "line_end": 8,
+       "is_public": false,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "unitPrice",
+        "taxRate"
+       ],
+       "calls": [],
+       "external_calls": [],
+       "http": [],
+       "sql": [],
+       "ef": []
+      }
+     ]
+    },
+    {
+     "name": "Pricing",
+     "namespace": "OrdersApi.Services",
+     "kind": "class",
+     "line_start": 11,
+     "line_end": 26,
+     "bases": [
+      "IPricing"
+     ],
+     "attributes": [],
+     "methods": [
+      {
+       "name": "Quote",
+       "line_start": 13,
+       "line_end": 22,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "price",
+        "qty",
+        "taxRate",
+        "discountPct"
+       ],
+       "calls": [],
+       "external_calls": [
+        "Round"
+       ],
+       "http": [],
+       "sql": [],
+       "ef": []
+      },
+      {
+       "name": "GrossUnit",
+       "line_start": 24,
+       "line_end": 25,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "unitPrice",
+        "taxRate"
+       ],
+       "calls": [],
+       "external_calls": [
+        "Round"
+       ],
+       "http": [],
+       "sql": [],
+       "ef": []
+      }
+     ]
+    }
+   ],
+   "ef_tables": []
+  }
+ ]
+}

@@ -166,7 +166,7 @@ TOOL_SPECS: list[tuple[str, str, dict[str, Any], list[str]]] = [
     ),
     (
         "list_files",
-        "List files. where = legacy (the PHP repo) | new (the FastAPI app).",
+        "List files. where = legacy (the legacy repo) | new (the FastAPI app).",
         {"where": {"type": "string"}, "pattern": {"type": "string"}},
         [],
     ),
