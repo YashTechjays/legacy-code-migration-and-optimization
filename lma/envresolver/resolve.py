@@ -26,7 +26,7 @@ from typing import Any
 
 import yaml
 
-from lma.envresolver.detect import RuntimeProfile, detect_dotnet, detect_php
+from lma.envresolver.detect import RuntimeProfile, UpgradeBound, detect_dotnet, detect_php
 from lma.ingest.manifest import Manifest, RepoSpec
 
 CATALOGUE = Path(__file__).with_name("catalogue.yaml")
@@ -77,11 +77,29 @@ def pick_php(prof: RuntimeProfile) -> tuple[str | None, bool]:
     return nearest, False
 
 
-def resolve_repo(spec: RepoSpec, root: Path, *, windows_host: str | None = None) -> Resolution:
+def rector_bounds(report_file: Path) -> list[UpgradeBound]:
+    """Upper bounds from a saved `lma rector` report (runs/rector-<project>-<repo>.json):
+    the `removed` findings at the lowest version (none if there is no report)."""
+    from lma.adapters.php.rector import load_report
+
+    rep = load_report(report_file)
+    if rep is None:
+        return []
+    ver, ev = rep.runtime_bound()
+    return [(ver, f.file, f.line, f.note) for f in ev[:10]] if ver else []
+
+
+def resolve_repo(
+    spec: RepoSpec,
+    root: Path,
+    upgrade_bounds: list[UpgradeBound] | None = None,
+    *,
+    windows_host: str | None = None,
+) -> Resolution:
     """`windows_host`: the configured Windows host's label (lma.winhost), or None. Only
     .NET Framework repos use it; without it they stay "client only" as before."""
     if spec.language == "php":
-        prof = detect_php(spec.name, root)
+        prof = detect_php(spec.name, root, upgrade_bounds)
         ver, exact = pick_php(prof)
         stand = [_stand_in(e) for e in prof.externals]
         if ver is None:
@@ -310,8 +328,15 @@ def save_recipe(root: Path, res: Resolution) -> None:
 
 
 def resolve_project(
-    m: Manifest, *, build: bool = False, smoke: bool = True, windows_host: str | None = None
+    m: Manifest,
+    *,
+    build: bool = False,
+    smoke: bool = True,
+    windows_host: str | None = None,
+    rector_dir: Path | None = None,
 ) -> list[Resolution]:
+    """`rector_dir`: where `lma rector` saved its reports; their `removed` findings bound the
+    PHP runtime from above (as evidence)."""
     out = []
     for spec in m.repos:
         root = m.repo_root(spec)
@@ -327,7 +352,12 @@ def resolve_project(
                 )
             )
             continue
-        res = resolve_repo(spec, root, windows_host=windows_host)
+        bounds = (
+            rector_bounds(rector_dir / f"rector-{m.project}-{spec.name}.json")
+            if rector_dir is not None and spec.language == "php"
+            else None
+        )
+        res = resolve_repo(spec, root, bounds, windows_host=windows_host)
         if res.image and res.recipe and not image_present(res.image):
             if build:
                 err = build_recipe(res)

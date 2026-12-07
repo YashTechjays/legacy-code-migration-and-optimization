@@ -1,0 +1,964 @@
+{
+ "ran": true,
+ "error": "",
+ "image": "lma-rector:2",
+ "to": "8.3",
+ "seconds": 23.1,
+ "files_scanned": 218,
+ "files_changed": 127,
+ "counts": {
+  "modernize": 1913,
+  "meaning-changed": 1315,
+  "removed": 81,
+  "risky-modernize": 3
+ },
+ "by_rule": {
+  "ReplaceHttpServerVarsByServerRector": {
+   "kind": "meaning-changed",
+   "version": "5.4",
+   "changes": 1192,
+   "files": 55
+  },
+  "LongArrayToShortArrayRector": {
+   "kind": "modernize",
+   "version": "5.4",
+   "changes": 1114,
+   "files": 86
+  },
+  "ExplicitPublicClassMethodRector": {
+   "kind": "modernize",
+   "version": null,
+   "changes": 361,
+   "files": 55
+  },
+  "VarToPublicPropertyRector": {
+   "kind": "modernize",
+   "version": "5.2",
+   "changes": 276,
+   "files": 51
+  },
+  "WhileEachToForeachRector": {
+   "kind": "removed",
+   "version": "8.0",
+   "changes": 76,
+   "files": 18
+  },
+  "WrapVariableVariableNameInCurlyBracesRector": {
+   "kind": "meaning-changed",
+   "version": "7.0",
+   "changes": 67,
+   "files": 2
+  },
+  "Php4ConstructorRector": {
+   "kind": "meaning-changed",
+   "version": "8.0",
+   "changes": 54,
+   "files": 54
+  },
+  "TernaryToNullCoalescingRector": {
+   "kind": "modernize",
+   "version": "7.0",
+   "changes": 52,
+   "files": 34
+  },
+  "StrStartsWithRector": {
+   "kind": "modernize",
+   "version": "8.0",
+   "changes": 22,
+   "files": 19
+  },
+  "TernaryToElvisRector": {
+   "kind": "modernize",
+   "version": "5.3",
+   "changes": 18,
+   "files": 6
+  },
+  "ListToArrayDestructRector": {
+   "kind": "modernize",
+   "version": "7.1",
+   "changes": 14,
+   "files": 6
+  },
+  "StrContainsRector": {
+   "kind": "modernize",
+   "version": "8.0",
+   "changes": 14,
+   "files": 3
+  },
+  "IfToNullCoalescingAssignRector": {
+   "kind": "modernize",
+   "version": "7.4",
+   "changes": 12,
+   "files": 9
+  },
+  "StrEndsWithRector": {
+   "kind": "modernize",
+   "version": "8.0",
+   "changes": 11,
+   "files": 5
+  },
+  "FunctionFirstClassCallableRector": {
+   "kind": "modernize",
+   "version": null,
+   "changes": 8,
+   "files": 5
+  },
+  "RemoveExtraParametersRector": {
+   "kind": "removed",
+   "version": "8.0",
+   "changes": 3,
+   "files": 1
+  },
+  "ChangeSwitchToMatchRector": {
+   "kind": "risky-modernize",
+   "version": "8.0",
+   "changes": 3,
+   "files": 2
+  },
+  "StringifyStrNeedlesRector": {
+   "kind": "meaning-changed",
+   "version": "8.0",
+   "changes": 2,
+   "files": 2
+  },
+  "ClassPropertyAssignToConstructorPromotionRector": {
+   "kind": "modernize",
+   "version": "8.0",
+   "changes": 2,
+   "files": 2
+  },
+  "StringifyDefineRector": {
+   "kind": "modernize",
+   "version": "7.2",
+   "changes": 2,
+   "files": 1
+  },
+  "SetCookieRector": {
+   "kind": "modernize",
+   "version": "7.3",
+   "changes": 2,
+   "files": 1
+  },
+  "PowToExpRector": {
+   "kind": "modernize",
+   "version": "5.6",
+   "changes": 2,
+   "files": 1
+  },
+  "RandomFunctionRector": {
+   "kind": "modernize",
+   "version": "7.1",
+   "changes": 1,
+   "files": 1
+  },
+  "ListEachRector": {
+   "kind": "removed",
+   "version": "8.0",
+   "changes": 1,
+   "files": 1
+  },
+  "ConsistentImplodeRector": {
+   "kind": "removed",
+   "version": "8.0",
+   "changes": 1,
+   "files": 1
+  },
+  "IfIssetToCoalescingRector": {
+   "kind": "modernize",
+   "version": "7.0",
+   "changes": 1,
+   "files": 1
+  },
+  "ReturnNeverTypeRector": {
+   "kind": "modernize",
+   "version": null,
+   "changes": 1,
+   "files": 1
+  }
+ },
+ "excluded": [],
+ "runtime_bound": {
+  "below": "8.0",
+  "evidence": [
+   "ext/modules/payment/sofortueberweisung/install.php:55 WhileEachToForeachRector",
+   "ext/modules/payment/sofortueberweisung/install.php:63 RemoveExtraParametersRector",
+   "ext/modules/payment/sofortueberweisung/install.php:64 RemoveExtraParametersRector",
+   "ext/modules/payment/sofortueberweisung/install.php:65 RemoveExtraParametersRector",
+   "includes/classes/split_page_results.php:74 WhileEachToForeachRector",
+   "includes/classes/object_info.php:18 WhileEachToForeachRector",
+   "includes/functions/database.php:62 WhileEachToForeachRector",
+   "includes/functions/database.php:67 WhileEachToForeachRector",
+   "includes/functions/database.php:83 WhileEachToForeachRector",
+   "includes/functions/database.php:154 WhileEachToForeachRector",
+   "backup.php:45 ListEachRector",
+   "backup.php:83 WhileEachToForeachRector",
+   "backup.php:109 WhileEachToForeachRector",
+   "backup.php:86 ConsistentImplodeRector",
+   "includes/functions/compatibility.php:22 WhileEachToForeachRector",
+   "includes/functions/compatibility.php:61 WhileEachToForeachRector",
+   "includes/functions/general.php:128 WhileEachToForeachRector",
+   "includes/functions/general.php:482 WhileEachToForeachRector",
+   "includes/functions/general.php:812 WhileEachToForeachRector",
+   "includes/modules/newsletters/product_notification.php:212 WhileEachToForeachRector"
+  ]
+ },
+ "findings_total": 3312,
+ "spec_kind_findings": [
+  {
+   "file": "ext/modules/payment/sofortueberweisung/install.php",
+   "line": 55,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "ext/modules/payment/sofortueberweisung/install.php",
+   "line": 63,
+   "rule": "RemoveExtraParametersRector",
+   "rule_class": "Rector\\Php71\\Rector\\FuncCall\\RemoveExtraParametersRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "extra arguments to internal functions fail from 8.0"
+  },
+  {
+   "file": "ext/modules/payment/sofortueberweisung/install.php",
+   "line": 64,
+   "rule": "RemoveExtraParametersRector",
+   "rule_class": "Rector\\Php71\\Rector\\FuncCall\\RemoveExtraParametersRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "extra arguments to internal functions fail from 8.0"
+  },
+  {
+   "file": "ext/modules/payment/sofortueberweisung/install.php",
+   "line": 65,
+   "rule": "RemoveExtraParametersRector",
+   "rule_class": "Rector\\Php71\\Rector\\FuncCall\\RemoveExtraParametersRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "extra arguments to internal functions fail from 8.0"
+  },
+  {
+   "file": "includes/classes/split_page_results.php",
+   "line": 74,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/object_info.php",
+   "line": 18,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/functions/database.php",
+   "line": 62,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/functions/database.php",
+   "line": 67,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/functions/database.php",
+   "line": 83,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/functions/database.php",
+   "line": 154,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/functions/database.php",
+   "line": 0,
+   "rule": "ChangeSwitchToMatchRector",
+   "rule_class": "Rector\\Php80\\Rector\\Switch_\\ChangeSwitchToMatchRector",
+   "kind": "risky-modernize",
+   "version": "8.0",
+   "note": "match compares strictly; switch compared loosely"
+  },
+  {
+   "file": "includes/functions/database.php",
+   "line": 0,
+   "rule": "ChangeSwitchToMatchRector",
+   "rule_class": "Rector\\Php80\\Rector\\Switch_\\ChangeSwitchToMatchRector",
+   "kind": "risky-modernize",
+   "version": "8.0",
+   "note": "match compares strictly; switch compared loosely"
+  },
+  {
+   "file": "backup.php",
+   "line": 45,
+   "rule": "ListEachRector",
+   "rule_class": "Rector\\Php72\\Rector\\Assign\\ListEachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "backup.php",
+   "line": 83,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "backup.php",
+   "line": 109,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "backup.php",
+   "line": 367,
+   "rule": "ChangeSwitchToMatchRector",
+   "rule_class": "Rector\\Php80\\Rector\\Switch_\\ChangeSwitchToMatchRector",
+   "kind": "risky-modernize",
+   "version": "8.0",
+   "note": "match compares strictly; switch compared loosely"
+  },
+  {
+   "file": "backup.php",
+   "line": 86,
+   "rule": "ConsistentImplodeRector",
+   "rule_class": "Rector\\CodingStyle\\Rector\\FuncCall\\ConsistentImplodeRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "implode() with the glue second was removed in 8.0"
+  },
+  {
+   "file": "includes/functions/compatibility.php",
+   "line": 22,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/functions/compatibility.php",
+   "line": 61,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/functions/general.php",
+   "line": 128,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/functions/general.php",
+   "line": 482,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/functions/general.php",
+   "line": 812,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/modules/newsletters/product_notification.php",
+   "line": 212,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "modules.php",
+   "line": 36,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "modules.php",
+   "line": 240,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "modules.php",
+   "line": 264,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "popup_image.php",
+   "line": 16,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "categories.php",
+   "line": 111,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "categories.php",
+   "line": 133,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/email.php",
+   "line": 72,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/email.php",
+   "line": 116,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/email.php",
+   "line": 326,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/email.php",
+   "line": 333,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/email.php",
+   "line": 457,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/mime.php",
+   "line": 52,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/mime.php",
+   "line": 130,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/mime.php",
+   "line": 217,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/shopping_cart.php",
+   "line": 28,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/shopping_cart.php",
+   "line": 90,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/shopping_cart.php",
+   "line": 113,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/shopping_cart.php",
+   "line": 125,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/shopping_cart.php",
+   "line": 141,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/shopping_cart.php",
+   "line": 184,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/shopping_cart.php",
+   "line": 197,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/shopping_cart.php",
+   "line": 239,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/shopping_cart.php",
+   "line": 259,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/shopping_cart.php",
+   "line": 35,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/shopping_cart.php",
+   "line": 221,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/language.php",
+   "line": 86,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 425,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 432,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 439,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 824,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 1350,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 1362,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 1386,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 1873,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 1900,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 1947,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 1996,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 2025,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 2064,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 2182,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 2214,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 2236,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 2266,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 2286,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 2383,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 2441,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 2482,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 834,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 849,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 872,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 1878,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 1951,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 1999,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 2028,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 2066,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 2185,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 2239,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 2291,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "includes/classes/phplot.php",
+   "line": 2389,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "mail.php",
+   "line": 128,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  },
+  {
+   "file": "reviews.php",
+   "line": 170,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  }
+ ]
+}

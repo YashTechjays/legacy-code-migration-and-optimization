@@ -96,6 +96,11 @@ class ModeBConfig:
     # B2 .NET Framework: the Windows host that records the legacy app (lma.winhost);
     # None = no host, .NET Framework endpoints stay gated as before
     windows_host: WindowsHost | None = None
+    rector: bool = True  # Rector (dry run) upgrade findings feed the spec notes
+    rector_to: str = "8.3"  # target PHP version of Rector's level sets
+    trace: bool = False  # Xdebug traces of the legacy run -> runtime-confirmed graph facts
+    legacy_image: str | None = None  # override the resolved legacy runtime image
+    run_tag: str = ""  # prefix for this run's container / volume names
 
 
 @dataclass
@@ -543,7 +548,18 @@ async def run_modeb(
     t0 = datetime.now(UTC)
     outcomes: list[EndpointOutcome] = []
     stack = Stack()
+    stack.run_id = cfg.run_tag + stack.run_id
     harness = Harness(m, base / f"run-{stack.run_id}", stack, strict=src.strict)
+    runtime_calls: list[dict[str, Any]] = []
+    if cfg.trace:  # opt-in: Xdebug traces of the legacy run (PHP only)
+        from lma.graph.runtime import GraphView
+        from lma.modeb.harness import PhpRuntime
+        from lma.modeb.trace import analyse, traced_runtime
+
+        if not isinstance(prep.runtime, PhpRuntime):
+            raise ValueError("--trace needs a PHP legacy runtime")
+        prep.runtime = traced_runtime(prep.runtime)
+        view = GraphView.from_ir(repo, g, m.project)
     spent = [0.0]
     reviewer = Reviewer.for_manifest(m, getattr(worker, "model", None))
     try:
@@ -580,6 +596,8 @@ async def run_modeb(
             rec = harness.record_runtime(s, prep.runtime)
             (base / "recordings").mkdir(parents=True, exist_ok=True)
             (base / "recordings" / f"{s.slug}.json").write_text(json.dumps(rec, indent=1))
+            if cfg.trace:
+                runtime_calls.append(analyse(view, s, rec, stack.run_id))
             log(
                 "recorded",
                 {
@@ -635,6 +653,7 @@ async def run_modeb(
             o.__dict__ | {"replay": {k: v for k, v in o.replay.items() if k != "logs"}}
             for o in outcomes
         ],
+        **({"runtime_calls": runtime_calls, "run_id": stack.run_id} if cfg.trace else {}),
     }
 
 
@@ -669,6 +688,21 @@ def render_modeb(r: dict[str, Any]) -> str:
                                 if st.get("excluded") else "")]  # fmt: skip
     elif st:
         out += ["", f"PHPStan did not run: {st.get('error', '')}"]
+    rc = r.get("rector") or {}
+    if rc.get("ran"):
+        counts = ", ".join(f"{k} {v}" for k, v in rc.get("counts", {}).items()) or "none"
+        out += ["", f"Rector dry run (level sets up to PHP {rc.get('to')}, {rc.get('seconds')} s): "
+                f"{counts}." + (f" Unparsable, excluded: {', '.join(rc['excluded'])}."
+                                if rc.get("excluded") else "")]  # fmt: skip
+    elif rc:
+        out += ["", f"Rector did not run: {rc.get('error', '')}"]
+    for t in r.get("runtime_calls") or []:
+        out += [
+            "",
+            f"Runtime calls ({t['endpoint']}, {t['cases']} traced cases): static edges "
+            f"confirmed {t['confirmed']}/{t['static_edges']}, dynamic sites settled "
+            f"{len(t['settled'])}/{t['dynamic_sites']}, missing edges {len(t['missing'])}.",
+        ]
     lb = r.get("legacy_build")
     if lb:
         how = "cached" if lb.get("cached") else f"{lb.get('seconds')} s"

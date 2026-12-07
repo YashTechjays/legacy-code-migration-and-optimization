@@ -375,7 +375,13 @@ def env(
     from lma.winhost.config import configured_host
 
     host = configured_host(s)
-    rs = resolve_project(m, build=build, smoke=smoke, windows_host=host.label if host else None)
+    rs = resolve_project(
+        m,
+        build=build,
+        smoke=smoke,
+        windows_host=host.label if host else None,
+        rector_dir=RUNS_DIR,
+    )
     md = render_env(m.project, rs)
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
     stem = f"env-{m.project}-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
@@ -423,6 +429,16 @@ def modeb(
             "(creates and deletes a cloud VM)"
         ),
     ] = False,
+    rector: Annotated[
+        bool, typer.Option(help="Rector (dry run) upgrade findings feed the spec notes")
+    ] = True,
+    trace: Annotated[
+        bool, typer.Option(help="Xdebug traces of the legacy run -> runtime-confirmed graph")
+    ] = False,
+    legacy_image: Annotated[
+        str | None, typer.Option(help="override the resolved legacy runtime image")
+    ] = None,
+    run_tag: Annotated[str, typer.Option(help="prefix for container / run names")] = "",
 ) -> None:
     """Mode B (B3 PHP, B2 .NET): record legacy endpoints, generate FastAPI, replay, verify.
     Re-running is the catch-up: endpoints are re-recorded and the existing port replayed;
@@ -452,6 +468,10 @@ def modeb(
         only=set(endpoint) if endpoint else None,
         changed_only=changed_only,
         phpstan=phpstan,
+        rector=rector,
+        trace=trace,
+        legacy_image=legacy_image,
+        run_tag=run_tag,
     )
     if windows_host:
         from lma.winhost.config import require_host
@@ -466,6 +486,8 @@ def modeb(
     except (ValueError, StackError) as e:
         console.print(f"[red]{escape(str(e))}[/]")
         raise typer.Exit(2) from e
+    if result.get("runtime_calls"):
+        result["graph_written"] = _write_runtime(m.project, result["runtime_calls"])
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
     stem = f"modeb-{m.project}-{repo}-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
     (RUNS_DIR / f"{stem}.json").write_text(json.dumps(result, indent=1, default=str))
@@ -473,6 +495,25 @@ def modeb(
     (RUNS_DIR / f"{stem}.md").write_text(md)
     console.print(md)
     console.print(f"report: {RUNS_DIR / (stem + '.md')}")
+
+
+def _write_runtime(project: str, reports: list[dict[str, Any]]) -> Any:
+    """Observed calls -> the project's Neo4j graph; an unreachable graph is reported."""
+    from lma.graph.runtime import write_runtime
+    from lma.graph.store import GraphStore
+
+    async def go() -> list[dict[str, int]]:
+        store = GraphStore.from_settings(get_settings())
+        try:
+            await store.check()
+            return [await write_runtime(store, project, r) for r in reports]
+        finally:
+            await store.close()
+
+    try:
+        return asyncio.run(go())
+    except Exception as e:  # the run's evidence stays valid without the graph
+        return f"not written: {str(e)[:200]}"
 
 
 def deliver(

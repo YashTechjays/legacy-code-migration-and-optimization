@@ -1,0 +1,33 @@
+{
+ "ran": true,
+ "error": "",
+ "image": "lma-rector:2",
+ "to": "8.3",
+ "seconds": 4.8,
+ "files_scanned": 2,
+ "files_changed": 2,
+ "counts": {
+  "modernize": 4
+ },
+ "by_rule": {
+  "LongArrayToShortArrayRector": {
+   "kind": "modernize",
+   "version": "5.4",
+   "changes": 3,
+   "files": 1
+  },
+  "IfToNullCoalescingAssignRector": {
+   "kind": "modernize",
+   "version": "7.4",
+   "changes": 1,
+   "files": 1
+  }
+ },
+ "excluded": [],
+ "runtime_bound": {
+  "below": null,
+  "evidence": []
+ },
+ "findings_total": 4,
+ "spec_kind_findings": []
+}

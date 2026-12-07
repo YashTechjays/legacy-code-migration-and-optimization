@@ -1,0 +1,125 @@
+# Rector rule -> [kind, PHP version where it matters, note], used by lma/adapters/php/rector.py.
+# kinds: removed (the construct fails on that version), meaning-changed (runs, behaves
+# differently), deprecated (runs, warns), risky-modernize (the proposed rewrite itself
+# changes behaviour). Rules under `modernize` are style only. Any other rule is `unclassified`.
+version: 1
+rules:
+  EregToPregMatchRector: [removed, "7.0", "ereg*() was removed in PHP 7.0"]
+  CallUserMethodToCallUserFuncRector: [removed, "7.0", "call_user_method() was removed in 7.0"]
+  EmptyListRector: [removed, "7.0", "an empty list() is a fatal error from 7.0"]
+  ReduceMultipleDefaultSwitchRector: [removed, "7.0", "several default: in one switch is a compile error from 7.0"]
+  BreakNotInLoopOrSwitchToReturnRector: [removed, "7.0", "break outside a loop is a fatal error from 7.0"]
+  AssignArrayToStringRector: [removed, "7.1", "$s[] = ... on a string is a fatal error from 7.1"]
+  WhileEachToForeachRector: [removed, "8.0", "each() was removed in 8.0"]
+  ListEachRector: [removed, "8.0", "each() was removed in 8.0"]
+  ReplaceEachAssignmentWithKeyCurrentRector: [removed, "8.0", "each() was removed in 8.0"]
+  CreateFunctionToAnonymousFunctionRector: [removed, "8.0", "create_function() was removed in 8.0"]
+  StringsAssertNakedRector: [removed, "8.0", "assert() on a string was removed in 8.0"]
+  ParseStrWithResultArgumentRector: [removed, "8.0", "parse_str() without a result array was removed in 8.0"]
+  UnsetCastRector: [removed, "8.0", "the (unset) cast was removed in 8.0"]
+  SensitiveDefineRector: [removed, "8.0", "case-insensitive constants were removed in 8.0"]
+  CurlyToSquareBracketArrayStringRector: [removed, "8.0", "$s{0} offsets were removed in 8.0"]
+  RealToFloatTypeCastRector: [removed, "8.0", "the (real) cast was removed in 8.0"]
+  MoneyFormatToNumberFormatRector: [removed, "8.0", "money_format() was removed in 8.0"]
+  ExportToReflectionFunctionRector: [removed, "8.0", "Reflection*::export() was removed in 8.0"]
+  FilterVarToAddSlashesRector: [removed, "8.0", "FILTER_SANITIZE_MAGIC_QUOTES was removed in 8.0"]
+  HebrevcToNl2brHebrevRector: [removed, "8.0", "hebrevc() was removed in 8.0"]
+  ArrayKeyExistsOnPropertyRector: [removed, "8.0", "array_key_exists() on an object was removed in 8.0"]
+  MbStrrposEncodingArgumentPositionRector: [removed, "8.0", "mb_strrpos() encoding as 3rd argument was removed in 8.0"]
+  ParenthesizeNestedTernaryRector: [removed, "8.0", "an unparenthesised nested ternary is an error from 8.0"]
+  StaticCallOnNonStaticToInstanceCallRector: [removed, "8.0", "calling a non-static method statically is an Error from 8.0"]
+  RenameMktimeWithoutArgsToTimeRector: [removed, "8.0", "mktime() without arguments fails from 8.0"]
+  RemoveExtraParametersRector: [removed, "8.0", "extra arguments to internal functions fail from 8.0"]
+  AddParamBasedOnParentClassMethodRector: [removed, "8.0", "incompatible method signatures are fatal from 8.0"]
+  ListSplitStringRector: [meaning-changed, "7.0", "list() no longer unpacks strings from 7.0"]
+  ListSwapArrayOrderRector: [meaning-changed, "7.0", "list() assigns left to right from 7.0"]
+  WrapVariableVariableNameInCurlyBracesRector: [meaning-changed, "7.0", "$$a['b'] is read left to right from 7.0"]
+  ExceptionHandlerTypehintRector: [meaning-changed, "7.0", "exception handlers also receive Error objects from 7.0"]
+  Php4ConstructorRector: [meaning-changed, "8.0", "a method named like its class is no constructor from 8.0 (deprecated in 7.0)"]
+  GetClassOnNullRector: [meaning-changed, "7.2", "get_class(null) warns from 7.2, TypeError from 8.0"]
+  CountOnNullRector: [meaning-changed, "7.2", "count() on a non-countable warns from 7.2, TypeError from 8.0"]
+  BinaryOpBetweenNumberAndStringRector: [meaning-changed, "8.0", "arithmetic with non-numeric strings warns from 7.0, TypeError and new string-number comparison from 8.0"]
+  StringifyStrNeedlesRector: [meaning-changed, "8.0", "an int needle is searched as a string from 8.0 (was chr())"]
+  SensitiveConstantNameRector: [meaning-changed, "8.0", "constant names are case-sensitive from 8.0"]
+  SensitiveHereNowDocRector: [meaning-changed, "7.3", "heredoc closing-marker rules changed in 7.3"]
+  RegexDashEscapeRector: [meaning-changed, "7.3", "PCRE2 (7.3) rejects some unescaped dashes in character classes"]
+  Php8ResourceReturnToObjectRector: [meaning-changed, "8.0", "some functions return objects, not resources, from 8.0 (is_resource() is false)"]
+  Php81ResourceReturnToObjectRector: [meaning-changed, "8.1", "some functions return objects, not resources, from 8.1"]
+  FilesystemIteratorSkipDotsRector: [meaning-changed, "8.2", "FilesystemIterator skips dots by default from 8.2"]
+  NullToStrictStringFuncCallArgRector: [deprecated, "8.1", "null to a non-nullable internal string parameter is deprecated from 8.1"]
+  Utf8DecodeEncodeToMbConvertEncodingRector: [deprecated, "8.2", "utf8_encode()/utf8_decode() are deprecated from 8.2"]
+  VariableInStringInterpolationFixerRector: [deprecated, "8.2", "\"${var}\" interpolation is deprecated from 8.2"]
+  RemoveGetClassGetParentClassNoArgsRector: [deprecated, "8.3", "get_class()/get_parent_class() without arguments are deprecated from 8.3"]
+  CombineHostPortLdapUriRector: [deprecated, "8.3", "ldap_connect() with host and port is deprecated from 8.3"]
+  RandomFunctionRector: [modernize, "7.1", "rand()/srand() are aliases of mt_rand() from 7.1"]
+  JsonThrowOnErrorRector: [risky-modernize, "7.3", "the rewrite throws on invalid JSON where the code got null"]
+  ChangeSwitchToMatchRector: [risky-modernize, "8.0", "match compares strictly; switch compared loosely"]
+  ReplaceHttpServerVarsByServerRector: [meaning-changed, "5.4", "$HTTP_*_VARS are no longer filled by PHP from 5.4 (unless the code fills them itself)"]
+  OptionalParametersAfterRequiredRector: [deprecated, "8.0", "an optional parameter before a required one is deprecated from 8.0"]
+  ConsistentImplodeRector: [removed, "8.0", "implode() with the glue second was removed in 8.0"]
+modernize:
+  - AddClosureVoidReturnTypeWhereNoReturnRector
+  - AddLiteralSeparatorToNumberRector
+  - AddOverrideAttributeToOverriddenMethodsRector
+  - AddTypeToConstRector
+  - AnnotationToAttributeRector
+  - ArrayKeyExistsTernaryThenValueToCoalescingRector
+  - ArrayKeyFirstLastRector
+  - ArraySpreadInsteadOfArrayMergeRector
+  - ClassOnObjectRector
+  - ClassOnThisVariableObjectRector
+  - ClassPropertyAssignToConstructorPromotionRector
+  - ClosureToArrowFunctionRector
+  - CompleteDynamicPropertiesRector
+  - DirNameFileConstantToDirConstantRector
+  - DynamicClassConstFetchRector
+  - ExplicitNullableParamTypeRector
+  - ExplicitPublicClassMethodRector
+  - FinalPrivateToPrivateVisibilityRector
+  - FirstClassCallableRector
+  - GetCalledClassToSelfClassRector
+  - GetCalledClassToStaticClassRector
+  - GetDebugTypeRector
+  - IfIssetToCoalescingRector
+  - IfToSpaceshipRector
+  - IsCountableRector
+  - IsIterableRector
+  - ListToArrayDestructRector
+  - LongArrayToShortArrayRector
+  - MixedTypeRector
+  - MultiDirnameRector
+  - MultiExceptionCatchRector
+  - MyCLabsClassToEnumRector
+  - MyCLabsMethodCallToEnumConstRector
+  - NewInInitializerRector
+  - NewMethodCallWithoutParenthesesRector
+  - NullCoalescingOperatorRector
+  - NullToStrictIntPregSlitFuncCallLimitArgRector
+  - PublicConstantVisibilityRector
+  - ReadOnlyClassRector
+  - ReadOnlyPropertyRector
+  - RemoveReferenceFromCallRector
+  - RemoveUnusedVariableInCatchRector
+  - RestoreDefaultNullToNullableTypePropertyRector
+  - RoundingModeEnumRector
+  - SetCookieRector
+  - SetStateToStaticRector
+  - SimplifyFuncGetArgsCountRector
+  - SpatieEnumClassToEnumRector
+  - StaticToSelfOnFinalClassRector
+  - StrContainsRector
+  - StrEndsWithRector
+  - StrStartsWithRector
+  - StringClassNameToClassConstantRector
+  - StringableForToStringRector
+  - StringifyDefineRector
+  - TernaryToNullCoalescingRector
+  - TernaryToSpaceshipRector
+  - ThisCallOnStaticMethodToStaticCallRector
+  - VarToPublicPropertyRector
+  - IfToNullCoalescingAssignRector
+  - ClassConstantToSelfClassRector
+  - TernaryToElvisRector
+  - FunctionFirstClassCallableRector
+  - ReturnNeverTypeRector
+  - PowToExpRector

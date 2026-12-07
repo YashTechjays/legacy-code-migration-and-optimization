@@ -1,0 +1,4 @@
+project: xdebug-fixture
+description: Tiny PHP script with a dynamic call, traced by Xdebug 2 and 3 (tests only).
+repos:
+  - {name: t, source: {type: local, path: src}, language: php}

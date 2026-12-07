@@ -1145,5 +1145,9 @@ from lma.cli_winhost import register as _register_winhost  # noqa: E402
 
 _register_winhost(app)  # `lma winhost` (Windows host for .NET Framework runs)
 
+from lma.cli_php import register as _register_php  # noqa: E402
+
+_register_php(app)  # `lma rector`, `lma trace-calls`
+
 if __name__ == "__main__":
     app()

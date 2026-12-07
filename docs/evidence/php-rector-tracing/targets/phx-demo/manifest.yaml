@@ -1,0 +1,9 @@
+project: phx-demo
+description: Synthetic legacy shop (demo slice). Our code, not a client's.
+migration_path: {backend: B3, frontend: F1}   # not used by discovery
+repos:
+  - {name: shop-web, source: {type: local, path: ../../../../../demo-targets/shop-web}, language: php}
+  - {name: billing-api, source: {type: local, path: ../../../../../demo-targets/billing-api}, language: php}
+  - {name: reports, source: {type: local, path: ../../../../../demo-targets/reports}, language: php}
+databases:
+  - {name: default, dialect: mysql, schema_files: [../../../../../demo-targets/db/schema.sql]}

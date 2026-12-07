@@ -1,0 +1,95 @@
+{
+ "ran": true,
+ "error": "",
+ "image": "lma-rector:2",
+ "to": "8.3",
+ "seconds": 6.8,
+ "files_scanned": 14,
+ "files_changed": 10,
+ "counts": {
+  "meaning-changed": 97,
+  "modernize": 45,
+  "removed": 1
+ },
+ "by_rule": {
+  "ReplaceHttpServerVarsByServerRector": {
+   "kind": "meaning-changed",
+   "version": "5.4",
+   "changes": 75,
+   "files": 7
+  },
+  "WrapVariableVariableNameInCurlyBracesRector": {
+   "kind": "meaning-changed",
+   "version": "7.0",
+   "changes": 22,
+   "files": 1
+  },
+  "LongArrayToShortArrayRector": {
+   "kind": "modernize",
+   "version": "5.4",
+   "changes": 17,
+   "files": 7
+  },
+  "DirNameFileConstantToDirConstantRector": {
+   "kind": "modernize",
+   "version": "5.3",
+   "changes": 14,
+   "files": 3
+  },
+  "IfToNullCoalescingAssignRector": {
+   "kind": "modernize",
+   "version": "7.4",
+   "changes": 5,
+   "files": 2
+  },
+  "StrEndsWithRector": {
+   "kind": "modernize",
+   "version": "8.0",
+   "changes": 5,
+   "files": 2
+  },
+  "StrStartsWithRector": {
+   "kind": "modernize",
+   "version": "8.0",
+   "changes": 2,
+   "files": 2
+  },
+  "StrContainsRector": {
+   "kind": "modernize",
+   "version": "8.0",
+   "changes": 1,
+   "files": 1
+  },
+  "TernaryToNullCoalescingRector": {
+   "kind": "modernize",
+   "version": "7.0",
+   "changes": 1,
+   "files": 1
+  },
+  "WhileEachToForeachRector": {
+   "kind": "removed",
+   "version": "8.0",
+   "changes": 1,
+   "files": 1
+  }
+ },
+ "excluded": [],
+ "runtime_bound": {
+  "below": "8.0",
+  "evidence": [
+   "templates/pages/index.php:163 WhileEachToForeachRector"
+  ]
+ },
+ "findings_total": 143,
+ "spec_kind_findings": [
+  {
+   "file": "templates/pages/index.php",
+   "line": 163,
+   "rule": "WhileEachToForeachRector",
+   "rule_class": "Rector\\Php72\\Rector\\While_\\WhileEachToForeachRector",
+   "kind": "removed",
+   "version": "8.0",
+   "note": "each() was removed in 8.0"
+  }
+ ]
+}

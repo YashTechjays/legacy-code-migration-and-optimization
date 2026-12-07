@@ -187,9 +187,11 @@ class Stack:
         work: Path,
         port: int = 8000,
         hosts: list[str] | None = None,
+        php_args: list[str] | None = None,
         tls: bool = False,
     ) -> str:
-        """`tls`: the work dir holds this run's CA; curl and the stream wrappers trust it
+        """php_args: extra `-d` settings (e.g. loading Xdebug for a traced recording).
+        `tls`: the work dir holds this run's CA; curl and the stream wrappers trust it
         (ini flags), so HTTPS calls reach the TLS stubs."""
         work.mkdir(parents=True, exist_ok=True)
         prepare_work(work)
@@ -218,6 +220,7 @@ class Stack:
                 "/src",
                 image,
                 "php",
+                *(php_args or []),
                 "-d",
                 "display_errors=0",
                 "-d",
@@ -404,6 +407,18 @@ class Stack:
 
 ROUTER_PHP = r"""<?php
 // lma recorder router: maps rewrite patterns (from .htaccess, via the graph) to scripts.
+// Traced recordings (opt-in): the driver names the case; one computerized trace per case.
+if (isset($_SERVER['HTTP_X_LMA_CASE'])) {
+    $lma_case = preg_replace('/[^A-Za-z0-9_.-]/', '_', $_SERVER['HTTP_X_LMA_CASE']);
+    unset($_SERVER['HTTP_X_LMA_CASE']);
+    if (function_exists('xdebug_start_trace')) {
+        $lma_flags = defined('XDEBUG_TRACE_NAKED_FILENAME')
+            ? XDEBUG_TRACE_COMPUTERIZED | XDEBUG_TRACE_NAKED_FILENAME : 2;
+        xdebug_start_trace('/lma/traces/case-' . $lma_case . '.xt', $lma_flags);
+        unset($lma_flags);
+    }
+    unset($lma_case);
+}
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $routes = json_decode(file_get_contents('/lma/routes.json'), true);
 foreach ($routes as $pattern => $target) {
@@ -650,8 +665,9 @@ def jar_sid(cl):
             return c.value
     return None
 
-def send(cl, req, cookies=None, sid=None):
-    """One request: database diff, session after, outbound calls and mail of this request."""
+def send(cl, req, cookies=None, sid=None, label=None):
+    """One request: database diff, session after, outbound calls and mail of this request.
+    `label`: the case (or case step) id a traced recording names its trace file after."""
     if os.path.isdir(MAIL): clear(MAIL)
     calls.clear(); smtp_msgs.clear()
     before = snapshot()
@@ -662,8 +678,9 @@ def send(cl, req, cookies=None, sid=None):
     else:
         body = {"data": req.get("form") or None}
     at = time.time()
+    trace = {"X-LMA-Case": label} if p.get("trace") and label else None
     r = cl.request(req["method"], req["path"], params=req.get("query") or None,
-                   cookies=cookies or None, **body)
+                   cookies=cookies or None, headers=trace, **body)
     ms = round((time.perf_counter() - t0) * 1000, 1)
     after = snapshot()
     diff = {}
@@ -705,10 +722,10 @@ with httpx.Client(base_url=base, timeout=30, follow_redirects=False) as cl:
                 cookies = {"PHPSESSID": sid}
         cl.cookies.clear()
         steps = []
-        for st in case.get("steps") or []:  # one cookie jar: what a step sets, the next sends
-            one = send(cl, st)
+        for i, st in enumerate(case.get("steps") or []):  # one cookie jar: a step's cookies go on
+            one = send(cl, st, label=f"{case['id']}.step{i}")
             steps.append({"method": st["method"], "path": st["path"], **one})
-        res = {"id": case["id"], **send(cl, case, cookies, sid)}
+        res = {"id": case["id"], **send(cl, case, cookies, sid, label=case["id"])}
         if case.get("steps"):
             res["steps"] = steps
         results.append(res)

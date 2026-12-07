@@ -1,0 +1,130 @@
+{
+ "kind": "traced-recording",
+ "project": "phx-demo",
+ "repo": "billing-api",
+ "run_id": "phx-2272150c",
+ "image": "lma-php:8.3-phx",
+ "data": "synthetic seed (Mode B)",
+ "xdebug_args": [
+  "-d",
+  "zend_extension=/opt/lma/xdebug.so",
+  "-d",
+  "xdebug.trace_format=1",
+  "-d",
+  "xdebug.max_nesting_level=100000",
+  "-d",
+  "xdebug.mode=trace",
+  "-d",
+  "xdebug.start_with_request=no",
+  "-d",
+  "xdebug.log_level=0",
+  "-d",
+  "xdebug.var_display_max_data=0",
+  "-d",
+  "xdebug.var_display_max_children=0",
+  "-d",
+  "xdebug.var_display_max_depth=0"
+ ],
+ "endpoints": [
+  {
+   "run_id": "phx-2272150c",
+   "repo": "billing-api",
+   "cases": 9,
+   "scope_files": [
+    "api/invoice.php",
+    "inc/db.php"
+   ],
+   "static_edges": 2,
+   "confirmed": 2,
+   "confirmed_share": 1.0,
+   "confirmed_edges": [
+    {
+     "src": "Function:billing-api:api/invoice.php#main",
+     "dst": "Function:billing-api:create_invoice",
+     "prior_confidence": "static",
+     "cases": [
+      "get-no-input",
+      "post-0",
+      "post-1",
+      "post-2",
+      "post-3",
+      "post-4",
+      "post-5",
+      "post-6",
+      "post-missing"
+     ],
+     "trace": "case-get-no-input.xt",
+     "trace_line": 23,
+     "site": "api/invoice.php:15"
+    },
+    {
+     "src": "Function:billing-api:create_invoice",
+     "dst": "Function:billing-api:billing_db",
+     "prior_confidence": "static",
+     "cases": [
+      "get-no-input",
+      "post-0",
+      "post-1",
+      "post-2",
+      "post-3",
+      "post-4",
+      "post-5",
+      "post-6",
+      "post-missing"
+     ],
+     "trace": "case-get-no-input.xt",
+     "trace_line": 24,
+     "site": "api/invoice.php:5"
+    }
+   ],
+   "not_observed": [],
+   "dynamic_sites": 0,
+   "settled": [],
+   "unsettled": [],
+   "missing": [],
+   "unmapped": [],
+   "endpoint": "/api/invoice",
+   "cases_without_trace": [],
+   "trace_files": {
+    "get-no-input": "case-get-no-input.xt",
+    "post-0": "case-post-0.xt",
+    "post-1": "case-post-1.xt",
+    "post-2": "case-post-2.xt",
+    "post-3": "case-post-3.xt",
+    "post-4": "case-post-4.xt",
+    "post-5": "case-post-5.xt",
+    "post-6": "case-post-6.xt",
+    "post-missing": "case-post-missing.xt"
+   },
+   "frames": 189,
+   "tracing_changed_behaviour": {
+    "cases": 9,
+    "identical": 9,
+    "differ": [],
+    "problems": {}
+   },
+   "php_errors": "voice.php on line 10\n[07-Dec-2026 20:18:50 UTC] PHP Warning:  Trying to access array offset on false in /src/api/invoice.php on line 10\n[07-Dec-2026 20:18:52 UTC] PHP Warning:  Trying to access array offset on false in /src/api/invoice.php on line 10\n[07-Dec-2026 20:18:52 UTC] PHP Warning:  Trying to access array offset on false in /src/api/invoice.php on line 10\n[07-Dec-2026 20:18:52 UTC] PHP Warning:  Trying to access array offset on false in /src/api/invoice.php on line 10\n[07-Dec-2026 20:18:52 UTC] PHP Warning:  Trying to access array offset on false in /src/api/invoice.php on line 10\n[07-Dec-2026 20:18:53 UTC] PHP Warning:  Trying to access array offset on false in /src/api/invoice.php on line 10\n[07-Dec-2026 20:18:53 UTC] PHP Warning:  Trying to access array offset on false in /src/api/invoice.php on line 10\n[07-Dec-2026 20:18:53 UTC] PHP Warning:  Undefined array key \"order_id\" in /src/api/invoice.php on line 15\n[07-Dec-2026 20:18:53 UTC] PHP Warning:  Trying to access array offset on false in /src/api/invoice.php on line 10\n[07-Dec-2026 20:18:53 UTC] PHP Warning:  Trying to access array offset on false in /src/api/invoice.php on line 10\n[07-Dec-2026 20:18:53 UTC] PHP Warning:  Undefined array key \"order_id\" in /src/api/invoice.php on line 15\n[07-Dec-2026 20:18:53 UTC] PHP Warning:  Trying to access array offset on false in /src/api/invoice.php on line 10\n[07-Dec-2026 20:18:53 UTC] PHP Warning:  Trying to access array offset on false in /src/api/invoice.php on line 10\n"
+  }
+ ],
+ "gated": [],
+ "graph_written": [
+  {
+   "confirmed": 2,
+   "settled_edges": 0,
+   "unresolved_marked": 0
+  }
+ ],
+ "summary": {
+  "endpoints": 1,
+  "cases": 9,
+  "static_edges": 2,
+  "confirmed": 2,
+  "confirmed_share": 1.0,
+  "confirmed_from_dynamic": 0,
+  "dynamic_sites": 0,
+  "settled_sites": 0,
+  "settled_targets": 0,
+  "not_observed": 0,
+  "missing": 0
+ }
+}
