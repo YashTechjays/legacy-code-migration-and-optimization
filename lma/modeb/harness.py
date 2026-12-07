@@ -7,7 +7,7 @@ import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from lma.ingest.manifest import Manifest
 from lma.modeb.compare import compare_all
@@ -71,6 +71,37 @@ def stub_responses(spec: EndpointSpec, recordings: Path | None) -> list[dict[str
     return out
 
 
+class LegacyRuntime(Protocol):
+    """How a source adapter runs the legacy app for one recording (PHP, .NET, ...)."""
+
+    image: str
+    port: int
+
+    def start(self, stack: Stack, spec: EndpointSpec, work: Path) -> str: ...
+
+    def errors(self, stack: Stack, app: str, work: Path) -> str: ...
+
+
+@dataclass
+class PhpRuntime:
+    """PHP's built-in server with the rewrite rules as a router (B3)."""
+
+    image: str
+    src: Path
+    env: dict[str, str]
+    port: int = 8000
+
+    def start(self, stack: Stack, spec: EndpointSpec, work: Path) -> str:
+        hosts = [st["host"] for st in spec.stubs]
+        return stack.start_php(
+            self.image, self.src, {spec.pattern: spec.script}, self.env, work, self.port, hosts
+        )
+
+    def errors(self, stack: Stack, app: str, work: Path) -> str:
+        log = work / "php-errors.log"
+        return log.read_text(errors="replace") if log.exists() else ""
+
+
 @dataclass
 class Harness:
     manifest: Manifest
@@ -81,6 +112,7 @@ class Harness:
     cols: dict[str, list[tuple[str, str]]] | None = None
     sql_sources: list[str] | None = None
     recordings: Path | None = None  # earlier recordings: answers for the HTTP stubs
+    strict: bool = False  # compare JSON numbers as written + only near-now timestamps (B2)
 
     def start(self, database: str) -> None:
         self.work.mkdir(parents=True, exist_ok=True)
@@ -118,18 +150,21 @@ class Harness:
     def record(
         self, spec: EndpointSpec, image: str, src: Path, env: dict[str, str]
     ) -> dict[str, Any]:
+        """Record a PHP endpoint (B3)."""
+        return self.record_runtime(spec, PhpRuntime(image, src, env))
+
+    def record_runtime(self, spec: EndpointSpec, runtime: LegacyRuntime) -> dict[str, Any]:
+        """Run the legacy app on `runtime`, send every case (hidden ones too), keep the
+        responses, database changes and side effects as the expected behaviour."""
         work = self.work / f"legacy-{spec.slug}"
-        hosts = [st["host"] for st in spec.stubs]
-        app = self.stack.start_php(image, src, {spec.pattern: spec.script}, env, work, hosts=hosts)
+        work.mkdir(parents=True, exist_ok=True)
+        image = runtime.image
+        app = runtime.start(self.stack, spec, work)
         try:
             seed = self.seed_for(spec)
-            out = self.stack.drive(app, work, self._payload(spec, 8000, True, seed))
+            out = self.stack.drive(app, work, self._payload(spec, runtime.port, True, seed))
         finally:
-            errors = (
-                (work / "php-errors.log").read_text(errors="replace")
-                if (work / "php-errors.log").exists()
-                else ""
-            )
+            errors = runtime.errors(self.stack, app, work)
             self.stack.stop_app(app)
         hidden = {c.id for c in spec.cases if c.hidden}
         for r in out["results"]:
@@ -180,7 +215,7 @@ class Harness:
         logs = self.stack.logs(app)
         self.stack.stop_app(app)
         rec = [r for r in recording["results"] if hidden or not r.get("hidden")]
-        cmp = compare_all(rec, out["results"])
+        cmp = compare_all(rec, out["results"], strict=self.strict)
         cmp["logs"] = logs[-2500:]
         return cmp
 

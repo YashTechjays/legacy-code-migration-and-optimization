@@ -1,8 +1,10 @@
-"""Mode B (B3 PHP -> FastAPI) for one repo: spec, record, generate, replay, verify.
+"""Mode B (B3 PHP -> FastAPI, B2 .NET -> FastAPI) for one repo: spec, record, generate,
+replay, verify. What differs per legacy language sits behind a source adapter
+(lma/modeb/sources): specs and cases, the legacy runtime, path facts for the evidence.
 
 Per endpoint (the work unit):
 1. spec from the graph and the source; endpoints that need what the recorder cannot
-   provide yet (sessions, calls to other services) are left `gated` with the reason.
+   provide yet are left `gated` with the reason.
 2. record the legacy endpoint on its resolved runtime against the synthetic database.
 3. the agent writes app/routes/<name>.py in the output repo (separate git repo, never the
    client's); it sees the spec and the VISIBLE cases only.
@@ -19,21 +21,20 @@ import json
 import re
 import statistics
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from lma.adapters.php.phpstan import run_phpstan
-from lma.envresolver.resolve import resolve_repo
 from lma.gateway.injection import scan_files, untrusted_guard
 from lma.graph.build import build_project
 from lma.ingest.manifest import Manifest
 from lma.migrate.worker import FixResult, FixTask, FixWorker
 from lma.migrate.workspace import git
 from lma.modeb.harness import Harness, check_python
-from lma.modeb.prompts import MODEB_VERSION
-from lma.modeb.spec import EndpointSpec, build_spec, endpoints, make_cases
+from lma.modeb.sources import SourceAdapter, source_for
+from lma.modeb.sources.php import PhpSource
+from lma.modeb.spec import EndpointSpec
 from lma.modeb.stack import Stack
 from lma.modeb.tools import ModeBTools
 from lma.verification.evidence import write_evidence
@@ -100,11 +101,12 @@ class EndpointOutcome:
     replay: dict[str, Any] = field(default_factory=dict)
 
 
-def output_repo(m: Manifest, repo: str) -> Path:
+def output_repo(m: Manifest, repo: str, extra: dict[str, str] | None = None) -> Path:
+    files = SKELETON | (extra or {})
     root = (m.workspace_root / m.project / "modeb" / f"{repo}-fastapi").resolve()
     if not (root / ".git").exists():
         root.mkdir(parents=True, exist_ok=True)
-        for rel, text in SKELETON.items():
+        for rel, text in files.items():
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
             (root / rel).write_text(text)
         (root / ".gitignore").write_text("__pycache__/\n*.pyc\n")
@@ -113,10 +115,10 @@ def output_repo(m: Manifest, repo: str) -> Path:
         git(["config", "user.email", "lma@localhost"], root)
         git(["add", "-A"], root)
         git(["commit", "-q", "-m", f"skeleton: FastAPI target for {repo} (Mode B, B3)"], root)
-    missing = [rel for rel in SKELETON if not (root / rel).exists()]
+    missing = [rel for rel in files if not (root / rel).exists()]
     for rel in missing:  # helpers added after this repo was created (session, mail)
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
-        (root / rel).write_text(SKELETON[rel])
+        (root / rel).write_text(files[rel])
     if missing:
         _commit(root, f"skeleton: add {', '.join(missing)}")
     return root
@@ -188,6 +190,8 @@ def visible_spec(spec: EndpointSpec, recording: dict[str, Any]) -> dict[str, Any
             "Mail: PHP mail() becomes app.mail.send(to, subject, body). Recorded `mail` lists "
             "the messages (to, subject, body) and must match."
         )
+    if spec.language != "php":  # the session wording above is PHP's; .NET has none yet
+        contract = [c for c in contract if not c.startswith("Session:")]
     if contract:
         d["contract"] = contract
     return d
@@ -241,7 +245,9 @@ async def migrate_endpoint(
     legacy_files: dict[str, str] | None = None,
     changed: list[str] | None = None,
     reviewer: Reviewer | None = None,
+    source: SourceAdapter | None = None,
 ) -> EndpointOutcome:
+    src = source or PhpSource()
     vis = visible_spec(spec, recording)
     tools = ModeBTools(
         legacy=legacy_root,
@@ -249,7 +255,7 @@ async def migrate_endpoint(
         spec=vis,
         check=lambda: check_python(out),
         replay=lambda: harness.replay(spec, out, recording, hidden=False),
-        on_call=lambda c: log("tool", {"unit": spec.route, **c}),
+        on_call=lambda c: log("tool", {"unit": spec.name, **c}),
     )
 
     def full_check() -> tuple[dict[str, Any], dict[str, Any]]:
@@ -307,7 +313,7 @@ async def migrate_endpoint(
             ctx["previous"] = prev.error or prev.summary
         task = FixTask(
             project=spec.project,
-            unit_name=spec.route,
+            unit_name=spec.name,
             unit_path=spec.script,
             kind=spec.repo,
             goal="replay",
@@ -316,11 +322,11 @@ async def migrate_endpoint(
             max_turns=cfg.max_turns,
             budget_usd=round(budget, 2),
         )
-        log("attempt_start", {"unit": spec.route, "n": n, "score": before})
+        log("attempt_start", {"unit": spec.name, "n": n, "score": before})
         prev = await worker.fix(task, tools)
         cost += prev.cost_usd
         spent[0] += prev.cost_usd
-        _commit(out, f"agent: {spec.route} (attempt {n})\n\n{prev.summary[:2000]}")
+        _commit(out, f"agent: {spec.name} (attempt {n})\n\n{prev.summary[:2000]}")
         chk, rep = full_check()
         attempts.append(
             {
@@ -338,7 +344,7 @@ async def migrate_endpoint(
         )
         log(
             "attempt_end",
-            {"unit": spec.route, "n": n, "score": score(chk, rep), "cost_usd": prev.cost_usd},
+            {"unit": spec.name, "n": n, "score": score(chk, rep), "cost_usd": prev.cost_usd},
         )
         if score(chk, rep) > 0 and score(chk, rep) >= before and n > 1:
             stop = f"no progress in attempt {n}"
@@ -347,7 +353,7 @@ async def migrate_endpoint(
     code = "\n".join(p.read_text(errors="replace") for p in sorted((out / "app").rglob("*.py")))
     ladder = Ladder.new()
     ladder.record(1, chk["ok"], "compiles and imports" if chk["ok"] else chk["log"][-300:])
-    ladder.skip(2, "the legacy PHP code has no tests")
+    ladder.skip(2, src.tests_note)
     if chk["ok"] and not rep.get("error"):
         n_hidden = sum(c["hidden"] for c in rep["cases"])
         ladder.record(
@@ -372,6 +378,14 @@ async def migrate_endpoint(
         6, "UI parity: response bodies are compared in rung 3; no browser run for this path"
     )
     fired = guards(spec, recording, code, rep) if chk["ok"] and not rep.get("error") else []
+    if chk["ok"]:
+        helpers = set(SKELETON) | set(src.skeleton)  # ours, not the agent's: not guarded
+        ported = "\n".join(
+            p.read_text(errors="replace")
+            for p in sorted((out / "app").rglob("*.py"))
+            if p.relative_to(out).as_posix() not in helpers
+        )
+        fired += src.guards(spec, ported)
     if ladder.rung(7).ran and not ladder.rung(7).passed:
         fired.append("slower than the legacy endpoint in the sandbox (rung 7)")
     untrusted = scan_files(legacy_root, spec.files)
@@ -394,7 +408,7 @@ async def migrate_endpoint(
                        for r in ladder.rungs if r.ran],
             "guards_fired": fired,
         }  # fmt: skip
-        review = await reviewer.review(spec.route, "B3 PHP -> FastAPI", old, new, facts)
+        review = await reviewer.review(spec.name, src.path_label, old, new, facts)
         if review.cost_usd:
             cost += review.cost_usd
             spent[0] += review.cost_usd
@@ -404,14 +418,14 @@ async def migrate_endpoint(
     ev = {
         "kind": "unit-evidence",
         "project": spec.project,
-        "path": "B3 PHP -> FastAPI (Mode B)",
-        "unit": {"name": spec.route, "repo": spec.repo, "path": spec.script, "kind": "endpoint"},
+        "path": f"{src.path_label} (Mode B)",
+        "unit": {"name": spec.name, "repo": spec.repo, "path": spec.script, "kind": "endpoint"},
         "cutoff": "",
         "branch": "main (output repo)",
         "commit": commit,
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "status": status,
-        "prompt_version": MODEB_VERSION,
+        "prompt_version": src.prompt_version,
         "ladder": ladder.as_list(),
         "guards": {"fired": fired, "methods_legacy": 0, "methods_migrated": 0},
         "review": review.as_dict(),
@@ -421,18 +435,7 @@ async def migrate_endpoint(
             "notes": [
                 f"spec: inputs {spec.inputs}, reads {spec.reads}, "
                 f"writes {spec.writes}, response {spec.response}",
-                *(
-                    [
-                        f"PHPStan: {len(spec.static_findings)} finding(s) in the endpoint's "
-                        "files: "
-                        + ", ".join(
-                            f"{f['file']}:{f['line']} {f['category']}"
-                            for f in spec.static_findings[:8]
-                        )
-                    ]
-                    if spec.static_findings
-                    else []
-                ),
+                *src.notes(spec),
             ],
             "missing": [],
         },
@@ -448,6 +451,9 @@ async def migrate_endpoint(
             "image": recording["image"],
             "cases": len(recording["results"]),
             "php_errors": recording.get("php_errors", "")[-1000:],
+            "compare": "strict (numbers as written, near-now timestamps)"
+            if src.strict
+            else "default",
         },
     }
     jpath, _ = write_evidence(evidence_dir, spec.slug, ev)
@@ -461,9 +467,9 @@ async def migrate_endpoint(
     )
     log(
         "unit_end",
-        {"unit": spec.route, "status": status, "attempts": n, "cost_usd": round(cost, 4)},
+        {"unit": spec.name, "status": status, "attempts": n, "cost_usd": round(cost, 4)},
     )
-    return EndpointOutcome(spec.route, status, detail, str(jpath), n, round(cost, 4), rep)
+    return EndpointOutcome(spec.name, status, detail, str(jpath), n, round(cost, 4), rep)
 
 
 async def run_modeb(
@@ -474,40 +480,29 @@ async def run_modeb(
     cfg: ModeBConfig,
     log: Log,
 ) -> dict[str, Any]:
-    spec_r = next(r for r in m.repos if r.name == repo)
+    spec_r = next((r for r in m.repos if r.name == repo), None)
+    if spec_r is None:
+        raise ValueError(f"no repo {repo!r} in the manifest")
     root = m.repo_root(spec_r)
-    res = resolve_repo(spec_r, root)
-    if res.image is None or res.profile.get("language") != "php":
-        raise ValueError(f"{repo}: no PHP runtime resolved ({res.label})")
+    src = source_for(spec_r.language)
     g, _ = build_project(m)
-    stan = run_phpstan(root) if cfg.phpstan else None
-    if stan is not None:
-        log("phpstan", {"ran": stan.ran, "counts": stan.counts, "error": stan.error})
-    specs = []
-    for route, script, pat in endpoints(g, repo):
-        if cfg.only and route not in cfg.only:
-            continue
-        s = build_spec(m.project, repo, root, g, route, script, pat)
-        if stan is not None and stan.ran:
-            s.static_findings = [asdict(f) for f in stan.for_files(s.files)]
-        s.cases = make_cases(s)
-        specs.append(s)
-    out = output_repo(m, repo)
+    prep = src.prepare(m, spec_r, root, g, cfg, log)
+    specs = prep.specs
+    out = output_repo(m, repo, src.skeleton)
     base = (m.workspace_root / m.project / "modeb").resolve()
     evidence_dir = base / "evidence"
     t0 = datetime.now(UTC)
     outcomes: list[EndpointOutcome] = []
     stack = Stack()
-    harness = Harness(m, base / f"run-{stack.run_id}", stack)
+    harness = Harness(m, base / f"run-{stack.run_id}", stack, strict=src.strict)
     spent = [0.0]
     reviewer = Reviewer.for_manifest(m, getattr(worker, "model", None))
     try:
         runnable = [s for s in specs if not s.unsupported]
         for s in specs:
             if s.unsupported:
-                outcomes.append(EndpointOutcome(s.route, "gated", "; ".join(s.unsupported)))
-                log("unit_gated", {"unit": s.route, "reasons": s.unsupported})
-        env = {v: "lma-stand-in" for v in res.profile.get("env_vars", [])}
+                outcomes.append(EndpointOutcome(s.name, "gated", "; ".join(s.unsupported)))
+                log("unit_gated", {"unit": s.name, "reasons": s.unsupported})
         todo: list[tuple[EndpointSpec, dict[str, str], list[str] | None]] = []
         for s in runnable:
             hashes = legacy_hashes(root, s)
@@ -516,28 +511,30 @@ async def run_modeb(
             if cfg.changed_only and prev and prev.get("status") == "verified" and not s_changed:
                 outcomes.append(
                     EndpointOutcome(
-                        s.route,
+                        s.name,
                         "unchanged",
                         f"verified at {prev.get('generated_at')}; legacy files unchanged, "
                         "not re-run",
                         str(evidence_dir / f"{s.slug}.json"),
                     )
                 )
-                log("unit_unchanged", {"unit": s.route})
+                log("unit_unchanged", {"unit": s.name})
                 continue
             todo.append((s, hashes, s_changed))
         harness.recordings = base / "recordings"
         if todo:
             harness.start(todo[0][0].database)
         for s, hashes, s_changed in todo:
-            log("unit_start", {"unit": s.route, "cases": len(s.cases)})
-            rec = harness.record(s, res.image, root, env)
+            if prep.runtime is None:  # adapters gate every spec when nothing can record
+                raise ValueError(f"{repo}: no legacy runtime to record {s.name}")
+            log("unit_start", {"unit": s.name, "cases": len(s.cases)})
+            rec = harness.record_runtime(s, prep.runtime)
             (base / "recordings").mkdir(parents=True, exist_ok=True)
             (base / "recordings" / f"{s.slug}.json").write_text(json.dumps(rec, indent=1))
             log(
                 "recorded",
                 {
-                    "unit": s.route,
+                    "unit": s.name,
                     "cases": len(rec["results"]),
                     "statuses": sorted({r["status"] for r in rec["results"]}),
                 },
@@ -557,6 +554,7 @@ async def run_modeb(
                     legacy_files=hashes,
                     changed=s_changed,
                     reviewer=reviewer,
+                    source=src,
                 )
             )
     finally:
@@ -568,20 +566,9 @@ async def run_modeb(
         "kind": "modeb-run",
         "project": m.project,
         "repo": repo,
-        "path": "B3 PHP -> FastAPI",
-        "runtime": {"image": res.image, "label": res.label, "rung": res.rung_name},
-        "phpstan": (
-            {
-                "ran": stan.ran,
-                "error": stan.error,
-                "seconds": stan.seconds,
-                "counts": stan.counts,
-                "excluded": stan.excluded,
-                "level": stan.level,
-            }
-            if stan is not None
-            else {"ran": False, "error": "switched off (--no-phpstan)"}
-        ),
+        "path": src.path_label,
+        "runtime": prep.runtime_info,
+        **prep.report,
         "output_repo": str(out),
         "output_head": git(["rev-parse", "HEAD"], out).strip(),
         "started_at": t0.isoformat(timespec="seconds"),
@@ -630,4 +617,13 @@ def render_modeb(r: dict[str, Any]) -> str:
                                 if st.get("excluded") else "")]  # fmt: skip
     elif st:
         out += ["", f"PHPStan did not run: {st.get('error', '')}"]
+    lb = r.get("legacy_build")
+    if lb:
+        how = "cached" if lb.get("cached") else f"{lb.get('seconds')} s"
+        keys = ", ".join(lb.get("scrubbed_keys") or []) or "none"
+        out += ["", f"Legacy build: {lb.get('project')} ({lb.get('tfm')}) with {lb.get('sdk')}: "
+                f"{'ok' if lb.get('ok') else 'FAILED'} ({how}); config values replaced by a "
+                f"stand-in: {keys}. Rule pack {r.get('rule_pack')}."]  # fmt: skip
+    if (r.get("runtime") or {}).get("gate"):
+        out += ["", f"Not recorded: {r['runtime']['gate']}"]
     return "\n".join(out) + "\n"

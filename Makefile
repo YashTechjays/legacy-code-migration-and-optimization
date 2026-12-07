@@ -60,4 +60,5 @@ ui-sidecar: ## Build the F1 sidecar image (node 22, React/TS/Vite, Playwright), 
 roslyn-fixture: roslyn  ## Re-record the sidecar output the .NET unit tests use
 	docker run --rm --pull never --network none -v "$(CURDIR)/tests/fixtures/dotnet/legacy-orders:/src:ro" lma-roslyn:1 /src | python3 -m json.tool --indent 1 > tests/fixtures/dotnet/legacy-orders.sidecar.json
 	docker run --rm --pull never --network none -v "$(CURDIR)/tests/fixtures/dotnet/legacy-solution:/src:ro" lma-roslyn:1 /src | python3 -m json.tool --indent 1 > tests/fixtures/dotnet/legacy-solution.sidecar.json
+	docker run --rm --pull never --network none -v "$(CURDIR)/tests/fixtures/dotnet/core-api/orders-api:/src:ro" lma-roslyn:1 /src | python3 -m json.tool --indent 1 > tests/fixtures/dotnet/core-api.sidecar.json
 	uv run python tests/fixtures/dotnet/record_semantic.py

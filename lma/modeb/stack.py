@@ -231,6 +231,43 @@ class Stack:
         self.containers.append(name)
         return name
 
+    def start_dotnet(
+        self,
+        image: str,
+        app_dir: Path,
+        dll: str,
+        env: dict[str, str],
+        port: int = 8001,
+        hosts: list[str] | None = None,
+    ) -> str:
+        """A published ASP.NET Core app (B2 legacy side), offline, on 127.0.0.1:<port>."""
+        name = self._name("legacy")
+        envs = [x for k, v in env.items() for x in ("-e", f"{k}={v}")]
+        docker(
+            [
+                "run",
+                "-d",
+                "--name",
+                name,
+                "--network",
+                "none",
+                *host_args(hosts),
+                *LIMITS,
+                *envs,
+                "-v",
+                f"{app_dir.resolve()}:/app:ro",
+                "-v",
+                f"{self.sock_volume}:{SOCKET_DIR}",
+                "-w",
+                "/app",
+                image,
+                "dotnet",
+                dll,
+            ]
+        )
+        self.containers.append(name)
+        return name
+
     def start_python(
         self,
         app_dir: Path,
@@ -560,8 +597,14 @@ with httpx.Client(base_url=base, timeout=30, follow_redirects=False) as cl:
         before = snapshot()
         t0 = time.perf_counter()
         cl.cookies.clear()
+        if case.get("json_body") is not None:  # raw JSON text (may be malformed on purpose)
+            body = {"content": case["json_body"].encode(),
+                    "headers": {"content-type": "application/json"}}
+        else:
+            body = {"data": case.get("form") or None}
+        at = time.time()
         r = cl.request(case["method"], case["path"], params=case.get("query") or None,
-                       data=case.get("form") or None, cookies=cookies or None)
+                       cookies=cookies or None, **body)
         ms = round((time.perf_counter() - t0) * 1000, 1)
         after = snapshot()
         diff = {}
@@ -575,7 +618,8 @@ with httpx.Client(base_url=base, timeout=30, follow_redirects=False) as cl:
         res = {"id": case["id"], "status": r.status_code,
                "content_type": r.headers.get("content-type", "").split(";")[0].strip(),
                "location": r.headers.get("location"), "body": r.text[:20000],
-               "db_diff": diff, "ms": ms, "upstream": r.headers.get("x-lma-upstream")}
+               "db_diff": diff, "ms": ms, "upstream": r.headers.get("x-lma-upstream"),
+               "at": round(at, 3)}
         if session_on:
             time.sleep(0.05)  # PHP writes the session at request shutdown
             files = [f"{SESS}/sess_{sid}"] if sid else sorted(glob.glob(SESS + "/sess_*"))

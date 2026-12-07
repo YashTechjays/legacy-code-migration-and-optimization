@@ -1,0 +1,152 @@
+# B2 (.NET -> Python / FastAPI) rule pack, Mode B part.
+#   cases:  values tried per C# parameter type (query, route, JSON body properties). The
+#           legacy run decides what the right answer is; these only pick the inputs where a
+#           port most often goes wrong. Placeholders: {today}, {today-N}, {year}, {seed}.
+#   rules:  `detect` (regex over the C# the endpoint runs) adds `guidance` to the agent's
+#           spec; `guard` (regex over the migrated Python) flags the port for review.
+# Facts quoted here were measured on .NET 8 (mcr.microsoft.com/dotnet/sdk:8.0, ICU on Linux)
+# in this repo: a .NET 8 program (tests/unit/test_b2_netcompat.py) and the recordings of
+# tests/fixtures/dotnet/core-api (docs/evidence/b2/). The recordings stay the ground truth.
+# v2: v1 said de-DE / fr-FR put U+00A0 before the euro sign; measured, it is a plain space
+# (the hidden de-DE case caught it in the first live run).
+version: "2"
+cases:
+  int:
+    - {v: "1", why: typical}
+    - {v: "2", why: another value}
+    - {v: "0", why: zero}
+    - {v: "-1", why: negative}
+    - {v: "999", why: no such row}
+    - {v: "abc", why: not a number (binding error)}
+    - {v: "2.5", why: decimal text for an int}
+  decimal:
+    - {v: "10", why: typical, no scale}
+    - {v: "19.99", why: two decimals}
+    - {v: "2.675", why: "midpoint: decimal ToEven gives 2.68, a float gives 2.67"}
+    - {v: "2.665", why: "midpoint: ToEven gives 2.66, AwayFromZero 2.67"}
+    - {v: "0.125", why: midpoint at the third decimal}
+    - {v: "-2.5", why: negative midpoint}
+    - {v: "1e3", why: exponent form}
+    - {v: "abc", why: not a number (binding error)}
+  bool:
+    - {v: "true", why: typical}
+    - {v: "false", why: "false"}
+    - {v: "1", why: "1 for a bool"}
+    - {v: "abc", why: not a bool}
+  datetime:
+    - {v: "{today-30}", why: ISO date}
+    - {v: "{today-60}T00:00:00", why: ISO date-time}
+    - {v: "{today-10}T00:00:00Z", why: UTC designator}
+    - {v: "01.10.{year}", why: "dotted date: invariant culture reads it as month.day"}
+    - {v: "abc", why: not a date}
+  string:
+    - {v: "{seed}", why: typical (a seeded value)}
+    - {v: "", why: empty}
+    - {v: "nope", why: no such value}
+  culture:
+    - {v: "en-US", why: typical}
+    - {v: "de-DE", why: "comma decimal, dot grouping"}
+    - {v: "fr-FR", why: "narrow no-break space (U+202F) grouping"}
+    - {v: "xx-XX", why: unknown culture}
+rules:
+  - id: decimal
+    area: decimal/rounding
+    detect: '\bdecimal\b|\b\d+(?:\.\d+)?m\b'
+    guidance: >-
+      C# decimal is exact base 10 and keeps its scale: use decimal.Decimal built from the
+      request text or the database value, never float. Python Decimal follows the same
+      scale rules for + - * and exact division (10.00/100 = 0.10, 33.250/100 = 0.3325).
+      System.Text.Json writes a decimal with its scale (2.50 stays 2.50, 10 stays 10,
+      0.00 stays 0.00): emit the Decimal's text as the JSON number (app.netcompat.dumps).
+    guard: {python: '\bfloat\s*\(', message: "float() in a port of decimal code: money must stay Decimal"}
+  - id: math-round
+    area: decimal/rounding
+    detect: '\bMath\.Round\s*\('
+    guidance: >-
+      Math.Round(x, n) is banker's rounding (MidpointRounding.ToEven) unless
+      MidpointRounding.AwayFromZero is passed (= ROUND_HALF_UP), and it never pads: Math.Round(2.0m, 2)
+      is 2.0, while Python round(Decimal("2.0"), 2) is 2.00. Use
+      app.netcompat.math_round(d, n, away=False).
+    guard: {python: '(?<![\w.])round\s*\(', message: "builtin round(): float rounding or scale padding differs from Math.Round"}
+  - id: json-web-defaults
+    area: json
+    detect: '\[ApiController\]|\bActionResult\b|\bIActionResult\b|\bOk\s*\('
+    guidance: >-
+      Responses are System.Text.Json with web defaults: camelCase property names (record
+      UnitPrice -> unitPrice, anonymous `r.Status` -> status), nulls written, compact,
+      Content-Type application/json; charset=utf-8. Return objects keep declaration order.
+  - id: api-controller-validation
+    area: json
+    detect: '\[ApiController\]'
+    guidance: >-
+      [ApiController] answers binding and validation failures before the action runs: 400
+      application/problem+json {type, title, status, errors: {key: [messages]}, traceId}.
+      NotFound() without a body is a 404 problem+json {type, title, status, traceId}. A route
+      constraint that does not match ({id:int} with "abc") is a 404 with an empty body.
+      Copy messages and error keys from the recordings; traceId is masked by the compare
+      (app.netcompat.problem builds the shape).
+  - id: datetime
+    area: datetime/culture
+    detect: '\bDateTime(?:Offset)?\b'
+    guidance: >-
+      DateTime in JSON is ISO 8601 without trailing fraction zeros: a value read from a
+      DATETIME column has no offset ("2026-11-30T10:01:00"); DateTime.UtcNow ends in "Z" with
+      up to 7 fraction digits (app.netcompat.dotnet_datetime). Query values are parsed with the
+      invariant culture. The container clock is UTC.
+  - id: culture
+    area: datetime/culture
+    detect: '\bCultureInfo\b|\.ToString\(\s*"[CcNnDdFfPpGg]\d*"'
+    guidance: >-
+      Culture formatting comes from ICU (.NET 8 on Linux): en-US "1,234.50", "-$1,234.50",
+      short date M/d/yyyy; de-DE "1.234,50", "-1.234,50 €" (a plain space U+0020 before €),
+      dd.MM.yyyy; fr-FR group separator U+202F (narrow no-break space): "1\u202f234,50", and
+      "-1\u202f234,50 €" (plain space before €), dd/MM/yyyy. Check the exact characters in
+      the recordings.
+  - id: linq-groupby
+    area: linq/ef
+    detect: '\.GroupBy\s*\('
+    guidance: >-
+      EF Core translates GroupBy + Count/Sum into SQL GROUP BY: port it as one SQL statement
+      with SQLAlchemy text(). SUM over a DECIMAL(p,2) column keeps scale 2. Sorting done after
+      ToListAsync() happens in memory (string order is culture-aware in .NET; ordinal is
+      equal for plain ASCII keys).
+  - id: ef-include
+    area: linq/ef
+    detect: '\.Include\s*\(|\.ThenInclude\s*\('
+    guidance: >-
+      Include/ThenInclude load related rows (JOINs or split queries); a missing related row
+      gives null navigation. Keep the code's explicit OrderBy for collections.
+  - id: ef-write
+    area: linq/ef
+    detect: '\.SaveChanges(?:Async)?\s*\('
+    guidance: >-
+      SaveChanges inserts the whole object graph in one transaction (parent first, then
+      children with the generated parent id) and fills generated ids back: same tables,
+      same columns, same values, same order of ids.
+  - id: ado-net
+    area: linq/ef
+    detect: '\b(?:MySql|Sql|Npgsql)Command\b|\bExecuteReader(?:Async)?\b'
+    guidance: >-
+      ADO.NET: run the same SQL text with bound parameters (@id -> :id). COUNT(...) is a 64-bit
+      integer; GetDecimal keeps the database scale: COALESCE(SUM(x), 0) over no rows of a
+      DECIMAL(10,2) column is 0.00, not 0.
+  - id: di
+    area: di
+    detect: '\bAdd(?:Scoped|Singleton|Transient)\b|\bI[A-Z]\w+\s+_\w+'
+    guidance: >-
+      Dependency injection: an interface field resolves to the class registered in
+      Program.cs. Port the implementation as plain functions or classes; a scoped DbContext
+      is one database session per request.
+  - id: async
+    area: async
+    detect: '\bawait\b|\basync\b'
+    guidance: >-
+      async/await has no observable effect here: a sync `def` endpoint with the sync engine
+      is fine. Keep the order of database calls and side effects.
+  - id: binding-defaults
+    area: json
+    detect: '\[From(?:Query|Route|Body)\]|\b(?:int|decimal|bool|DateTime)\s+\w+\s*='
+    guidance: >-
+      A missing query value binds to the declared default, or default(T) when there is none
+      (0, false, 0001-01-01T00:00:00, null for T?). JSON bodies use web defaults:
+      property names are case-insensitive and numbers may arrive as strings ("2").

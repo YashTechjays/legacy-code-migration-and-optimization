@@ -1,0 +1,10 @@
+# Synthetic ASP.NET Core 8 Web API (ours, not client code): the B2 (.NET -> FastAPI) Mode B
+# target. Expected facts: EXPECTED.md. Needs `make roslyn`; recording needs Docker with
+# mcr.microsoft.com/dotnet/sdk:8.0 + aspnet:8.0 and mariadb:11.4.
+project: coreapi
+description: Synthetic .NET 8 orders API for the B2 Mode B path. Our code, not a client's.
+migration_path: {backend: B2}
+repos:
+  - {name: orders-api, source: {type: local, path: orders-api}, language: dotnet}
+databases:
+  - {name: default, dialect: mysql, schema_files: [db/schema.sql]}

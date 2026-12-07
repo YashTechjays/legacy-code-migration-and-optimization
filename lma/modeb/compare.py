@@ -1,19 +1,32 @@
 """Compare a replay with the recording: status, content type, redirect, body, database diff.
 Timestamps are normalised before diffing (CLAUDE.md layer 7); auto-increment ids are not
-(the database is reset to the same seed before every case, so ids are deterministic)."""
+(the database is reset to the same seed before every case, so ids are deterministic).
+W3C trace ids (ASP.NET Core ProblemDetails `traceId`) are generated per request: masked.
+
+Strict mode (B2, .NET sources): JSON numbers are compared as written (System.Text.Json
+writes a decimal with its scale: 2.50 is not 2.5), and only timestamps near the time of
+the request are masked, keeping their shape (T or space, fraction, 'Z'); timestamps that
+come from the seed must be identical."""
 
 from __future__ import annotations
 
 import json
 import re
+from datetime import UTC, datetime
 from typing import Any
 
 _TS = re.compile(r"\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?")
 _WS = re.compile(r"\s+")
+_TRACE = re.compile(r"\b00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}\b")
+# a timestamp with its optional fraction and offset (strict mode)
+_TS_FULL = re.compile(
+    r"(\d{4})-(\d{2})-(\d{2})([ T])(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-]\d{2}:?\d{2})?"
+)
+NEAR_NOW_S = 2 * 3600  # a timestamp this close to the request time is "now": masked
 
 
 def norm_text(s: str) -> str:
-    return _WS.sub(" ", _TS.sub("<ts>", s)).strip()
+    return _WS.sub(" ", _TS.sub("<ts>", _TRACE.sub("<trace>", s))).strip()
 
 
 def norm_json(v: Any) -> Any:
@@ -22,17 +35,67 @@ def norm_json(v: Any) -> Any:
     if isinstance(v, list):
         return [norm_json(x) for x in v]
     if isinstance(v, str):
-        return _TS.sub("<ts>", v)
+        return _TS.sub("<ts>", _TRACE.sub("<trace>", v))
     return v
 
 
-def body_equal(a: str, b: str, kind: str) -> tuple[bool, str]:
-    if kind == "application/json":
+def _mask_now(s: str, at: float | None) -> str:
+    """Strict mode: mask timestamps within NEAR_NOW_S of `at` (epoch seconds), keeping the
+    shape; with no `at`, every timestamp is masked (shape kept)."""
+
+    def one(m: re.Match[str]) -> str:
+        if at is not None:
+            try:
+                y, mo, d, h, mi, sec = (int(m.group(i)) for i in (1, 2, 3, 5, 6, 7))
+                ts = datetime(y, mo, d, h, mi, sec, tzinfo=UTC)
+            except ValueError:
+                return m.group(0)
+            if abs(ts.timestamp() - at) > NEAR_NOW_S:
+                return m.group(0)
+        frac = ".f" if m.group(8) else ""
+        return f"<now 9999-99-99{m.group(4)}99:99:99{frac}{m.group(9) or ''}>"
+
+    return _TS_FULL.sub(one, _TRACE.sub("<trace>", s))
+
+
+def norm_strict(v: Any, at: float | None) -> Any:
+    if isinstance(v, dict):
+        return {k: norm_strict(x, at) for k, x in v.items()}
+    if isinstance(v, list):
+        return [norm_strict(x, at) for x in v]
+    if isinstance(v, str):
+        return _mask_now(v, at)
+    return v
+
+
+def _num(text: str) -> tuple[str, str]:
+    return ("#number", text)
+
+
+def is_json(kind: str) -> bool:
+    return kind == "application/json" or kind.endswith("+json")
+
+
+def body_equal(
+    a: str,
+    b: str,
+    kind: str,
+    strict: bool = False,
+    at_a: float | None = None,
+    at_b: float | None = None,
+) -> tuple[bool, str]:
+    if is_json(kind):
         try:
-            ja, jb = json.loads(a), json.loads(b)
+            if strict:  # numbers as written: 2.50 != 2.5, 1 != 1.0
+                ja = json.loads(a, parse_float=_num, parse_int=_num)
+                jb = json.loads(b, parse_float=_num, parse_int=_num)
+            else:
+                ja, jb = json.loads(a), json.loads(b)
         except json.JSONDecodeError:
             return norm_text(a) == norm_text(b), "body (not JSON)"
-        # strict: types matter ("1" is not 1), key order does not
+        if strict:
+            return norm_strict(ja, at_a) == norm_strict(jb, at_b), "JSON body (numbers as written)"
+        # types matter ("1" is not 1), key order does not
         return norm_json(ja) == norm_json(jb), "JSON body"
     return norm_text(a) == norm_text(b), "body"
 
@@ -46,7 +109,7 @@ def _side(key: str, v: Any) -> Any:
     return v or []
 
 
-def compare_case(rec: dict[str, Any], got: dict[str, Any]) -> list[str]:
+def compare_case(rec: dict[str, Any], got: dict[str, Any], strict: bool = False) -> list[str]:
     out = []
     if rec["status"] != got["status"]:
         out.append(f"status {got['status']} != recorded {rec['status']}")
@@ -54,7 +117,9 @@ def compare_case(rec: dict[str, Any], got: dict[str, Any]) -> list[str]:
         out.append(f"content-type {got['content_type']!r} != recorded {rec['content_type']!r}")
     if (rec.get("location") or None) != (got.get("location") or None):
         out.append(f"Location {got.get('location')!r} != recorded {rec.get('location')!r}")
-    ok, what = body_equal(rec["body"], got["body"], rec["content_type"])
+    ok, what = body_equal(
+        rec["body"], got["body"], rec["content_type"], strict, rec.get("at"), got.get("at")
+    )
     if not ok:
         out.append(f"{what} differs: got {got['body'][:300]!r}, recorded {rec['body'][:300]!r}")
     for key, what in (
@@ -77,12 +142,14 @@ def compare_case(rec: dict[str, Any], got: dict[str, Any]) -> list[str]:
     return out
 
 
-def compare_all(recorded: list[dict[str, Any]], replayed: list[dict[str, Any]]) -> dict[str, Any]:
+def compare_all(
+    recorded: list[dict[str, Any]], replayed: list[dict[str, Any]], strict: bool = False
+) -> dict[str, Any]:
     by_id = {r["id"]: r for r in replayed}
     cases = []
     for rec in recorded:
         got = by_id.get(rec["id"])
-        problems = ["no response"] if got is None else compare_case(rec, got)
+        problems = ["no response"] if got is None else compare_case(rec, got, strict)
         response_ok = got is not None and not any(not p.startswith("database") for p in problems)
         db_ok = got is not None and not any(p.startswith("database") for p in problems)
         cases.append(

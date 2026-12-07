@@ -377,8 +377,10 @@ def env(
 
 def modeb(
     target: Annotated[Path, typer.Argument(exists=True, help="target folder or manifest.yaml")],
-    repo: Annotated[str, typer.Option(help="the PHP repo to migrate")],
-    endpoint: Annotated[list[str] | None, typer.Option(help="route (repeatable)")] = None,
+    repo: Annotated[str, typer.Option(help="the PHP or .NET repo to migrate")],
+    endpoint: Annotated[
+        list[str] | None, typer.Option(help="route, or 'VERB /route' for .NET (repeatable)")
+    ] = None,
     worker: Annotated[str, typer.Option(help="claude | none")] = "claude",
     model: Annotated[str | None, typer.Option(help="model for the generator")] = None,
     max_attempts: int = 3,
@@ -391,7 +393,7 @@ def modeb(
         bool, typer.Option(help="PHPStan findings feed the spec and add juggling cases")
     ] = True,
 ) -> None:
-    """Mode B (B3): record legacy PHP endpoints, generate FastAPI, replay and verify.
+    """Mode B (B3 PHP, B2 .NET): record legacy endpoints, generate FastAPI, replay, verify.
     Re-running is the catch-up: endpoints are re-recorded and the existing port replayed;
     the agent is called only where the new recording no longer matches."""
     from datetime import UTC, datetime
@@ -406,7 +408,8 @@ def modeb(
     if worker == "claude":
         from lma.agents.workers.claude_fix import ClaudeFixWorker
 
-        w = ClaudeFixWorker(s, model=model, profile="modeb")
+        lang = next((r.language for r in m.repos if r.name == repo), "php")
+        w = ClaudeFixWorker(s, model=model, profile="modeb-b2" if lang == "dotnet" else "modeb")
         for msg in w.prepare():
             console.print(f"[yellow]{escape(msg)}[/]")
     elif worker != "none":

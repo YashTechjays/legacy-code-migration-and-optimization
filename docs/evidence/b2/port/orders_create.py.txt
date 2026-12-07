@@ -1,0 +1,517 @@
+"""POST /api/orders  (legacy: Controllers/OrdersController.cs Create -> Services/Pricing.cs GrossUnit).
+
+Includes a port of the [ApiController] binding pipeline for CreateOrderRequest:
+System.Text.Json (web defaults) errors with Path/LineNumber/BytePositionInLine, then
+DataAnnotations validation, errors ordered like ModelStateDictionary enumerates them.
+"""
+
+import re
+from datetime import datetime, timezone
+from decimal import Decimal
+
+from fastapi import APIRouter, Request
+from fastapi.responses import Response
+from sqlalchemy import bindparam, text
+
+from app.db import engine
+from app.netcompat import dotnet_datetime, json_response, math_round, problem
+
+router = APIRouter()
+
+VALIDATION_TITLE = "One or more validation errors occurred."
+_WS = b" \t\r\n"
+_NUM_RE = re.compile(rb"-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?")
+_INT_STR_RE = re.compile(r"[+-]?[0-9]+")
+_INT32_MIN, _INT32_MAX = -(2**31), 2**31 - 1
+# char.IsWhiteSpace
+_NET_WS = set("\t\n\v\f\r \x85\xa0         "
+              "       　")
+
+
+class _JsonError(Exception):
+    def __init__(self, msg: str):
+        super().__init__(msg)
+        self.msg = msg
+
+
+def _printable(b: int) -> str:
+    return chr(b) if 0x20 <= b < 0x7F else f"0x{b:02X}"
+
+
+class _Reader:
+    """Minimal Utf8JsonReader: tokens, byte positions, the same syntax errors (best effort)."""
+
+    def __init__(self, data: bytes, frames: list):
+        self.b = data
+        self.i = 0
+        self.line = 0
+        self.ls = 0
+        self.stack: list[str] = []
+        self.prev: str | None = None
+        self.frames = frames
+
+    def pos(self) -> int:
+        return self.i - self.ls
+
+    def fail(self, msg: str):
+        raise _JsonError(f"{msg} Path: {_path(self.frames)} | LineNumber: {self.line} | "
+                         f"BytePositionInLine: {self.pos()}.")
+
+    def _ws(self):
+        b = self.b
+        while self.i < len(b) and b[self.i] in _WS:
+            if b[self.i] == 0x0A:
+                self.line += 1
+                self.ls = self.i + 1
+            self.i += 1
+
+    def _end_check(self):
+        if self.i >= len(self.b):
+            if self.prev is None:
+                self.fail("The input does not contain any JSON tokens. Expected the input to "
+                          "start with a valid JSON token, while isFinalBlock is true.")
+            if self.stack:
+                self.fail("Expected depth to be zero at the end of the JSON payload. There is an "
+                          "open JSON object or array that should be closed.")
+            return True
+        return False
+
+    def read(self):
+        self._ws()
+        if self._end_check():
+            return None
+        c = self.b[self.i]
+        if self.prev is None:
+            return self._value()
+        if not self.stack:
+            self.fail(f"'{_printable(c)}' is invalid after a single JSON value. Expected end of data.")
+        top = self.stack[-1]
+        if self.prev == "StartObject":
+            if c == 0x7D:
+                return self._close()
+            if c == 0x22:
+                return self._prop()
+            self.fail(f"'{_printable(c)}' is an invalid start of a property name. Expected a '\"'.")
+        if self.prev == "StartArray":
+            if c == 0x5D:
+                return self._close()
+            return self._value()
+        if self.prev == "PropertyName":
+            return self._value()
+        # after a value
+        if c == 0x2C:
+            self.i += 1
+            self._ws()
+            if self._end_check():
+                return None
+            c = self.b[self.i]
+            if top == "o":
+                if c == 0x22:
+                    return self._prop()
+                if c == 0x7D:
+                    self.fail("The JSON object contains a trailing comma at the end which is not "
+                              "supported in this mode. Change the reader options.")
+                self.fail(f"'{_printable(c)}' is an invalid start of a property name. Expected a '\"'.")
+            if c == 0x5D:
+                self.fail("The JSON array contains a trailing comma at the end which is not "
+                          "supported in this mode. Change the reader options.")
+            return self._value()
+        if c in (0x7D, 0x5D):
+            return self._close()
+        self.fail(f"'{_printable(c)}' is invalid after a value. Expected either ',', '}}', or ']'.")
+
+    def _close(self):
+        c = self.b[self.i]
+        want = "o" if c == 0x7D else "a"
+        if self.stack[-1] != want:
+            self.fail(f"'{chr(c)}' is invalid without a matching open.")
+        self.stack.pop()
+        self.i += 1
+        self.prev = "EndObject" if want == "o" else "EndArray"
+        return (self.prev, None)
+
+    def _string(self) -> str:
+        b = self.b
+        self.i += 1
+        out = bytearray()
+        while True:
+            if self.i >= len(b):
+                self.fail("Expected end of string, but instead reached end of data.")
+            c = b[self.i]
+            if c == 0x22:
+                self.i += 1
+                break
+            if c < 0x20:
+                self.fail(f"'{_printable(c)}' is invalid within a JSON string. The string should be correctly escaped.")
+            if c == 0x5C:
+                if self.i + 1 >= len(b):
+                    self.fail("Expected end of string, but instead reached end of data.")
+                e = b[self.i + 1]
+                simple = {0x22: b'"', 0x5C: b"\\", 0x2F: b"/", 0x62: b"\b", 0x66: b"\f",
+                          0x6E: b"\n", 0x72: b"\r", 0x74: b"\t"}
+                if e in simple:
+                    out += simple[e]
+                    self.i += 2
+                    continue
+                if e == 0x75:
+                    h = b[self.i + 2:self.i + 6]
+                    if len(h) < 4 or not re.fullmatch(rb"[0-9a-fA-F]{4}", h):
+                        self.fail("Expected end of string, but instead reached end of data."
+                                  if len(h) < 4 else
+                                  "Invalid hex character within a JSON string. The string should be correctly escaped.")
+                    out += b"\\u" + h
+                    self.i += 6
+                    continue
+                self.i += 1
+                self.fail(f"'{_printable(e)}' is an invalid escapable character within a JSON string. The string should be correctly escaped.")
+            out.append(c)
+            self.i += 1
+        raw = bytes(out).decode("utf-8", errors="replace")
+        if "\\u" in raw:
+            raw = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), raw)
+            raw = raw.encode("utf-16", "surrogatepass").decode("utf-16", errors="replace")
+        return raw
+
+    def _prop(self):
+        name = self._string()
+        self._ws()
+        if self.i >= len(self.b):
+            self._end_check()
+        if self.b[self.i] != 0x3A:
+            self.fail(f"'{_printable(self.b[self.i])}' is invalid after a property name. Expected a ':'.")
+        self.i += 1
+        self.prev = "PropertyName"
+        return ("PropertyName", name)
+
+    def _value(self):
+        b = self.b
+        c = b[self.i]
+        if c == 0x22:
+            v = self._string()
+            self.prev = "String"
+            return ("String", v)
+        if c == 0x7B:
+            self.i += 1
+            self.stack.append("o")
+            self.prev = "StartObject"
+            return ("StartObject", None)
+        if c == 0x5B:
+            self.i += 1
+            self.stack.append("a")
+            self.prev = "StartArray"
+            return ("StartArray", None)
+        if c == 0x2D or 0x30 <= c <= 0x39:
+            m = _NUM_RE.match(b, self.i)
+            if not m:
+                self.i += 1
+                if self.i >= len(b):
+                    self.fail("Expected a digit ('0'-'9'), but instead reached end of data.")
+                self.fail(f"'{_printable(b[self.i])}' is invalid within a number, immediately after a "
+                          "sign character ('+' or '-'). Expected a digit ('0'-'9').")
+            self.i = m.end()
+            if self.i < len(b) and b[self.i] not in b" \t\r\n,]}":
+                self.fail(f"'{_printable(b[self.i])}' is an invalid end of a number. Expected a delimiter.")
+            self.prev = "Number"
+            return ("Number", m.group(0).decode())
+        for lit, typ in ((b"true", "True"), (b"false", "False"), (b"null", "Null")):
+            if c == lit[0]:
+                if b[self.i:self.i + len(lit)] != lit:
+                    self.fail(f"'{b[self.i:self.i + len(lit)].decode('latin-1')}' is an invalid JSON literal. "
+                              f"Expected the literal '{lit.decode()}'.")
+                self.i += len(lit)
+                self.prev = typ
+                return (typ, None)
+        self.fail(f"'{_printable(c)}' is an invalid start of a value.")
+
+
+def _path(frames: list) -> str:
+    s = "$"
+    for f in frames:
+        n = f.get("name")
+        if n is not None:
+            if any(ch in n for ch in ".'\"[]()\t\n\r\f\b\\\x85   "):
+                s += "['" + n.replace("'", "\\'") + "']"
+            else:
+                s += "." + n
+        if f.get("index") is not None:
+            s += f"[{f['index']}]"
+    return s
+
+
+class _Deser:
+    def __init__(self, data: bytes):
+        self.frames: list = []
+        self.r = _Reader(data, self.frames)
+
+    def conv(self, typ: str):
+        r = self.r
+        raise _JsonError(f"The JSON value could not be converted to {typ}. Path: {_path(self.frames)} | "
+                         f"LineNumber: {r.line} | BytePositionInLine: {r.pos()}.")
+
+    def skip(self, tok):
+        if tok[0] in ("StartObject", "StartArray"):
+            depth = 1
+            while depth:
+                t = self.r.read()
+                if t[0] in ("StartObject", "StartArray"):
+                    depth += 1
+                elif t[0] in ("EndObject", "EndArray"):
+                    depth -= 1
+
+    def int_(self, tok, nullable: bool):
+        typ = "System.Nullable`1[System.Int32]" if nullable else "System.Int32"
+        if tok[0] == "Null" and nullable:
+            return None
+        if tok[0] == "Number":
+            if re.fullmatch(r"-?[0-9]+", tok[1]):
+                v = int(tok[1])
+                if _INT32_MIN <= v <= _INT32_MAX:
+                    return v
+        elif tok[0] == "String":
+            if _INT_STR_RE.fullmatch(tok[1]) and tok[1].isascii():
+                v = int(tok[1])
+                if _INT32_MIN <= v <= _INT32_MAX:
+                    return v
+        self.conv(typ)
+
+    def str_(self, tok):
+        if tok[0] == "Null":
+            return None
+        if tok[0] == "String":
+            return tok[1]
+        self.conv("System.String")
+
+    def obj(self, props: dict, defaults: dict, typ: str, tok):
+        if tok[0] != "StartObject":
+            self.conv(typ)
+        frame = {"name": None}
+        self.frames.append(frame)
+        result = dict(defaults)
+        while True:
+            t = self.r.read()
+            if t[0] == "EndObject":
+                break
+            name = t[1]
+            frame["name"] = name
+            key = next((k for k in props if k.upper() == name.upper()), None)
+            vt = self.r.read()
+            if key is None:
+                self.skip(vt)
+            else:
+                result[key] = props[key](vt)
+            frame["name"] = None
+        self.frames.pop()
+        return result
+
+    def line(self, tok):
+        return self.obj({"sku": self.str_, "quantity": lambda t: self.int_(t, False)},
+                        {"sku": "", "quantity": 0}, "OrdersApi.Models.OrderLineRequest", tok)
+
+    def lines(self, tok):
+        if tok[0] == "Null":
+            return None
+        if tok[0] != "StartArray":
+            self.conv("System.Collections.Generic.List`1[OrdersApi.Models.OrderLineRequest]")
+        frame = {"name": None, "index": 0}
+        self.frames.append(frame)
+        out = []
+        while True:
+            t = self.r.read()
+            if t[0] == "EndArray":
+                break
+            out.append(None if t[0] == "Null" else self.line(t))
+            frame["index"] = len(out)
+        self.frames.pop()
+        return out
+
+    def run(self):
+        """Returns (model | None, novalue)."""
+        tok = self.r.read()
+        if tok[0] == "Null":
+            self.r.read()
+            return None, True
+        model = self.obj({"customerId": lambda t: self.int_(t, True), "lines": self.lines,
+                          "note": self.str_},
+                         {"customerId": None, "lines": [], "note": None},
+                         "OrdersApi.Models.CreateOrderRequest", tok)
+        self.r.read()
+        return model, False
+
+
+def _segments(key: str) -> list[str]:
+    segs, cur, i = [], "", 0
+    while i < len(key):
+        ch = key[i]
+        if ch == ".":
+            segs.append(cur)
+            cur = ""
+        elif ch == "[":
+            if cur:
+                segs.append(cur)
+            cur = "["
+        else:
+            cur += ch
+        i += 1
+    if cur or not segs:
+        segs.append(cur)
+    return segs
+
+
+def _ordered(errors: list[tuple[str, str]]) -> dict[str, list[str]]:
+    """ModelStateDictionary enumeration: breadth-first prefix tree, children sorted
+    OrdinalIgnoreCase."""
+    root = {"children": {}, "msgs": None}
+    for key, msg in errors:
+        node = root
+        if key != "":
+            for seg in _segments(key):
+                node = node["children"].setdefault(seg, {"children": {}, "msgs": None, "key": None})
+        if node["msgs"] is None:
+            node["msgs"] = []
+        node["key"] = key
+        node["msgs"].append(msg)
+    out: dict[str, list[str]] = {}
+    if root["msgs"] is not None:
+        out[""] = root["msgs"]
+    queue = [root]
+    while queue:
+        n = queue.pop(0)
+        for seg in sorted(n["children"], key=lambda s: s.upper()):
+            ch = n["children"][seg]
+            if ch["children"]:
+                queue.append(ch)
+            if ch["msgs"] is not None:
+                out[ch["key"]] = ch["msgs"]
+    return out
+
+
+def _bad(errors):
+    return problem(400, VALIDATION_TITLE, _ordered(errors))
+
+
+def _is_blank(s: str) -> bool:
+    return all(ch in _NET_WS or " " <= ch <= " " for ch in s)
+
+
+def _utf16_len(s: str) -> int:
+    return len(s.encode("utf-16-le", "surrogatepass")) // 2
+
+
+def _validate(m: dict) -> list[tuple[str, str]]:
+    errs = []
+    if m["customerId"] is None:
+        errs.append(("CustomerId", "The CustomerId field is required."))
+    lines = m["lines"]
+    if lines is None:
+        errs.append(("Lines", "The Lines field is required."))
+    else:
+        ok = True
+        for i, el in enumerate(lines):
+            if el is None:
+                continue
+            if el["sku"] is None or _is_blank(el["sku"]):
+                errs.append((f"Lines[{i}].Sku", "The Sku field is required."))
+                ok = False
+            if not 1 <= el["quantity"] <= 1000:
+                errs.append((f"Lines[{i}].Quantity", "The field Quantity must be between 1 and 1000."))
+                ok = False
+        if ok and len(lines) < 1:
+            errs.append(("Lines", "The field Lines must be a string or array type with a minimum length of '1'."))
+    if m["note"] is not None and _utf16_len(m["note"]) > 200:
+        errs.append(("Note", "The field Note must be a string or array type with a maximum length of '200'."))
+    return errs
+
+
+def _gross_unit(unit_price: Decimal, tax_rate: Decimal) -> Decimal:
+    # Pricing.GrossUnit: Math.Round(unitPrice * (1 + taxRate / 100m), 2)  (banker's rounding)
+    return math_round(unit_price * (Decimal(1) + tax_rate / Decimal(100)), 2)
+
+
+def _dec(v) -> Decimal:
+    return v if isinstance(v, Decimal) else Decimal(str(v))
+
+
+@router.post("/api/orders")
+async def create_order(request: Request):
+    ctype = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
+    if not (ctype in ("application/json", "text/json") or
+            (ctype.startswith("application/") and ctype.endswith("+json"))):
+        return problem(415, "Unsupported Media Type",
+                       type_="https://tools.ietf.org/html/rfc9110#section-15.5.16")
+    body = await request.body()
+    if len(body) == 0:
+        return _bad([("", "A non-empty request body is required."), ("req", "The req field is required.")])
+    if body.startswith(b"\xef\xbb\xbf"):
+        body = body[3:]
+    try:
+        model, novalue = _Deser(body).run()
+    except _JsonError as e:
+        msg = str(e.msg)
+        path = msg.rsplit(" Path: ", 1)[1].split(" | ", 1)[0]
+        return _bad([(path, msg), ("req", "The req field is required.")])
+    if novalue:
+        return _bad([("", "A non-empty request body is required."), ("req", "The req field is required.")])
+    errs = _validate(model)
+    if errs:
+        return _bad(errs)
+    return _create(request, model)
+
+
+def _create(request: Request, req: dict) -> Response:
+    customer_id = req["customerId"]
+    lines = req["lines"]
+    if any(l is None for l in lines):
+        return Response(status_code=500)  # NullReferenceException in req.Lines.Select(l => l.Sku)
+    with engine.begin() as conn:
+        cust = conn.execute(text("SELECT id, name FROM customers WHERE id = :id"),
+                            {"id": customer_id}).first()
+        if cust is None:
+            return json_response({"error": "customer not found", "customerId": customer_id}, status=404)
+        skus: list[str] = []
+        for l in lines:
+            if l["sku"] not in skus:
+                skus.append(l["sku"])
+        rows = conn.execute(
+            text("SELECT id, sku, name, unit_price, tax_rate FROM products WHERE sku IN :skus")
+            .bindparams(bindparam("skus", expanding=True)), {"skus": skus}).all()
+        products: dict[str, tuple] = {}
+        for r in rows:
+            if r[1] in products:
+                return Response(status_code=500)  # ToDictionary: duplicate key
+            products[r[1]] = r
+        missing = next((s for s in skus if s not in products), None)
+        if missing is not None:
+            return json_response({"error": f"unknown sku {missing}"}, status=400)
+
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        out_lines = []
+        total = Decimal(0)
+        for l in lines:
+            p = products[l["sku"]]
+            unit = _gross_unit(_dec(p[3]), _dec(p[4]))
+            out_lines.append((p, l["quantity"], unit))
+            total += unit * l["quantity"]
+        res = conn.execute(
+            text("INSERT INTO orders (customer_id, status, total, note, created_at) "
+                 "VALUES (:c, :s, :t, :n, :d)"),
+            {"c": cust[0], "s": "new", "t": total, "n": req["note"], "d": now.replace(microsecond=0)})
+        order_id = res.lastrowid
+        for p, q, unit in out_lines:
+            conn.execute(
+                text("INSERT INTO order_lines (order_id, product_id, quantity, unit_price) "
+                     "VALUES (:o, :p, :q, :u)"),
+                {"o": order_id, "p": p[0], "q": q, "u": unit})
+
+    body = {
+        "id": order_id,
+        "customer": cust[1] if cust[1] is not None else "",
+        "status": "new",
+        "total": total,
+        "note": req["note"],
+        "createdAt": dotnet_datetime(now, utc_kind=True),
+        "lines": [{"sku": p[1], "product": p[2], "quantity": q, "unitPrice": unit,
+                   "lineTotal": unit * q} for p, q, unit in out_lines],
+    }
+    host = request.headers.get("host") or request.url.netloc
+    location = f"{request.url.scheme}://{host}/api/orders/{order_id}"
+    return json_response(body, status=201, headers={"Location": location})

@@ -1,0 +1,237 @@
+{
+ "kind": "unit-evidence",
+ "project": "coreapi",
+ "path": "B2 .NET -> FastAPI (Mode B)",
+ "unit": {
+  "name": "GET /api/orders/{id}",
+  "repo": "orders-api",
+  "path": "Controllers/OrdersController.cs",
+  "kind": "endpoint"
+ },
+ "cutoff": "",
+ "branch": "main (output repo)",
+ "commit": "126fb352e89a068a7dba3dfc751041c6037b4366",
+ "generated_at": "2026-12-07T08:11:38+00:00",
+ "status": "verified",
+ "prompt_version": "modeb-b2-v1",
+ "ladder": [
+  {
+   "n": 1,
+   "name": "compile",
+   "what": "builds on .NET 10 in the sandbox",
+   "ran": true,
+   "passed": true,
+   "detail": "compiles and imports",
+   "reason": ""
+  },
+  {
+   "n": 2,
+   "name": "tests",
+   "what": "existing tests covering the unit pass, unchanged",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "legacy tests exercise the C# code; they are not run against the Python port"
+  },
+  {
+   "n": 3,
+   "name": "recorded",
+   "what": "characterization tests from recorded traffic",
+   "ran": true,
+   "passed": true,
+   "detail": "7/7 responses identical (incl. 2 hidden)",
+   "reason": ""
+  },
+  {
+   "n": 4,
+   "name": "db-diff",
+   "what": "database diff",
+   "ran": true,
+   "passed": true,
+   "detail": "7/7 database change sets identical (timestamps normalised)",
+   "reason": ""
+  },
+  {
+   "n": 5,
+   "name": "second-model",
+   "what": "second-model review",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "no second model approved by the client for this project (D25)"
+  },
+  {
+   "n": 6,
+   "name": "ui-parity",
+   "what": "UI parity",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "UI parity: response bodies are compared in rung 3; no browser run for this path"
+  },
+  {
+   "n": 7,
+   "name": "performance",
+   "what": "performance baseline",
+   "ran": true,
+   "passed": true,
+   "detail": "median 0.8 ms vs legacy 2.7 ms over 7 requests (sandbox, synthetic data; not a production benchmark)",
+   "reason": ""
+  }
+ ],
+ "guards": {
+  "fired": [],
+  "methods_legacy": 0,
+  "methods_migrated": 0
+ },
+ "review": {
+  "ran": false,
+  "reason": "no second model approved by the client for this project (D25)",
+  "verdict": "",
+  "findings": [],
+  "notes": "",
+  "model": "",
+  "partial": false,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "cost_usd": null,
+  "seconds": 0.0,
+  "redactions": 0,
+  "prompt_version": "review-v1"
+ },
+ "untrusted_text": [],
+ "deterministic": {
+  "changes": [],
+  "notes": [
+   "spec: inputs {'ROUTE': ['id']}, reads ['orders'], writes [], response json",
+   "B2 rule pack v1: json-web-defaults, api-controller-validation, ef-include, di, async",
+   "parameters: id (int, route)"
+  ],
+  "missing": []
+ },
+ "attempts": [
+  {
+   "n": 1,
+   "errors_before": 7,
+   "errors_after": 0,
+   "turns": 15,
+   "tool_calls": 14,
+   "cost_usd": 0.2517545,
+   "seconds": 37.1,
+   "model": "claude-opus-5-5",
+   "error": null,
+   "summary": "I ported `GET /api/orders/{id}` to `app/routes/orders_get.py`, and all 5 visible recorded cases now pass on replay. The 2 hidden cases haven't been run yet. The endpoint only reads, and replay showed no database changes.\n\n**What it does:** it loads one order with its customer name and its lines, including each line's product. The response is `{id, customer, status, total, note, createdAt, lines:[{sku, product, quantity, unitPrice, lineTotal}]}`, with the lines sorted by id. In Python this is two SQLAlchemy `text()` queries on one connection:\n- the order, LEFT JOINed to `customers`;\n- the order's rows in `order_lines`, LEFT JOINed to `products`, `ORDER BY l.id`.\n\n**Behaviour kept from the old code:**\n- **Bad ids:** the old route only accepted whole numbers that fit in a 32-bit int. My version accepts what .NET's `int.TryParse` accepts: optional spaces at either end, an optional `+` or `-`, digits only, within int range. Anything else gets a 404 with an empty body and no Content-Type, as recorded for `2.5`.\n- **Unknown ids:** an id with no order (including `-1` and `999`) gets the standard 404 problem+json body.\n- **Missing related rows:** if the customer or product row is missing, the old code returned `\"\"` for the customer name, sku and product name, and I kept that.\n- **Number format:** `lineTotal` is `unitPrice * quantity` computed with `Decimal`, so it keeps C#'s decimal places: 12.75 \u00d7 10 gives `127.50`. Prices and totals come straight from the database as `Decimal`; there's no float anywhere. Dates are written the way .NET writes them, without a timezone suffix.\n\n**For a reviewer:**\n- **Possible legacy bug:** `total` is the order's stored value, not the sum of its lines. In the seed data they don't match (order 1 has total 12.75 but one line worth 127.50). I kept it as stored, because that's what the old code returned.\n- **Untested input:** whitespace or `+` in the route id should match .NET's int parsing, but no recording exercises it. Worth checking if a hidden case does.\n- **No clashes:** the existing `POST /api/orders` module is untouched and its route doesn't overlap with this one.\n- I found no `[LMA notice]` lines or redacted secrets in the files I read."
+  }
+ ],
+ "stop_reason": "",
+ "legacy_files": {
+  "Controllers/OrdersController.cs": "69529781235cf1ada391482e61e6abbd45e8b185138ed75f88f39bd8e0847927",
+  "Models/Dtos.cs": "7bcc1364ac58e5da8d6537024799cb5ad01e7a926f4c827237a80a12249c5ab2"
+ },
+ "catchup_changed": [],
+ "build": {
+  "ok": true,
+  "errors": [],
+  "warnings": []
+ },
+ "tests": null,
+ "changed_files": [
+  "app/__init__.py",
+  "app/db.py",
+  "app/mail.py",
+  "app/main.py",
+  "app/netcompat.py",
+  "app/routes/__init__.py",
+  "app/routes/customer_stats.py",
+  "app/routes/orders_create.py",
+  "app/routes/orders_get.py",
+  "app/session.py"
+ ],
+ "replay": {
+  "cases": [
+   {
+    "id": "typical",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 1138.4,
+    "ms_new": 11.3
+   },
+   {
+    "id": "c01",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 35.0,
+    "ms_new": 1.2
+   },
+   {
+    "id": "c02",
+    "hidden": true,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 18.5,
+    "ms_new": 0.8
+   },
+   {
+    "id": "c03",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 2.7,
+    "ms_new": 0.8
+   },
+   {
+    "id": "c04",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 2.4,
+    "ms_new": 0.7
+   },
+   {
+    "id": "c05",
+    "hidden": true,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 0.9,
+    "ms_new": 0.5
+   },
+   {
+    "id": "c06",
+    "hidden": false,
+    "ok": true,
+    "response_ok": true,
+    "db_ok": true,
+    "problems": [],
+    "ms_legacy": 1.3,
+    "ms_new": 0.4
+   }
+  ],
+  "total": 7,
+  "passed": 7,
+  "responses_ok": true,
+  "db_ok": true,
+  "hidden_failed": [],
+  "visible_failed": [],
+  "logs": ""
+ },
+ "recording": {
+  "image": "mcr.microsoft.com/dotnet/aspnet:8.0@sha256:dccacae9e0e103b5d3ba5fbe442dd8d3316b990cd8f2ec9be0a0ec9db0c0e520",
+  "cases": 7,
+  "php_errors": "warn: Microsoft.AspNetCore.Hosting.Diagnostics[15]\n      Overriding HTTP_PORTS '8080' and HTTPS_PORTS ''. Binding to values defined by URLS instead 'http://127.0.0.1:8001'.\n",
+  "compare": "strict (numbers as written, near-now timestamps)"
+ }
+}

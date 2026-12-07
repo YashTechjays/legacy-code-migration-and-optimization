@@ -1,0 +1,1032 @@
+{
+ "endpoint": "/api/orders",
+ "stubs": [],
+ "image": "mcr.microsoft.com/dotnet/aspnet:8.0@sha256:dccacae9e0e103b5d3ba5fbe442dd8d3316b990cd8f2ec9be0a0ec9db0c0e520",
+ "results": [
+  {
+   "id": "typical",
+   "status": 201,
+   "content_type": "application/json",
+   "location": "http://127.0.0.1:8001/api/orders/4",
+   "body": "{\"id\":4,\"customer\":\"name-1\",\"status\":\"new\",\"total\":14.38,\"note\":\"note-1\",\"createdAt\":\"2026-12-07T08:04:21.9540116Z\",\"lines\":[{\"sku\":\"sku-1\",\"product\":\"name-1\",\"quantity\":1,\"unitPrice\":14.38,\"lineTotal\":14.38}]}",
+   "db_diff": {
+    "orders": {
+     "added": [
+      {
+       "created_at": "2026-12-07 08:04:21",
+       "customer_id": 1,
+       "id": 4,
+       "note": "note-1",
+       "status": "new",
+       "total": "14.38"
+      }
+     ],
+     "removed": []
+    },
+    "order_lines": {
+     "added": [
+      {
+       "id": 4,
+       "order_id": 4,
+       "product_id": 1,
+       "quantity": 1,
+       "unit_price": "14.38"
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 1444.9,
+   "upstream": null,
+   "at": 1796630660.672,
+   "hidden": false
+  },
+  {
+   "id": "c01",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"CustomerId\":[\"The CustomerId field is required.\"]},\"traceId\":\"00-2712f0932b8c402075b8ceb33bb25e25-356ae2528911de4c-00\"}",
+   "db_diff": {},
+   "ms": 13.2,
+   "upstream": null,
+   "at": 1796630662.133,
+   "hidden": false
+  },
+  {
+   "id": "c02",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"CustomerId\":[\"The CustomerId field is required.\"]},\"traceId\":\"00-7baabea67c1e05ba8329f23c0c84a549-37ba50b069023698-00\"}",
+   "db_diff": {},
+   "ms": 2.5,
+   "upstream": null,
+   "at": 1796630662.163,
+   "hidden": true
+  },
+  {
+   "id": "c03",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"req\":[\"The req field is required.\"],\"$.customerId\":[\"The JSON value could not be converted to System.Nullable`1[System.Int32]. Path: $.customerId | LineNumber: 0 | BytePositionInLine: 20.\"]},\"traceId\":\"00-1e9c252c797c57587339c33035e134a4-612433903880ef30-00\"}",
+   "db_diff": {},
+   "ms": 2.7,
+   "upstream": null,
+   "at": 1796630662.179,
+   "hidden": false
+  },
+  {
+   "id": "c04",
+   "status": 201,
+   "content_type": "application/json",
+   "location": "http://127.0.0.1:8001/api/orders/4",
+   "body": "{\"id\":4,\"customer\":\"name-2\",\"status\":\"new\",\"total\":14.38,\"note\":\"note-1\",\"createdAt\":\"2026-12-07T08:04:22.2224933Z\",\"lines\":[{\"sku\":\"sku-1\",\"product\":\"name-1\",\"quantity\":1,\"unitPrice\":14.38,\"lineTotal\":14.38}]}",
+   "db_diff": {
+    "orders": {
+     "added": [
+      {
+       "created_at": "2026-12-07 08:04:22",
+       "customer_id": 2,
+       "id": 4,
+       "note": "note-1",
+       "status": "new",
+       "total": "14.38"
+      }
+     ],
+     "removed": []
+    },
+    "order_lines": {
+     "added": [
+      {
+       "id": 4,
+       "order_id": 4,
+       "product_id": 1,
+       "quantity": 1,
+       "unit_price": "14.38"
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 27.4,
+   "upstream": null,
+   "at": 1796630662.198,
+   "hidden": false
+  },
+  {
+   "id": "c05",
+   "status": 404,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"error\":\"customer not found\",\"customerId\":999}",
+   "db_diff": {},
+   "ms": 9.2,
+   "upstream": null,
+   "at": 1796630662.24,
+   "hidden": true
+  },
+  {
+   "id": "c06",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"Lines\":[\"The field Lines must be a string or array type with a minimum length of '1'.\"]},\"traceId\":\"00-e7d0989ec0aa2e81bfe57df346d23cc4-0c253631cf70fbff-00\"}",
+   "db_diff": {},
+   "ms": 1.3,
+   "upstream": null,
+   "at": 1796630662.264,
+   "hidden": false
+  },
+  {
+   "id": "c07",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"Lines\":[\"The Lines field is required.\"]},\"traceId\":\"00-2e41acd4031ea17cc5b2c52449460aac-c0ff7b54a01420da-00\"}",
+   "db_diff": {},
+   "ms": 0.9,
+   "upstream": null,
+   "at": 1796630662.276,
+   "hidden": false
+  },
+  {
+   "id": "c08",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"Lines\":[\"The field Lines must be a string or array type with a minimum length of '1'.\"]},\"traceId\":\"00-6b1dff2baad05df253f8de0ab7618c85-3c79e33d8c614169-00\"}",
+   "db_diff": {},
+   "ms": 0.9,
+   "upstream": null,
+   "at": 1796630662.289,
+   "hidden": true
+  },
+  {
+   "id": "c09",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"Lines[0].Sku\":[\"The Sku field is required.\"]},\"traceId\":\"00-827f797d781ec62236adbf047ee6cc51-2d83f89284ec2604-00\"}",
+   "db_diff": {},
+   "ms": 0.9,
+   "upstream": null,
+   "at": 1796630662.301,
+   "hidden": false
+  },
+  {
+   "id": "c10",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"Lines[0].Sku\":[\"The Sku field is required.\"]},\"traceId\":\"00-f8297dbdedb152332dd4ec4eb8d9e442-bb29a0d775fa377f-00\"}",
+   "db_diff": {},
+   "ms": 0.8,
+   "upstream": null,
+   "at": 1796630662.314,
+   "hidden": false
+  },
+  {
+   "id": "c11",
+   "status": 400,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"error\":\"unknown sku nope\"}",
+   "db_diff": {},
+   "ms": 3.1,
+   "upstream": null,
+   "at": 1796630662.325,
+   "hidden": true
+  },
+  {
+   "id": "c12",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"Lines[0].Sku\":[\"The Sku field is required.\"]},\"traceId\":\"00-61464956e9ebc63be29e0379b305ad66-7f93c5444f3e5c43-00\"}",
+   "db_diff": {},
+   "ms": 0.8,
+   "upstream": null,
+   "at": 1796630662.338,
+   "hidden": false
+  },
+  {
+   "id": "c13",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"Lines[0].Quantity\":[\"The field Quantity must be between 1 and 1000.\"]},\"traceId\":\"00-df782d69839bc23827bd8331a881b7db-2d210f86a98ad6aa-00\"}",
+   "db_diff": {},
+   "ms": 0.9,
+   "upstream": null,
+   "at": 1796630662.349,
+   "hidden": false
+  },
+  {
+   "id": "c14",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"req\":[\"The req field is required.\"],\"$.lines[0].quantity\":[\"The JSON value could not be converted to System.Int32. Path: $.lines[0].quantity | LineNumber: 0 | BytePositionInLine: 61.\"]},\"traceId\":\"00-1dc6e2590c941f58007618825c5830d9-c744a3b29e62e2aa-00\"}",
+   "db_diff": {},
+   "ms": 1.6,
+   "upstream": null,
+   "at": 1796630662.36,
+   "hidden": true
+  },
+  {
+   "id": "c15",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"req\":[\"The req field is required.\"],\"$.lines[0].quantity\":[\"The JSON value could not be converted to System.Int32. Path: $.lines[0].quantity | LineNumber: 0 | BytePositionInLine: 62.\"]},\"traceId\":\"00-7a3beeb2562db7214753b49d35766e81-765f137328fd6eb4-00\"}",
+   "db_diff": {},
+   "ms": 0.9,
+   "upstream": null,
+   "at": 1796630662.372,
+   "hidden": false
+  },
+  {
+   "id": "c16",
+   "status": 201,
+   "content_type": "application/json",
+   "location": "http://127.0.0.1:8001/api/orders/4",
+   "body": "{\"id\":4,\"customer\":\"name-1\",\"status\":\"new\",\"total\":28.76,\"note\":\"note-1\",\"createdAt\":\"2026-12-07T08:04:22.3874589Z\",\"lines\":[{\"sku\":\"sku-1\",\"product\":\"name-1\",\"quantity\":2,\"unitPrice\":14.38,\"lineTotal\":28.76}]}",
+   "db_diff": {
+    "orders": {
+     "added": [
+      {
+       "created_at": "2026-12-07 08:04:22",
+       "customer_id": 1,
+       "id": 4,
+       "note": "note-1",
+       "status": "new",
+       "total": "28.76"
+      }
+     ],
+     "removed": []
+    },
+    "order_lines": {
+     "added": [
+      {
+       "id": 4,
+       "order_id": 4,
+       "product_id": 1,
+       "quantity": 2,
+       "unit_price": "14.38"
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 4.0,
+   "upstream": null,
+   "at": 1796630662.385,
+   "hidden": false
+  },
+  {
+   "id": "c17",
+   "status": 201,
+   "content_type": "application/json",
+   "location": "http://127.0.0.1:8001/api/orders/4",
+   "body": "{\"id\":4,\"customer\":\"name-1\",\"status\":\"new\",\"total\":14365.62,\"note\":\"note-1\",\"createdAt\":\"2026-12-07T08:04:22.4010727Z\",\"lines\":[{\"sku\":\"sku-1\",\"product\":\"name-1\",\"quantity\":999,\"unitPrice\":14.38,\"lineTotal\":14365.62}]}",
+   "db_diff": {
+    "orders": {
+     "added": [
+      {
+       "created_at": "2026-12-07 08:04:22",
+       "customer_id": 1,
+       "id": 4,
+       "note": "note-1",
+       "status": "new",
+       "total": "14365.62"
+      }
+     ],
+     "removed": []
+    },
+    "order_lines": {
+     "added": [
+      {
+       "id": 4,
+       "order_id": 4,
+       "product_id": 1,
+       "quantity": 999,
+       "unit_price": "14.38"
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 2.9,
+   "upstream": null,
+   "at": 1796630662.399,
+   "hidden": true
+  },
+  {
+   "id": "c18",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"Lines[0].Quantity\":[\"The field Quantity must be between 1 and 1000.\"]},\"traceId\":\"00-558f4761783d780273c4f9774f6fcbee-5556df83b7c0076b-00\"}",
+   "db_diff": {},
+   "ms": 0.8,
+   "upstream": null,
+   "at": 1796630662.412,
+   "hidden": false
+  },
+  {
+   "id": "c19",
+   "status": 201,
+   "content_type": "application/json",
+   "location": "http://127.0.0.1:8001/api/orders/4",
+   "body": "{\"id\":4,\"customer\":\"name-1\",\"status\":\"new\",\"total\":14380.00,\"note\":\"note-1\",\"createdAt\":\"2026-12-07T08:04:22.4255416Z\",\"lines\":[{\"sku\":\"sku-1\",\"product\":\"name-1\",\"quantity\":1000,\"unitPrice\":14.38,\"lineTotal\":14380.00}]}",
+   "db_diff": {
+    "orders": {
+     "added": [
+      {
+       "created_at": "2026-12-07 08:04:22",
+       "customer_id": 1,
+       "id": 4,
+       "note": "note-1",
+       "status": "new",
+       "total": "14380.00"
+      }
+     ],
+     "removed": []
+    },
+    "order_lines": {
+     "added": [
+      {
+       "id": 4,
+       "order_id": 4,
+       "product_id": 1,
+       "quantity": 1000,
+       "unit_price": "14.38"
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 3.2,
+   "upstream": null,
+   "at": 1796630662.424,
+   "hidden": false
+  },
+  {
+   "id": "c20",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"Lines[0].Quantity\":[\"The field Quantity must be between 1 and 1000.\"]},\"traceId\":\"00-408020fb130441e857d480a02e5e1542-611e8c6a79fc5b8b-00\"}",
+   "db_diff": {},
+   "ms": 0.7,
+   "upstream": null,
+   "at": 1796630662.438,
+   "hidden": true
+  },
+  {
+   "id": "c21",
+   "status": 201,
+   "content_type": "application/json",
+   "location": "http://127.0.0.1:8001/api/orders/4",
+   "body": "{\"id\":4,\"customer\":\"name-1\",\"status\":\"new\",\"total\":14.38,\"note\":null,\"createdAt\":\"2026-12-07T08:04:22.4505091Z\",\"lines\":[{\"sku\":\"sku-1\",\"product\":\"name-1\",\"quantity\":1,\"unitPrice\":14.38,\"lineTotal\":14.38}]}",
+   "db_diff": {
+    "orders": {
+     "added": [
+      {
+       "created_at": "2026-12-07 08:04:22",
+       "customer_id": 1,
+       "id": 4,
+       "note": null,
+       "status": "new",
+       "total": "14.38"
+      }
+     ],
+     "removed": []
+    },
+    "order_lines": {
+     "added": [
+      {
+       "id": 4,
+       "order_id": 4,
+       "product_id": 1,
+       "quantity": 1,
+       "unit_price": "14.38"
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 3.3,
+   "upstream": null,
+   "at": 1796630662.449,
+   "hidden": false
+  },
+  {
+   "id": "c22",
+   "status": 201,
+   "content_type": "application/json",
+   "location": "http://127.0.0.1:8001/api/orders/4",
+   "body": "{\"id\":4,\"customer\":\"name-1\",\"status\":\"new\",\"total\":14.38,\"note\":null,\"createdAt\":\"2026-12-07T08:04:22.4642473Z\",\"lines\":[{\"sku\":\"sku-1\",\"product\":\"name-1\",\"quantity\":1,\"unitPrice\":14.38,\"lineTotal\":14.38}]}",
+   "db_diff": {
+    "orders": {
+     "added": [
+      {
+       "created_at": "2026-12-07 08:04:22",
+       "customer_id": 1,
+       "id": 4,
+       "note": null,
+       "status": "new",
+       "total": "14.38"
+      }
+     ],
+     "removed": []
+    },
+    "order_lines": {
+     "added": [
+      {
+       "id": 4,
+       "order_id": 4,
+       "product_id": 1,
+       "quantity": 1,
+       "unit_price": "14.38"
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 2.9,
+   "upstream": null,
+   "at": 1796630662.463,
+   "hidden": false
+  },
+  {
+   "id": "c23",
+   "status": 201,
+   "content_type": "application/json",
+   "location": "http://127.0.0.1:8001/api/orders/4",
+   "body": "{\"id\":4,\"customer\":\"name-1\",\"status\":\"new\",\"total\":14.38,\"note\":\"nope\",\"createdAt\":\"2026-12-07T08:04:22.477889Z\",\"lines\":[{\"sku\":\"sku-1\",\"product\":\"name-1\",\"quantity\":1,\"unitPrice\":14.38,\"lineTotal\":14.38}]}",
+   "db_diff": {
+    "orders": {
+     "added": [
+      {
+       "created_at": "2026-12-07 08:04:22",
+       "customer_id": 1,
+       "id": 4,
+       "note": "nope",
+       "status": "new",
+       "total": "14.38"
+      }
+     ],
+     "removed": []
+    },
+    "order_lines": {
+     "added": [
+      {
+       "id": 4,
+       "order_id": 4,
+       "product_id": 1,
+       "quantity": 1,
+       "unit_price": "14.38"
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 2.8,
+   "upstream": null,
+   "at": 1796630662.476,
+   "hidden": true
+  },
+  {
+   "id": "c24",
+   "status": 201,
+   "content_type": "application/json",
+   "location": "http://127.0.0.1:8001/api/orders/4",
+   "body": "{\"id\":4,\"customer\":\"name-1\",\"status\":\"new\",\"total\":14.38,\"note\":\"\",\"createdAt\":\"2026-12-07T08:04:22.4917701Z\",\"lines\":[{\"sku\":\"sku-1\",\"product\":\"name-1\",\"quantity\":1,\"unitPrice\":14.38,\"lineTotal\":14.38}]}",
+   "db_diff": {
+    "orders": {
+     "added": [
+      {
+       "created_at": "2026-12-07 08:04:22",
+       "customer_id": 1,
+       "id": 4,
+       "note": "",
+       "status": "new",
+       "total": "14.38"
+      }
+     ],
+     "removed": []
+    },
+    "order_lines": {
+     "added": [
+      {
+       "id": 4,
+       "order_id": 4,
+       "product_id": 1,
+       "quantity": 1,
+       "unit_price": "14.38"
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 2.8,
+   "upstream": null,
+   "at": 1796630662.49,
+   "hidden": false
+  },
+  {
+   "id": "c25",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"Note\":[\"The field Note must be a string or array type with a maximum length of '200'.\"]},\"traceId\":\"00-d5c342e2e35205d813d4aee7612b5f34-a5f30d36242ac05c-00\"}",
+   "db_diff": {},
+   "ms": 0.8,
+   "upstream": null,
+   "at": 1796630662.504,
+   "hidden": false
+  },
+  {
+   "id": "c26",
+   "status": 201,
+   "content_type": "application/json",
+   "location": "http://127.0.0.1:8001/api/orders/4",
+   "body": "{\"id\":4,\"customer\":\"name-1\",\"status\":\"new\",\"total\":14.38,\"note\":\"note-1\",\"createdAt\":\"2026-12-07T08:04:22.5173099Z\",\"lines\":[{\"sku\":\"sku-1\",\"product\":\"name-1\",\"quantity\":1,\"unitPrice\":14.38,\"lineTotal\":14.38}]}",
+   "db_diff": {
+    "orders": {
+     "added": [
+      {
+       "created_at": "2026-12-07 08:04:22",
+       "customer_id": 1,
+       "id": 4,
+       "note": "note-1",
+       "status": "new",
+       "total": "14.38"
+      }
+     ],
+     "removed": []
+    },
+    "order_lines": {
+     "added": [
+      {
+       "id": 4,
+       "order_id": 4,
+       "product_id": 1,
+       "quantity": 1,
+       "unit_price": "14.38"
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 3.6,
+   "upstream": null,
+   "at": 1796630662.515,
+   "hidden": true
+  },
+  {
+   "id": "c27",
+   "status": 201,
+   "content_type": "application/json",
+   "location": "http://127.0.0.1:8001/api/orders/4",
+   "body": "{\"id\":4,\"customer\":\"name-1\",\"status\":\"new\",\"total\":14.38,\"note\":\"note-1\",\"createdAt\":\"2026-12-07T08:04:22.5303347Z\",\"lines\":[{\"sku\":\"sku-1\",\"product\":\"name-1\",\"quantity\":1,\"unitPrice\":14.38,\"lineTotal\":14.38}]}",
+   "db_diff": {
+    "orders": {
+     "added": [
+      {
+       "created_at": "2026-12-07 08:04:22",
+       "customer_id": 1,
+       "id": 4,
+       "note": "note-1",
+       "status": "new",
+       "total": "14.38"
+      }
+     ],
+     "removed": []
+    },
+    "order_lines": {
+     "added": [
+      {
+       "id": 4,
+       "order_id": 4,
+       "product_id": 1,
+       "quantity": 1,
+       "unit_price": "14.38"
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 2.5,
+   "upstream": null,
+   "at": 1796630662.529,
+   "hidden": false
+  },
+  {
+   "id": "c28",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"$\":[\"Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. Path: $ | LineNumber: 0 | BytePositionInLine: 1.\"],\"req\":[\"The req field is required.\"]},\"traceId\":\"00-5d5c4e20fb2e384c2bf69da2b852c3c6-3ae35578624b2c28-00\"}",
+   "db_diff": {},
+   "ms": 1.7,
+   "upstream": null,
+   "at": 1796630662.541,
+   "hidden": false
+  },
+  {
+   "id": "c29",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"\":[\"A non-empty request body is required.\"],\"req\":[\"The req field is required.\"]},\"traceId\":\"00-462bc5ec6340cd41aa8a9515f074bc3f-6a2bdf01262df63c-00\"}",
+   "db_diff": {},
+   "ms": 0.9,
+   "upstream": null,
+   "at": 1796630662.553,
+   "hidden": true
+  },
+  {
+   "id": "c30",
+   "status": 400,
+   "content_type": "application/problem+json",
+   "location": null,
+   "body": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"$\":[\"The JSON value could not be converted to OrdersApi.Models.CreateOrderRequest. Path: $ | LineNumber: 0 | BytePositionInLine: 1.\"],\"req\":[\"The req field is required.\"]},\"traceId\":\"00-4fa7b9e42890c41d756041e942edbab5-092b07aad128575a-00\"}",
+   "db_diff": {},
+   "ms": 0.9,
+   "upstream": null,
+   "at": 1796630662.563,
+   "hidden": false
+  }
+ ],
+ "php_errors": "warn: Microsoft.AspNetCore.Hosting.Diagnostics[15]\n      Overriding HTTP_PORTS '8080' and HTTPS_PORTS ''. Binding to values defined by URLS instead 'http://127.0.0.1:8001'.\n",
+ "seed": [
+  "INSERT INTO `customers` (`id`, `name`, `email`, `created_at`) VALUES (1, 'name-1', 'user1@example.test', '2026-11-30 10:01:00')",
+  "INSERT INTO `customers` (`id`, `name`, `email`, `created_at`) VALUES (2, 'name-2', 'user2@example.test', '2026-11-23 10:02:00')",
+  "INSERT INTO `customers` (`id`, `name`, `email`, `created_at`) VALUES (3, 'name-3', 'user3@example.test', '2026-11-16 10:03:00')",
+  "INSERT INTO `products` (`id`, `sku`, `name`, `unit_price`, `tax_rate`) VALUES (1, 'sku-1', 'name-1', 12.75, 12.75)",
+  "INSERT INTO `products` (`id`, `sku`, `name`, `unit_price`, `tax_rate`) VALUES (2, 'sku-2', 'name-2', 25.25, 25.25)",
+  "INSERT INTO `products` (`id`, `sku`, `name`, `unit_price`, `tax_rate`) VALUES (3, 'sku-3', 'name-3', 37.75, 37.75)",
+  "INSERT INTO `orders` (`id`, `customer_id`, `status`, `total`, `note`, `created_at`) VALUES (1, 1, 'open', 12.75, 'note-1', '2026-11-30 10:01:00')",
+  "INSERT INTO `orders` (`id`, `customer_id`, `status`, `total`, `note`, `created_at`) VALUES (2, 2, 'paid', 25.25, 'note-2', '2026-11-23 10:02:00')",
+  "INSERT INTO `orders` (`id`, `customer_id`, `status`, `total`, `note`, `created_at`) VALUES (3, 3, 'pending', 37.75, 'note-3', '2026-11-16 10:03:00')",
+  "INSERT INTO `order_lines` (`id`, `order_id`, `product_id`, `quantity`, `unit_price`) VALUES (1, 1, 1, 10, 12.75)",
+  "INSERT INTO `order_lines` (`id`, `order_id`, `product_id`, `quantity`, `unit_price`) VALUES (2, 2, 2, 20, 25.25)",
+  "INSERT INTO `order_lines` (`id`, `order_id`, `product_id`, `quantity`, `unit_price`) VALUES (3, 3, 3, 30, 37.75)"
+ ],
+ "cases": [
+  {
+   "id": "typical",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "typical request",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [{\"sku\": \"sku-1\", \"quantity\": 1}], \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c01",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: customerId missing",
+   "session": null,
+   "json_body": "{\"lines\": [{\"sku\": \"sku-1\", \"quantity\": 1}], \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c02",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": true,
+   "why": "body: customerId null",
+   "session": null,
+   "json_body": "{\"customerId\": null, \"lines\": [{\"sku\": \"sku-1\", \"quantity\": 1}], \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c03",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: customerId not a number",
+   "session": null,
+   "json_body": "{\"customerId\": \"abc\", \"lines\": [{\"sku\": \"sku-1\", \"quantity\": 1}], \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c04",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: customerId number as a string",
+   "session": null,
+   "json_body": "{\"customerId\": \"2\", \"lines\": [{\"sku\": \"sku-1\", \"quantity\": 1}], \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c05",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": true,
+   "why": "body: customerId no such row",
+   "session": null,
+   "json_body": "{\"customerId\": 999, \"lines\": [{\"sku\": \"sku-1\", \"quantity\": 1}], \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c06",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: lines missing",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c07",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: lines null",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": null, \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c08",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": true,
+   "why": "body: lines empty list",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [], \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c09",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: lines.0.sku missing",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [{\"quantity\": 1}], \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c10",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: lines.0.sku null",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [{\"sku\": null, \"quantity\": 1}], \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c11",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": true,
+   "why": "body: lines.0.sku no such value",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [{\"sku\": \"nope\", \"quantity\": 1}], \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c12",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: lines.0.sku empty",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [{\"sku\": \"\", \"quantity\": 1}], \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c13",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: lines.0.quantity missing",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [{\"sku\": \"sku-1\"}], \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c14",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": true,
+   "why": "body: lines.0.quantity null",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [{\"sku\": \"sku-1\", \"quantity\": null}], \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c15",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: lines.0.quantity not a number",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [{\"sku\": \"sku-1\", \"quantity\": \"abc\"}], \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c16",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: lines.0.quantity number as a string",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [{\"sku\": \"sku-1\", \"quantity\": \"2\"}], \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c17",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": true,
+   "why": "body: lines.0.quantity large",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [{\"sku\": \"sku-1\", \"quantity\": 999}], \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c18",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: lines.0.quantity below Range",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [{\"sku\": \"sku-1\", \"quantity\": 0}], \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c19",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: lines.0.quantity at Range max",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [{\"sku\": \"sku-1\", \"quantity\": 1000}], \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c20",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": true,
+   "why": "body: lines.0.quantity above Range",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [{\"sku\": \"sku-1\", \"quantity\": 1001}], \"note\": \"note-1\"}"
+  },
+  {
+   "id": "c21",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: note missing",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [{\"sku\": \"sku-1\", \"quantity\": 1}]}"
+  },
+  {
+   "id": "c22",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: note null",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [{\"sku\": \"sku-1\", \"quantity\": 1}], \"note\": null}"
+  },
+  {
+   "id": "c23",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": true,
+   "why": "body: note no such value",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [{\"sku\": \"sku-1\", \"quantity\": 1}], \"note\": \"nope\"}"
+  },
+  {
+   "id": "c24",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: note empty",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [{\"sku\": \"sku-1\", \"quantity\": 1}], \"note\": \"\"}"
+  },
+  {
+   "id": "c25",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: note too long",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [{\"sku\": \"sku-1\", \"quantity\": 1}], \"note\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+  },
+  {
+   "id": "c26",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": true,
+   "why": "body: PascalCase property names",
+   "session": null,
+   "json_body": "{\"CustomerId\": 1, \"Lines\": [{\"sku\": \"sku-1\", \"quantity\": 1}], \"Note\": \"note-1\"}"
+  },
+  {
+   "id": "c27",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: unknown property",
+   "session": null,
+   "json_body": "{\"customerId\": 1, \"lines\": [{\"sku\": \"sku-1\", \"quantity\": 1}], \"note\": \"note-1\", \"unexpected\": 1}"
+  },
+  {
+   "id": "c28",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: malformed JSON",
+   "session": null,
+   "json_body": "{"
+  },
+  {
+   "id": "c29",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": true,
+   "why": "body: empty body",
+   "session": null,
+   "json_body": ""
+  },
+  {
+   "id": "c30",
+   "method": "POST",
+   "path": "/api/orders",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "body: array instead of an object",
+   "session": null,
+   "json_body": "[]"
+  }
+ ],
+ "tables": [
+  "customers",
+  "products",
+  "orders",
+  "order_lines"
+ ],
+ "sql_sources": [
+  "db/schema.sql"
+ ]
+}

@@ -37,7 +37,7 @@ from lma.gateway.base import GatewayError
 from lma.gateway.claude_code import LOGIN_HINT, AuthError, agent_env
 from lma.migrate.prompts import FIX_SYSTEM, FIX_TASK, GOALS, render_context
 from lma.migrate.worker import FixResult, FixTask
-from lma.modeb.prompts import MODEB_SYSTEM, MODEB_TASK
+from lma.modeb.prompts import B2_SYSTEM, MODEB_SYSTEM, MODEB_TASK
 from lma.modeb.tools import TOOL_SPECS as MODEB_TOOLS
 from lma.optimize.prompts import OPT_SYSTEM, OPT_TASK
 from lma.optimize.tools import TOOL_SPECS as OPT_TOOLS
@@ -138,6 +138,7 @@ def _render_sql(task: FixTask, tools: Any) -> str:
 PROFILES: dict[str, tuple[list[tuple[str, str, dict[str, Any], list[str]]], str, Any]] = {
     "dotnet": (TOOLS, FIX_SYSTEM, _render_dotnet),
     "modeb": (MODEB_TOOLS, MODEB_SYSTEM, _render_modeb),
+    "modeb-b2": (MODEB_TOOLS, B2_SYSTEM, _render_modeb),
     "sql": (OPT_TOOLS, OPT_SYSTEM, _render_sql),
     "f1": (F1_TOOLS, F1_SYSTEM, lambda task, tools: _render_f1(task)),
 }

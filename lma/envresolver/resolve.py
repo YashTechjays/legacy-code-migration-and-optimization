@@ -15,6 +15,7 @@ A recipe that passed its smoke test is saved in `workspaces/_catalogue/recipes.j
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from dataclasses import asdict, dataclass, field
@@ -136,6 +137,20 @@ def resolve_repo(spec: RepoSpec, root: Path) -> Resolution:
                 ],
             )
         if prof.runtime == "netcore":
+            core = core_entry(prof.versions_seen)
+            if core is not None:
+                return Resolution(
+                    spec.name,
+                    prof.as_dict(),
+                    1,
+                    "exact",
+                    "fully runs",
+                    core[1]["image"],
+                    notes=[
+                        f"pinned .NET {core[0]} SDK (build) and {core[1].get('runtime')} "
+                        "(run), on Linux"
+                    ],
+                )
             e = catalogue()["dotnet"]["10.0"]
             return Resolution(
                 spec.name,
@@ -165,6 +180,23 @@ def resolve_repo(spec: RepoSpec, root: Path) -> Resolution:
         "read only",
         notes=[f"no runtime catalogue for {spec.language}"],
     )
+
+
+def core_entry(versions: list[str]) -> tuple[str, dict[str, str]] | None:
+    """The catalogue entry for a .NET Core / 5+ target framework (net8.0 -> "8.0") that has
+    a runtime image, or None. With several target frameworks the highest one wins."""
+    found = []
+    for t in versions:
+        m = re.fullmatch(r"net(?:coreapp)?(\d+)\.(\d+)", t)
+        if not m:
+            continue
+        e = catalogue()["dotnet"].get(f"{m.group(1)}.{m.group(2)}")
+        if isinstance(e, dict) and e.get("runtime"):
+            found.append((_ver(f"{m.group(1)}.{m.group(2)}"), f"{m.group(1)}.{m.group(2)}", e))
+    if not found:
+        return None
+    _, v, e = max(found, key=lambda x: x[0])
+    return v, e
 
 
 def _stand_in(e: dict[str, str]) -> str:

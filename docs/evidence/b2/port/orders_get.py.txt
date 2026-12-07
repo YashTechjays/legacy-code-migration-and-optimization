@@ -1,0 +1,79 @@
+"""GET /api/orders/{id:int}  (legacy: Controllers/OrdersController.cs Get, Models/Dtos.cs OrderDto.From).
+
+Order + Customer (Include) + Lines (Include) + Line.Product (ThenInclude), AsNoTracking.
+"""
+
+import re
+
+from fastapi import APIRouter
+from fastapi.responses import Response
+from sqlalchemy import text
+
+from app.db import engine
+from app.netcompat import json_response, problem
+
+router = APIRouter()
+
+# {id:int} route constraint: int.TryParse(value, NumberStyles.Integer, InvariantCulture)
+# -> optional leading/trailing whitespace, optional sign, ASCII digits, Int32 range.
+_INT_RE = re.compile(r"[\t\n\v\f\r ]*([+-]?[0-9]+)[\t\n\v\f\r ]*")
+_INT32_MIN, _INT32_MAX = -(2**31), 2**31 - 1
+
+
+def _parse_route_int(value: str) -> int | None:
+    m = _INT_RE.fullmatch(value)
+    if not m:
+        return None
+    v = int(m.group(1))
+    if not (_INT32_MIN <= v <= _INT32_MAX):
+        return None
+    return v
+
+
+@router.get("/api/orders/{id}")
+def get_order(id: str):
+    oid = _parse_route_int(id)
+    if oid is None:
+        # route constraint did not match: plain 404, empty body, no content type
+        return Response(status_code=404)
+
+    with engine.connect() as conn:
+        order = conn.execute(
+            text(
+                "SELECT o.id, o.status, o.total, o.note, o.created_at, c.name AS customer_name "
+                "FROM orders o LEFT JOIN customers c ON c.id = o.customer_id "
+                "WHERE o.id = :id LIMIT 1"
+            ),
+            {"id": oid},
+        ).mappings().first()
+        if order is None:
+            return problem(404)
+        lines = conn.execute(
+            text(
+                "SELECT l.id, l.quantity, l.unit_price, p.sku, p.name "
+                "FROM order_lines l LEFT JOIN products p ON p.id = l.product_id "
+                "WHERE l.order_id = :id ORDER BY l.id"
+            ),
+            {"id": oid},
+        ).mappings().all()
+
+    body = {
+        "id": order["id"],
+        "customer": order["customer_name"] if order["customer_name"] is not None else "",
+        "status": order["status"],
+        "total": order["total"],
+        "note": order["note"],
+        "createdAt": order["created_at"],
+        "lines": [
+            {
+                "sku": l["sku"] if l["sku"] is not None else "",
+                "product": l["name"] if l["name"] is not None else "",
+                "quantity": l["quantity"],
+                "unitPrice": l["unit_price"],
+                # decimal * int: Decimal multiplication keeps the C# scale (12.75 * 10 = 127.50)
+                "lineTotal": l["unit_price"] * l["quantity"],
+            }
+            for l in lines
+        ],
+    }
+    return json_response(body)

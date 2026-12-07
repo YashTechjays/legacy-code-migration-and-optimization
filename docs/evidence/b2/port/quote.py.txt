@@ -1,0 +1,134 @@
+"""GET /api/Quote  (legacy: Controllers/QuoteController.cs -> Services/Pricing.cs via IPricing).
+
+No database access: the quote is computed from the query string only.
+"""
+
+import re
+from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation
+
+from fastapi import APIRouter, Request
+from fastapi.routing import APIRoute
+
+from app.netcompat import json_response, math_round, problem
+
+_PATH = "/api/Quote"
+
+
+class _CaseInsensitiveRoute(APIRoute):
+    """ASP.NET Core routing ignores case (and a trailing slash): /api/quote, /API/QUOTE/ ..."""
+
+    def matches(self, scope):
+        if scope.get("type") == "http":
+            path = scope.get("path", "")
+            if path != self.path and path.rstrip("/").lower() == self.path.lower():
+                scope = dict(scope)
+                scope["path"] = self.path
+                scope["raw_path"] = self.path.encode()
+        return super().matches(scope)
+
+
+router = APIRouter(route_class=_CaseInsensitiveRoute)
+
+# decimal.Parse(text.Trim(), NumberStyles.Float, InvariantCulture) (DecimalConverter)
+_DEC_RE = re.compile(r"^[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$")
+# int.Parse(text.Trim(), NumberStyles.Integer, InvariantCulture) (Int32Converter)
+_INT_RE = re.compile(r"^[+-]?[0-9]+$")
+_HEX_RE = re.compile(r"^(?:0[xX])?[0-9a-fA-F]+$")
+_DEC_MAX = Decimal("79228162514264337593543950335")
+_INT32_MIN, _INT32_MAX = -(2**31), 2**31 - 1
+
+
+class _BindError(Exception):
+    pass
+
+
+def _parse_decimal(text: str) -> Decimal:
+    t = text.strip()
+    if not _DEC_RE.match(t):
+        raise _BindError
+    try:
+        d = Decimal(t)
+    except InvalidOperation:
+        raise _BindError
+    exp = d.as_tuple().exponent
+    if exp > 0:
+        d = d.quantize(Decimal(1))  # 1e3 -> 1000 (scale 0, like .NET)
+    elif exp < -28:
+        d = d.quantize(Decimal(1).scaleb(-28), rounding=ROUND_HALF_EVEN)
+    if abs(d) > _DEC_MAX:
+        raise _BindError  # OverflowException -> "is not valid"
+    return d
+
+
+def _parse_int(text: str) -> int:
+    t = text.strip()
+    if t.startswith("#") or t[:2].lower() in ("0x", "&h"):
+        h = t[1:] if t.startswith("#") else t[2:]
+        if not _HEX_RE.match(h):
+            raise _BindError
+        v = int(h[2:] if h[:2].lower() == "0x" else h, 16)
+        if v > 0xFFFFFFFF:
+            raise _BindError
+        return v - 2**32 if v > _INT32_MAX else v  # Convert.ToInt32(s, 16) wraps
+    if not _INT_RE.match(t):
+        raise _BindError
+    v = int(t)
+    if v < _INT32_MIN or v > _INT32_MAX:
+        raise _BindError
+    return v
+
+
+def _bind(request: Request, name: str, parser, default, errors: dict):
+    """[FromQuery] simple-type model binding: case-insensitive key, first value used,
+    attempted value is all values joined with ','."""
+    values = [v for k, v in request.query_params.multi_items() if k.lower() == name.lower()]
+    if not values:
+        return default
+    attempted = ",".join(values)
+    first = values[0]
+    if first.strip() == "":
+        errors[name] = [f"The value '{attempted}' is invalid."]
+        return None
+    try:
+        return parser(first)
+    except _BindError:
+        errors[name] = [f"The value '{attempted}' is not valid."]
+        return None
+
+
+def _z(d: Decimal) -> Decimal:
+    """.NET never writes a negative zero decimal."""
+    return d.copy_abs() if d == 0 else d
+
+
+def _quote(price: Decimal, qty: int, tax_rate: Decimal, discount_pct: Decimal) -> dict:
+    unit = math_round(price, 2)  # banker's rounding (ToEven)
+    subtotal = unit * qty
+    discount = math_round(subtotal * discount_pct / Decimal(100), 2, away=True)
+    net = subtotal - discount
+    tax = math_round(net * tax_rate, 2)  # legacy: taxRate used as a fraction, not a percent
+    return {
+        "unitPrice": _z(unit),
+        "quantity": qty,
+        "subtotal": _z(subtotal),
+        "discount": _z(discount),
+        "tax": _z(tax),
+        "total": _z(net + tax),
+        "note": "promo" if discount_pct > 0 else None,
+    }
+
+
+@router.get(_PATH)
+def get_quote(request: Request):
+    errors: dict[str, list[str]] = {}
+    price = _bind(request, "price", _parse_decimal, Decimal(0), errors)
+    qty = _bind(request, "qty", _parse_int, 1, errors)
+    tax_rate = _bind(request, "taxRate", _parse_decimal, Decimal("0.2"), errors)
+    discount_pct = _bind(request, "discountPct", _parse_decimal, Decimal(0), errors)
+    if errors:
+        return problem(400, "One or more validation errors occurred.", errors)
+    if qty <= 0:
+        return json_response({"error": "qty must be positive"}, status=400)
+    if price < 0 or discount_pct > 100:
+        return json_response({"error": "price or discount out of range"}, status=400)
+    return json_response(_quote(price, qty, tax_rate, discount_pct))

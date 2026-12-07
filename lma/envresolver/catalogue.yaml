@@ -11,6 +11,10 @@ dotnet:
   # .NET Framework builds and runs only on Windows (open decision: no Windows host yet)
   netfx: {host: windows, image: "mcr.microsoft.com/dotnet/framework/sdk:4.8", note: "Windows containers only"}
   "10.0": {image: "mcr.microsoft.com/dotnet/sdk:10.0"}
+  # .NET Core / 5-9 apps run on Linux: B2 records them on their own major version. Pinned
+  # by digest (multi-arch index); restore is the only step with network.
+  "8.0": {image: "mcr.microsoft.com/dotnet/sdk:8.0@sha256:1b955f179b02df4f0eb5fadedaa898cbe44d620a64aab52eec72c8e91d1355b5",
+          runtime: "mcr.microsoft.com/dotnet/aspnet:8.0@sha256:dccacae9e0e103b5d3ba5fbe442dd8d3316b990cd8f2ec9be0a0ec9db0c0e520"}
 python:
   "3.12": {recipe: python312.Dockerfile, image: "lma-python:3.12"}
 services:

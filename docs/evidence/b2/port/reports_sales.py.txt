@@ -1,0 +1,259 @@
+"""GET /api/reports/sales  (legacy: Controllers/ReportsController.cs, action Sales).
+
+Revenue per order status in [from, to) (to defaults to from + 30 days), labels formatted
+for one of three supported cultures (en-US, de-DE, fr-FR).
+"""
+
+import re
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+
+from fastapi import APIRouter, Request, Response
+from sqlalchemy import text
+
+from app.db import engine
+from app.netcompat import json_response, math_round, problem
+
+router = APIRouter()
+
+_CULTURES = ("en-US", "de-DE", "fr-FR")
+
+# culture -> (group separator, decimal separator)
+_NUMBER = {
+    "en-US": (",", "."),
+    "de-DE": (".", ","),
+    "fr-FR": (" ", ","),
+}
+
+# separator between amount and the euro sign (checked against the recordings)
+_CURRENCY_SEP = {"de-DE": " ", "fr-FR": " "}  # recordings: plain space
+
+# EF Core: Where + GroupBy(Status) + Count/Sum translated to one SQL statement.
+_SQL = text(
+    "SELECT o.status, COUNT(*) AS orders, SUM(o.total) AS revenue "
+    "FROM orders o "
+    "WHERE o.created_at >= :from_ AND o.created_at < :end_ "
+    "GROUP BY o.status"
+)
+
+# ---------------------------------------------------------------- DateTime binding
+# [FromQuery] DateTime uses DateTime.Parse(value, InvariantCulture,
+# AdjustToUniversal | AllowWhiteSpaces). This covers the common invariant formats.
+
+_MONTH_NAMES = {
+    m: i + 1
+    for i, names in enumerate(
+        [
+            ("jan", "january"), ("feb", "february"), ("mar", "march"), ("apr", "april"),
+            ("may",), ("jun", "june"), ("jul", "july"), ("aug", "august"),
+            ("sep", "september"), ("oct", "october"), ("nov", "november"), ("dec", "december"),
+        ]
+    )
+    for m in names
+}
+
+_TIME = (
+    r"(?:(?P<h>\d{1,2}):(?P<mi>\d{2})(?::(?P<s>\d{2})(?:\.(?P<f>\d{1,7}))?)?"
+    r"(?:\s*(?P<ampm>[AaPp][Mm]))?"
+    r"|(?P<h2>\d{1,2})\s*(?P<ampm2>[AaPp][Mm]))"
+)
+_TZ = r"(?P<tz>Z|z|GMT|UTC|[+-]\d{1,2}(?::?\d{2})?)"
+_DOW = (
+    r"(?:(?:mon|tue|wed|thu|fri|sat|sun|monday|tuesday|wednesday|thursday|friday|"
+    r"saturday|sunday)\.?,?\s*)?"
+)
+_DATES = [
+    ("ymd", r"(?P<y>\d{4})(?P<sep>[-/.])(?P<mo>\d{1,2})(?P=sep)(?P<d>\d{1,2})"),
+    ("mdy", r"(?P<mo>\d{1,2})(?P<sep>[-/.])(?P<d>\d{1,2})(?P=sep)(?P<y>\d{4}|\d{2})"),
+    ("dny", r"(?P<d>\d{1,2})[\s\-]*(?P<mn>[A-Za-z]+)\.?[\s\-,]*(?P<y>\d{4})"),
+    ("ndy", r"(?P<mn>[A-Za-z]+)\.?[\s\-]*(?P<d>\d{1,2}),?\s*(?P<y>\d{4})"),
+]
+_PATTERNS = [
+    re.compile(rf"^{_DOW}{d}(?:(?:T|\s+){_TIME})?\s*{_TZ}?$", re.IGNORECASE) for _, d in _DATES
+]
+
+
+def _four_digit_year(y: str) -> int:
+    v = int(y)
+    if len(y) <= 2:
+        # Gregorian TwoDigitYearMax = 2049
+        v += 2000 if v <= 49 else 1900
+    return v
+
+
+def _parse_datetime(raw: str) -> datetime:
+    s = raw.strip()
+    for pat in _PATTERNS:
+        m = pat.match(s)
+        if not m:
+            continue
+        g = m.groupdict()
+        year = _four_digit_year(g["y"])
+        if g.get("mn") is not None:
+            month = _MONTH_NAMES.get(g["mn"].lower())
+            if month is None:
+                raise ValueError("bad month name")
+        else:
+            month = int(g["mo"])
+        day = int(g["d"])
+        hour = int(g["h"]) if g.get("h") else (int(g["h2"]) if g.get("h2") else 0)
+        minute = int(g["mi"]) if g.get("mi") else 0
+        second = int(g["s"]) if g.get("s") else 0
+        frac = g.get("f") or ""
+        micro = int((frac + "000000")[:6]) if frac else 0
+        ampm = g.get("ampm") or g.get("ampm2")
+        if ampm:
+            if hour < 1 or hour > 12:
+                raise ValueError("bad hour")
+            hour = hour % 12 + (12 if ampm.lower() == "pm" else 0)
+        dt = datetime(year, month, day, hour, minute, second, micro)
+        tz = g.get("tz")
+        if tz and tz.upper() not in ("Z", "GMT", "UTC"):
+            sign = -1 if tz[0] == "-" else 1
+            body = tz[1:].replace(":", "")
+            oh = int(body[:-2]) if len(body) > 2 else int(body)
+            om = int(body[-2:]) if len(body) > 2 else 0
+            if oh > 14 or om > 59:
+                raise ValueError("bad offset")
+            offset = timedelta(hours=oh, minutes=om) * sign
+            # AdjustToUniversal: convert to UTC
+            dt = (dt.replace(tzinfo=timezone(offset)).astimezone(timezone.utc)).replace(tzinfo=None)
+        return dt
+    raise ValueError("not a date")
+
+
+def _bind_datetime(request: Request, name: str, nullable: bool):
+    """Returns (value, error|None). Missing key -> default(T)."""
+    values = [v for k, v in request.query_params.multi_items() if k.lower() == name.lower()]
+    if not values:
+        return (None if nullable else datetime(1, 1, 1)), None
+    attempted = ",".join(values)
+    first = values[0]
+    if first.strip() == "":
+        if nullable:
+            return None, None
+        return None, f"The value '{attempted}' is invalid."
+    try:
+        return _parse_datetime(first), None
+    except (ValueError, OverflowError):
+        return None, f"The value '{attempted}' is not valid."
+
+
+def _bind_string(request: Request, name: str, default: str):
+    values = [v for k, v in request.query_params.multi_items() if k.lower() == name.lower()]
+    if not values:
+        return default
+    first = values[0]
+    if first.strip() == "":
+        return None  # ConvertEmptyStringToNull
+    return first
+
+
+# ---------------------------------------------------------------- culture formatting
+
+
+def _group(digits: str, sep: str) -> str:
+    out = []
+    while len(digits) > 3:
+        out.insert(0, digits[-3:])
+        digits = digits[:-3]
+    out.insert(0, digits)
+    return sep.join(out)
+
+
+def _format_n2(d: Decimal, culture: str) -> tuple[str, bool]:
+    """ToString("N2") magnitude part + negative flag (rounding: half away from zero)."""
+    q = math_round(d, 2, away=True).quantize(Decimal("0.01"))
+    neg = q < 0
+    s = format(abs(q), "f")
+    ip, fp = s.split(".")
+    gs, ds = _NUMBER[culture]
+    return _group(ip, gs) + ds + fp, neg and q != 0
+
+
+def _n2(d: Decimal, culture: str) -> str:
+    body, neg = _format_n2(d, culture)
+    return ("-" if neg else "") + body
+
+
+def _currency(d: Decimal, culture: str) -> str:
+    body, neg = _format_n2(d, culture)
+    if culture == "en-US":
+        return ("-" if neg else "") + "$" + body
+    return ("-" if neg else "") + body + _CURRENCY_SEP[culture] + "€"
+
+
+def _short_date(dt: datetime, culture: str) -> str:
+    if culture == "en-US":
+        return f"{dt.month}/{dt.day}/{dt.year:04d}"
+    if culture == "de-DE":
+        return f"{dt.day:02d}.{dt.month:02d}.{dt.year:04d}"
+    return f"{dt.day:02d}/{dt.month:02d}/{dt.year:04d}"
+
+
+def _status_key(s):
+    # Comparer<string>.Default (culture-aware); null sorts first.
+    if s is None:
+        return (0, "", "")
+    return (1, s.lower(), s.swapcase())
+
+
+@router.get("/api/reports/sales")
+def sales(request: Request):
+    from_, err_from = _bind_datetime(request, "from", nullable=False)
+    to, err_to = _bind_datetime(request, "to", nullable=True)
+    culture = _bind_string(request, "culture", "en-US")
+    errors: dict[str, list[str]] = {}
+    if err_from:
+        errors["from"] = [err_from]
+    if err_to:
+        errors["to"] = [err_to]
+    if errors:
+        return problem(400, "One or more validation errors occurred.", errors)
+
+    if culture not in _CULTURES:
+        return json_response({"error": f"unsupported culture {culture or ''}"}, status=400)
+    try:
+        end = to if to is not None else from_ + timedelta(days=30)
+    except OverflowError:
+        # DateTime.AddDays past 9999-12-31 throws -> unhandled exception: empty 500
+        return Response(status_code=500)
+    if end <= from_:
+        return json_response({"error": "to must be after from"}, status=400)
+
+    with engine.connect() as conn:
+        result = conn.execute(_SQL, {"from_": from_, "end_": end}).all()
+    rows = []
+    for status, cnt, rev in result:
+        revenue = rev if isinstance(rev, Decimal) else Decimal(str(rev))
+        rows.append((status, int(cnt), revenue))
+
+    # In-memory: OrderByDescending(Revenue).ThenBy(Status) (stable sorts)
+    rows.sort(key=lambda r: _status_key(r[0]))
+    rows.sort(key=lambda r: r[2], reverse=True)
+
+    total = Decimal(0)
+    for r in rows:
+        total += r[2]
+
+    groups = []
+    for status, cnt, revenue in rows:
+        share = Decimal(0) if total == 0 else math_round(revenue / total * Decimal(100), 1)
+        groups.append(
+            {
+                "status": status,
+                "orders": cnt,
+                "revenue": revenue,
+                "share": share,
+                "label": _n2(revenue, culture),
+            }
+        )
+
+    return json_response(
+        {
+            "period": f"{_short_date(from_, culture)} - {_short_date(end, culture)}",
+            "groups": groups,
+            "total": total,
+            "totalLabel": _currency(total, culture),
+        }
+    )
