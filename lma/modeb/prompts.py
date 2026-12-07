@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-MODEB_VERSION = "modeb-v3"
+MODEB_VERSION = "modeb-v4"
 
 MODEB_SYSTEM = """You migrate ONE legacy PHP endpoint to Python 3.12 + FastAPI, using only the
 tools you are given. The new code lives in a separate repo; you write only under app/.
@@ -29,6 +29,8 @@ Parity first (optimisation and bug fixes come later, as separate reviewed change
 
 7. Sessions, calls to other services and mail are behaviour too: when the spec has a
    `contract`, follow it (shared session store, same outbound calls, app.mail.send).
+   HTTPS calls keep certificate checks on. A case with `steps` is a login flow: the steps
+   go to the login endpoint first with one cookie jar; every step is compared too.
 
 Loop: read_spec, read the legacy files, write the module, check, replay, fix, until replay
 shows every visible case passing. Then reply with a short summary: what the endpoint does,

@@ -6,7 +6,10 @@ W3C trace ids (ASP.NET Core ProblemDetails `traceId`) are generated per request:
 Strict mode (B2, .NET sources): JSON numbers are compared as written (System.Text.Json
 writes a decimal with its scale: 2.50 is not 2.5), and only timestamps near the time of
 the request are masked, keeping their shape (T or space, fraction, 'Z'); timestamps that
-come from the seed must be identical."""
+come from the seed must be identical.
+
+A case with `steps` (a login flow: several requests, one cookie jar) is compared step by
+step with the same checks; a problem names the step it was found in."""
 
 from __future__ import annotations
 
@@ -100,17 +103,31 @@ def body_equal(
     return norm_text(a) == norm_text(b), "body"
 
 
-def _side(key: str, v: Any) -> Any:
+def _side(key: str, v: Any, keep_scheme: bool = True) -> Any:
     """Side effects compared as values: a missing session is an empty one; outbound calls
-    compare method, host, path, query and body (headers vary by HTTP client)."""
+    compare method, scheme, host, path, query and body (headers vary by HTTP client).
+    Recordings made before the scheme was recorded compare without it."""
     if key == "session_after":
         return {k: str(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else x
                 for k, x in (v or {}).items()}  # fmt: skip
+    if key == "outbound" and not keep_scheme:
+        return [{k: x for k, x in c.items() if k != "scheme"} for c in v or []]
     return v or []
+
+
+def _has_scheme(calls: Any) -> bool:
+    return any("scheme" in c for c in calls or [])
 
 
 def compare_case(rec: dict[str, Any], got: dict[str, Any], strict: bool = False) -> list[str]:
     out = []
+    if rec.get("steps"):
+        mine, theirs = rec["steps"], got.get("steps") or []
+        if len(theirs) != len(mine):
+            out.append(f"sequence: {len(theirs)} step(s) answered, recorded {len(mine)}")
+        for i, (a, b) in enumerate(zip(mine, theirs, strict=False), 1):
+            label = f"step {i} ({a.get('method')} {a.get('path')})"
+            out += [f"{label}: {x}" for x in compare_case(a, b, strict)]
     if rec["status"] != got["status"]:
         out.append(f"status {got['status']} != recorded {rec['status']}")
     if rec["content_type"] != got["content_type"]:
@@ -129,7 +146,8 @@ def compare_case(rec: dict[str, Any], got: dict[str, Any], strict: bool = False)
     ):
         if key not in rec:
             continue
-        if norm_json(_side(key, rec.get(key))) != norm_json(_side(key, got.get(key))):
+        keep = key != "outbound" or _has_scheme(rec.get(key))
+        if norm_json(_side(key, rec.get(key), keep)) != norm_json(_side(key, got.get(key), keep)):
             out.append(
                 f"{what} differs: got {json.dumps(got.get(key))[:300]}, "
                 f"recorded {json.dumps(rec.get(key))[:300]}"
@@ -142,6 +160,10 @@ def compare_case(rec: dict[str, Any], got: dict[str, Any], strict: bool = False)
     return out
 
 
+def _is_db(problem: str) -> bool:
+    return problem.startswith("database") or ": database changes differ" in problem
+
+
 def compare_all(
     recorded: list[dict[str, Any]], replayed: list[dict[str, Any]], strict: bool = False
 ) -> dict[str, Any]:
@@ -150,8 +172,8 @@ def compare_all(
     for rec in recorded:
         got = by_id.get(rec["id"])
         problems = ["no response"] if got is None else compare_case(rec, got, strict)
-        response_ok = got is not None and not any(not p.startswith("database") for p in problems)
-        db_ok = got is not None and not any(p.startswith("database") for p in problems)
+        response_ok = got is not None and not any(not _is_db(p) for p in problems)
+        db_ok = got is not None and not any(_is_db(p) for p in problems)
         cases.append(
             {
                 "id": rec["id"],

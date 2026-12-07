@@ -4,10 +4,11 @@ backend here if the client keeps PHP sessions elsewhere (Redis, memcached, datab
 
 import os
 import re
+import secrets
 from pathlib import Path
 from typing import Any
 
-from fastapi import Request
+from fastapi import Request, Response
 
 COOKIE = "PHPSESSID"
 _SID = re.compile(r"^[A-Za-z0-9,-]{1,128}$")
@@ -57,9 +58,15 @@ def _ser(v: Any) -> bytes:
     return b's:%d:"' % len(raw) + raw + b'";'
 
 
+def _sid(request: Request) -> str:
+    """The session id of this request: one set earlier in this request wins."""
+    state = getattr(request, "state", None)
+    return str(getattr(state, "lma_sid", "") or request.cookies.get(COOKIE, ""))
+
+
 def load(request: Request) -> dict[str, Any]:
     """$_SESSION for this request ({} when there is no session)."""
-    f = _file(request.cookies.get(COOKIE, ""))
+    f = _file(_sid(request))
     if f is None or not f.is_file():
         return {}
     b, out, i = f.read_bytes(), {}, 0
@@ -69,8 +76,28 @@ def load(request: Request) -> dict[str, Any]:
     return out
 
 
-def save(request: Request, data: dict[str, Any]) -> None:
-    """Write $_SESSION back (call it when the legacy code changes the session)."""
-    f = _file(request.cookies.get(COOKIE, ""))
+def _new_id(request: Request, response: Response) -> str:
+    sid = secrets.token_hex(13)  # 26 characters, like PHP's default ids
+    request.state.lma_sid = sid
+    response.set_cookie(COOKIE, sid, path="/")
+    return sid
+
+
+def save(request: Request, data: dict[str, Any], response: Response | None = None) -> None:
+    """Write $_SESSION back (call it when the legacy code changes the session). Without a
+    session cookie, `response` gets a new session id, as PHP's session_start does."""
+    sid = _sid(request)
+    if _file(sid) is None and response is not None:
+        sid = _new_id(request, response)
+    f = _file(sid)
     if f is not None:
         f.write_bytes(b"".join(k.encode() + b"|" + _ser(v) for k, v in data.items()))
+
+
+def regenerate(request: Request, response: Response) -> None:
+    """session_regenerate_id(true): the data moves to a new id, the old file is removed."""
+    data, old = load(request), _file(_sid(request))
+    _new_id(request, response)
+    save(request, data)
+    if old is not None and old.is_file():
+        old.unlink()
