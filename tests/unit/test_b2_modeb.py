@@ -91,8 +91,13 @@ def test_method_params_and_binding_sources() -> None:
 
 def test_reach_follows_interfaces_to_implementations(core: tuple[Any, IRGraph]) -> None:
     _, g = core
-    got = reach(g, f"Function:{REPO}:OrdersApi.Controllers.QuoteController::Get")
-    assert f"Function:{REPO}:OrdersApi.Services.Pricing::Quote" in got  # DI: IPricing -> Pricing
+    got = reach(
+        g,
+        f"Function:{REPO}:OrdersApi.Controllers.QuoteController::Get(decimal,int,decimal,decimal)",
+    )
+    assert (
+        f"Function:{REPO}:OrdersApi.Services.Pricing::Quote(decimal,int,decimal,decimal)" in got
+    )  # DI: IPricing -> Pricing
 
 
 def test_spec_quote(core: tuple[Any, IRGraph]) -> None:

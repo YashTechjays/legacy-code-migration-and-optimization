@@ -26,6 +26,18 @@ from lma.ir import EdgeKind, IRGraph
 STATUSES = ("confirmed", "contradicted", "unverifiable")
 
 
+def method_group(method_id: str) -> str:
+    """'Ns.Type::Method(int,string)' -> 'Ns.Type::Method' (C# overload ids, protocol 2).
+    Generic and explicit-interface forms ('Get<T>(int)', 'IFoo.Bar(int)') -> plain name."""
+    head, sep, sig = method_id.partition("::")
+    if not sep:
+        return method_id
+    name = sig.split("(", 1)[0]
+    if not name.startswith("."):  # .ctor / .cctor keep their dot
+        name = name.rsplit(".", 1)[-1]
+    return f"{head}::{name.split('<', 1)[0]}"
+
+
 @dataclass
 class EdgeCheck:
     src: str
@@ -47,6 +59,9 @@ class CompilerCheck:
     unresolved_resolvable: list[dict[str, Any]] = field(default_factory=list)
     unresolved_total: int = 0
     not_checked: dict[str, int] = field(default_factory=dict)
+    # edges the syntax scan could not bind and chose by argument count ("arity") or listed
+    # as one of several candidates ("ambiguous"), with their verdicts (also in `counts`)
+    by_binding: dict[str, dict[str, int]] = field(default_factory=dict)
 
     @property
     def confirmed_share(self) -> float | None:
@@ -96,12 +111,21 @@ def check_calls(g: IRGraph, repo: str, semantic: dict[str, Any]) -> CompilerChec
             status = "contradicted"
             where = "external " if other[0]["status"] == "ext" else ""
             detail = f"resolves to {where}{other[0]['target']}"
+            if other[0]["status"] == "src" and method_group(other[0]["target"]) == method_group(
+                target
+            ):
+                detail += " (another overload of the same method)"
         elif ev is not None and ev.path not in compiled:
             status, detail = "unverifiable", "file is in no compiled project"
         else:
             status, detail = "unverifiable", "the call does not bind (missing reference?)"
         res.checked += 1
         res.counts[status] += 1
+        binding = str(e.props.get("binding") or "bound")
+        if binding != "bound":  # the syntax scan did not bind it: arity / ambiguous candidates
+            by = res.by_binding.setdefault(binding, dict.fromkeys(STATUSES, 0))
+            by[status] += 1
+            detail = f"{detail}; graph binding: {binding}".lstrip("; ")
         res.edges.append(
             EdgeCheck(
                 e.src, e.dst, status, ev.path if ev else None, ev.line_start if ev else None, detail

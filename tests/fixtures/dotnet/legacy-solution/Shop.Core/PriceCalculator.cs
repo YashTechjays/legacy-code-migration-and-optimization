@@ -14,7 +14,13 @@ namespace Shop.Core
 
         public decimal Round(decimal amount)
         {
-            return Math.Round(amount, 2, MidpointRounding.AwayFromZero);
+            return Round(amount, 2);
+        }
+
+        // An overload of Round: its own graph node, with its own lines.
+        public decimal Round(decimal amount, int digits)
+        {
+            return Math.Round(amount, digits, MidpointRounding.AwayFromZero);
         }
     }
 }

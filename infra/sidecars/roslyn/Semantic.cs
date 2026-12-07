@@ -6,6 +6,8 @@
 // Out: per project, the external types each type and method references (for triage), how
 // many names bound, and every invocation with the method it resolves to (for graph
 // verification). Type names are metadata names (System.Collections.Generic.List`1).
+// Methods and in-source invocation targets are per overload: "Ns.Type::Method(int,string)",
+// the same id the syntax scan (Program.cs) gives the graph's Function nodes.
 using System.Reflection.Metadata;
 using System.Text.Json;
 using Microsoft.CodeAnalysis;
@@ -24,15 +26,16 @@ sealed record ExtInfo(string assembly, string origin, string? package, bool? net
 
 static class Semantic
 {
-    const int ProtocolVersion = 1;
+    const int PlanVersion = 1;  // the plan read on stdin
+    const int ProtocolVersion = 2;  // the output; 2: methods and call targets carry the overload signature
     static readonly JsonSerializerOptions Opts = new() { PropertyNameCaseInsensitive = true };
 
     public static int Run(TextReader input, Stream output)
     {
         var plan = JsonSerializer.Deserialize<Plan>(input.ReadToEnd(), Opts);
-        if (plan is null || plan.version != ProtocolVersion)
+        if (plan is null || plan.version != PlanVersion)
         {
-            Console.Error.WriteLine($"plan protocol {plan?.version}, expected {ProtocolVersion}");
+            Console.Error.WriteLine($"plan protocol {plan?.version}, expected {PlanVersion}");
             return 2;
         }
         var fwDir = Path.Combine(plan.refs_dir, plan.framework);
@@ -163,12 +166,7 @@ static class Semantic
                 foreach (var member in t.Members)
                 {
                     if (member is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax) continue;
-                    var mname = member switch
-                    {
-                        MethodDeclarationSyntax md => md.Identifier.ValueText,
-                        ConstructorDeclarationSyntax => ".ctor",
-                        _ => "",
-                    };
+                    var mname = member is BaseMethodDeclarationSyntax bm ? Extractor.MemberName(bm) : "";
                     if (member is not BaseMethodDeclarationSyntax m || mname == "")
                     {
                         Collect(member, model, comp, memberExt, counter);
@@ -176,11 +174,12 @@ static class Semantic
                     }
                     var mext = new SortedSet<string>(StringComparer.Ordinal);
                     Collect(m, model, comp, mext, counter);
-                    methods.Add(new { name = mname, line_start = Line(m), line_end = EndLine(m), ext = mext.ToList() });
+                    var sig = model.GetDeclaredSymbol(m) is IMethodSymbol ds ? Extractor.Signature(ds) : $"{mname}(?)";
+                    methods.Add(new { name = mname, signature = sig, line_start = Line(m), line_end = EndLine(m), ext = mext.ToList() });
                     SyntaxNode? body = (SyntaxNode?)m.Body ?? m.ExpressionBody;
                     if (body is null) continue;
                     foreach (var inv in body.DescendantNodes().OfType<InvocationExpressionSyntax>())
-                        invocations.Add(Invocation(inv, model, $"{qtype}::{mname}", tree.FilePath));
+                        invocations.Add(Invocation(inv, model, $"{qtype}::{sig}", tree.FilePath));
                 }
                 types.Add(new
                 {
@@ -222,7 +221,7 @@ static class Semantic
             if (def.DeclaringSyntaxReferences.Length > 0)
             {
                 status = "src";
-                target = Extractor.QualifiedName(def);
+                target = Extractor.MethodId(def);  // the overload: "Ns.Type::M(int,string)"
                 targetPath = def.DeclaringSyntaxReferences[0].SyntaxTree.FilePath;
             }
             else

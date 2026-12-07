@@ -4,10 +4,15 @@ The sidecar (infra/sidecars/roslyn) does the parsing and the semantic work: call
 resolved to in-source methods, C# constants folded into SQL and URLs. This module only maps
 those facts onto the same IR the PHP adapter emits, so tools and agents see one graph:
 
-  File, Class, Function ("<Namespace>.<Type>::<Method>"), Endpoint (attribute routes from
-  Web API 2 / MVC 5 / ASP.NET Core, or conventional routes), DbTable, StoredProc;
-  CONTAINS, CALLS (static, in-source), EXPOSES, READS / WRITES, CALLS -> StoredProc;
-  raw HTTP calls for the cross-repo linker.
+  File, Class, Function (one per overload: id "<Namespace>.<Type>::<Method>(<param types>)",
+  name "<Namespace>.<Type>::<Method>", props.signature "<Method>(<param types>)"), Endpoint
+  (attribute routes from Web API 2 / MVC 5 / ASP.NET Core, or conventional routes), DbTable,
+  StoredProc; CONTAINS, CALLS (static, to the overload the compiler bound), EXPOSES,
+  READS / WRITES, CALLS -> StoredProc; raw HTTP calls for the cross-repo linker.
+
+A call the compiler could not bind (an argument's type needs a missing reference) goes to
+the one overload that accepts its argument count ("arity"); if several do, it gets a
+low-confidence CALLS edge to each ("ambiguous"), never one picked at random.
 """
 
 from __future__ import annotations
@@ -23,6 +28,7 @@ from lma.adapters.common import (
     endpoint_key,
     file_key,
     function_key,
+    overload_key,
 )
 from lma.adapters.php.adapter import Dyn, Lit, Part, RawHttp
 from lma.adapters.sql import PLACEHOLDER
@@ -231,8 +237,8 @@ def convert(
     g = IRGraph()
     res = DotnetRepoResult(graph=g)
     st = dict.fromkeys(("cs_files", "parse_errors", "types", "methods", "calls_resolved",
-                        "calls_external", "routes", "sql_statements", "sql_tables",
-                        "http_calls", "ef_usages"), 0)  # fmt: skip
+                        "calls_ambiguous", "calls_external", "routes", "sql_statements",
+                        "sql_tables", "http_calls", "ef_usages"), 0)  # fmt: skip
     hashes = content_hashes or {}
     roots = list(web_roots or [""])
     # Entity Framework: entity -> table from ToTable("X") / [Table("X")]; usages resolved last
@@ -274,18 +280,18 @@ def convert(
             for m in t["methods"]:
                 st["methods"] += 1
                 qname = f"{qtype}::{m['name']}"
-                fn = Node(kind=NodeKind.FUNCTION, key=function_key(repo, qname), name=qname,
+                fn = Node(kind=NodeKind.FUNCTION,
+                          key=overload_key(repo, qtype, m["signature"]), name=qname,
                           repo=repo, path=path, line_start=m["line_start"],
                           line_end=m["line_end"], commit_sha=commit_sha,
-                          props={"language": "csharp", "parameters": m["parameters"],
+                          props={"language": "csharp", "signature": m["signature"],
+                                 "parameters": m["parameters"],
                                  "external_calls": m["external_calls"]})  # fmt: skip
-                g.add_node(fn)
+                fn = g.add_node(fn)
                 g.add_edge(Edge(kind=EdgeKind.CONTAINS, src=cnode.uid, dst=fn.uid))
                 for c in m["calls"]:  # semantic model: targets are in this repo's source
                     st["calls_resolved"] += 1
-                    target = f"Function:{function_key(repo, c['target'])}"
-                    g.add_edge(Edge(kind=EdgeKind.CALLS, src=fn.uid, dst=target,
-                                    evidence=ev(c["line"])))  # fmt: skip
+                    _add_call(g, fn.uid, repo, c, ev(c["line"]), st)
                 st["calls_external"] += len(m["external_calls"])
                 for q in m["sql"]:
                     st["sql_statements"] += 1
@@ -328,5 +334,43 @@ def convert(
             del g.edges[key]
             st["calls_resolved"] -= 1
             st["calls_external"] += 1
+    _mark_overloads(g, repo)
     res.stats = st
     return res
+
+
+def _add_call(
+    g: IRGraph, src: str, repo: str, c: dict[str, Any], evidence: Evidence, st: dict[str, int]
+) -> None:
+    """CALLS to the overload the compiler bound; to each candidate when it could not choose."""
+    if c.get("target"):
+        props: dict[str, PropValue] = {}
+        if c.get("binding", "bound") != "bound":
+            props["binding"] = str(c["binding"])  # "arity": the only overload that fits
+        dst = f"Function:{function_key(repo, c['target'])}"
+        e = g.add_edge(Edge(kind=EdgeKind.CALLS, src=src, dst=dst, evidence=evidence, props=props))
+        if e.props.get("binding") == "ambiguous" or (e.props.get("binding") and not props):
+            # the same edge is firmer at another call site: keep the firmest binding
+            e.props.pop("candidates", None)
+            e.props.pop("binding")
+            e.props.update(props)
+        return
+    cands = [str(x) for x in c.get("candidates") or []]
+    st["calls_ambiguous"] += 1
+    for target in cands:
+        dst = f"Function:{function_key(repo, target)}"
+        g.add_edge(Edge(kind=EdgeKind.CALLS, src=src, dst=dst, confidence=Confidence.DYNAMIC,
+                        evidence=evidence,
+                        props={"binding": "ambiguous", "candidates": len(cands)}))  # fmt: skip
+
+
+def _mark_overloads(g: IRGraph, repo: str) -> None:
+    """props.overloads = how many overloads share the node's name (only when more than one)."""
+    groups: dict[str, list[Node]] = {}
+    for n in g.by_kind(NodeKind.FUNCTION):
+        if n.repo == repo:
+            groups.setdefault(n.name, []).append(n)
+    for nodes in groups.values():
+        if len(nodes) > 1:
+            for n in nodes:
+                n.props["overloads"] = len(nodes)

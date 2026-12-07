@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "files": [
   {
    "path": "Controllers/OrdersController.cs",
@@ -28,6 +28,7 @@
      "methods": [
       {
        "name": "Get",
+       "signature": "Get(int)",
        "line_start": 12,
        "line_end": 17,
        "is_public": true,
@@ -53,7 +54,9 @@
        ],
        "calls": [
         {
-         "target": "LegacyOrders.Data.OrderRepository::Find",
+         "target": "LegacyOrders.Data.OrderRepository::Find(int)",
+         "binding": "bound",
+         "candidates": [],
          "line": 15
         }
        ],
@@ -66,6 +69,7 @@
       },
       {
        "name": "Create",
+       "signature": "Create(OrderDto)",
        "line_start": 19,
        "line_end": 25,
        "is_public": true,
@@ -91,11 +95,15 @@
        ],
        "calls": [
         {
-         "target": "LegacyOrders.Data.OrderRepository::Insert",
+         "target": "LegacyOrders.Data.OrderRepository::Insert(OrderDto)",
+         "binding": "bound",
+         "candidates": [],
          "line": 22
         },
         {
-         "target": "LegacyOrders.Services.BillingClient::RequestInvoice",
+         "target": "LegacyOrders.Services.BillingClient::RequestInvoice(int)",
+         "binding": "bound",
+         "candidates": [],
          "line": 23
         }
        ],
@@ -129,6 +137,7 @@
      "methods": [
       {
        "name": "Monthly",
+       "signature": "Monthly()",
        "line_start": 10,
        "line_end": 14,
        "is_public": true,
@@ -137,7 +146,9 @@
        "parameters": [],
        "calls": [
         {
-         "target": "LegacyOrders.Data.ReportData::Monthly",
+         "target": "LegacyOrders.Data.ReportData::Monthly(int)",
+         "binding": "bound",
+         "candidates": [],
          "line": 12
         }
        ],
@@ -169,6 +180,7 @@
      "methods": [
       {
        "name": "Open",
+       "signature": "Open()",
        "line_start": 9,
        "line_end": 14,
        "is_public": true,
@@ -185,6 +197,7 @@
       },
       {
        "name": "Fill",
+       "signature": "Fill(SqlCommand)",
        "line_start": 16,
        "line_end": 21,
        "is_public": true,
@@ -214,6 +227,7 @@
      "methods": [
       {
        "name": "From",
+       "signature": "From(SqlDataReader)",
        "line_start": 29,
        "line_end": 29,
        "is_public": true,
@@ -249,6 +263,7 @@
      "methods": [
       {
        "name": "Find",
+       "signature": "Find(int)",
        "line_start": 10,
        "line_end": 17,
        "is_public": true,
@@ -259,11 +274,15 @@
        ],
        "calls": [
         {
-         "target": "LegacyOrders.Data.Db::Open",
+         "target": "LegacyOrders.Data.Db::Open()",
+         "binding": "bound",
+         "candidates": [],
          "line": 12
         },
         {
-         "target": "LegacyOrders.Data.OrderDto::From",
+         "target": "LegacyOrders.Data.OrderDto::From(SqlDataReader)",
+         "binding": "arity",
+         "candidates": [],
          "line": 15
         }
        ],
@@ -283,6 +302,7 @@
       },
       {
        "name": "Insert",
+       "signature": "Insert(OrderDto)",
        "line_start": 19,
        "line_end": 26,
        "is_public": true,
@@ -293,7 +313,9 @@
        ],
        "calls": [
         {
-         "target": "LegacyOrders.Data.Db::Open",
+         "target": "LegacyOrders.Data.Db::Open()",
+         "binding": "bound",
+         "candidates": [],
          "line": 22
         }
        ],
@@ -312,6 +334,7 @@
       },
       {
        "name": "Purge",
+       "signature": "Purge(string)",
        "line_start": 28,
        "line_end": 32,
        "is_public": true,
@@ -322,7 +345,9 @@
        ],
        "calls": [
         {
-         "target": "LegacyOrders.Data.Db::Open",
+         "target": "LegacyOrders.Data.Db::Open()",
+         "binding": "bound",
+         "candidates": [],
          "line": 31
         }
        ],
@@ -360,6 +385,7 @@
      "methods": [
       {
        "name": "Monthly",
+       "signature": "Monthly(int)",
        "line_start": 8,
        "line_end": 14,
        "is_public": true,
@@ -370,11 +396,15 @@
        ],
        "calls": [
         {
-         "target": "LegacyOrders.Data.Db::Open",
+         "target": "LegacyOrders.Data.Db::Open()",
+         "binding": "bound",
+         "candidates": [],
          "line": 10
         },
         {
-         "target": "LegacyOrders.Data.Db::Fill",
+         "target": "LegacyOrders.Data.Db::Fill(SqlCommand)",
+         "binding": "bound",
+         "candidates": [],
          "line": 13
         }
        ],
@@ -414,6 +444,7 @@
      "methods": [
       {
        "name": "OnModelCreating",
+       "signature": "OnModelCreating(DbModelBuilder)",
        "line_start": 13,
        "line_end": 16,
        "is_public": false,
@@ -517,6 +548,7 @@
      "methods": [
       {
        "name": "Page_Load",
+       "signature": "Page_Load(object,EventArgs)",
        "line_start": 10,
        "line_end": 12,
        "is_public": false,
@@ -534,6 +566,7 @@
       },
       {
        "name": "btnPay_Click",
+       "signature": "btnPay_Click(object,EventArgs)",
        "line_start": 14,
        "line_end": 17,
        "is_public": false,
@@ -545,7 +578,9 @@
        ],
        "calls": [
         {
-         "target": "LegacyOrders.Services.OrderService::PlaceOrder",
+         "target": "LegacyOrders.Services.OrderService::PlaceOrder(int)",
+         "binding": "bound",
+         "candidates": [],
          "line": 16
         }
        ],
@@ -575,6 +610,7 @@
      "methods": [
       {
        "name": "RequestInvoice",
+       "signature": "RequestInvoice(int)",
        "line_start": 10,
        "line_end": 14,
        "is_public": true,
@@ -627,6 +663,7 @@
      "methods": [
       {
        "name": "PlaceOrder",
+       "signature": "PlaceOrder(int)",
        "line_start": 10,
        "line_end": 11,
        "is_public": false,
@@ -671,6 +708,7 @@
      "methods": [
       {
        "name": "PlaceOrder",
+       "signature": "PlaceOrder(int)",
        "line_start": 12,
        "line_end": 21,
        "is_public": true,
@@ -717,6 +755,7 @@
       },
       {
        "name": "Dispose",
+       "signature": "Dispose()",
        "line_start": 23,
        "line_end": 26,
        "is_public": true,
@@ -752,6 +791,7 @@
      "methods": [
       {
        "name": "Refresh",
+       "signature": "Refresh()",
        "line_start": 6,
        "line_end": 8,
        "is_public": true,

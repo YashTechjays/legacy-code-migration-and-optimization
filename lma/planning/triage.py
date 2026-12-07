@@ -18,7 +18,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from lma.adapters.common import function_key
+from lma.adapters.common import overload_key
 from lma.adapters.dotnet.projects import ProjectInfo
 from lma.paths.b1_dotnet10.rules import SEVERITY, TriageRules
 
@@ -176,7 +176,7 @@ def _one(
         )
         for m in t["methods"]:
             tags = tags_of(m["ext"]) | decl | ftags
-            fid = f"Function:{function_key(repo, t['name'] + '::' + m['name'])}"
+            fid = f"Function:{overload_key(repo, t['name'], m['signature'])}"  # the overload
             function_tags.setdefault(fid, set()).update(tags)
             units.append(
                 _Unit(t["path"], m["line_start"], m["line_end"], frozenset(tags), "method")

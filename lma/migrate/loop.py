@@ -52,7 +52,7 @@ Playbook = Callable[[Unit, list[str], list[str]], list[str]]
 Log = Callable[[str, dict[str, Any]], None]
 
 
-def sidecar_indexer(image: str = "lma-roslyn:1") -> MethodIndexer:
+def sidecar_indexer(image: str | None = None) -> MethodIndexer:
     """Method index from the Roslyn sidecar (syntax mode) over the unit's folder only."""
 
     def index(repo: Path, folder: str, files: list[str]) -> dict[str, int]:

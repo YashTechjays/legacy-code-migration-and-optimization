@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "files": [
   {
    "path": "Shop.Core/DiscountPolicy.cs",
@@ -17,6 +17,7 @@
      "methods": [
       {
        "name": "Apply",
+       "signature": "Apply(PriceCalculator,decimal)",
        "line_start": 5,
        "line_end": 9,
        "is_public": true,
@@ -28,7 +29,9 @@
        ],
        "calls": [
         {
-         "target": "Shop.Core.PriceCalculator::Round",
+         "target": "Shop.Core.PriceCalculator::Round(decimal)",
+         "binding": "bound",
+         "candidates": [],
          "line": 8
         }
        ],
@@ -62,7 +65,7 @@
   },
   {
    "path": "Shop.Core/PriceCalculator.cs",
-   "lines": 21,
+   "lines": 27,
    "parse_errors": 0,
    "types": [
     {
@@ -70,12 +73,13 @@
      "namespace": "Shop.Core",
      "kind": "class",
      "line_start": 7,
-     "line_end": 19,
+     "line_end": 25,
      "bases": [],
      "attributes": [],
      "methods": [
       {
        "name": "Total",
+       "signature": "Total(Order)",
        "line_start": 9,
        "line_end": 13,
        "is_public": true,
@@ -86,7 +90,9 @@
        ],
        "calls": [
         {
-         "target": "Shop.Core.DiscountPolicy::Apply",
+         "target": "Shop.Core.DiscountPolicy::Apply(PriceCalculator,decimal)",
+         "binding": "arity",
+         "candidates": [],
          "line": 12
         }
        ],
@@ -99,6 +105,7 @@
       },
       {
        "name": "Round",
+       "signature": "Round(decimal)",
        "line_start": 15,
        "line_end": 18,
        "is_public": true,
@@ -106,6 +113,31 @@
        "attributes": [],
        "parameters": [
         "amount"
+       ],
+       "calls": [
+        {
+         "target": "Shop.Core.PriceCalculator::Round(decimal,int)",
+         "binding": "bound",
+         "candidates": [],
+         "line": 17
+        }
+       ],
+       "external_calls": [],
+       "http": [],
+       "sql": [],
+       "ef": []
+      },
+      {
+       "name": "Round",
+       "signature": "Round(decimal,int)",
+       "line_start": 21,
+       "line_end": 24,
+       "is_public": true,
+       "is_static": false,
+       "attributes": [],
+       "parameters": [
+        "amount",
+        "digits"
        ],
        "calls": [],
        "external_calls": [
@@ -136,6 +168,7 @@
      "methods": [
       {
        "name": "Slug",
+       "signature": "Slug(string)",
        "line_start": 5,
        "line_end": 8,
        "is_public": true,
@@ -175,6 +208,7 @@
      "methods": [
       {
        "name": "ConnectionString",
+       "signature": "ConnectionString()",
        "line_start": 9,
        "line_end": 12,
        "is_public": false,
@@ -189,6 +223,7 @@
       },
       {
        "name": "Save",
+       "signature": "Save(Order)",
        "line_start": 14,
        "line_end": 25,
        "is_public": true,
@@ -199,7 +234,9 @@
        ],
        "calls": [
         {
-         "target": "Shop.Data.OrderStore::ConnectionString",
+         "target": "Shop.Data.OrderStore::ConnectionString()",
+         "binding": "bound",
+         "candidates": [],
          "line": 16
         }
        ],
@@ -220,6 +257,7 @@
       },
       {
        "name": "Total",
+       "signature": "Total(int)",
        "line_start": 27,
        "line_end": 36,
        "is_public": true,
@@ -230,7 +268,9 @@
        ],
        "calls": [
         {
-         "target": "Shop.Data.OrderStore::ConnectionString",
+         "target": "Shop.Data.OrderStore::ConnectionString()",
+         "binding": "bound",
+         "candidates": [],
          "line": 29
         }
        ],
@@ -277,6 +317,7 @@
      "methods": [
       {
        "name": "GetTotal",
+       "signature": "GetTotal(int)",
        "line_start": 8,
        "line_end": 9,
        "is_public": false,
@@ -321,6 +362,7 @@
      "methods": [
       {
        "name": "GetTotal",
+       "signature": "GetTotal(int)",
        "line_start": 9,
        "line_end": 17,
        "is_public": true,
@@ -331,7 +373,9 @@
        ],
        "calls": [
         {
-         "target": "Shop.Data.OrderStore::Total",
+         "target": "Shop.Data.OrderStore::Total(int)",
+         "binding": "bound",
+         "candidates": [],
          "line": 11
         }
        ],
@@ -363,6 +407,7 @@
      "methods": [
       {
        "name": "Page_Load",
+       "signature": "Page_Load(object,EventArgs)",
        "line_start": 13,
        "line_end": 21,
        "is_public": false,
@@ -374,15 +419,21 @@
        ],
        "calls": [
         {
-         "target": "Shop.Core.PriceCalculator::Total",
+         "target": "Shop.Core.PriceCalculator::Total(Order)",
+         "binding": "bound",
+         "candidates": [],
          "line": 16
         },
         {
-         "target": "Shop.Common.Text::Slug",
+         "target": "Shop.Common.Text::Slug(string)",
+         "binding": "arity",
+         "candidates": [],
          "line": 17
         },
         {
-         "target": "Shop.Data.OrderStore::Save",
+         "target": "Shop.Data.OrderStore::Save(Order)",
+         "binding": "bound",
+         "candidates": [],
          "line": 18
         }
        ],
@@ -416,6 +467,7 @@
      "methods": [
       {
        "name": "Slug",
+       "signature": "Slug(string)",
        "line_start": 5,
        "line_end": 8,
        "is_public": true,

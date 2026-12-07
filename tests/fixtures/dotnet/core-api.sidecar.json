@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "files": [
   {
    "path": "Controllers/CustomersController.cs",
@@ -34,6 +34,7 @@
      "methods": [
       {
        "name": ".ctor",
+       "signature": ".ctor(ICustomerStats)",
        "line_start": 12,
        "line_end": 12,
        "is_public": true,
@@ -50,6 +51,7 @@
       },
       {
        "name": "Stats",
+       "signature": "Stats(int,bool)",
        "line_start": 14,
        "line_end": 21,
        "is_public": true,
@@ -70,7 +72,9 @@
        ],
        "calls": [
         {
-         "target": "OrdersApi.Services.ICustomerStats::ForCustomer",
+         "target": "OrdersApi.Services.ICustomerStats::ForCustomer(int,bool)",
+         "binding": "bound",
+         "candidates": [],
          "line": 17
         }
        ],
@@ -120,6 +124,7 @@
      "methods": [
       {
        "name": ".ctor",
+       "signature": ".ctor(ShopDbContext,IPricing)",
        "line_start": 16,
        "line_end": 20,
        "is_public": true,
@@ -137,6 +142,7 @@
       },
       {
        "name": "Get",
+       "signature": "Get(int)",
        "line_start": 22,
        "line_end": 33,
        "is_public": true,
@@ -156,7 +162,9 @@
        ],
        "calls": [
         {
-         "target": "OrdersApi.Models.OrderDto::From",
+         "target": "OrdersApi.Models.OrderDto::From(Order)",
+         "binding": "arity",
+         "candidates": [],
          "line": 32
         }
        ],
@@ -180,6 +188,7 @@
       },
       {
        "name": "Create",
+       "signature": "Create(CreateOrderRequest)",
        "line_start": 35,
        "line_end": 70,
        "is_public": true,
@@ -197,11 +206,15 @@
        ],
        "calls": [
         {
-         "target": "OrdersApi.Services.IPricing::GrossUnit",
+         "target": "OrdersApi.Services.IPricing::GrossUnit(decimal,decimal)",
+         "binding": "arity",
+         "candidates": [],
          "line": 63
         },
         {
-         "target": "OrdersApi.Models.OrderDto::From",
+         "target": "OrdersApi.Models.OrderDto::From(Order)",
+         "binding": "bound",
+         "candidates": [],
          "line": 69
         }
        ],
@@ -284,6 +297,7 @@
      "methods": [
       {
        "name": ".ctor",
+       "signature": ".ctor(IPricing)",
        "line_start": 13,
        "line_end": 13,
        "is_public": true,
@@ -300,6 +314,7 @@
       },
       {
        "name": "Get",
+       "signature": "Get(decimal,int,decimal,decimal)",
        "line_start": 16,
        "line_end": 25,
        "is_public": true,
@@ -320,7 +335,9 @@
        ],
        "calls": [
         {
-         "target": "OrdersApi.Services.IPricing::Quote",
+         "target": "OrdersApi.Services.IPricing::Quote(decimal,int,decimal,decimal)",
+         "binding": "bound",
+         "candidates": [],
          "line": 24
         }
        ],
@@ -369,6 +386,7 @@
      "methods": [
       {
        "name": ".ctor",
+       "signature": ".ctor(ShopDbContext)",
        "line_start": 15,
        "line_end": 15,
        "is_public": true,
@@ -385,6 +403,7 @@
       },
       {
        "name": "Sales",
+       "signature": "Sales(DateTime,DateTime?,string)",
        "line_start": 18,
        "line_end": 49,
        "is_public": true,
@@ -541,6 +560,7 @@
      "methods": [
       {
        "name": ".ctor",
+       "signature": ".ctor(DbContextOptions<ShopDbContext>)",
        "line_start": 7,
        "line_end": 7,
        "is_public": true,
@@ -557,6 +577,7 @@
       },
       {
        "name": "OnModelCreating",
+       "signature": "OnModelCreating(ModelBuilder)",
        "line_start": 14,
        "line_end": 19,
        "is_public": false,
@@ -617,6 +638,7 @@
      "methods": [
       {
        "name": "From",
+       "signature": "From(Order)",
        "line_start": 16,
        "line_end": 26,
        "is_public": true,
@@ -693,6 +715,7 @@
      "methods": [
       {
        "name": "ForCustomer",
+       "signature": "ForCustomer(int,bool)",
        "line_start": 9,
        "line_end": 9,
        "is_public": false,
@@ -723,6 +746,7 @@
      "methods": [
       {
        "name": ".ctor",
+       "signature": ".ctor(IConfiguration)",
        "line_start": 17,
        "line_end": 18,
        "is_public": true,
@@ -741,6 +765,7 @@
       },
       {
        "name": "ForCustomer",
+       "signature": "ForCustomer(int,bool)",
        "line_start": 20,
        "line_end": 40,
        "is_public": true,
@@ -796,6 +821,7 @@
      "methods": [
       {
        "name": "Quote",
+       "signature": "Quote(decimal,int,decimal,decimal)",
        "line_start": 7,
        "line_end": 7,
        "is_public": false,
@@ -815,6 +841,7 @@
       },
       {
        "name": "GrossUnit",
+       "signature": "GrossUnit(decimal,decimal)",
        "line_start": 8,
        "line_end": 8,
        "is_public": false,
@@ -845,6 +872,7 @@
      "methods": [
       {
        "name": "Quote",
+       "signature": "Quote(decimal,int,decimal,decimal)",
        "line_start": 13,
        "line_end": 22,
        "is_public": true,
@@ -866,6 +894,7 @@
       },
       {
        "name": "GrossUnit",
+       "signature": "GrossUnit(decimal,decimal)",
        "line_start": 24,
        "line_end": 25,
        "is_public": true,

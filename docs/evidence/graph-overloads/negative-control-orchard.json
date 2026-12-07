@@ -1,0 +1,81 @@
+{
+ "project": "ovl-orchard",
+ "repos": {
+  "orchard": {
+   "baseline": {
+    "checked": 19303,
+    "counts": {
+     "confirmed": 18756,
+     "contradicted": 508,
+     "unverifiable": 39
+    },
+    "confirmed_share": 0.9717,
+    "contradicted_other_overload": 327,
+    "by_binding": {
+     "arity": {
+      "confirmed": 1499,
+      "contradicted": 14,
+      "unverifiable": 0
+     },
+     "ambiguous": {
+      "confirmed": 395,
+      "contradicted": 494,
+      "unverifiable": 37
+     }
+    }
+   },
+   "collapsed": {
+    "checked": 17926,
+    "counts": {
+     "confirmed": 14363,
+     "contradicted": 2312,
+     "unverifiable": 1251
+    },
+    "confirmed_share": 0.8012,
+    "contradicted_other_overload": 1695,
+    "by_binding": {
+     "arity": {
+      "confirmed": 1306,
+      "contradicted": 88,
+      "unverifiable": 78
+     },
+     "ambiguous": {
+      "confirmed": 92,
+      "contradicted": 222,
+      "unverifiable": 49
+     }
+    }
+   },
+   "sibling": {
+    "pool": 4644,
+    "moved": 190,
+    "verdicts": {
+     "contradicted": 190
+    },
+    "named_other_overload": 157
+   },
+   "old_check_on_collapsed": {
+    "checked": 17926,
+    "counts": {
+     "confirmed": 17886,
+     "contradicted": 24,
+     "unverifiable": 16
+    },
+    "confirmed_share": 0.9978,
+    "contradicted_other_overload": 0,
+    "by_binding": {
+     "arity": {
+      "confirmed": 1459,
+      "contradicted": 13,
+      "unverifiable": 0
+     },
+     "ambiguous": {
+      "confirmed": 338,
+      "contradicted": 11,
+      "unverifiable": 14
+     }
+    }
+   }
+  }
+ }
+}

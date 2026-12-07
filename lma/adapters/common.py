@@ -20,6 +20,12 @@ def function_key(repo: str, qname: str) -> str:
     return f"{repo}:{qname}"
 
 
+def overload_key(repo: str, qtype: str, signature: str) -> str:
+    """One C# overload: "<repo>:Ns.Type::Method(int,string)". The node's `name` stays
+    "Ns.Type::Method" (the method group); PHP has no overloads and keeps function_key."""
+    return function_key(repo, f"{qtype}::{signature}")
+
+
 def main_key(repo: str, path: str) -> str:
     return f"{repo}:{path}#main"
 

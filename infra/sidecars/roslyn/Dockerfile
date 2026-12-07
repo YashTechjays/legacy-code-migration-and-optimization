@@ -1,6 +1,6 @@
 # LMA Roslyn sidecar. Build: make roslyn. Run (what lma does):
-#   docker run --rm --network none -v <repo>:/src:ro lma-roslyn:1 /src          (syntax + in-source calls)
-#   docker run -i --rm --network none -v <repo>:/src:ro [-v <pkgs>:/pkgs:ro] lma-roslyn:1 --plan < plan.json
+#   docker run --rm --network none -v <repo>:/src:ro lma-roslyn:2 /src          (syntax + in-source calls)
+#   docker run -i --rm --network none -v <repo>:/src:ro [-v <pkgs>:/pkgs:ro] lma-roslyn:2 --plan < plan.json
 #                                                                              (semantic: per project, real references)
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /app

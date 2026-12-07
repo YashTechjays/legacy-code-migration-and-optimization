@@ -238,10 +238,13 @@ def reach(g: IRGraph, start: str, limit: int = 200) -> list[str]:
         if e.kind.value == "CALLS":
             calls.setdefault(e.src, []).append(e.dst)
     impls: dict[str, list[str]] = {}  # interface simple name -> class qualified names
+    by_name: dict[tuple[str | None, str], list[str]] = {}  # (repo, Type::Method) -> overloads
     for n in g.nodes.values():
         if n.kind.value == "Class":
             for b in n.props.get("bases") or []:  # type: ignore[union-attr]
                 impls.setdefault(str(b).split("<")[0].split(".")[-1], []).append(n.name)
+        elif n.kind.value == "Function":
+            by_name.setdefault((n.repo, n.name), []).append(n.uid)
     seen: list[str] = []
     todo = [start]
     while todo and len(seen) < limit:
@@ -250,10 +253,14 @@ def reach(g: IRGraph, start: str, limit: int = 200) -> list[str]:
             continue
         seen.append(f)
         todo += calls.get(f, [])
-        qname = g.nodes[f].name
-        cls, _, meth = qname.rpartition("::")
+        node = g.nodes[f]
+        cls, _, meth = node.name.rpartition("::")
+        sig = node.props.get("signature")
         for impl in impls.get(cls.split(".")[-1], []):
-            todo.append(f"Function:{g.nodes[f].repo}:{impl}::{meth}")
+            # the implementing overload has the interface method's signature; if it is not
+            # there (an explicit implementation, a generic base), take every overload
+            same = f"Function:{node.repo}:{impl}::{sig}" if sig else ""
+            todo += [same] if same in g.nodes else by_name.get((node.repo, f"{impl}::{meth}"), [])
     return seen
 
 

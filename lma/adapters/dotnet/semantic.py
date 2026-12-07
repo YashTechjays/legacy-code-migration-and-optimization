@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from lma.adapters.dotnet.projects import ProjectInfo, load_projects, parse_solution, semantic_plan
-from lma.adapters.dotnet.sidecar import image_id, run_semantic
+from lma.adapters.dotnet.sidecar import default_image, image_id, run_semantic
 from lma.ingest.inventory import commit_sha
 from lma.ingest.manifest import GitSource, Manifest, RepoSpec
 from lma.ingest.nuget import is_portable, package_dir
@@ -76,9 +76,10 @@ def analyse_repo(
     manifest: Manifest,
     spec: RepoSpec,
     solution: str | None = None,
-    image: str = "lma-roslyn:1",
+    image: str | None = None,
     use_cache: bool = True,
 ) -> DotnetAnalysis:
+    image = image or default_image()
     root = manifest.repo_root(spec)
     only = parse_solution(root, solution) if solution else None
     projects = load_projects(root, only)
