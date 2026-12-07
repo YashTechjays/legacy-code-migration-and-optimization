@@ -70,6 +70,10 @@ class Settings(BaseSettings):
     lma_winhost_max_minutes: int = 120  # server-side auto-delete (--max-run-duration)
     lma_winhost_operator_cidr: str = ""  # default: this machine's public IP /32
     lma_winhost_usd_per_hour: float | None = None  # machine price, from the pricing page
+    # Embeddings: a local ONNX model (fastembed), CPU, offline after the one-time weight
+    # download into the cache folder. No code or summary text leaves the machine.
+    lma_embed_model: str = "BAAI/bge-small-en-v1.5"
+    lma_embed_cache: Path = Path.home() / ".cache" / "lma" / "fastembed"
 
 
 DEFAULT_NODE_WORKERS = {

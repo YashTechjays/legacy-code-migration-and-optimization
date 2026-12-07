@@ -8,6 +8,7 @@ reached by an UNRESOLVED edge, or as `external_calls` on the caller (builtins/un
 from __future__ import annotations
 
 import posixpath
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 
@@ -162,8 +163,19 @@ def _resolve_call(
             conf = Confidence.DYNAMIC  # conditional/duplicate declarations
     elif call.kind in ("static", "this", "new") and call.cls:
         t = syms.methods.get((_short(call.cls).lower(), call.name.lower()))
+        if t is None and call.kind == "new" and "\\" not in call.cls:
+            # PHP 4 style constructor: a method named like its (non-namespaced) class runs
+            # on `new` when there is no __construct (PHP < 8).
+            short = _short(call.cls).lower()
+            t = syms.methods.get((short, short))
         targets = [t] if t else []
         if not targets and call.kind == "this":
+            targets, conf = _by_method_name(call.name, syms)
+    elif call.kind == "typed" and call.cls:
+        # $x = new C; $x->m(): C's own method, else (inherited / magic) the by-name rule
+        t = syms.methods.get((_short(call.cls).lower(), call.name.lower()))
+        targets = [t] if t else []
+        if not targets:
             targets, conf = _by_method_name(call.name, syms)
     elif call.kind == "method":
         targets, conf = _by_method_name(call.name, syms)
@@ -251,6 +263,13 @@ def _resolve_include(
     )
     g.add_node(placeholder)
     literal = all(isinstance(p, Lit | FileDir) for p in parts)
+    props = {
+        "reason": "include target not found" if literal else "dynamic include",
+        "target_kind": "File",
+        "raw": raw,
+    }
+    if not literal:
+        props["path_pattern"] = include_pattern(parts, file_dir)
     g.add_edge(
         Edge(
             kind=EdgeKind.UNRESOLVED,
@@ -258,14 +277,28 @@ def _resolve_include(
             dst=placeholder.uid,
             confidence=Confidence.DYNAMIC,
             evidence=evidence,
-            props={
-                "reason": "include target not found" if literal else "dynamic include",
-                "target_kind": "File",
-                "raw": raw,
-            },
+            props=props,
         )
     )
     stats.includes_unresolved += 1
+
+
+def include_pattern(parts: list[Part], file_dir: str) -> str:
+    """A glob for the files a dynamic include may load: literal text kept, every runtime
+    value a `*`. A leading unknown base (an unresolved constant) stays `*`; __DIR__ becomes
+    the including file's directory. Only a hint for grouping candidates, never an edge."""
+    out: list[str] = []
+    for i, p in enumerate(parts):
+        if isinstance(p, Lit):
+            out.append(p.text)
+        elif isinstance(p, FileDir) and i == 0:
+            base = file_dir
+            for _ in range(p.up):
+                base = posixpath.dirname(base)
+            out.append(base + "/" if base else "")
+        elif not out or out[-1] != "*":
+            out.append("*")
+    return re.sub(r"/{2,}", "/", "".join(out)).lstrip("/") or "*"
 
 
 def _include_target(parts: list[Part], file_dir: str, syms: RepoSymbols) -> str | None:

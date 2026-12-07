@@ -106,7 +106,7 @@ def is_fully_literal(parts: list[Part]) -> bool:
 
 # --- raw facts ----------------------------------------------------------------------------
 
-CallKind = Literal["function", "static", "this", "method", "new", "dynamic"]
+CallKind = Literal["function", "static", "this", "method", "typed", "new", "dynamic"]
 
 
 @dataclass
@@ -203,6 +203,8 @@ class _Scope:
     http_idx: list[int] = field(default_factory=list)
     request_vars: dict[str, str] = field(default_factory=dict)
     inputs: set[str] = field(default_factory=set)
+    # $var -> class names it is assigned with `new` in this scope; "?" = also assigned else
+    var_classes: dict[str, set[str]] = field(default_factory=dict)
 
 
 class _FileParser:
@@ -600,6 +602,9 @@ class _FileParser:
             self.add_call(scope, "dynamic", self.text(n), None, n)
         elif self.text(obj) == "$this" and scope.cls:
             self.add_call(scope, "this", self.text(name), scope.cls, n)
+        elif len(typed := scope.var_classes.get(self.text(obj), set())) == 1 and "?" not in typed:
+            # $x = new C(...); $x->m(): only `new C` is ever assigned to $x in this scope
+            self.add_call(scope, "typed", self.text(name), next(iter(typed)), n)
         else:
             self.add_call(scope, "method", self.text(name), None, n)
 
@@ -651,6 +656,13 @@ class _FileParser:
         left, right = n.child_by_field_name("left"), n.child_by_field_name("right")
         if left is None or right is None or left.type != "variable_name":
             return
+        cls = (
+            next((c for c in right.named_children if c.type in ("name", "qualified_name")), None)
+            if right.type == "object_creation_expression"
+            else None
+        )
+        kinds = scope.var_classes.setdefault(self.text(left), set())
+        kinds.add(self.text(cls).lstrip("\\") if cls is not None else "?")
         subs = [right] if right.type == "subscript_expression" else []
         for sub in subs + list(_descendants(right, "subscript_expression")):
             if sub.named_child_count >= 2 and sub.named_children[1].type == "string":

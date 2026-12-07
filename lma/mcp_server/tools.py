@@ -22,6 +22,8 @@ from lma.mcp_server.report_analysis import (
 )
 from lma.mcp_server.summary_tools import FEATURE_LIMIT, SummaryTools
 from lma.summarise.cache import SummaryStore
+from lma.summarise.embed import Embedder
+from lma.summarise.vectors import VectorStore
 
 MAX_SOURCE_LINES = 200
 MAX_TEXT_HITS = 25
@@ -112,12 +114,19 @@ def _out(results: Any, ev: list[dict[str, Any] | None], notes: list[str] | None 
 
 class GraphTools:
     def __init__(
-        self, store: GraphStore, project_id: str, summaries: SummaryStore | None = None
+        self,
+        store: GraphStore,
+        project_id: str,
+        summaries: SummaryStore | None = None,
+        vectors: VectorStore | None = None,
+        embedder: Embedder | None = None,
     ) -> None:
         self.store = store
         self.project = project_id
         self._roots: dict[str, Path] | None = None
         self._summaries = summaries
+        self._vectors = vectors
+        self._embedder = embedder
 
     # ---- helpers -------------------------------------------------------------------------
     async def repo_roots(self) -> dict[str, Path]:
@@ -583,6 +592,29 @@ class GraphTools:
     ) -> Result:  # fmt: skip
         """Business features (deterministic clusters, model-named) with cited rules."""
         return await self._summary_tools().list_features(repo, query, include_members, limit)
+
+    async def semantic_search(
+        self, query: str, level: str | None = None, repo: str | None = None, limit: int = 10
+    ) -> Result:
+        """Nearest embedded summaries / facts cards to a question (local model, cosine)."""
+        from lma.mcp_server.semantic_tools import SemanticTools, unavailable
+        from lma.summarise.embed import EmbedderUnavailable
+
+        if self._vectors is None or self._embedder is None:
+            from lma.config import get_settings, postgres_dsn
+            from lma.summarise.embed import local_embedder
+            from lma.summarise.vectors import PostgresVectorStore
+
+            s = get_settings()
+            try:
+                self._embedder = self._embedder or local_embedder(
+                    s.lma_embed_model, s.lma_embed_cache
+                )
+            except EmbedderUnavailable as e:
+                return unavailable(e)
+            self._vectors = self._vectors or PostgresVectorStore(postgres_dsn(s))
+        tools = SemanticTools(self.project, self._vectors, self._embedder)
+        return await tools.semantic_search(query, level, repo, limit)
 
     async def analyze_report(self, report_name: str) -> Result:
         """Why a report is slow and how to optimize it: dependency chain (report -> code ->

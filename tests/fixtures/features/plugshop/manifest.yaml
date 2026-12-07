@@ -1,0 +1,8 @@
+# A tiny osCommerce-shaped shop for the feature mapper v2 tests (our code, not a client's):
+# a bootstrap that loads a mailer library, a payment loader that includes plug-ins at runtime,
+# two checkout pages that share an include, and a configuration row that names a function.
+project: plugshop
+repos:
+  - {name: shop, source: {type: local, path: shop}, language: php}
+databases:
+  - {name: default, dialect: mysql, schema_files: [schema.sql]}

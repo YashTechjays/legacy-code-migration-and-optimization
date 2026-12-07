@@ -1,0 +1,123 @@
+{
+ "embed_runs": [
+  {
+   "run": "embed-feat-demo-20261207T202606Z.json",
+   "project": "feat-demo",
+   "model": {
+    "name": "BAAI/bge-small-en-v1.5",
+    "source": "Qdrant/bge-small-en-v1.5-onnx-Q",
+    "library": "fastembed 0.9.1",
+    "file": "model_optimized.onnx",
+    "sha256": "51f1bd0addd6e859e42c2c8021a5e5461385bb676a649f4b269aa445449f2431",
+    "dim": 384
+   },
+   "model_id": "BAAI/bge-small-en-v1.5@51f1bd0addd6",
+   "stats": {
+    "documents": 52,
+    "embedded": 52,
+    "unchanged": 0,
+    "deleted": 0,
+    "by_source": {
+     "function/summary": 21,
+     "module/summary": 8,
+     "feature/summary": 4,
+     "file/facts": 4,
+     "file/summary": 12,
+     "repo/summary": 3
+    },
+    "redactions": 0
+   },
+   "seconds": 6.4
+  },
+  {
+   "run": "embed-feat-oscommerce-20261207T202550Z.json",
+   "project": "feat-oscommerce",
+   "model": {
+    "name": "BAAI/bge-small-en-v1.5",
+    "source": "Qdrant/bge-small-en-v1.5-onnx-Q",
+    "library": "fastembed 0.9.1",
+    "file": "model_optimized.onnx",
+    "sha256": "51f1bd0addd6e859e42c2c8021a5e5461385bb676a649f4b269aa445449f2431",
+    "dim": 384
+   },
+   "model_id": "BAAI/bge-small-en-v1.5@51f1bd0addd6",
+   "stats": {
+    "documents": 3427,
+    "embedded": 3427,
+    "unchanged": 0,
+    "deleted": 0,
+    "by_source": {
+     "feature/feature": 105,
+     "feature/summary": 22,
+     "file/facts": 713,
+     "function/facts": 2587
+    },
+    "redactions": 80
+   },
+   "seconds": 290.8
+  },
+  {
+   "run": "embed-feat-oscommerce-20261207T202855Z.json",
+   "project": "feat-oscommerce",
+   "model": {
+    "name": "BAAI/bge-small-en-v1.5",
+    "source": "Qdrant/bge-small-en-v1.5-onnx-Q",
+    "library": "fastembed 0.9.1",
+    "file": "model_optimized.onnx",
+    "sha256": "51f1bd0addd6e859e42c2c8021a5e5461385bb676a649f4b269aa445449f2431",
+    "dim": 384
+   },
+   "model_id": "BAAI/bge-small-en-v1.5@51f1bd0addd6",
+   "stats": {
+    "documents": 3427,
+    "embedded": 0,
+    "unchanged": 3427,
+    "deleted": 0,
+    "by_source": {
+     "feature/feature": 105,
+     "feature/summary": 22,
+     "file/facts": 713,
+     "function/facts": 2587
+    },
+    "redactions": 80
+   },
+   "seconds": 2.5
+  }
+ ],
+ "feat_demo_summaries": {
+  "model": "claude-opus-5-5",
+  "stats": {
+   "units": 44,
+   "hits": 0,
+   "calls": 44,
+   "cost_usd": 1.4656284,
+   "calls_without_cost": 0,
+   "skipped_cap": 0,
+   "skipped_stale": 0,
+   "skipped_children": 0,
+   "not_cached": 0,
+   "failed": 0,
+   "redactions": 2,
+   "injection_units": [],
+   "claims_kept": 239,
+   "claims_dropped": 0,
+   "by_level": {
+    "function": {
+     "call": 21
+    },
+    "file": {
+     "call": 12
+    },
+    "module": {
+     "call": 8
+    },
+    "repo": {
+     "call": 3
+    }
+   },
+   "seconds": 103.2,
+   "errors": [],
+   "hit_rate": 0.0
+  }
+ }
+}

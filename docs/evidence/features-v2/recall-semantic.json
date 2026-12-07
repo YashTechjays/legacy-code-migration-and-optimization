@@ -1,0 +1,821 @@
+{
+ "k": 5,
+ "control": "none",
+ "model": {
+  "name": "BAAI/bge-small-en-v1.5",
+  "source": "Qdrant/bge-small-en-v1.5-onnx-Q",
+  "library": "fastembed 0.9.1",
+  "file": "model_optimized.onnx",
+  "sha256": "51f1bd0addd6e859e42c2c8021a5e5461385bb676a649f4b269aa445449f2431",
+  "dim": 384
+ },
+ "queries": 23,
+ "recall": {
+  "search_code": 0.478,
+  "semantic_search": 0.913,
+  "either": 0.913
+ },
+ "mrr_at_k": {
+  "search_code": 0.319,
+  "semantic_search": 0.797
+ },
+ "by_project": {
+  "feat-demo": {
+   "search_code": 0.8,
+   "semantic_search": 1.0,
+   "queries": 5
+  },
+  "feat-oscommerce": {
+   "search_code": 0.389,
+   "semantic_search": 0.889,
+   "queries": 18
+  }
+ },
+ "rows": [
+  {
+   "id": "osc-password-hash",
+   "project": "feat-oscommerce",
+   "query": "where are customer passwords hashed and checked",
+   "expect": [
+    "storefront/includes/functions/password_funcs.php",
+    "storefront/includes/classes/passwordhash.php",
+    "admin/includes/functions/password_funcs.php",
+    "admin/includes/classes/passwordhash.php"
+   ],
+   "search_code_rank": 1,
+   "search_code_top": [
+    "admin/includes/classes/passwordhash.php",
+    "admin/includes/modules/dashboard/d_customers.php",
+    "admin/includes/modules/dashboard/d_total_customers.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Customer.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/CustomerSearch.php"
+   ],
+   "semantic_rank": 1,
+   "semantic_top": [
+    "storefront/includes/classes/passwordhash.php",
+    "admin/includes/classes/passwordhash.php",
+    "storefront/password_reset.php",
+    "storefront/includes/functions/password_funcs.php",
+    "storefront/account_password.php"
+   ],
+   "semantic_sources": [
+    "facts",
+    "facts",
+    "facts",
+    "facts",
+    "feature"
+   ],
+   "semantic_notes": [],
+   "either_rank": 1
+  },
+  {
+   "id": "osc-cc-validation",
+   "project": "feat-oscommerce",
+   "query": "validate a credit card number",
+   "expect": [
+    "storefront/includes/classes/cc_validation.php"
+   ],
+   "search_code_rank": null,
+   "search_code_top": [
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Test/CreditCardNumbers.php",
+    "admin/includes/languages/english/orders.php",
+    "storefront/includes/languages/english/modules/payment/authorizenet_cc_aim.php",
+    "storefront/includes/languages/english/modules/payment/authorizenet_cc_dpm.php",
+    "storefront/includes/languages/english/modules/payment/braintree_cc.php"
+   ],
+   "semantic_rank": 3,
+   "semantic_top": [
+    "storefront/includes/modules/payment/braintree_cc/Braintree/CreditCard.php",
+    "storefront/includes/modules/payment/ipayment_cc.php",
+    "storefront/includes/classes/cc_validation.php",
+    "storefront/includes/modules/payment/authorizenet_cc_sim.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Customer.php"
+   ],
+   "semantic_sources": [
+    "facts",
+    "facts",
+    "facts",
+    "facts",
+    "facts"
+   ],
+   "semantic_notes": [],
+   "either_rank": 3
+  },
+  {
+   "id": "osc-email",
+   "project": "feat-oscommerce",
+   "query": "send an email to the customer",
+   "expect": [
+    "storefront/includes/classes/email.php",
+    "storefront/includes/functions/general.php",
+    "admin/includes/classes/email.php",
+    "admin/includes/functions/general.php"
+   ],
+   "search_code_rank": 4,
+   "search_code_top": [
+    "admin/includes/languages/english.php",
+    "admin/includes/languages/english/newsletters.php",
+    "storefront/includes/languages/english/tell_a_friend.php",
+    "admin/includes/classes/email.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/CustomerSearch.php"
+   ],
+   "semantic_rank": 2,
+   "semantic_top": [
+    "admin/includes/modules/newsletters/product_notification.php",
+    "admin/includes/classes/email.php",
+    "storefront/includes/classes/email.php",
+    "admin/includes/modules/newsletters/newsletter.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/CustomerSearch.php"
+   ],
+   "semantic_sources": [
+    "facts",
+    "facts",
+    "facts",
+    "facts",
+    "facts"
+   ],
+   "semantic_notes": [],
+   "either_rank": 4
+  },
+  {
+   "id": "osc-currency",
+   "project": "feat-oscommerce",
+   "query": "currency conversion and price formatting",
+   "expect": [
+    "storefront/includes/classes/currencies.php",
+    "admin/includes/classes/currencies.php"
+   ],
+   "search_code_rank": null,
+   "search_code_top": [
+    "admin/includes/modules/security_check/default_currency.php",
+    "storefront/includes/modules/header_tags/ht_google_adwords_conversion.php",
+    "admin/includes/languages/english/database_tables.php",
+    "admin/includes/application_top.php",
+    "admin/includes/languages/english/currencies.php"
+   ],
+   "semantic_rank": 1,
+   "semantic_top": [
+    "admin/includes/classes/currencies.php",
+    "storefront/includes/classes/currencies.php",
+    "storefront/includes/modules/header_tags/ht_google_adwords_conversion.php",
+    "storefront/includes/modules/payment/moneybookers.php",
+    "storefront/includes/modules/header_tags/ht_google_analytics.php"
+   ],
+   "semantic_sources": [
+    "facts",
+    "facts",
+    "facts",
+    "facts",
+    "facts"
+   ],
+   "semantic_notes": [],
+   "either_rank": 1
+  },
+  {
+   "id": "osc-basket",
+   "project": "feat-oscommerce",
+   "query": "items in the shopping basket kept for a customer",
+   "expect": [
+    "storefront/includes/classes/shopping_cart.php",
+    "admin/includes/classes/shopping_cart.php",
+    "storefront/shopping_cart.php"
+   ],
+   "search_code_rank": null,
+   "search_code_top": [
+    "admin/includes/database_tables.php",
+    "storefront/includes/database_tables.php",
+    "install/oscommerce.sql",
+    "admin/includes/modules/dashboard/d_customers.php",
+    "admin/includes/modules/dashboard/d_total_customers.php"
+   ],
+   "semantic_rank": 1,
+   "semantic_top": [
+    "storefront/includes/classes/shopping_cart.php",
+    "admin/includes/classes/shopping_cart.php",
+    "storefront/includes/modules/shipping/item.php",
+    "storefront/includes/modules/also_purchased_products.php",
+    "storefront/includes/functions/general.php"
+   ],
+   "semantic_sources": [
+    "facts",
+    "facts",
+    "facts",
+    "facts",
+    "facts"
+   ],
+   "semantic_notes": [],
+   "either_rank": 1
+  },
+  {
+   "id": "osc-sessions",
+   "project": "feat-oscommerce",
+   "query": "storing PHP sessions in the database",
+   "expect": [
+    "storefront/includes/functions/sessions.php",
+    "admin/includes/functions/sessions.php"
+   ],
+   "search_code_rank": null,
+   "search_code_top": [
+    "admin/includes/database_tables.php",
+    "storefront/includes/database_tables.php",
+    "admin/includes/modules/security_check/session_auto_start.php",
+    "admin/includes/modules/security_check/session_storage.php",
+    "admin/includes/languages/english/database_tables.php"
+   ],
+   "semantic_rank": 1,
+   "semantic_top": [
+    "storefront/includes/functions/sessions.php",
+    "admin/includes/functions/sessions.php",
+    "storefront/includes/database_tables.php",
+    "admin/includes/languages/english/modules/security_check/session_storage.php",
+    "admin/includes/modules/security_check/session_storage.php"
+   ],
+   "semantic_sources": [
+    "facts",
+    "facts",
+    "facts",
+    "facts",
+    "facts"
+   ],
+   "semantic_notes": [],
+   "either_rank": 1
+  },
+  {
+   "id": "osc-whos-online",
+   "project": "feat-oscommerce",
+   "query": "track which visitors are currently on the site",
+   "expect": [
+    "storefront/includes/functions/whos_online.php",
+    "admin/whos_online.php"
+   ],
+   "search_code_rank": null,
+   "search_code_top": [
+    "admin/includes/languages/english.php",
+    "admin/includes/languages/english/modules/dashboard/d_latest_addons.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/CustomerSearch.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/TransactionSearch.php",
+    "storefront/ext/modules/payment/sage_pay/errors.php"
+   ],
+   "semantic_rank": null,
+   "semantic_top": [
+    "storefront/includes/classes/navigation_history.php",
+    "storefront/includes/footer.php",
+    "storefront/cookie_usage.php",
+    "storefront/includes/functions/banner.php",
+    "storefront/includes/modules/header_tags/ht_google_analytics.php"
+   ],
+   "semantic_sources": [
+    "facts",
+    "facts",
+    "facts",
+    "facts",
+    "feature"
+   ],
+   "semantic_notes": [],
+   "either_rank": null
+  },
+  {
+   "id": "osc-backup",
+   "project": "feat-oscommerce",
+   "query": "admin backup of the database to a downloadable file",
+   "expect": [
+    "admin/backup.php"
+   ],
+   "search_code_rank": null,
+   "search_code_top": [
+    "admin/includes/modules/security_check/extended/admin_backup_file.php",
+    "admin/includes/languages/english/modules/security_check/extended/admin_backup_file.php",
+    "admin/includes/modules/security_check/extended/admin_backup_directory_listing.php",
+    "admin/includes/filenames.php",
+    "admin/includes/languages/english/modules/boxes/tools_database_tables.php"
+   ],
+   "semantic_rank": 4,
+   "semantic_top": [
+    "admin/includes/languages/english/backup.php",
+    "admin/backups/.htaccess",
+    "admin/includes/database_tables.php",
+    "admin/backup.php",
+    "admin/includes/languages/english/modules/security_check/extended/admin_backup_file.php"
+   ],
+   "semantic_sources": [
+    "facts",
+    "facts",
+    "facts",
+    "facts",
+    "facts"
+   ],
+   "semantic_notes": [],
+   "either_rank": 4
+  },
+  {
+   "id": "osc-invoice",
+   "project": "feat-oscommerce",
+   "query": "print an invoice for an order in the admin",
+   "expect": [
+    "admin/invoice.php",
+    "admin/packingslip.php"
+   ],
+   "search_code_rank": null,
+   "search_code_top": [
+    "admin/includes/classes/action_recorder.php",
+    "storefront/includes/modules/action_recorder/ar_admin_login.php",
+    "admin/includes/languages/english/orders.php",
+    "admin/includes/filenames.php",
+    "admin/includes/languages/english.php"
+   ],
+   "semantic_rank": 1,
+   "semantic_top": [
+    "admin/invoice.php",
+    "admin/includes/boxes/orders.php",
+    "admin/includes/classes/order.php",
+    "admin/includes/languages/english/invoice.php",
+    "storefront/includes/modules/payment/moneyorder.php"
+   ],
+   "semantic_sources": [
+    "facts",
+    "facts",
+    "facts",
+    "facts",
+    "feature"
+   ],
+   "semantic_notes": [],
+   "either_rank": 1
+  },
+  {
+   "id": "osc-password-reset",
+   "project": "feat-oscommerce",
+   "query": "customer forgot password and gets a reset link by email",
+   "expect": [
+    "storefront/password_forgotten.php",
+    "storefront/password_reset.php"
+   ],
+   "search_code_rank": null,
+   "search_code_top": [
+    "storefront/includes/languages/english/password_forgotten.php",
+    "storefront/includes/languages/english/password_reset.php",
+    "storefront/includes/modules/action_recorder/ar_reset_password.php",
+    "admin/includes/languages/english/modules/dashboard/d_total_customers.php",
+    "storefront/includes/filenames.php"
+   ],
+   "semantic_rank": 1,
+   "semantic_top": [
+    "storefront/password_reset.php",
+    "storefront/password_forgotten.php",
+    "storefront/includes/modules/action_recorder/ar_reset_password.php",
+    "storefront/includes/languages/english/password_reset.php",
+    "storefront/includes/languages/english/modules/action_recorder/ar_reset_password.php"
+   ],
+   "semantic_sources": [
+    "feature",
+    "facts",
+    "feature",
+    "facts",
+    "facts"
+   ],
+   "semantic_notes": [],
+   "either_rank": 1
+  },
+  {
+   "id": "osc-banners",
+   "project": "feat-oscommerce",
+   "query": "rotating banner advertisements and their view statistics",
+   "expect": [
+    "storefront/includes/functions/banner.php",
+    "admin/banner_manager.php",
+    "admin/banner_statistics.php"
+   ],
+   "search_code_rank": 4,
+   "search_code_top": [
+    "admin/includes/languages/english/banner_statistics.php",
+    "admin/includes/filenames.php",
+    "admin/includes/languages/english/banner_manager.php",
+    "admin/banner_statistics.php",
+    "storefront/account_history.php"
+   ],
+   "semantic_rank": 1,
+   "semantic_top": [
+    "admin/banner_statistics.php",
+    "admin/popup_image.php",
+    "admin/includes/classes/phplot.php",
+    "admin/banner_manager.php",
+    "storefront/includes/functions/banner.php"
+   ],
+   "semantic_sources": [
+    "facts",
+    "feature",
+    "facts",
+    "feature",
+    "facts"
+   ],
+   "semantic_notes": [],
+   "either_rank": 4
+  },
+  {
+   "id": "osc-tax",
+   "project": "feat-oscommerce",
+   "query": "tax rate for a product depending on the customer's country and zone",
+   "expect": [
+    "storefront/includes/functions/general.php",
+    "admin/tax_rates.php",
+    "admin/geo_zones.php",
+    "admin/includes/functions/general.php"
+   ],
+   "search_code_rank": null,
+   "search_code_top": [
+    "admin/includes/languages/english/tax_rates.php",
+    "admin/includes/languages/english.php",
+    "admin/includes/filenames.php",
+    "admin/includes/languages/english/geo_zones.php",
+    "admin/includes/database_tables.php"
+   ],
+   "semantic_rank": 1,
+   "semantic_top": [
+    "storefront/includes/functions/general.php",
+    "admin/includes/functions/general.php",
+    "storefront/includes/modules/shipping/flat.php",
+    "storefront/includes/modules/shipping/zones.php",
+    "storefront/includes/modules/order_total/ot_tax.php"
+   ],
+   "semantic_sources": [
+    "facts",
+    "facts",
+    "summary",
+    "facts",
+    "facts"
+   ],
+   "semantic_notes": [],
+   "either_rank": 1
+  },
+  {
+   "id": "osc-reviews",
+   "project": "feat-oscommerce",
+   "query": "customers write reviews of products",
+   "expect": [
+    "storefront/product_reviews_write.php",
+    "storefront/product_reviews.php",
+    "storefront/reviews.php",
+    "storefront/product_reviews_info.php",
+    "admin/reviews.php"
+   ],
+   "search_code_rank": 3,
+   "search_code_top": [
+    "storefront/includes/filenames.php",
+    "storefront/includes/languages/english/product_reviews_write.php",
+    "storefront/product_reviews_write.php",
+    "admin/includes/languages/english/reviews.php",
+    "admin/includes/languages/english/customers.php"
+   ],
+   "semantic_rank": 1,
+   "semantic_top": [
+    "storefront/product_reviews_write.php",
+    "storefront/includes/languages/english/product_reviews_write.php",
+    "storefront/product_reviews_info.php",
+    "admin/customers.php",
+    "storefront/product_reviews.php"
+   ],
+   "semantic_sources": [
+    "facts",
+    "facts",
+    "feature",
+    "facts",
+    "facts"
+   ],
+   "semantic_notes": [],
+   "either_rank": 3
+  },
+  {
+   "id": "osc-checkout-process",
+   "project": "feat-oscommerce",
+   "query": "save the order and run the payment after the customer confirms checkout",
+   "expect": [
+    "storefront/checkout_process.php"
+   ],
+   "search_code_rank": null,
+   "search_code_top": [
+    "storefront/includes/languages/english/checkout_confirmation.php",
+    "storefront/includes/languages/english/modules/payment/pm2checkout.php",
+    "storefront/includes/languages/english/modules/payment/paypal_express.php",
+    "storefront/includes/languages/english/modules/payment/paypal_pro_payflow_ec.php",
+    "storefront/includes/languages/english/modules/payment/sofortueberweisung_direct.php"
+   ],
+   "semantic_rank": null,
+   "semantic_top": [
+    "storefront/includes/modules/payment/moneyorder.php",
+    "storefront/includes/classes/payment.php",
+    "storefront/includes/modules/payment/pm2checkout.php",
+    "storefront/includes/modules/payment/moneybookers.php",
+    "storefront/includes/modules/payment/inpay.php"
+   ],
+   "semantic_sources": [
+    "facts",
+    "facts",
+    "facts",
+    "facts",
+    "facts"
+   ],
+   "semantic_notes": [],
+   "either_rank": null
+  },
+  {
+   "id": "osc-action-recorder",
+   "project": "feat-oscommerce",
+   "query": "limit repeated failed login attempts",
+   "expect": [
+    "storefront/includes/classes/action_recorder.php",
+    "admin/includes/classes/action_recorder.php",
+    "admin/action_recorder.php",
+    "storefront/includes/modules/action_recorder/ar_admin_login.php",
+    "storefront/includes/modules/action_recorder/ar_reset_password.php",
+    "admin/login.php"
+   ],
+   "search_code_rank": 4,
+   "search_code_top": [
+    "storefront/includes/languages/english/modules/content/login/cm_paypal_login.php",
+    "admin/includes/modules/dashboard/d_admin_logins.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Exception/ValidationsFailed.php",
+    "storefront/includes/modules/action_recorder/ar_admin_login.php",
+    "storefront/includes/modules/content/login/cm_create_account_link.php"
+   ],
+   "semantic_rank": 1,
+   "semantic_top": [
+    "storefront/includes/modules/action_recorder/ar_admin_login.php",
+    "admin/includes/modules/security_check/extended/admin_backup_file.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Test/VenmoSdk.php",
+    "storefront/includes/modules/header_tags/ht_mailchimp_360/MCAPI.class.php",
+    "admin/includes/modules/security_check/extended/admin_backup_directory_listing.php"
+   ],
+   "semantic_sources": [
+    "summary",
+    "facts",
+    "facts",
+    "facts",
+    "facts"
+   ],
+   "semantic_notes": [],
+   "either_rank": 4
+  },
+  {
+   "id": "osc-newsletter",
+   "project": "feat-oscommerce",
+   "query": "newsletter subscription and sending newsletters",
+   "expect": [
+    "storefront/account_newsletters.php",
+    "admin/newsletters.php"
+   ],
+   "search_code_rank": null,
+   "search_code_top": [
+    "admin/includes/languages/english/newsletters.php",
+    "admin/includes/modules/newsletters/newsletter.php",
+    "admin/includes/modules/newsletters/product_notification.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Subscription.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/SubscriptionSearch.php"
+   ],
+   "semantic_rank": 4,
+   "semantic_top": [
+    "admin/includes/modules/newsletters/newsletter.php",
+    "admin/includes/modules/newsletters/product_notification.php",
+    "admin/includes/languages/english/modules/newsletters/newsletter.php",
+    "admin/newsletters.php",
+    "storefront/account_newsletters.php"
+   ],
+   "semantic_sources": [
+    "facts",
+    "summary",
+    "facts",
+    "facts",
+    "facts"
+   ],
+   "semantic_notes": [],
+   "either_rank": 4
+  },
+  {
+   "id": "osc-gzip",
+   "project": "feat-oscommerce",
+   "query": "compress the page output",
+   "expect": [
+    "storefront/includes/functions/gzip_compression.php"
+   ],
+   "search_code_rank": 1,
+   "search_code_top": [
+    "storefront/includes/functions/gzip_compression.php",
+    "admin/includes/classes/split_page_results.php",
+    "storefront/includes/classes/split_page_results.php",
+    "storefront/includes/modules/pages/tp_account.php",
+    "admin/includes/application_top.php"
+   ],
+   "semantic_rank": 1,
+   "semantic_top": [
+    "storefront/includes/functions/gzip_compression.php",
+    "admin/includes/classes/split_page_results.php",
+    "storefront/includes/footer.php",
+    "storefront/includes/classes/split_page_results.php",
+    "storefront/includes/languages/english/product_reviews_write.php"
+   ],
+   "semantic_sources": [
+    "facts",
+    "facts",
+    "facts",
+    "facts",
+    "facts"
+   ],
+   "semantic_notes": [],
+   "either_rank": 1
+  },
+  {
+   "id": "osc-paging",
+   "project": "feat-oscommerce",
+   "query": "split long result lists into pages",
+   "expect": [
+    "storefront/includes/classes/split_page_results.php",
+    "admin/includes/classes/split_page_results.php"
+   ],
+   "search_code_rank": 1,
+   "search_code_top": [
+    "admin/includes/classes/split_page_results.php",
+    "storefront/includes/classes/split_page_results.php",
+    "admin/includes/languages/english.php",
+    "storefront/includes/languages/english.php",
+    "admin/includes/modules/security_check/extended/admin_backup_directory_listing.php"
+   ],
+   "semantic_rank": 1,
+   "semantic_top": [
+    "storefront/includes/classes/split_page_results.php",
+    "admin/includes/classes/split_page_results.php",
+    "storefront/includes/functions/general.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Result/Error.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/ResourceCollection.php"
+   ],
+   "semantic_sources": [
+    "facts",
+    "facts",
+    "facts",
+    "facts",
+    "facts"
+   ],
+   "semantic_notes": [],
+   "either_rank": 1
+  },
+  {
+   "id": "demo-invoice",
+   "project": "feat-demo",
+   "query": "who creates invoices for orders",
+   "expect": [
+    "billing-api/api/invoice.php"
+   ],
+   "search_code_rank": 1,
+   "search_code_top": [
+    "billing-api/api/invoice.php",
+    "billing-api/.htaccess",
+    "shop-web/checkout.php",
+    "shop-web/lib/billing.php",
+    "shop-web/lib/notify.php"
+   ],
+   "semantic_rank": 1,
+   "semantic_top": [
+    "billing-api/api/invoice.php",
+    "shop-web/lib/billing.php",
+    "shop-web/checkout.php",
+    "billing-api/.htaccess",
+    "reports/web/monthly_revenue.php"
+   ],
+   "semantic_sources": [
+    "summary",
+    "summary",
+    "summary",
+    "summary",
+    "summary"
+   ],
+   "semantic_notes": [],
+   "either_rank": 1
+  },
+  {
+   "id": "demo-notify",
+   "project": "feat-demo",
+   "query": "notify the customer by sms or email",
+   "expect": [
+    "shop-web/lib/notify.php"
+   ],
+   "search_code_rank": 1,
+   "search_code_top": [
+    "shop-web/lib/notify.php",
+    "shop-web/checkout.php",
+    "reports/sql/sp_monthly_revenue_report.sql"
+   ],
+   "semantic_rank": 1,
+   "semantic_top": [
+    "shop-web/lib/notify.php",
+    "shop-web/checkout.php",
+    "shop-web/lib/billing.php",
+    "billing-api/api/invoice.php",
+    "reports/web/monthly_revenue.php"
+   ],
+   "semantic_sources": [
+    "summary",
+    "summary",
+    "summary",
+    "summary",
+    "summary"
+   ],
+   "semantic_notes": [],
+   "either_rank": 1
+  },
+  {
+   "id": "demo-nightly",
+   "project": "feat-demo",
+   "query": "nightly revenue job",
+   "expect": [
+    "reports/cron/daily_revenue.php"
+   ],
+   "search_code_rank": 4,
+   "search_code_top": [
+    "reports/sql/v_monthly_revenue.sql",
+    "reports/web/monthly_revenue.php",
+    "reports/crontab",
+    "reports/cron/daily_revenue.php",
+    "reports/sql/sp_monthly_revenue_report.sql"
+   ],
+   "semantic_rank": 1,
+   "semantic_top": [
+    "reports/cron/daily_revenue.php",
+    "reports/crontab",
+    "reports/sql/sp_monthly_revenue_report.sql",
+    "reports/web/monthly_revenue.php",
+    "reports/sql/v_monthly_revenue.sql"
+   ],
+   "semantic_sources": [
+    "summary",
+    "summary",
+    "summary",
+    "summary",
+    "summary"
+   ],
+   "semantic_notes": [],
+   "either_rank": 4
+  },
+  {
+   "id": "demo-db-credentials",
+   "project": "feat-demo",
+   "query": "database credentials and connection setup",
+   "expect": [
+    "shop-web/lib/db.php",
+    "shop-web/config.php",
+    "billing-api/inc/db.php",
+    "reports/lib/db.php"
+   ],
+   "search_code_rank": null,
+   "search_code_top": [],
+   "semantic_rank": 1,
+   "semantic_top": [
+    "shop-web/config.php",
+    "shop-web/lib/db.php",
+    "reports/lib/db.php",
+    "billing-api/inc/db.php",
+    "shop-web/checkout.php"
+   ],
+   "semantic_sources": [
+    "summary",
+    "summary",
+    "summary",
+    "summary",
+    "summary"
+   ],
+   "semantic_notes": [],
+   "either_rank": 1
+  },
+  {
+   "id": "demo-slow-report",
+   "project": "feat-demo",
+   "query": "why is the monthly revenue report slow",
+   "expect": [
+    "reports/web/monthly_revenue.php",
+    "reports/sql/sp_monthly_revenue_report.sql",
+    "reports/sql/v_monthly_revenue.sql"
+   ],
+   "search_code_rank": 1,
+   "search_code_top": [
+    "reports/sql/sp_monthly_revenue_report.sql",
+    "reports/report_registry.ini",
+    "reports/sql/v_monthly_revenue.sql",
+    "reports/web/monthly_revenue.php",
+    "reports/crontab"
+   ],
+   "semantic_rank": 1,
+   "semantic_top": [
+    "reports/sql/sp_monthly_revenue_report.sql",
+    "reports/sql/v_monthly_revenue.sql",
+    "reports/web/monthly_revenue.php",
+    "reports/crontab",
+    "reports/cron/daily_revenue.php"
+   ],
+   "semantic_sources": [
+    "summary",
+    "summary",
+    "summary",
+    "summary",
+    "summary"
+   ],
+   "semantic_notes": [],
+   "either_rank": 1
+  }
+ ]
+}

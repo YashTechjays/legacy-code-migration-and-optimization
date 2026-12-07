@@ -179,11 +179,20 @@ def register(app: typer.Typer) -> None:
         model: ModelOpt = None,
         effort: EffortOpt = "low",
         max_features: Annotated[int | None, typer.Option(help="name at most N features")] = None,
+        kind: Annotated[
+            str | None, typer.Option(help="name only this cluster kind (feature | plugin)")
+        ] = None,
         max_calls: MaxCallsOpt = 100,
         max_cost: MaxCostOpt = 2.0,
         concurrency: int = 4,
         write: Annotated[bool, typer.Option(help="write Feature nodes onto the graph")] = True,
         expect: Annotated[Path | None, typer.Option(exists=True, help="expectations YAML")] = None,
+        truth: Annotated[
+            Path | None, typer.Option(exists=True, help="ground truth YAML to score against")
+        ] = None,
+        mapper: Annotated[
+            str, typer.Option(help="v2 | v1 (D27) | no-cutoff | no-prefix | no-plugins")
+        ] = "v2",
     ) -> None:
         """Feature mapper: cluster entry points + their call/DB closure (deterministic),
         then name each feature and write cited business rules (model)."""
@@ -191,9 +200,14 @@ def register(app: typer.Typer) -> None:
         from lma.summarise.cache import PostgresSummaryStore
         from lma.summarise.engine import Caps
         from lma.summarise.expect import check, load_spec
+        from lma.summarise.feature_score import load_truth, score
         from lma.summarise.feature_store import write_features
-        from lma.summarise.features import map_features
+        from lma.summarise.features import VARIANTS, map_features
         from lma.summarise.naming import FeatureNamer
+        from lma.summarise.unreached import disk_texts
+
+        if mapper not in VARIANTS:
+            raise typer.BadParameter(f"--mapper must be one of {sorted(VARIANTS)}")
 
         s = get_settings()
         summariser, model_name = _summariser(worker, model, effort)
@@ -201,7 +215,7 @@ def register(app: typer.Typer) -> None:
 
         async def go() -> Any:
             g = await _graph(project)
-            fm = map_features(g)
+            fm = map_features(g, VARIANTS[mapper], disk_texts(g))
             namer = FeatureNamer(
                 g,
                 PostgresSummaryStore(postgres_dsn(s)),
@@ -210,7 +224,7 @@ def register(app: typer.Typer) -> None:
                 caps=caps,
                 on_event=_event,
             )
-            named = await namer.name_all(fm, max_features)
+            named = await namer.name_all(fm, max_features, kind)
             written = None
             if write:
                 store = GraphStore.from_settings(s)
@@ -239,9 +253,14 @@ def register(app: typer.Typer) -> None:
                 n.status,
             )
         console.print(t)
+        kinds: dict[str, int] = {}
+        for w in fm.unreached_why.values():
+            kinds[w.kind] = kinds.get(w.kind, 0) + 1
+        n_plugin = sum(c.kind == "plugin" for c in fm.clusters)
         console.print(
-            f"entry points {fm.entry_count} -> groups {fm.group_count} -> features "
-            f"{len(fm.clusters)}; not reached from any entry point: {len(fm.unreached)}"
+            f"mapper {fm.mapper}: entry points {fm.entry_count} -> groups {fm.group_count} -> "
+            f"{len(fm.clusters)} clusters ({n_plugin} plug-in families); in no cluster: "
+            f"{len(fm.unreached)} {kinds or '(no reasons: v1)'}"
         )
         console.print(
             f"model calls {st.calls}, cache hits {st.hits} (hit rate {st.hit_rate}), cost "
@@ -260,10 +279,19 @@ def register(app: typer.Typer) -> None:
                 if not c.ok:
                     console.print(f"[red]FAIL[/] {escape(c.name)}: {escape(c.detail)}")
             console.print(f"expectations: {passed}/{len(checks)} passed")
+        scored = None
+        if truth is not None:
+            scored = score(fm, load_truth(truth))
+            keys = ("purity", "wrong_merges", "pair_precision", "pair_recall",
+                    "function_coverage", "function_precision", "unreached_kind_accuracy",
+                    "plugin_family_accuracy")  # fmt: skip
+            console.print("truth: " + ", ".join(f"{k} {scored[k]}" for k in keys))
         RUNS_DIR.mkdir(exist_ok=True)
         stem = _stem("features", project)
         report = {
             "project": project,
+            "mapper": fm.mapper,
+            "score": scored,
             "model": model_name,
             "worker": worker,
             "entry_points": fm.entry_count,
@@ -271,6 +299,7 @@ def register(app: typer.Typer) -> None:
             "stats": {**st.__dict__, "hit_rate": st.hit_rate},
             "graph": written,
             "unreached": fm.unreached,
+            "unreached_why": {f: w.__dict__ for f, w in sorted(fm.unreached_why.items())},
             "features": [
                 {
                     "id": n.cluster.id,
@@ -285,11 +314,79 @@ def register(app: typer.Typer) -> None:
                     "unknowns": n.unknowns,
                     "dropped_rules": n.dropped,
                     "calls_features": n.cluster.calls_features,
+                    "loads_plugins": n.cluster.loads_plugins,
+                    "loaded_by_features": n.cluster.loaded_by_features,
+                    "loaders": n.cluster.loaders,
                     "unresolved": n.cluster.unresolved,
                 }
                 for n in named
             ],
             "expectations": [c.__dict__ for c in checks],
         }
+        (RUNS_DIR / f"{stem}.json").write_text(json.dumps(report, indent=1, default=str))
+        console.print(f"report: {RUNS_DIR / (stem + '.json')}")
+
+    @app.command()
+    def embed(
+        project: Annotated[str, typer.Option("--project", "-p", envvar="LMA_PROJECT")],
+        download: Annotated[
+            bool, typer.Option(help="fetch the model weights once (else: offline, local only)")
+        ] = False,
+    ) -> None:
+        """Embed summaries, feature nodes and graph facts cards with a LOCAL model into
+        Postgres (pgvector, table lma_embeddings). Incremental: only changed text is
+        re-embedded. Used by the MCP tool semantic_search."""
+        import time
+
+        from lma.graph.store import GraphStore
+        from lma.summarise.cache import PostgresSummaryStore
+        from lma.summarise.embed import EmbedderUnavailable, local_embedder
+        from lma.summarise.embed_docs import build_docs, embed_project
+        from lma.summarise.vectors import PostgresVectorStore
+
+        s = get_settings()
+        t0 = time.monotonic()
+        try:
+            embedder = local_embedder(s.lma_embed_model, s.lma_embed_cache, download=download)
+        except EmbedderUnavailable as e:
+            console.print(f"[red]{escape(str(e))}[/]")
+            raise typer.Exit(2) from e
+
+        async def go() -> Any:
+            g = await _graph(project)
+            summaries = await PostgresSummaryStore(postgres_dsn(s)).list_current(project)
+            store = GraphStore.from_settings(s)
+            try:
+                rows = await store.query(
+                    "MATCH (f:Feature {project_id: $p}) RETURN properties(f) AS f ORDER BY f.id",
+                    p=project,
+                )
+            finally:
+                await store.close()
+            docs, redactions = build_docs(g, summaries, [r["f"] for r in rows])
+            vectors = PostgresVectorStore(postgres_dsn(s))
+            st = await embed_project(project, docs, vectors, embedder)
+            st.redactions = redactions
+            return st
+
+        st = asyncio.run(go())
+        info = embedder.info
+        seconds = round(time.monotonic() - t0, 1)
+        console.print(
+            f"model {info.name} ({info.source}, {info.library}, {info.file} sha256 "
+            f"{info.sha256[:16]}..., dim {info.dim})"
+        )
+        console.print(
+            f"documents {st.documents}: embedded {st.embedded}, unchanged {st.unchanged}, "
+            f"deleted {st.deleted}, redactions {st.redactions}, {seconds}s"
+        )
+        by = ", ".join(f"{k} {v}" for k, v in sorted(st.by_source.items()))
+        console.print(f"by level/source: {by}")
+        RUNS_DIR.mkdir(exist_ok=True)
+        stem = _stem("embed", project)
+        report = {
+            "project": project, "model": info.__dict__, "model_id": info.model_id,
+            "stats": st.__dict__, "seconds": seconds,
+        }  # fmt: skip
         (RUNS_DIR / f"{stem}.json").write_text(json.dumps(report, indent=1, default=str))
         console.print(f"report: {RUNS_DIR / (stem + '.json')}")

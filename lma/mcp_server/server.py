@@ -10,7 +10,7 @@ from __future__ import annotations
 import functools
 from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import asynccontextmanager
-from typing import Annotated, Any, TypeVar
+from typing import Annotated, Any, Literal, TypeVar
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
@@ -25,7 +25,7 @@ F = TypeVar("F", bound=Callable[..., Any])
 ALL_TOOLS = (
     "search_code", "get_symbol", "get_callers", "get_callees", "get_neighbourhood",
     "trace_feature", "find_db_usage", "find_cross_repo_links", "list_endpoints", "read_source",
-    "analyze_report", "get_summary", "list_features",
+    "analyze_report", "get_summary", "list_features", "semantic_search",
 )  # fmt: skip
 READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
 
@@ -166,5 +166,20 @@ def build_server(
         features, and plain-language business rules (each with a citation). Filter by repo
         or by words in the name/entries/tables; include_members lists the member nodes."""
         return await tools.list_features(repo, query, include_members, limit)
+
+    @tool
+    async def semantic_search(
+        query: Annotated[str, Field(min_length=1, max_length=500)],
+        level: Annotated[
+            Literal["function", "file", "module", "repo", "feature"] | None, Field()
+        ] = None,
+        repo: Annotated[str | None, Field(max_length=200, pattern=r"^[^\n]+$")] = None,
+        limit: Annotated[int, Field(ge=1, le=50)] = 10,
+    ) -> dict[str, Any]:
+        """Search by meaning: the summaries, feature descriptions and graph facts cards
+        closest to a plain-language question (local embedding model, built by `lma embed`).
+        Each hit has a similarity score, where its text came from (summary | feature |
+        facts) and repo/path/lines evidence. A lead, not proof: confirm with read_source."""
+        return await tools.semantic_search(query, level, repo, limit)
 
     return server

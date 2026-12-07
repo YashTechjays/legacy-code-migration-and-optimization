@@ -1,0 +1,380 @@
+# Ground truth for the feature mapper on osCommerce 2.3.4 (real-targets/oscommerce).
+# Written by hand from the code's own structure: page file names, the redirects and includes
+# between pages, the class that each page instantiates, and the plug-in directories that the
+# core loaders include at runtime. Not from the mapper's output. Ids carry no project, so the
+# file also scores copies of the project (e.g. feat-oscommerce).
+#
+# features: business features; `area` is the coarser level (scored separately).
+#   entries   every entry point the graph has (109); the label is the business feature.
+#   dirs      plug-in families: the directory a core loader includes files from at runtime.
+#   basis     citations [repo/path:line] for why these belong together.
+# functions: a sample of statically reached functions. `allowed` = the features the function
+#   serves (a helper used by two features lists both). `shared` = generic infrastructure.
+# unreached: a sample of functions no entry point reaches by static calls, with the reason a
+#   reader finds in the code: plugin (in a directory a loader includes at runtime),
+#   named_in_text (its name is a string: callbacks, config set_function, session handlers),
+#   dead (no call, no string use, no loader), dynamic_name (called through a name built at
+#   runtime; the mapper cannot know it and must not guess).
+# Checked by `lma features --truth` (lma/summarise/feature_score.py); the dead and
+# named_in_text claims are re-checked against the source by tests/integration/test_feature_truth.py.
+project: oscommerce
+source: osCommerce 2.3.4, commit 329d51a0c82f83940fde632183c3487b6eced4bb (catalog/, admin/, install/)
+
+features:
+  # ---- storefront -----------------------------------------------------------------------
+  catalog-browse:
+    area: storefront-catalog
+    basis:
+      - "[storefront/advanced_search.php:118] search form; advanced_search_result.php runs it"
+      - "[storefront/index.php:238] category / product listing (includes/modules/product_listing.php)"
+    entries:
+      - "Endpoint:storefront:ANY /index.php"
+      - "Endpoint:storefront:ANY /product_info.php"
+      - "Endpoint:storefront:ANY /products_new.php"
+      - "Endpoint:storefront:ANY /specials.php"
+      - "Endpoint:storefront:ANY /advanced_search.php"
+      - "Endpoint:storefront:ANY /advanced_search_result.php"
+      - "Endpoint:storefront:ANY /popup_image.php"
+      - "Endpoint:storefront:ANY /popup_search_help.php"
+      - "Endpoint:storefront:ANY /opensearch.php"
+  reviews:
+    area: storefront-catalog
+    basis: ["[storefront/product_reviews_write.php:54] writes the reviews table; reviews*.php read it"]
+    entries:
+      - "Endpoint:storefront:ANY /reviews.php"
+      - "Endpoint:storefront:ANY /product_reviews.php"
+      - "Endpoint:storefront:ANY /product_reviews_info.php"
+      - "Endpoint:storefront:ANY /product_reviews_write.php"
+  tell-a-friend:
+    area: storefront-catalog
+    basis: ["[storefront/tell_a_friend.php:89] e-mails a product link to a friend"]
+    entries: ["Endpoint:storefront:ANY /tell_a_friend.php"]
+  cart:
+    area: storefront-checkout
+    basis: ["[storefront/includes/classes/shopping_cart.php:13] the shoppingCart class behind shopping_cart.php"]
+    entries:
+      - "Endpoint:storefront:ANY /shopping_cart.php"
+      - "Endpoint:storefront:ANY /info_shopping_cart.php"
+  checkout:
+    area: storefront-checkout
+    basis:
+      - "[storefront/checkout_shipping.php:63] redirects to checkout_payment"
+      - "[storefront/checkout_confirmation.php:103] posts to checkout_process"
+      - "[storefront/checkout_process.php:297] redirects to checkout_success"
+    entries:
+      - "Endpoint:storefront:ANY /checkout_shipping.php"
+      - "Endpoint:storefront:ANY /checkout_shipping_address.php"
+      - "Endpoint:storefront:ANY /checkout_payment.php"
+      - "Endpoint:storefront:ANY /checkout_payment_address.php"
+      - "Endpoint:storefront:ANY /checkout_confirmation.php"
+      - "Endpoint:storefront:ANY /checkout_success.php"
+  payment-gateways:
+    area: storefront-checkout
+    basis: ["ext/modules/payment/<gateway>/*.php: return / callback pages of the payment providers"]
+    entries:
+      - "Endpoint:storefront:ANY /ext/modules/payment/moneybookers/checkout.php"
+      - "Endpoint:storefront:ANY /ext/modules/payment/paypal/express.php"
+      - "Endpoint:storefront:ANY /ext/modules/payment/paypal/express_payflow.php"
+      - "Endpoint:storefront:ANY /ext/modules/payment/paypal/hosted_checkout.php"
+      - "Endpoint:storefront:ANY /ext/modules/payment/rbsworldpay/hosted_callback.php"
+      - "Endpoint:storefront:ANY /ext/modules/payment/sage_pay/checkout.php"
+      - "Endpoint:storefront:ANY /ext/modules/payment/sage_pay/direct_3dauth.php"
+      - "Endpoint:storefront:ANY /ext/modules/payment/sage_pay/redirect.php"
+      - "Endpoint:storefront:ANY /ext/modules/payment/sage_pay/server.php"
+  account-auth:
+    area: storefront-account
+    basis: ["login, logoff, create_account*, password_forgotten -> password_reset, set_password"]
+    entries:
+      - "Endpoint:storefront:ANY /login.php"
+      - "Endpoint:storefront:ANY /logoff.php"
+      - "Endpoint:storefront:ANY /create_account.php"
+      - "Endpoint:storefront:ANY /create_account_success.php"
+      - "Endpoint:storefront:ANY /password_forgotten.php"
+      - "Endpoint:storefront:ANY /password_reset.php"
+      - "Endpoint:storefront:ANY /ext/modules/content/account/set_password.php"
+  account-profile:
+    area: storefront-account
+    basis: ["account*.php, address_book*.php, download.php: the logged-in customer's own data"]
+    entries:
+      - "Endpoint:storefront:ANY /account.php"
+      - "Endpoint:storefront:ANY /account_edit.php"
+      - "Endpoint:storefront:ANY /account_password.php"
+      - "Endpoint:storefront:ANY /account_newsletters.php"
+      - "Endpoint:storefront:ANY /account_notifications.php"
+      - "Endpoint:storefront:ANY /account_history.php"
+      - "Endpoint:storefront:ANY /account_history_info.php"
+      - "Endpoint:storefront:ANY /address_book.php"
+      - "Endpoint:storefront:ANY /address_book_process.php"
+      - "Endpoint:storefront:ANY /download.php"
+  account-saved-cards:
+    area: storefront-account
+    basis: ["ext/modules/content/account/<provider>/cards.php: stored cards per payment provider"]
+    entries:
+      - "Endpoint:storefront:ANY /ext/modules/content/account/braintree/cards.php"
+      - "Endpoint:storefront:ANY /ext/modules/content/account/sage_pay/cards.php"
+      - "Endpoint:storefront:ANY /ext/modules/content/account/stripe/cards.php"
+  contact:
+    area: storefront-info
+    basis: ["[storefront/contact_us.php:40] contact form, e-mails the store owner"]
+    entries: ["Endpoint:storefront:ANY /contact_us.php"]
+  info-pages:
+    area: storefront-info
+    basis: ["static information pages"]
+    entries:
+      - "Endpoint:storefront:ANY /conditions.php"
+      - "Endpoint:storefront:ANY /privacy.php"
+      - "Endpoint:storefront:ANY /shipping.php"
+      - "Endpoint:storefront:ANY /cookie_usage.php"
+      - "Endpoint:storefront:ANY /ssl_check.php"
+  # ---- storefront plug-in families (loaded at runtime by a core class) -------------------
+  payment-modules:
+    area: storefront-checkout
+    basis: ["[storefront/includes/classes/payment.php:39] includes DIR_WS_MODULES . 'payment/' . file"]
+    dirs: ["storefront/includes/modules/payment"]
+  shipping-modules:
+    area: storefront-checkout
+    basis: ["[storefront/includes/classes/shipping.php:37] includes DIR_WS_MODULES . 'shipping/' . file"]
+    dirs: ["storefront/includes/modules/shipping"]
+  order-total-modules:
+    area: storefront-checkout
+    basis: ["[storefront/includes/classes/order_total.php:26] includes DIR_WS_MODULES . 'order_total/' . value"]
+    dirs: ["storefront/includes/modules/order_total"]
+  box-modules:
+    area: storefront-layout
+    basis: ["[storefront/includes/classes/osc_template.php:93] includes DIR_WS_MODULES . group . class (group boxes)"]
+    dirs: ["storefront/includes/modules/boxes"]
+  header-tag-modules:
+    area: storefront-layout
+    basis: ["[storefront/includes/classes/osc_template.php:93] includes DIR_WS_MODULES . group . class (group header_tags)"]
+    dirs: ["storefront/includes/modules/header_tags"]
+  social-bookmark-modules:
+    area: storefront-layout
+    basis: ["[storefront/includes/modules/boxes/bm_product_social_bookmarks.php:46] includes social_bookmarks/<class>.php"]
+    dirs: ["storefront/includes/modules/social_bookmarks"]
+  content-modules:
+    area: storefront-layout
+    basis: ["[storefront/includes/classes/osc_template.php:138] includes content/<group>/<module>.php"]
+    dirs: ["storefront/includes/modules/content"]
+  action-recorder-modules:
+    area: storefront-info
+    basis: ["[storefront/includes/classes/action_recorder.php:28] includes action_recorder/<module>"]
+    dirs: ["storefront/includes/modules/action_recorder"]
+  # ---- admin ----------------------------------------------------------------------------
+  admin-access:
+    area: admin-system
+    basis: ["admin/login.php checks the administrators table that administrators.php manages"]
+    entries:
+      - "Endpoint:admin:ANY /login.php"
+      - "Endpoint:admin:ANY /administrators.php"
+  admin-dashboard:
+    area: admin-system
+    basis: ["[admin/index.php:63] dashboard; includes dashboard/<class>.php"]
+    entries: ["Endpoint:admin:ANY /index.php"]
+  admin-catalog:
+    area: admin-catalog
+    basis: ["categories, products_attributes, manufacturers, reviews, specials, products_expected"]
+    entries:
+      - "Endpoint:admin:ANY /categories.php"
+      - "Endpoint:admin:ANY /products_attributes.php"
+      - "Endpoint:admin:ANY /manufacturers.php"
+      - "Endpoint:admin:ANY /reviews.php"
+      - "Endpoint:admin:ANY /specials.php"
+      - "Endpoint:admin:ANY /products_expected.php"
+      - "Endpoint:admin:ANY /popup_image.php"
+  admin-banners:
+    area: admin-marketing
+    basis: ["banner_manager.php and banner_statistics.php both draw the banners graphs"]
+    entries:
+      - "Endpoint:admin:ANY /banner_manager.php"
+      - "Endpoint:admin:ANY /banner_statistics.php"
+  admin-mailing:
+    area: admin-marketing
+    basis: ["mail.php e-mails customers; newsletters.php sends newsletters"]
+    entries:
+      - "Endpoint:admin:ANY /mail.php"
+      - "Endpoint:admin:ANY /newsletters.php"
+  admin-customers:
+    area: admin-customers
+    basis: ["[admin/customers.php:144] customer records"]
+    entries: ["Endpoint:admin:ANY /customers.php"]
+  admin-orders:
+    area: admin-orders
+    basis: ["orders.php, invoice.php, packingslip.php share admin/includes/classes/order.php; orders_status.php"]
+    entries:
+      - "Endpoint:admin:ANY /orders.php"
+      - "Endpoint:admin:ANY /orders_status.php"
+      - "Endpoint:admin:ANY /invoice.php"
+      - "Endpoint:admin:ANY /packingslip.php"
+  admin-localization-tax:
+    area: admin-config
+    basis: ["countries, zones, geo_zones, tax classes and rates, currencies, languages"]
+    entries:
+      - "Endpoint:admin:ANY /countries.php"
+      - "Endpoint:admin:ANY /zones.php"
+      - "Endpoint:admin:ANY /geo_zones.php"
+      - "Endpoint:admin:ANY /tax_classes.php"
+      - "Endpoint:admin:ANY /tax_rates.php"
+      - "Endpoint:admin:ANY /currencies.php"
+      - "Endpoint:admin:ANY /languages.php"
+      - "Endpoint:admin:ANY /define_language.php"
+  admin-configuration:
+    area: admin-config
+    basis: ["configuration values, store logo, cache"]
+    entries:
+      - "Endpoint:admin:ANY /configuration.php"
+      - "Endpoint:admin:ANY /store_logo.php"
+      - "Endpoint:admin:ANY /cache.php"
+  admin-modules:
+    area: admin-config
+    basis: ["[admin/modules.php:53] installs / configures the storefront plug-ins; provider install pages"]
+    entries:
+      - "Endpoint:admin:ANY /modules.php"
+      - "Endpoint:admin:ANY /modules_content.php"
+      - "Endpoint:admin:ANY /ext/modules/payment/moneybookers/activation.php"
+      - "Endpoint:admin:ANY /ext/modules/payment/sofortueberweisung/install.php"
+  admin-reports:
+    area: admin-reports
+    basis: ["stats_*.php report pages"]
+    entries:
+      - "Endpoint:admin:ANY /stats_customers.php"
+      - "Endpoint:admin:ANY /stats_products_purchased.php"
+      - "Endpoint:admin:ANY /stats_products_viewed.php"
+  admin-tools:
+    area: admin-tools
+    basis: ["the admin 'Tools' pages: backup, database tables, server info, who's online, security"]
+    entries:
+      - "Endpoint:admin:ANY /backup.php"
+      - "Endpoint:admin:ANY /database_tables.php"
+      - "Endpoint:admin:ANY /server_info.php"
+      - "Endpoint:admin:ANY /whos_online.php"
+      - "Endpoint:admin:ANY /sec_dir_permissions.php"
+      - "Endpoint:admin:ANY /security_checks.php"
+      - "Endpoint:admin:ANY /version_check.php"
+      - "Endpoint:admin:ANY /action_recorder.php"
+  dashboard-modules:
+    area: admin-system
+    basis: ["[admin/index.php:63] includes DIR_WS_MODULES . 'dashboard/' . class"]
+    dirs: ["admin/includes/modules/dashboard"]
+  security-check-modules:
+    area: admin-tools
+    basis: ["[admin/security_checks.php:29] includes security_check/<file>"]
+    dirs: ["admin/includes/modules/security_check"]
+  # ---- installer ------------------------------------------------------------------------
+  installer:
+    area: install
+    basis: ["install/templates/pages/install*.php steps; rpc.php answers their AJAX calls"]
+    entries:
+      - "Endpoint:install:ANY /rpc.php"
+      - "Endpoint:install:ANY /templates/main_page.php"
+      - "Endpoint:install:ANY /templates/pages/index.php"
+      - "Endpoint:install:ANY /templates/pages/install.php"
+      - "Endpoint:install:ANY /templates/pages/install_2.php"
+      - "Endpoint:install:ANY /templates/pages/install_3.php"
+      - "Endpoint:install:ANY /templates/pages/install_4.php"
+
+functions:
+  # storefront: checkout / cart (classes the checkout pages instantiate)
+  "Function:storefront:order::cart": {allowed: [checkout, payment-gateways, cart], cite: "[storefront/includes/classes/order.php:133]"}
+  "Function:storefront:order::query": {allowed: [account-profile, payment-gateways, checkout], cite: "[storefront/includes/classes/order.php:30]"}
+  "Function:storefront:order_total::process": {allowed: [checkout, payment-gateways], cite: "[storefront/checkout_process.php:76]"}
+  "Function:storefront:payment::selection": {allowed: [checkout], cite: "[storefront/checkout_payment.php:79]"}
+  "Function:storefront:payment::confirmation": {allowed: [checkout], cite: "[storefront/checkout_confirmation.php:48]"}
+  "Function:storefront:shipping::quote": {allowed: [checkout, payment-gateways], cite: "[storefront/checkout_shipping.php:71]"}
+  "Function:storefront:shipping::cheapest": {allowed: [checkout, payment-gateways], cite: "[storefront/includes/classes/shipping.php:89]"}
+  "Function:storefront:tep_count_shipping_modules": {allowed: [checkout, payment-gateways], cite: "[storefront/includes/functions/general.php:1103]"}
+  "Function:storefront:tep_check_stock": {allowed: [checkout, cart, payment-gateways], cite: "[storefront/includes/functions/general.php:135]"}
+  "Function:storefront:shoppingCart::show_total": {allowed: [cart], cite: "[storefront/includes/classes/shopping_cart.php:360]"}
+  "Function:storefront:shoppingCart::calculate": {allowed: [cart, checkout, payment-gateways], cite: "[storefront/includes/classes/shopping_cart.php:261]"}
+  "Function:storefront:shoppingCart::restore_contents": {allowed: [account-auth, cart], cite: "[storefront/includes/classes/shopping_cart.php:20]"}
+  # storefront: account
+  "Function:storefront:tep_count_customer_address_book_entries": {allowed: [account-profile, checkout], cite: "[storefront/includes/functions/general.php:1365]"}
+  "Function:storefront:tep_count_customer_orders": {allowed: [account-profile], cite: "[storefront/includes/functions/general.php:1342]"}
+  "Function:storefront:tep_display_tax_value": {allowed: [account-profile, checkout], cite: "[storefront/includes/functions/general.php:1185]"}
+  "Function:storefront:tep_validate_password": {allowed: [account-profile, account-auth], cite: "[storefront/includes/functions/password_funcs.php:16]"}
+  "Function:storefront:tep_validate_old_password": {allowed: [account-profile, account-auth], cite: "[storefront/includes/functions/password_funcs.php:37]"}
+  "Function:storefront:tep_encrypt_password": {allowed: [account-auth, account-profile, payment-gateways], cite: "[storefront/includes/functions/password_funcs.php:55]"}
+  "Function:storefront:tep_random_name": {allowed: [account-profile], cite: "[storefront/download.php:43]"}
+  "Function:storefront:tep_whos_online_update_session_id": {allowed: [account-auth, payment-gateways], cite: "[storefront/includes/functions/whos_online.php:47]"}
+  # storefront: catalog
+  "Function:storefront:tep_get_categories": {allowed: [catalog-browse], cite: "[storefront/includes/functions/general.php:541]"}
+  "Function:storefront:tep_get_manufacturers": {allowed: [catalog-browse], cite: "[storefront/includes/functions/general.php:559]"}
+  "Function:storefront:tep_parse_search_string": {allowed: [catalog-browse], cite: "[storefront/includes/functions/general.php:621]"}
+  "Function:storefront:tep_checkdate": {allowed: [catalog-browse], cite: "[storefront/includes/functions/general.php:772]"}
+  "Function:storefront:tep_get_subcategories": {allowed: [catalog-browse], cite: "[storefront/includes/functions/general.php:573]"}
+  "Function:storefront:tep_customer_greeting": {allowed: [catalog-browse], cite: "[storefront/includes/functions/general.php:1013]"}
+  "Function:storefront:tep_cache_also_purchased": {allowed: [catalog-browse], cite: "[storefront/includes/functions/cache.php:149]"}
+  "Function:storefront:tep_get_products_special_price": {allowed: [catalog-browse, reviews], cite: "[storefront/includes/functions/general.php:114]"}
+  "Function:storefront:tep_break_string": {allowed: [reviews], cite: "[storefront/includes/functions/general.php:148]"}
+  # storefront: cross-cutting utilities (any feature that uses them, or shared)
+  "Function:storefront:actionRecorder::record": {allowed: [contact, tell-a-friend, account-auth, shared], cite: "[storefront/includes/classes/action_recorder.php:74]"}
+  "Function:storefront:tep_db_query": {allowed: [shared], cite: "[storefront/includes/functions/database.php:43]"}
+  "Function:storefront:tep_href_link": {allowed: [shared], cite: "[storefront/includes/functions/html_output.php:15]"}
+  # admin
+  "Function:admin:order::query": {allowed: [admin-orders], cite: "[admin/includes/classes/order.php:26]"}
+  "Function:admin:tep_address_format": {allowed: [admin-orders], cite: "[admin/includes/functions/general.php:382]"}
+  "Function:admin:tep_get_zone_code": {allowed: [admin-orders], cite: "[admin/includes/functions/general.php:464]"}
+  "Function:admin:tep_remove_order": {allowed: [admin-orders], cite: "[admin/includes/functions/general.php:1006]"}
+  "Function:admin:tep_remove_product": {allowed: [admin-catalog], cite: "[admin/includes/functions/general.php:957]"}
+  "Function:admin:tep_get_category_tree": {allowed: [admin-catalog], cite: "[admin/includes/functions/general.php:183]"}
+  "Function:admin:tep_products_in_category_count": {allowed: [admin-catalog], cite: "[admin/includes/functions/general.php:587]"}
+  "Function:admin:tep_draw_products_pull_down": {allowed: [admin-catalog], cite: "[admin/includes/functions/general.php:204]"}
+  "Function:admin:tep_options_name": {allowed: [admin-catalog], cite: "[admin/includes/functions/general.php:252]"}
+  "Function:admin:tep_banner_graph_daily": {allowed: [admin-banners], cite: "[admin/includes/functions/html_graphs.php:514]"}
+  "Function:admin:html_graph": {allowed: [admin-banners], cite: "[admin/includes/functions/html_graphs.php:18]"}
+  "Function:admin:tep_banner_image_extension": {allowed: [admin-banners], cite: "[admin/includes/functions/general.php:1194]"}
+  "Function:admin:PHPlot::DrawGraph": {allowed: [admin-banners], cite: "[admin/includes/classes/phplot.php:2509]"}
+  "Function:admin:tep_crypt_apr_md5": {allowed: [admin-access], cite: "[admin/includes/functions/password_funcs.php:96]"}
+  "Function:admin:PasswordHash::CheckPassword": {allowed: [admin-access], cite: "[admin/includes/classes/passwordhash.php:259]"}
+  "Function:admin:tep_get_country_zones": {allowed: [admin-localization-tax], cite: "[admin/includes/functions/general.php:645]"}
+  "Function:admin:tep_geo_zones_pull_down": {allowed: [admin-localization-tax], cite: "[admin/includes/functions/general.php:356]"}
+  "Function:admin:tep_js_zone_list": {allowed: [admin-localization-tax], cite: "[admin/includes/functions/html_output.php:149]"}
+  "Function:admin:tep_get_address_formats": {allowed: [admin-localization-tax], cite: "[admin/includes/functions/general.php:683]"}
+  "Function:admin:tep_get_system_information": {allowed: [admin-tools], cite: "[admin/includes/functions/general.php:824]"}
+  "Function:admin:tep_dt_get_tables": {allowed: [admin-tools], cite: "[admin/database_tables.php:15]"}
+  "Function:admin:tep_opendir": {allowed: [admin-tools, admin-localization-tax], cite: "[admin/define_language.php:15]"}
+  "Function:admin:cfg_modules::getAll": {allowed: [admin-modules], cite: "[admin/includes/classes/cfg_modules.php:45]"}
+  "Function:admin:tep_call_function": {allowed: [admin-configuration, admin-modules], cite: "[admin/includes/functions/general.php:1270]"}
+  "Function:admin:tep_get_orders_status_name": {allowed: [admin-orders], cite: "[admin/includes/functions/general.php:516]"}
+  "Function:admin:email::build_message": {allowed: [admin-orders, admin-mailing, admin-modules, shared], cite: "[admin/includes/classes/email.php:321]"}
+  "Function:admin:tep_mail": {allowed: [admin-orders, admin-modules, admin-mailing, shared], cite: "[admin/includes/functions/general.php:1164]"}
+  # installer
+  "Function:install:osc_db_query": {allowed: [installer], cite: "[install/includes/functions/database.php:50]"}
+
+unreached:
+  # plug-ins: the file sits in a directory a core loader includes from at runtime
+  "Function:storefront:cod::selection": {kind: plugin, feature: payment-modules, cite: "[storefront/includes/modules/payment/cod.php:66]"}
+  "Function:storefront:cod::before_process": {kind: plugin, feature: payment-modules, cite: "[storefront/includes/modules/payment/cod.php:83]"}
+  "Function:storefront:paypal_express::before_process": {kind: plugin, feature: payment-modules, cite: "[storefront/includes/modules/payment/paypal_express.php:187]"}
+  "Function:storefront:moneyorder::confirmation": {kind: plugin, feature: payment-modules, cite: "[storefront/includes/modules/payment/moneyorder.php:71]"}
+  "Function:storefront:Braintree_Transaction::sale": {kind: plugin, feature: payment-modules, cite: "[storefront/includes/modules/payment/braintree_cc/Braintree/Transaction.php:375]"}
+  "Function:storefront:flat::quote": {kind: plugin, feature: shipping-modules, cite: "[storefront/includes/modules/shipping/flat.php:48]"}
+  "Function:storefront:httpClient::Connect": {kind: plugin, feature: shipping-modules, cite: "[storefront/includes/classes/http_client.php:136] used only by shipping/usps.php"}
+  "Function:storefront:ot_tax::process": {kind: plugin, feature: order-total-modules, cite: "[storefront/includes/modules/order_total/ot_tax.php:26]"}
+  "Function:storefront:ot_shipping::process": {kind: plugin, feature: order-total-modules, cite: "[storefront/includes/modules/order_total/ot_shipping.php:26]"}
+  "Function:storefront:bm_categories::execute": {kind: plugin, feature: box-modules, cite: "[storefront/includes/modules/boxes/bm_categories.php:153]"}
+  "Function:storefront:ht_canonical::execute": {kind: plugin, feature: header-tag-modules, cite: "[storefront/includes/modules/header_tags/ht_canonical.php:31]"}
+  "Function:storefront:MCAPI::campaignEcommAddOrder": {kind: plugin, feature: header-tag-modules, cite: "[storefront/includes/modules/header_tags/ht_mailchimp_360/mc360.php:176] the bundled MCAPI library, called by the plug-in"}
+  "Function:storefront:sb_facebook::getOutput": {kind: plugin, feature: social-bookmark-modules, cite: "[storefront/includes/modules/social_bookmarks/sb_facebook.php:32]"}
+  "Function:storefront:cm_login_form::execute": {kind: plugin, feature: content-modules, cite: "[storefront/includes/modules/content/login/cm_login_form.php:34]"}
+  "Function:storefront:ar_contact_us::canPerform": {kind: plugin, feature: action-recorder-modules, cite: "[storefront/includes/modules/action_recorder/ar_contact_us.php:34]"}
+  "Function:admin:d_orders::getOutput": {kind: plugin, feature: dashboard-modules, cite: "[admin/includes/modules/dashboard/d_orders.php:30]"}
+  "Function:admin:securityCheck_default_language::pass": {kind: plugin, feature: security-check-modules, cite: "[admin/includes/modules/security_check/default_language.php:22]"}
+  # called by a name written as a string (callbacks, configuration rows, session handlers)
+  "Function:storefront:_sess_close": {kind: named_in_text, cite: "[storefront/includes/functions/sessions.php:56] session_set_save_handler('_sess_open', '_sess_close', ...)"}
+  "Function:admin:_sess_close": {kind: named_in_text, cite: "[admin/includes/functions/sessions.php:56]"}
+  "Function:admin:tep_cfg_get_zone_name": {kind: named_in_text, cite: "[install/oscommerce.sql:688] use_function 'tep_cfg_get_zone_name'"}
+  "Function:admin:tep_sort_admin_boxes": {kind: named_in_text, cite: "[admin/includes/column_left.php:44] usort(..., 'tep_sort_admin_boxes')"}
+  "Function:admin:_sortContentModuleFiles": {kind: named_in_text, cite: "[admin/modules_content.php:77] usort(..., '_sortContentModuleFiles')"}
+  # dead: defined, never called, never named in a string, not in a loader directory
+  #   (doc comments are not uses; `quoted_ok` lists strings that name something else)
+  "Function:storefront:tep_browser_detect": {kind: dead, cite: "[storefront/includes/functions/general.php:263] only the admin copy is used"}
+  "Function:storefront:shoppingCart::get_product_id_list": {kind: dead, cite: "[storefront/includes/classes/shopping_cart.php:249]"}
+  "Function:storefront:navigationHistory::debug": {kind: dead, cite: "[storefront/includes/classes/navigation_history.php:105]"}
+  "Function:storefront:email::add_attachment": {kind: dead, cite: "[storefront/includes/classes/email.php:181] library API nobody calls"}
+  # corrected after the first scoring run: listSubscribe was labelled plugin, but grep shows no
+  # call anywhere (mc360.php only calls campaignEcommAddOrder): an unused bundled library API
+  "Function:storefront:MCAPI::listSubscribe": {kind: dead, cite: "[storefront/includes/modules/header_tags/ht_mailchimp_360/MCAPI.class.php:1172]",
+    quoted_ok: ["includes/modules/header_tags/ht_mailchimp_360/MCAPI.class.php:1182"],
+    note: "line 1182 sends the string as the remote MailChimp XML-RPC method name, not a PHP callback"}
+  # called through a function name built at runtime: the mapper cannot know, must not guess
+  "Function:admin:quote_oanda_currency": {kind: dynamic_name, cite: "[admin/includes/functions/localization.php:13] called as $quote_function = 'quote_' . MODULE_CURRENCIES_SERVICE . '_currency'"}
