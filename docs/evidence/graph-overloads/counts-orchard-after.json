@@ -1,0 +1,65 @@
+{
+ "project": "ovl-orchard",
+ "nodes": {
+  "Class": 4354,
+  "DbTable": 8,
+  "Endpoint": 398,
+  "File": 3681,
+  "Function": 14918,
+  "Module": 89,
+  "Package": 139,
+  "Project": 1,
+  "Repo": 1,
+  "StoredProc": 1
+ },
+ "edges": {
+  "CALLS": 19304,
+  "CONTAINS": 26722,
+  "DEPENDS_ON": 2165,
+  "EXPOSES": 538,
+  "READS": 9,
+  "UNRESOLVED": 10,
+  "WRITES": 7
+ },
+ "nodes_total": 23590,
+ "edges_total": 48755,
+ "function_to_function_calls": 19303,
+ "functions": 14918,
+ "distinct_function_names": 13531,
+ "names_with_several_nodes": 981,
+ "nodes_sharing_a_name": 2368,
+ "with_signature": 14918,
+ "repos": {
+  "orchard": {
+   "files": 3681,
+   "php_files": 0,
+   "parse_errors": 0,
+   "commit_sha": "5953441c0b9ed91db83c7cd824aa13016f3c7940",
+   "calls_resolved": 27758,
+   "calls_external": 22042,
+   "calls_unresolved": 0,
+   "includes_resolved": 0,
+   "includes_unresolved": 0,
+   "sql_with_constants": 0,
+   "sql_tables_via_constants": 0,
+   "cs_files": 3679,
+   "types": 4373,
+   "methods": 14937,
+   "calls_ambiguous": 506,
+   "routes": 538,
+   "sql_statements": 124,
+   "sql_tables": 22,
+   "http_calls": 14,
+   "ef_usages": 0,
+   "modules": 89,
+   "packages": 139,
+   "project_errors": 0
+  },
+  "_links": {
+   "http_linked": 0,
+   "http_unresolved": 8,
+   "http_not_http": 4,
+   "http_external": 2
+  }
+ }
+}

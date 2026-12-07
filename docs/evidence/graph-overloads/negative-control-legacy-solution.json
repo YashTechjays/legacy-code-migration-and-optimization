@@ -1,0 +1,66 @@
+{
+ "project": "ovl-legacy-solution",
+ "repos": {
+  "shop": {
+   "baseline": {
+    "checked": 9,
+    "counts": {
+     "confirmed": 8,
+     "contradicted": 1,
+     "unverifiable": 0
+    },
+    "confirmed_share": 0.8889,
+    "contradicted_other_overload": 0,
+    "by_binding": {
+     "arity": {
+      "confirmed": 1,
+      "contradicted": 1,
+      "unverifiable": 0
+     }
+    }
+   },
+   "collapsed": {
+    "checked": 9,
+    "counts": {
+     "confirmed": 7,
+     "contradicted": 2,
+     "unverifiable": 0
+    },
+    "confirmed_share": 0.7778,
+    "contradicted_other_overload": 1,
+    "by_binding": {
+     "arity": {
+      "confirmed": 1,
+      "contradicted": 1,
+      "unverifiable": 0
+     }
+    }
+   },
+   "sibling": {
+    "pool": 2,
+    "moved": 2,
+    "verdicts": {
+     "contradicted": 2
+    },
+    "named_other_overload": 2
+   },
+   "old_check_on_collapsed": {
+    "checked": 9,
+    "counts": {
+     "confirmed": 8,
+     "contradicted": 1,
+     "unverifiable": 0
+    },
+    "confirmed_share": 0.8889,
+    "contradicted_other_overload": 0,
+    "by_binding": {
+     "arity": {
+      "confirmed": 1,
+      "contradicted": 1,
+      "unverifiable": 0
+     }
+    }
+   }
+  }
+ }
+}

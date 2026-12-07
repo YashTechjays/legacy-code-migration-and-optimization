@@ -337,6 +337,10 @@ static class Extractor
             "(" + string.Join(",", tt.TupleElements.Select(e => TypeText(e.Type))) + ")",
         INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } n
             when n.TypeArguments.Length == 1 => TypeText(n.TypeArguments[0]) + "?",
+        // IntPtr shows as "nint" against .NET 7+ (numeric IntPtr) but "IntPtr" against .NET
+        // Framework: one spelling for both (C# cannot overload on IntPtr vs nint anyway)
+        INamedTypeSymbol { SpecialType: SpecialType.System_IntPtr } => "nint",
+        INamedTypeSymbol { SpecialType: SpecialType.System_UIntPtr } => "nuint",
         INamedTypeSymbol { SpecialType: not SpecialType.None } sp =>
             sp.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
         INamedTypeSymbol n when n.TypeArguments.Length > 0 =>
