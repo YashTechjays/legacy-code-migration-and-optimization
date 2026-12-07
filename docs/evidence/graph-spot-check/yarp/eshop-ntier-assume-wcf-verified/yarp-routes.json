@@ -1,0 +1,107 @@
+{
+ "repo": "eshop-ntier",
+ "units": [
+  {
+   "unit": "src/eShopWCFService/eShopWCFService.csproj",
+   "name": "eShopWCFService",
+   "type": "wcf-service",
+   "status": "not migrated",
+   "registrations": []
+  }
+ ],
+ "skipped_endpoints": {},
+ "handlers": 10,
+ "routes": [
+  {
+   "path": "/CatalogService.svc",
+   "methods": [],
+   "unit": "src/eShopWCFService/eShopWCFService.csproj",
+   "cluster": "migrated",
+   "status": "assumed verified (preview; evidence says: not migrated)",
+   "kind": "wcf",
+   "handlers": [
+    "Function:eshop-ntier:eShopWCFService.CatalogService::CreateAvailableStock",
+    "Function:eshop-ntier:eShopWCFService.CatalogService::CreateCatalogItem",
+    "Function:eshop-ntier:eShopWCFService.CatalogService::FindCatalogItem",
+    "Function:eshop-ntier:eShopWCFService.CatalogService::GetAvailableStock",
+    "Function:eshop-ntier:eShopWCFService.CatalogService::GetCatalogBrands",
+    "Function:eshop-ntier:eShopWCFService.CatalogService::GetCatalogItems",
+    "Function:eshop-ntier:eShopWCFService.CatalogService::GetCatalogTypes",
+    "Function:eshop-ntier:eShopWCFService.CatalogService::GetDiscount",
+    "Function:eshop-ntier:eShopWCFService.CatalogService::RemoveCatalogItem",
+    "Function:eshop-ntier:eShopWCFService.CatalogService::UpdateCatalogItem"
+   ],
+   "evidence": [
+    "src/eShopWCFService/CatalogService.svc.cs:28",
+    "src/eShopWCFService/CatalogService.svc.cs:33",
+    "src/eShopWCFService/CatalogService.svc.cs:46",
+    "src/eShopWCFService/CatalogService.svc.cs:51",
+    "src/eShopWCFService/CatalogService.svc.cs:56",
+    "src/eShopWCFService/CatalogService.svc.cs:65",
+    "src/eShopWCFService/CatalogService.svc.cs:73",
+    "src/eShopWCFService/CatalogService.svc.cs:79",
+    "src/eShopWCFService/CatalogService.svc.cs:90",
+    "src/eShopWCFService/CatalogService.svc.cs:99"
+   ],
+   "notes": [
+    "service file: all operations share it (SOAP selects the operation by SOAPAction)"
+   ],
+   "flags": []
+  },
+  {
+   "path": "/CatalogService.svc/{**rest}",
+   "methods": [],
+   "unit": "src/eShopWCFService/eShopWCFService.csproj",
+   "cluster": "migrated",
+   "status": "assumed verified (preview; evidence says: not migrated)",
+   "kind": "wcf",
+   "handlers": [
+    "Function:eshop-ntier:eShopWCFService.CatalogService::CreateAvailableStock",
+    "Function:eshop-ntier:eShopWCFService.CatalogService::CreateCatalogItem",
+    "Function:eshop-ntier:eShopWCFService.CatalogService::FindCatalogItem",
+    "Function:eshop-ntier:eShopWCFService.CatalogService::GetAvailableStock",
+    "Function:eshop-ntier:eShopWCFService.CatalogService::GetCatalogBrands",
+    "Function:eshop-ntier:eShopWCFService.CatalogService::GetCatalogItems",
+    "Function:eshop-ntier:eShopWCFService.CatalogService::GetCatalogTypes",
+    "Function:eshop-ntier:eShopWCFService.CatalogService::GetDiscount",
+    "Function:eshop-ntier:eShopWCFService.CatalogService::RemoveCatalogItem",
+    "Function:eshop-ntier:eShopWCFService.CatalogService::UpdateCatalogItem"
+   ],
+   "evidence": [
+    "src/eShopWCFService/CatalogService.svc.cs:28",
+    "src/eShopWCFService/CatalogService.svc.cs:33",
+    "src/eShopWCFService/CatalogService.svc.cs:46",
+    "src/eShopWCFService/CatalogService.svc.cs:51",
+    "src/eShopWCFService/CatalogService.svc.cs:56",
+    "src/eShopWCFService/CatalogService.svc.cs:65",
+    "src/eShopWCFService/CatalogService.svc.cs:73",
+    "src/eShopWCFService/CatalogService.svc.cs:79",
+    "src/eShopWCFService/CatalogService.svc.cs:90",
+    "src/eShopWCFService/CatalogService.svc.cs:99"
+   ],
+   "notes": [
+    "REST / HTTP-POST bindings and ?wsdl sub-paths"
+   ],
+   "flags": []
+  }
+ ],
+ "notes": [],
+ "kind": "yarp-routes",
+ "project": "eshop-legacy",
+ "generated_at": "2026-12-07T07:23:25+00:00",
+ "evidence_dir": "/Users/mainadmin/Desktop/Legacy code migration/workspaces/eshop-legacy/migration/eshop-ntier/evidence",
+ "preview": true,
+ "check": {
+  "image": "lma-yarp-check:1",
+  "yarp_loaded": true,
+  "start_error": null,
+  "routes": 3,
+  "probes": 5,
+  "asserted": 5,
+  "passed": 5,
+  "failed": 0,
+  "not_asserted": [],
+  "failures": [],
+  "ok": true
+ }
+}

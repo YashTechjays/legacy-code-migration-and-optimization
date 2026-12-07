@@ -1,0 +1,3094 @@
+{
+ "kind": "spot-check",
+ "project": "orchard",
+ "generated_at": "2026-12-07T06:54:32+00:00",
+ "command": "lma spot-check real-targets/orchard --n 100 --seed 7 --min-per-stratum 8 --effort medium --max-cost 2.5",
+ "seed": 7,
+ "n_requested": 100,
+ "min_per_stratum": 8,
+ "repo": null,
+ "population": 17953,
+ "population_skipped": 0,
+ "model_choice": {
+  "model": "claude-opus-5-5",
+  "source": "worker",
+  "independent_vendor": false,
+  "note": "no second model is approved in the manifest (D25); used the project's worker model instead. It already processes this code, so no new data is shared, but it is not an independent vendor: read the agreement as a same-vendor model check, not a cross-model one."
+ },
+ "plan": {
+  "orchard | static | confirmed": {
+   "population": 17885,
+   "sampled": 84
+  },
+  "orchard | static | contradicted": {
+   "population": 52,
+   "sampled": 8
+  },
+  "orchard | static | unverifiable": {
+   "population": 16,
+   "sampled": 8
+  }
+ },
+ "summary": {
+  "sampled": 100,
+  "answered": 99,
+  "not_run": 1,
+  "counts": {
+   "confirm": 68,
+   "refute": 22,
+   "cannot_tell": 9
+  },
+  "uncited": 0,
+  "confirmed_share_raw": 0.6869,
+  "confirmed_ci95_raw": [
+   0.59,
+   0.7698
+  ],
+  "weighted": {
+   "share": 0.7598,
+   "ci95": [
+    0.6677,
+    0.8518
+   ],
+   "population": 17953
+  },
+  "strata": {
+   "orchard | static | confirmed": {
+    "population": 17885,
+    "sampled": 84,
+    "answered": 84,
+    "confirm": 64,
+    "refute": 16,
+    "cannot_tell": 4,
+    "confirmed_share": 0.7619,
+    "confirmed_ci95": [
+     0.6606,
+     0.8403
+    ],
+    "confirmed_of_decided": 0.8
+   },
+   "orchard | static | contradicted": {
+    "population": 52,
+    "sampled": 8,
+    "answered": 8,
+    "confirm": 1,
+    "refute": 6,
+    "cannot_tell": 1,
+    "confirmed_share": 0.125,
+    "confirmed_ci95": [
+     0.0224,
+     0.4709
+    ],
+    "confirmed_of_decided": 0.1429
+   },
+   "orchard | static | unverifiable": {
+    "population": 16,
+    "sampled": 8,
+    "answered": 7,
+    "confirm": 3,
+    "refute": 0,
+    "cannot_tell": 4,
+    "confirmed_share": 0.4286,
+    "confirmed_ci95": [
+     0.1582,
+     0.7495
+    ],
+    "confirmed_of_decided": 1.0
+   }
+  },
+  "vs_compiler": {
+   "confirmed": {
+    "confirm": 64,
+    "refute": 16,
+    "cannot_tell": 4
+   },
+   "contradicted": {
+    "confirm": 1,
+    "refute": 6,
+    "cannot_tell": 1
+   },
+   "unverifiable": {
+    "confirm": 3,
+    "refute": 0,
+    "cannot_tell": 4
+   }
+  },
+  "cost_usd": 2.5985,
+  "cost_known_for": 99,
+  "input_tokens": 249120,
+  "output_tokens": 32010,
+  "redactions": 0,
+  "injection_notices": 0
+ },
+ "results": [
+  {
+   "src": "Function:orchard:Orchard.Projections.Settings.ProjectionPartEditorEvents::TypePartEditor",
+   "dst": "Function:orchard:Orchard.Projections.Settings.ProjectionPartEditorEvents::GetQueriesRecordEntry",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Projections/Settings/ProjectionPartEditorEvents.cs:52",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Projections/Settings/ProjectionPartEditorEvents.cs:287-316",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 52 makes an unqualified call to GetQueriesRecordEntry() with no arguments inside ProjectionPartEditorEvents. That binds to the private parameterless method of the same class defined at line 287.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Projections/Settings/ProjectionPartEditorEvents.cs",
+     "line": 52
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Projections/Settings/ProjectionPartEditorEvents.cs",
+     "line": 287
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2706,
+   "output_tokens": 207,
+   "cost_usd": 0.0049211,
+   "seconds": 4.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Data.Providers.PostgreSqlNamingStrategy::PropertyToTableName",
+   "dst": "Function:orchard:Orchard.Data.Providers.PostgreSqlNamingStrategy::DoubleQuote",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard/Data/Providers/PostgreSqlDataServicesProvider.cs:99",
+   "callee_def": "orchard/src/Orchard/Data/Providers/PostgreSqlDataServicesProvider.cs:108-114",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 99 makes an unqualified call to DoubleQuote(propertyName). In the same file, the private static DoubleQuote(string) at line 108 has a matching signature, so the call binds to that method in the same class.",
+   "cites": [
+    {
+     "path": "src/Orchard/Data/Providers/PostgreSqlDataServicesProvider.cs",
+     "line": 99
+    },
+    {
+     "path": "src/Orchard/Data/Providers/PostgreSqlDataServicesProvider.cs",
+     "line": 108
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2105,
+   "output_tokens": 185,
+   "cost_usd": 0.0042988,
+   "seconds": 4.3,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Taxonomies.Handlers.TermsPartHandler::.ctor",
+   "dst": "Function:orchard:Orchard.ContentManagement.Handlers.ContentHandler::OnUpdating",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Taxonomies/Handlers/TermsPartHandler.cs:45",
+   "callee_def": "orchard/src/Orchard/ContentManagement/Handlers/ContentHandler.cs:54-57",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 45 calls the generic OnUpdating<TermsPart> with a lambda taking (context, part), which matches the protected ContentHandler.OnUpdating<TPart>(Action<UpdateContentContext, TPart>) that the handler inherits (it also uses the inherited Filters).",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Taxonomies/Handlers/TermsPartHandler.cs",
+     "line": 45
+    },
+    {
+     "path": "src/Orchard/ContentManagement/Handlers/ContentHandler.cs",
+     "line": 54
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2876,
+   "output_tokens": 218,
+   "cost_usd": 0.0276043,
+   "seconds": 4.1,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Blogs.Extensions.UrlHelperExtensions::BlogLiveWriterManifest",
+   "dst": "Function:orchard:Orchard.Mvc.Extensions.UrlHelperExtensions::AbsoluteAction",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Blogs/Extensions/UrlHelperExtensions.cs:31",
+   "callee_def": "orchard/src/Orchard/Mvc/Extensions/UrlHelperExtensions.cs:9-12",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 31 calls urlHelper.AbsoluteAction with a Func<string> lambda on a UrlHelper. That matches the extension method signature AbsoluteAction(this UrlHelper, Func<string>) in Orchard.Mvc.Extensions, and the caller's class defines no AbsoluteAction of its own.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Blogs/Extensions/UrlHelperExtensions.cs",
+     "line": 31
+    },
+    {
+     "path": "src/Orchard/Mvc/Extensions/UrlHelperExtensions.cs",
+     "line": 9
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2139,
+   "output_tokens": 232,
+   "cost_usd": 0.0219176,
+   "seconds": 4.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.ContentManagement.DefaultContentManager::Publish",
+   "dst": "Function:orchard:Orchard.ContentManagement.Handlers.IContentHandler::Publishing",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard/ContentManagement/DefaultContentManager.cs:453",
+   "callee_def": "orchard/src/Orchard/ContentManagement/Handlers/IContentHandler.cs:17-17",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 453 calls handler.Publishing(context) inside a lambda passed to Handlers.Invoke. Handlers is a collection of IContentHandler, and the argument is a PublishContentContext, which matches this interface declaration.",
+   "cites": [
+    {
+     "path": "src/Orchard/ContentManagement/DefaultContentManager.cs",
+     "line": 453
+    },
+    {
+     "path": "src/Orchard/ContentManagement/Handlers/IContentHandler.cs",
+     "line": 17
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2275,
+   "output_tokens": 180,
+   "cost_usd": 0.0219767,
+   "seconds": 3.7,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Workflows.Handlers.WorkflowContentHandler::.ctor",
+   "dst": "Function:orchard:Orchard.ContentManagement.Handlers.ContentHandler::OnRemoving",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Workflows/Handlers/WorkflowContentHandler.cs:35",
+   "callee_def": "orchard/src/Orchard/ContentManagement/Handlers/ContentHandler.cs:94-97",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 35 calls the generic `OnRemoving<ContentPart>` with an `(context, part)` lambda. This matches the protected generic `OnRemoving<TPart>(Action<RemoveContentContext, TPart>)` declared in the ContentHandler base class, which WorkflowContentHandler inherits as a content handler.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Workflows/Handlers/WorkflowContentHandler.cs",
+     "line": 35
+    },
+    {
+     "path": "src/Orchard/ContentManagement/Handlers/ContentHandler.cs",
+     "line": 94
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3207,
+   "output_tokens": 231,
+   "cost_usd": 0.0305474,
+   "seconds": 4.3,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.ContentPicker.Handlers.ContentMenuItemPartHandler::GetItemMetadata",
+   "dst": "Function:orchard:Orchard.ContentManagement.IContentManager::GetItemMetadata",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.ContentPicker/Handlers/ContentMenuItemPartHandler.cs:49",
+   "callee_def": "orchard/src/Orchard/ContentManagement/IContentManager.cs:116-116",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 49 calls `_contentManager.GetItemMetadata(...)` with a single content argument. By Orchard convention, `_contentManager` is the injected IContentManager, so the call binds to the interface's `GetItemMetadata(IContent)` declaration. The field's declaration is not shown, so this relies on that convention.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.ContentPicker/Handlers/ContentMenuItemPartHandler.cs",
+     "line": 49
+    },
+    {
+     "path": "src/Orchard/ContentManagement/IContentManager.cs",
+     "line": 116
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2301,
+   "output_tokens": 323,
+   "cost_usd": 0.0250493,
+   "seconds": 5.5,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Setup.Services.SetupService::SetupInternal",
+   "dst": "Function:orchard:Orchard.Environment.IOrchardHost::CreateStandaloneEnvironment",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Setup/Services/SetupService.cs:196",
+   "callee_def": "orchard/src/Orchard/Environment/IOrchardHost.cs:35-35",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 196 calls `_orchardHost.CreateStandaloneEnvironment(shellSettings)`. The name and single ShellSettings argument match the IOrchardHost declaration, and the `_orchardHost` field is evidently the injected IOrchardHost, so the call binds statically to this interface method.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Setup/Services/SetupService.cs",
+     "line": 196
+    },
+    {
+     "path": "src/Orchard/Environment/IOrchardHost.cs",
+     "line": 35
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2712,
+   "output_tokens": 302,
+   "cost_usd": 0.027956900000000003,
+   "seconds": 5.1,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Comments.AdminMenu::GetNavigation",
+   "dst": "Function:orchard:Orchard.UI.Navigation.NavigationBuilder::Add",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Comments/AdminMenu.cs:14",
+   "callee_def": "orchard/src/Orchard/UI/Navigation/NavigationBuilder.cs:18-34",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "The statement starting at the marked line chains `.Add(T(\"Comments\"), \"4\", menu => ...)` onto `builder.AddImageSet(...)`, where `builder` is a NavigationBuilder. The arguments (LocalizedString, string, lambda) match this Add signature, and the nested `menu.Add(...)` inside the lambda calls it again. AddImageSet's return type is not shown, but in Orchard it is the fluent NavigationBuilder.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Comments/AdminMenu.cs",
+     "line": 15
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Comments/AdminMenu.cs",
+     "line": 12
+    },
+    {
+     "path": "src/Orchard/UI/Navigation/NavigationBuilder.cs",
+     "line": 18
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2317,
+   "output_tokens": 664,
+   "cost_usd": 0.03199489999999999,
+   "seconds": 7.5,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Users.Controllers.AccountController::ChangeExpiredPassword",
+   "dst": "Function:orchard:Orchard.Security.MembershipSettingsExtensions::GetPasswordNumberRequirement",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Users/Controllers/AccountController.cs:399",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Users/Extensions/MembershipSettingsExtensions.cs:19-22",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 399 calls `GetPasswordNumberRequirement()` as an extension method on `membershipSettings`, which comes from `_membershipService.GetSettings()`. The callee is the matching parameterless extension method on `IMembershipSettings`, and its body reads the same settings properties the caller uses (`EnableCustomPasswordPolicy`).",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Users/Controllers/AccountController.cs",
+     "line": 399
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Users/Controllers/AccountController.cs",
+     "line": 383
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Users/Extensions/MembershipSettingsExtensions.cs",
+     "line": 19
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2727,
+   "output_tokens": 428,
+   "cost_usd": 0.030598399999999998,
+   "seconds": 5.3,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Layouts.Controllers.BlueprintAdminController::Edit",
+   "dst": "Function:orchard:Orchard.Layouts.Services.IElementBlueprintService::GetBlueprint",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Layouts/Controllers/BlueprintAdminController.cs:144",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Layouts/Services/IElementBlueprintService.cs:9-9",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 144 calls GetBlueprint(id) on _elementBlueprintService, the field that holds the element blueprint service. The single int-parameter call matches the interface declaration GetBlueprint(int id), although the field's declared type is not shown.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Layouts/Controllers/BlueprintAdminController.cs",
+     "line": 144
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Layouts/Services/IElementBlueprintService.cs",
+     "line": 9
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2513,
+   "output_tokens": 211,
+   "cost_usd": 0.024526,
+   "seconds": 4.1,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Azure.Services.FileSystems.AzureFileSystem::FileExists",
+   "dst": "Function:orchard:Orchard.Azure.Services.FileSystems.CloudBlobContainerExtensions::BlobExists",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Azure/Services/FileSystems/AzureFileSystem.cs:158",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Azure/Services/FileSystems/CloudBlobContainerExtensions.cs:11-16",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 158 calls Container.BlobExists(string) with a single string argument. This matches the extension method BlobExists(this CloudBlobContainer, string) in the same namespace, assuming Container is a CloudBlobContainer, which the extension's design implies.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Azure/Services/FileSystems/AzureFileSystem.cs",
+     "line": 158
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Azure/Services/FileSystems/CloudBlobContainerExtensions.cs",
+     "line": 11
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2140,
+   "output_tokens": 226,
+   "cost_usd": 0.021803700000000002,
+   "seconds": 4.1,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.ContentManagement.Handlers.TemplateFilterForPart::BuildEditorShape",
+   "dst": "Function:orchard:Orchard.Utility.Extensions.StringExtensions::SafeNameEquals",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard/ContentManagement/Handlers/TemplateFilterForPart.cs:47",
+   "callee_def": "orchard/src/Orchard/Utility/Extensions/StringExtensions.cs:224-225",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "The marked call passes a third argument (StringComparison.OrdinalIgnoreCase), but the callee shown only takes (this string name, string otherName). The call must bind to a different overload, not this declaration.",
+   "cites": [
+    {
+     "path": "src/Orchard/ContentManagement/Handlers/TemplateFilterForPart.cs",
+     "line": 47
+    },
+    {
+     "path": "src/Orchard/Utility/Extensions/StringExtensions.cs",
+     "line": 224
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2210,
+   "output_tokens": 221,
+   "cost_usd": 0.0223717,
+   "seconds": 4.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Tests.DisplayManagement.DefaultDisplayManagerTests::RenderFallbackShape",
+   "dst": "Function:orchard:Orchard.Tests.DisplayManagement.DefaultDisplayManagerTests::CreateDisplayContext",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Tests/DisplayManagement/DefaultDisplayManagerTests.cs:251",
+   "callee_def": "orchard/src/Orchard.Tests/DisplayManagement/DefaultDisplayManagerTests.cs:155-162",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 251 calls CreateDisplayContext(shape) unqualified, passing a Shape argument. Within the same test class this binds to the static helper CreateDisplayContext(Shape) defined at line 155.",
+   "cites": [
+    {
+     "path": "src/Orchard.Tests/DisplayManagement/DefaultDisplayManagerTests.cs",
+     "line": 251
+    },
+    {
+     "path": "src/Orchard.Tests/DisplayManagement/DefaultDisplayManagerTests.cs",
+     "line": 155
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2397,
+   "output_tokens": 190,
+   "cost_usd": 0.0231679,
+   "seconds": 3.8,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Tests.ContentManagement.Handlers.DeltaPartHandler::.ctor",
+   "dst": "Function:orchard:Orchard.ContentManagement.Handlers.StorageFilter::For",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Tests/ContentManagement/Handlers/DeltaPartHandler.cs:13",
+   "callee_def": "orchard/src/Orchard/ContentManagement/Handlers/StorageFilter.cs:9-17",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 13 calls StorageFilter.For(repository) with an IRepository<DeltaRecord>, which binds to the static generic For<TRecord>(IRepository<TRecord>) declared on StorageFilter.",
+   "cites": [
+    {
+     "path": "src/Orchard.Tests/ContentManagement/Handlers/DeltaPartHandler.cs",
+     "line": 13
+    },
+    {
+     "path": "src/Orchard/ContentManagement/Handlers/StorageFilter.cs",
+     "line": 9
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2250,
+   "output_tokens": 186,
+   "cost_usd": 0.022024199999999997,
+   "seconds": 5.2,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.ContentManagement.DefaultContentManager::Clone",
+   "dst": "Function:orchard:Orchard.ContentManagement.DefaultContentManager::Create",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard/ContentManagement/DefaultContentManager.cs:676",
+   "callee_def": "orchard/src/Orchard/ContentManagement/DefaultContentManager.cs:611-614",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "The marked line calls Create with two arguments (contentItem, VersionOptions.Draft), so it binds to the two-parameter overload Create(ContentItem, VersionOptions). The callee shown is the single-parameter overload Create(ContentItem).",
+   "cites": [
+    {
+     "path": "src/Orchard/ContentManagement/DefaultContentManager.cs",
+     "line": 676
+    },
+    {
+     "path": "src/Orchard/ContentManagement/DefaultContentManager.cs",
+     "line": 611
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2169,
+   "output_tokens": 182,
+   "cost_usd": 0.0211566,
+   "seconds": 4.1,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Localization.AdminMenu::GetNavigation",
+   "dst": "Function:orchard:Orchard.UI.Navigation.NavigationItemBuilder::Action",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Localization/AdminMenu.cs:16",
+   "callee_def": "orchard/src/Orchard/UI/Navigation/NavigationItemBuilder.cs:93-98",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "Line 16 calls subMenu.Action with three arguments (action, controller, an anonymous object). That binds to a three-parameter Action overload, not the single-parameter Action(RouteValueDictionary) shown.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Localization/AdminMenu.cs",
+     "line": 16
+    },
+    {
+     "path": "src/Orchard/UI/Navigation/NavigationItemBuilder.cs",
+     "line": 93
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2234,
+   "output_tokens": 180,
+   "cost_usd": 0.0216436,
+   "seconds": 3.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.ContentPermissions.Security.SecurableContentItemsAuthorizationEventHandler::Adjust",
+   "dst": "Function:orchard:Orchard.ContentPermissions.Security.SecurableContentItemsAuthorizationEventHandler::GetOwnerVariation",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.ContentPermissions/Security/SecurableContentItemsAuthorizationEventHandler.cs:36",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.ContentPermissions/Security/SecurableContentItemsAuthorizationEventHandler.cs:72-86",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 36 calls GetOwnerVariation(context.Permission) unqualified, which binds statically to the private static GetOwnerVariation(Permission) in the same class and file.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.ContentPermissions/Security/SecurableContentItemsAuthorizationEventHandler.cs",
+     "line": 36
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.ContentPermissions/Security/SecurableContentItemsAuthorizationEventHandler.cs",
+     "line": 72
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2818,
+   "output_tokens": 215,
+   "cost_usd": 0.027081499999999998,
+   "seconds": 4.2,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Tests.ContentManagement.MetaData.Builders.ContentTypeDefinitionBuilderTests::AddingPartWithSettings",
+   "dst": "Function:orchard:Orchard.ContentManagement.MetaData.Builders.ContentTypeDefinitionBuilder::WithSetting",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Tests/ContentManagement/MetaData/Builders/ContentTypeDefinitionBuilderTests.cs:69",
+   "callee_def": "orchard/src/Orchard/ContentManagement/MetaData/Builders/ContentTypeDefinitionBuilder.cs:57-61",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "The statement that starts on line 69 chains `.WithSetting(\"a\", \"1\")` onto `new ContentTypeDefinitionBuilder().Named(\"alpha\")`. `Named` evidently returns ContentTypeDefinitionBuilder, so that call binds to ContentTypeDefinitionBuilder.WithSetting. The `pb.WithSetting` calls on line 73 belong to the part builder instead.",
+   "cites": [
+    {
+     "path": "src/Orchard.Tests/ContentManagement/MetaData/Builders/ContentTypeDefinitionBuilderTests.cs",
+     "line": 69
+    },
+    {
+     "path": "src/Orchard.Tests/ContentManagement/MetaData/Builders/ContentTypeDefinitionBuilderTests.cs",
+     "line": 71
+    },
+    {
+     "path": "src/Orchard/ContentManagement/MetaData/Builders/ContentTypeDefinitionBuilder.cs",
+     "line": 57
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2508,
+   "output_tokens": 344,
+   "cost_usd": 0.027146,
+   "seconds": 6.3,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Comments.Controllers.AdminController::Index",
+   "dst": "Function:orchard:Orchard.ContentManagement.IContentQuery::Slice",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Comments/Controllers/AdminController.cs:73",
+   "callee_def": "orchard/src/Orchard/ContentManagement/IContentQuery.cs:22-22",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "The statement starting at line 73 calls `.Slice(pager.GetStartIndex(), pager.PageSize)` on an IContentQuery<CommentPart, CommentPartRecord> chain after OrderByDescending. That is a two-argument call, which binds to the interface method `Slice(int skip, int count)` declared at line 22.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Comments/Controllers/AdminController.cs",
+     "line": 56
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Comments/Controllers/AdminController.cs",
+     "line": 75
+    },
+    {
+     "path": "src/Orchard/ContentManagement/IContentQuery.cs",
+     "line": 22
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2571,
+   "output_tokens": 566,
+   "cost_usd": 0.0320918,
+   "seconds": 7.1,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Core.Navigation.Controllers.AdminController::EditPOST",
+   "dst": "Function:orchard:Orchard.Data.ITransactionManager::Cancel",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Core/Navigation/Controllers/AdminController.cs:392",
+   "callee_def": "orchard/src/Orchard/Data/TransactionManager.cs:13-13",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 392 calls `Cancel()` on `_transactionManager`. The field's declaration is not shown, but by naming convention it is an `ITransactionManager`. The callee at line 13 is the interface method `void Cancel();`, which is the declaration this call binds to statically.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Core/Navigation/Controllers/AdminController.cs",
+     "line": 392
+    },
+    {
+     "path": "src/Orchard/Data/TransactionManager.cs",
+     "line": 13
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3070,
+   "output_tokens": 418,
+   "cost_usd": 0.033175699999999995,
+   "seconds": 7.1,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Layouts.Framework.Display.ElementDisplay::DisplayElement",
+   "dst": "Function:orchard:Orchard.Layouts.Services.IElementEventHandler::Displaying",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Layouts/Framework/Display/ElementDisplay.cs:68",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Layouts/Services/IElementEventHandler.cs:13-13",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 68 calls Displaying on _elementEventHandlerHandler with an ElementDisplayingContext, which matches the IElementEventHandler.Displaying(ElementDisplayingContext) signature. The field's declared type is not shown, but its name and the matching CreatingDisplay/Displaying event pattern indicate the IElementEventHandler interface.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Layouts/Framework/Display/ElementDisplay.cs",
+     "line": 68
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Layouts/Services/IElementEventHandler.cs",
+     "line": 13
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2975,
+   "output_tokens": 374,
+   "cost_usd": 0.0315272,
+   "seconds": 7.1,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Comments.Feeds.CommentedOnFeedQuery::Execute",
+   "dst": "Function:orchard:Orchard.Core.Feeds.IFeedBuilder::AddItem",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Comments/Feeds/CommentedOnFeedQuery.cs:46",
+   "callee_def": "orchard/src/Orchard.Web/Core/Feeds/IFeedBuilder.cs:11-11",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 46 calls AddItem(context, comment) on context.Builder, a FeedContext's builder. That matches IFeedBuilder.AddItem<TItem>(FeedContext context, TItem contentItem), with TItem inferred as CommentPart. FeedContext.Builder's declared type is not shown; this assumes it is IFeedBuilder, which the property name and the matching two-argument signature indicate.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Comments/Feeds/CommentedOnFeedQuery.cs",
+     "line": 46
+    },
+    {
+     "path": "src/Orchard.Web/Core/Feeds/IFeedBuilder.cs",
+     "line": 11
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2326,
+   "output_tokens": 361,
+   "cost_usd": 0.026010300000000004,
+   "seconds": 5.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Taxonomies.Navigation.TaxonomyNavigationProvider::Filter",
+   "dst": "Function:orchard:Orchard.Taxonomies.Services.ITaxonomyService::GetTerms",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Taxonomies/Navigation/TaxonomyNavigationProvider.cs:66",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Taxonomies/Services/ITaxonomyService.cs:45-45",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 66 calls `_taxonomyService.GetTerms(taxonomyNavigationPart.TaxonomyId)` with a single int-style id argument, which matches `ITaxonomyService.GetTerms(int taxonomyId)`. The field's declaration is outside the shown code, but its name and the sibling calls to GetTerm and GetChildren on lines 48 and 58 point to an `ITaxonomyService` dependency in the same module.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Taxonomies/Navigation/TaxonomyNavigationProvider.cs",
+     "line": 66
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Taxonomies/Services/ITaxonomyService.cs",
+     "line": 45
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3018,
+   "output_tokens": 410,
+   "cost_usd": 0.032596,
+   "seconds": 5.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Blogs.Handlers.BlogPostPartHandler::.ctor",
+   "dst": "Function:orchard:Orchard.ContentManagement.Handlers.ContentHandler::OnRemoved",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Blogs/Handlers/BlogPostPartHandler.cs:32",
+   "callee_def": "orchard/src/Orchard/ContentManagement/Handlers/ContentHandler.cs:99-102",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 32 calls the generic OnRemoved<BlogPostPart> with an (context, part) lambda inside a ContentHandler-derived constructor. That matches the protected generic OnRemoved<TPart>(Action<RemoveContentContext, TPart>) declared in ContentHandler.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Blogs/Handlers/BlogPostPartHandler.cs",
+     "line": 32
+    },
+    {
+     "path": "src/Orchard/ContentManagement/Handlers/ContentHandler.cs",
+     "line": 99
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2619,
+   "output_tokens": 219,
+   "cost_usd": 0.0255436,
+   "seconds": 4.3,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Layouts.Drivers.MenuElementDriver::OnDisplaying",
+   "dst": "Function:orchard:Orchard.IWorkContextAccessor::GetContext",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Layouts/Drivers/MenuElementDriver.cs:77",
+   "callee_def": "orchard/src/Orchard/IWorkContextAccessor.cs:8-8",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "The marked line calls `_workContextAccessor.GetContext()` with no arguments. The callee shown is the `GetContext(HttpContextBase httpContext)` overload, which takes one parameter, so the call binds to a different, parameterless overload.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Layouts/Drivers/MenuElementDriver.cs",
+     "line": 77
+    },
+    {
+     "path": "src/Orchard/IWorkContextAccessor.cs",
+     "line": 8
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2710,
+   "output_tokens": 278,
+   "cost_usd": 0.0274617,
+   "seconds": 4.6,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Blogs.Controllers.BlogPostController::ListByArchive",
+   "dst": "Function:orchard:Orchard.ContentManagement.IContentManager::BuildDisplay",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Blogs/Controllers/BlogPostController.cs:78",
+   "callee_def": "orchard/src/Orchard/ContentManagement/IContentManager.cs:131-131",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 78 calls `_services.ContentManager.BuildDisplay(b, \"Summary\")`. The arguments match the IContentManager.BuildDisplay(IContent, string displayType, ...) signature, and in Orchard the ContentManager property on the services object is an IContentManager.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Blogs/Controllers/BlogPostController.cs",
+     "line": 78
+    },
+    {
+     "path": "src/Orchard/ContentManagement/IContentManager.cs",
+     "line": 131
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2677,
+   "output_tokens": 314,
+   "cost_usd": 0.0279144,
+   "seconds": 5.1,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Core.Settings.Metadata.ContentDefinitionManager::Apply",
+   "dst": "Function:orchard:Orchard.ContentManagement.MetaData.Services.ISettingsFormatter::Map",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Core/Settings/Metadata/ContentDefinitionManager.cs:226",
+   "callee_def": "orchard/src/Orchard/ContentManagement/MetaData/Services/ISettingsFormatter.cs:16-16",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "The marked call passes `model.Settings`, which is the settings dictionary of a ContentTypeDefinition, so it binds to the other overload of ISettingsFormatter.Map (SettingsDictionary to XElement), not this one. The result then goes to Compose to produce the record's settings string. The callee shown is `Map(XElement)`, which returns a SettingsDictionary, so it is a different overload.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Core/Settings/Metadata/ContentDefinitionManager.cs",
+     "line": 226
+    },
+    {
+     "path": "src/Orchard/ContentManagement/MetaData/Services/ISettingsFormatter.cs",
+     "line": 16
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2504,
+   "output_tokens": 570,
+   "cost_usd": 0.0316321,
+   "seconds": 7.5,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.OpenId.Controllers.AccountController::LogOff",
+   "dst": "Function:orchard:Orchard.Security.IAuthenticationService::GetAuthenticatedUser",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.OpenId/Controllers/AccountController.cs:126",
+   "callee_def": "orchard/src/Orchard/Security/IAuthenticationService.cs:8-8",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 126 calls GetAuthenticatedUser() with no arguments on the injected _authenticationService field, which also calls SignOut() on line 124. In Orchard that field is the IAuthenticationService dependency, so the call binds to this interface method. The field's declaration is not shown, so this relies on Orchard's naming convention.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.OpenId/Controllers/AccountController.cs",
+     "line": 126
+    },
+    {
+     "path": "src/Orchard/Security/IAuthenticationService.cs",
+     "line": 8
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2217,
+   "output_tokens": 393,
+   "cost_usd": 0.0257664,
+   "seconds": 5.8,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Tests.ContentManagement.HqlExpressionTests::ShouldQueryUsingOperatorBetween",
+   "dst": "Function:orchard:Orchard.ContentManagement.ContentCreateExtensions::Create",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Tests/ContentManagement/HqlExpressionTests.cs:595",
+   "callee_def": "orchard/src/Orchard/ContentManagement/ContentExtensions.cs:23-27",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "The marked call is the generic `Create<LambdaPart>(string contentType, Action<LambdaPart> init)`, which takes a type argument, a string and a lambda. The callee is the non-generic `Create(IContentManager, IContent)` overload, which takes a single IContent argument, so a different overload is the target.",
+   "cites": [
+    {
+     "path": "src/Orchard.Tests/ContentManagement/HqlExpressionTests.cs",
+     "line": 595
+    },
+    {
+     "path": "src/Orchard/ContentManagement/ContentExtensions.cs",
+     "line": 23
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3379,
+   "output_tokens": 206,
+   "cost_usd": 0.0316601,
+   "seconds": 4.2,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.CustomForms.Drivers.CustomFormPartDriver::Exporting",
+   "dst": "Function:orchard:Orchard.ContentManagement.Handlers.ExportContentContext::Element",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.CustomForms/Drivers/CustomFormPartDriver.cs:154",
+   "callee_def": "orchard/src/Orchard/ContentManagement/Handlers/ExportContentContext.cs:23-35",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "On the marked line, `context.Element(...)` is called with a string argument, and the parameter `context` is typed as ExportContentContext. That call binds to the Element(string) method shown in ExportContentContext.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.CustomForms/Drivers/CustomFormPartDriver.cs",
+     "line": 152
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.CustomForms/Drivers/CustomFormPartDriver.cs",
+     "line": 154
+    },
+    {
+     "path": "src/Orchard/ContentManagement/Handlers/ExportContentContext.cs",
+     "line": 23
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2653,
+   "output_tokens": 245,
+   "cost_usd": 0.026338,
+   "seconds": 4.2,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Upgrade.Controllers.InfosetController::MigrateContentPermissionsPart",
+   "dst": "Function:orchard:Upgrade.Controllers.InfosetController::ConvertToString",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Upgrade/Controllers/InfosetController.cs:389",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Upgrade/Controllers/InfosetController.cs:693-696",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 389 calls the unqualified ConvertToString(reader[\"ViewContent\"]) inside InfosetController, which binds to the private static ConvertToString(object) defined in the same class.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Upgrade/Controllers/InfosetController.cs",
+     "line": 389
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Upgrade/Controllers/InfosetController.cs",
+     "line": 693
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3112,
+   "output_tokens": 181,
+   "cost_usd": 0.0287784,
+   "seconds": 5.4,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Core.Contents.Controllers.AdminController::CreatePOST",
+   "dst": "Function:orchard:Orchard.Core.Contents.Controllers.AdminController::CreatePOST",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Core/Contents/Controllers/AdminController.cs:301",
+   "callee_def": "orchard/src/Orchard.Web/Core/Contents/Controllers/AdminController.cs:297-302",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "The marked call passes three arguments (id, returnUrl, and a lambda), so it binds to a different three-parameter CreatePOST overload. It does not bind to this two-parameter CreatePOST(string id, string returnUrl), so the edge is a mis-resolved self-call.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Core/Contents/Controllers/AdminController.cs",
+     "line": 301
+    },
+    {
+     "path": "src/Orchard.Web/Core/Contents/Controllers/AdminController.cs",
+     "line": 299
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2138,
+   "output_tokens": 199,
+   "cost_usd": 0.021244999999999997,
+   "seconds": 3.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Projections.Controllers.FilterController::Edit",
+   "dst": "Function:orchard:Orchard.Security.IAuthorizer::Authorize",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Projections/Controllers/FilterController.cs:115",
+   "callee_def": "orchard/src/Orchard/Security/Authorizer.cs:17-17",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "The marked line calls Authorize with two arguments (a Permission and a LocalizedString from T(...)). The callee shown is the one-parameter overload Authorize(Permission), so the call binds to a different overload.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Projections/Controllers/FilterController.cs",
+     "line": 115
+    },
+    {
+     "path": "src/Orchard/Security/Authorizer.cs",
+     "line": 17
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2483,
+   "output_tokens": 280,
+   "cost_usd": 0.0256595,
+   "seconds": 4.4,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Environment.Extensions.Loaders.PrecompiledExtensionLoader::ExtensionActivated",
+   "dst": "Function:orchard:Orchard.Logging.LoggingExtensions::Information",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard/Environment/Extensions/Loaders/PrecompiledExtensionLoader.cs:95",
+   "callee_def": "orchard/src/Orchard/Logging/LoggingExtensions.cs:11-14",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "Line 95 calls Logger.Information with a format string plus an argument (extension.Id). That binds to a format/params overload of Information, not to the single-argument Information(this ILogger logger, string message) shown at line 11.",
+   "cites": [
+    {
+     "path": "src/Orchard/Environment/Extensions/Loaders/PrecompiledExtensionLoader.cs",
+     "line": 95
+    },
+    {
+     "path": "src/Orchard/Logging/LoggingExtensions.cs",
+     "line": 11
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2468,
+   "output_tokens": 288,
+   "cost_usd": 0.025702999999999997,
+   "seconds": 4.8,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.ContentTypes.Services.ContentDefinitionService::RemoveType",
+   "dst": "Function:orchard:Orchard.ContentManagement.MetaData.IContentDefinitionManager::DeleteTypeDefinition",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.ContentTypes/Services/ContentDefinitionService.cs:203",
+   "callee_def": "orchard/src/Orchard/ContentManagement/MetaData/IContentDefinitionManager.cs:17-17",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 203 calls DeleteTypeDefinition(name) on _contentDefinitionManager. The field's declaration isn't shown, but its name and its use elsewhere (GetTypeDefinition at line 190) match Orchard's IContentDefinitionManager, whose DeleteTypeDefinition(string) signature fits this call.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.ContentTypes/Services/ContentDefinitionService.cs",
+     "line": 203
+    },
+    {
+     "path": "src/Orchard/ContentManagement/MetaData/IContentDefinitionManager.cs",
+     "line": 17
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2439,
+   "output_tokens": 347,
+   "cost_usd": 0.0266436,
+   "seconds": 5.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Fields.Drivers.BooleanFieldDriver::Importing",
+   "dst": "Function:orchard:Orchard.ContentManagement.Handlers.ImportContentContext::ImportAttribute",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Fields/Drivers/BooleanFieldDriver.cs:74",
+   "callee_def": "orchard/src/Orchard/ContentManagement/Handlers/ImportContentContext.cs:54-57",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "The context is typed ImportContentContext, and the call passes three arguments (string, string, lambda), which matches the 3-parameter overload ImportAttribute(string, string, Action<string>) shown.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Fields/Drivers/BooleanFieldDriver.cs",
+     "line": 74
+    },
+    {
+     "path": "src/Orchard/ContentManagement/Handlers/ImportContentContext.cs",
+     "line": 54
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2109,
+   "output_tokens": 185,
+   "cost_usd": 0.0207341,
+   "seconds": 4.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Specs.Tests.ContentRightsManagementFeature::AdministratorsCanManageAPage",
+   "dst": "Function:orchard:Orchard.Specs.Tests.ContentRightsManagementFeature::ScenarioStart",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Specs/Tests/ContentRights.feature.cs:80",
+   "callee_def": "orchard/src/Orchard.Specs/Tests/ContentRights.feature.cs:63-66",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 80 calls this.ScenarioStart() on the same class, and the class defines ScenarioStart() at line 63 in the same file. The call therefore binds to this declaration.",
+   "cites": [
+    {
+     "path": "src/Orchard.Specs/Tests/ContentRights.feature.cs",
+     "line": 80
+    },
+    {
+     "path": "src/Orchard.Specs/Tests/ContentRights.feature.cs",
+     "line": 63
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2532,
+   "output_tokens": 161,
+   "cost_usd": 0.023679900000000004,
+   "seconds": 3.7,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.ContentTypes.Controllers.AdminController::Create",
+   "dst": "Function:orchard:Orchard.Security.IAuthorizer::Authorize",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.ContentTypes/Controllers/AdminController.cs:69",
+   "callee_def": "orchard/src/Orchard/Security/Authorizer.cs:17-17",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "The marked line calls Authorize with two arguments (a permission and a localized message), so it binds to a two-parameter overload, not the single-parameter Authorize(Permission) declaration shown.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.ContentTypes/Controllers/AdminController.cs",
+     "line": 69
+    },
+    {
+     "path": "src/Orchard/Security/Authorizer.cs",
+     "line": 17
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2082,
+   "output_tokens": 264,
+   "cost_usd": 0.0220899,
+   "seconds": 4.6,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Comments.Migrations::Create",
+   "dst": "Function:orchard:Orchard.ContentManagement.MetaData.ContentDefinitionManagerExtensions::AlterPartDefinition",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Comments/Migrations.cs:50",
+   "callee_def": "orchard/src/Orchard/ContentManagement/MetaData/IContentDefinitionManager.cs:33-39",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 50 calls `ContentDefinitionManager.AlterPartDefinition` with a name string and an `Action<ContentPartDefinitionBuilder>` lambda. This matches the extension method's signature on `IContentDefinitionManager`. The interface itself exposes Get/Store methods, so the call binds statically to this extension.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Comments/Migrations.cs",
+     "line": 50
+    },
+    {
+     "path": "src/Orchard/ContentManagement/MetaData/IContentDefinitionManager.cs",
+     "line": 33
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3196,
+   "output_tokens": 331,
+   "cost_usd": 0.0324563,
+   "seconds": 5.2,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Comments.Controllers.CommentController::Create",
+   "dst": "Function:orchard:Orchard.ContentManagement.IContentManager::Get",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Comments/Controllers/CommentController.cs:71",
+   "callee_def": "orchard/src/Orchard/ContentManagement/IContentManager.cs:58-58",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 71 calls `Services.ContentManager.Get(commentPart.CommentedOn)` with a single integer id. In Orchard, `Services.ContentManager` is an `IContentManager`, so this one-argument call binds to the `Get(int id)` declaration shown.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Comments/Controllers/CommentController.cs",
+     "line": 71
+    },
+    {
+     "path": "src/Orchard/ContentManagement/IContentManager.cs",
+     "line": 58
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3056,
+   "output_tokens": 294,
+   "cost_usd": 0.0305818,
+   "seconds": 5.1,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.ImportExport.Providers.ImportActions.ExecuteRecipeAction::Execute",
+   "dst": "Function:orchard:Orchard.ImportExport.Providers.ImportActions.ExecuteRecipeAction::ExecuteRecipe",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.ImportExport/Providers/ImportActions/ExecuteRecipeAction.cs:184",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.ImportExport/Providers/ImportActions/ExecuteRecipeAction.cs:233-237",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 184 calls the unqualified `ExecuteRecipe(recipeDocument)` in the conditional's false branch. That resolves to the private `ExecuteRecipe(XDocument)` method of the same class `ExecuteRecipeAction`.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.ImportExport/Providers/ImportActions/ExecuteRecipeAction.cs",
+     "line": 184
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.ImportExport/Providers/ImportActions/ExecuteRecipeAction.cs",
+     "line": 233
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2878,
+   "output_tokens": 233,
+   "cost_usd": 0.027925,
+   "seconds": 4.4,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Themes.Services.ThemeService::GenerateWarning",
+   "dst": "Function:orchard:Orchard.Localization.LocalizedString::ToString",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Themes/Services/ThemeService.cs:212",
+   "callee_def": "orchard/src/Orchard/Localization/LocalizedString.cs:50-53",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "The statement starting at line 212 calls T(...).ToString(), with .ToString() on line 216. In Orchard, T is the Localizer delegate and returns a LocalizedString, so this call binds to LocalizedString.ToString(). The type of T is not shown here; this relies on Orchard's standard convention.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Themes/Services/ThemeService.cs",
+     "line": 212
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Themes/Services/ThemeService.cs",
+     "line": 216
+    },
+    {
+     "path": "src/Orchard/Localization/LocalizedString.cs",
+     "line": 50
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2251,
+   "output_tokens": 421,
+   "cost_usd": 0.0266023,
+   "seconds": 5.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Widgets.WidgetsDataMigration::UpdateFrom1",
+   "dst": "Function:orchard:Orchard.ContentManagement.MetaData.CommonMetaDataExtensions::WithIdentity",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Widgets/Migrations.cs:51",
+   "callee_def": "orchard/src/Orchard.Web/Core/Common/Extensions/CommonMetaDataExtensions.cs:11-14",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 51 calls `cfg.WithIdentity()` inside the `AlterTypeDefinition` lambda. There `cfg` is a ContentTypeDefinitionBuilder, which matches the receiver type of the `WithIdentity` extension method defined at line 11.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Widgets/Migrations.cs",
+     "line": 51
+    },
+    {
+     "path": "src/Orchard.Web/Core/Common/Extensions/CommonMetaDataExtensions.cs",
+     "line": 11
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2105,
+   "output_tokens": 338,
+   "cost_usd": 0.023908699999999998,
+   "seconds": 5.7,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Tests.Data.RepositoryTests::GetCanSelectSingleBasedOnFields",
+   "dst": "Function:orchard:Orchard.Data.IRepository::Get",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Tests/Data/RepositoryTests.cs:72",
+   "callee_def": "orchard/src/Orchard/Data/IRepository.cs:16-16",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "The call passes a lambda predicate (f => f.Name == \"two\"), so it binds to a Get(Expression<Func<T,bool>>) overload, not the Get(int id) declaration shown.",
+   "cites": [
+    {
+     "path": "src/Orchard.Tests/Data/RepositoryTests.cs",
+     "line": 72
+    },
+    {
+     "path": "src/Orchard/Data/IRepository.cs",
+     "line": 16
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2028,
+   "output_tokens": 156,
+   "cost_usd": 0.0194995,
+   "seconds": 4.1,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Projections.FieldTypeEditors.IntegerFieldTypeEditor::GetFilterPredicate",
+   "dst": "Function:orchard:Orchard.Projections.FieldTypeEditors.FieldTypeEditorExtensions::GetQueryVersionScope",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Projections/FieldTypeEditors/IntegerFieldTypeEditor.cs:42",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Projections/FieldTypeEditors/IFieldTypeEditor.cs:44-50",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 42 calls this.GetQueryVersionScope(string) on the editor. That matches the extension method GetQueryVersionScope(this IFieldTypeEditor, string), assuming IntegerFieldTypeEditor implements IFieldTypeEditor, which is implied by its namespace and its GetFilterPredicate member.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Projections/FieldTypeEditors/IntegerFieldTypeEditor.cs",
+     "line": 42
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Projections/FieldTypeEditors/IFieldTypeEditor.cs",
+     "line": 44
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2247,
+   "output_tokens": 256,
+   "cost_usd": 0.0232734,
+   "seconds": 4.4,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Tests.Modules.Indexing.LuceneSearchBuilderTests::ShouldSearchFolderStructure",
+   "dst": "Function:orchard:Orchard.Indexing.IDocumentIndex::Add",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Tests.Modules/Indexing/LuceneSearchBuilderTests.cs:528",
+   "callee_def": "orchard/src/Orchard/Indexing/IIndexDocument.cs:11-11",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "On line 528, `_provider.New(1)` returns the index document, and `.Add(\"media-path\", \"images\")` passes two string arguments. That matches the `Add(string name, string value)` overload declared on IDocumentIndex.",
+   "cites": [
+    {
+     "path": "src/Orchard.Tests.Modules/Indexing/LuceneSearchBuilderTests.cs",
+     "line": 528
+    },
+    {
+     "path": "src/Orchard/Indexing/IIndexDocument.cs",
+     "line": 11
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2597,
+   "output_tokens": 350,
+   "cost_usd": 0.0279854,
+   "seconds": 5.7,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Tests.Modules.ImportExport.Services.ImportExportManagerTests::InitFixture",
+   "dst": "Function:orchard:Orchard.Tests.DataUtility::CreateSessionFactory",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Tests.Modules/ImportExport/Services/ImportExportServiceTests.cs:44",
+   "callee_def": "orchard/src/Orchard.Tests/DataUtility.cs:19-43",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 44 calls the static method DataUtility.CreateSessionFactory with a file name followed by several Type arguments. That matches the callee's signature (string fileName, params Type[] types) in Orchard.Tests.DataUtility.",
+   "cites": [
+    {
+     "path": "src/Orchard.Tests.Modules/ImportExport/Services/ImportExportServiceTests.cs",
+     "line": 44
+    },
+    {
+     "path": "src/Orchard.Tests/DataUtility.cs",
+     "line": 19
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2725,
+   "output_tokens": 184,
+   "cost_usd": 0.025828200000000003,
+   "seconds": 4.3,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Search.Settings.ContentPickerFieldEditorEvents::PartFieldEditorUpdate",
+   "dst": "Function:orchard:Orchard.ContentManagement.IUpdateModel::TryUpdateModel",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Search/Settings/ContentPickerFieldEditorEvents.cs:33",
+   "callee_def": "orchard/src/Orchard/ContentManagement/IUpdateModel.cs:7-7",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "The marked line calls `updateModel.TryUpdateModel(model, prefix, null, null)` with four arguments, and `updateModel` is declared as `IUpdateModel` in the parameter list. That makes it bind statically to the four-parameter generic `IUpdateModel.TryUpdateModel` declaration.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Search/Settings/ContentPickerFieldEditorEvents.cs",
+     "line": 25
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Search/Settings/ContentPickerFieldEditorEvents.cs",
+     "line": 33
+    },
+    {
+     "path": "src/Orchard/ContentManagement/IUpdateModel.cs",
+     "line": 7
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2394,
+   "output_tokens": 280,
+   "cost_usd": 0.0249461,
+   "seconds": 4.5,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Packaging.Controllers.PackagingServicesController::InstallLocally",
+   "dst": "Function:orchard:Orchard.Packaging.Controllers.PackagingServicesController::InstallPackageDetails",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Packaging/Controllers/PackagingServicesController.cs:204",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Packaging/Controllers/PackagingServicesController.cs:221-256",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 204 calls InstallPackageDetails(extensionDescriptor, redirectUrl) unqualified within the same class. Its arguments (ExtensionDescriptor, string) match the private method defined at line 221.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Packaging/Controllers/PackagingServicesController.cs",
+     "line": 204
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Packaging/Controllers/PackagingServicesController.cs",
+     "line": 221
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3503,
+   "output_tokens": 203,
+   "cost_usd": 0.032383,
+   "seconds": 4.6,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Localization.Services.LocalizationService::GetLocalizedContentItem",
+   "dst": "Function:orchard:Orchard.Localization.Services.LocalizationService::GetLocalizationsQuery",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Localization/Services/LocalizationService.cs:52",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Localization/Services/LocalizationService.cs:142-157",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 52 makes an unqualified call to GetLocalizationsQuery(localized, versionOptions) inside LocalizationService. It matches the private method of the same class, which takes a LocalizationPart and a VersionOptions.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Localization/Services/LocalizationService.cs",
+     "line": 52
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Localization/Services/LocalizationService.cs",
+     "line": 142
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3149,
+   "output_tokens": 196,
+   "cost_usd": 0.029376100000000002,
+   "seconds": 4.4,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Environment.Extensions.Loaders.DynamicExtensionLoader::LoadWorker",
+   "dst": "Function:orchard:Orchard.Environment.Extensions.Loaders.DynamicExtensionLoader::GetProjectPath",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard/Environment/Extensions/Loaders/DynamicExtensionLoader.cs:212",
+   "callee_def": "orchard/src/Orchard/Environment/Extensions/Loaders/DynamicExtensionLoader.cs:310-321",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 212 makes an unqualified call to GetProjectPath(descriptor) inside the same class. That binds to the private GetProjectPath(ExtensionDescriptor) declared in DynamicExtensionLoader.",
+   "cites": [
+    {
+     "path": "src/Orchard/Environment/Extensions/Loaders/DynamicExtensionLoader.cs",
+     "line": 212
+    },
+    {
+     "path": "src/Orchard/Environment/Extensions/Loaders/DynamicExtensionLoader.cs",
+     "line": 310
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2474,
+   "output_tokens": 194,
+   "cost_usd": 0.023869099999999997,
+   "seconds": 3.8,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Localization.Providers.ContentLocalizationTokens::Evaluate",
+   "dst": "Function:orchard:Orchard.Tokens.EvaluateFor::Chain",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Localization/Providers/ContentLocalizationTokens.cs:34",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Tokens/EvaluateFor.cs:9-9",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "The statement starting at the marked line 34 continues to line 36, which calls .Chain(\"Culture\", \"Culture\", x => ...) on the fluent EvaluateFor<IContent> chain built from context.For<IContent>(...).Token(...). That three-argument call (string, string, lambda) matches the abstract EvaluateFor<TData>.Chain(string, string, Func<TData, object>) declaration, so it binds statically to this callee.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Localization/Providers/ContentLocalizationTokens.cs",
+     "line": 36
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Tokens/EvaluateFor.cs",
+     "line": 9
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2209,
+   "output_tokens": 376,
+   "cost_usd": 0.025363100000000003,
+   "seconds": 5.5,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.ContentManagement.Handlers.ContentHandler::Restoring",
+   "dst": "Function:orchard:Orchard.ContentManagement.Handlers.ContentHandler::Restoring",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard/ContentManagement/Handlers/ContentHandler.cs:571",
+   "callee_def": "orchard/src/Orchard/ContentManagement/Handlers/ContentHandler.cs:567-572",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "The callee shown is the explicit interface implementation `IContentHandler.Restoring`. In C#, an explicit interface member cannot be invoked by its simple name, so the unqualified `Restoring(context)` on line 571 binds to a different `Restoring` member of the class (typically the protected virtual hook), not back to this declaration.",
+   "cites": [
+    {
+     "path": "src/Orchard/ContentManagement/Handlers/ContentHandler.cs",
+     "line": 567
+    },
+    {
+     "path": "src/Orchard/ContentManagement/Handlers/ContentHandler.cs",
+     "line": 571
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2110,
+   "output_tokens": 314,
+   "cost_usd": 0.023321699999999997,
+   "seconds": 5.3,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Packaging.Controllers.PackagingServicesController::UninstallModulePost",
+   "dst": "Function:orchard:Orchard.Security.IAuthorizer::Authorize",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Packaging/Controllers/PackagingServicesController.cs:116",
+   "callee_def": "orchard/src/Orchard/Security/Authorizer.cs:17-17",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "Line 116 calls Services.Authorizer.Authorize with two arguments (a permission and a localized message). The callee shown is the single-parameter overload Authorize(Permission), so the call binds to a different overload.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Packaging/Controllers/PackagingServicesController.cs",
+     "line": 116
+    },
+    {
+     "path": "src/Orchard/Security/Authorizer.cs",
+     "line": 17
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2240,
+   "output_tokens": 295,
+   "cost_usd": 0.0239942,
+   "seconds": 4.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Widgets.Controllers.AdminController::EditWidget",
+   "dst": "Function:orchard:Orchard.Widgets.Controllers.AdminController::IsAuthorizedToManageWidgets",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Widgets/Controllers/AdminController.cs:365",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Widgets/Controllers/AdminController.cs:143-146",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 365 makes an unqualified call to IsAuthorizedToManageWidgets() inside AdminController. That resolves to the private parameterless method of the same name declared in the same class and file.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Widgets/Controllers/AdminController.cs",
+     "line": 365
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Widgets/Controllers/AdminController.cs",
+     "line": 143
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2458,
+   "output_tokens": 185,
+   "cost_usd": 0.023561,
+   "seconds": 4.4,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Themes.Drivers.DisableThemePartDriver::Display",
+   "dst": "Function:orchard:Orchard.UI.Admin.AdminFilter::IsApplied",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Themes/Drivers/DisableThemePartDriver.cs:19",
+   "callee_def": "orchard/src/Orchard/UI/Admin/AdminFilter.cs:44-47",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 19 calls the static method AdminFilter.IsApplied with _httpContext.Request.RequestContext, which is a RequestContext. That argument type matches the IsApplied(RequestContext) overload declared at line 44.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Themes/Drivers/DisableThemePartDriver.cs",
+     "line": 19
+    },
+    {
+     "path": "src/Orchard/UI/Admin/AdminFilter.cs",
+     "line": 44
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2152,
+   "output_tokens": 190,
+   "cost_usd": 0.021183399999999998,
+   "seconds": 4.2,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Roles.RolesDataMigration::UpdateFrom2",
+   "dst": "Function:orchard:Orchard.Security.IAuthorizationService::TryCheckAccess",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Roles/Migrations.cs:113",
+   "callee_def": "orchard/src/Orchard/Security/IAuthorizationService.cs:13-13",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 113 calls `_authorizationService.TryCheckAccess(contentEditPermission, simulation, null)`. The arguments (a Permission, a simulated user and null content) match the `IAuthorizationService.TryCheckAccess(Permission, IUser, IContent)` signature. The field's declaration is not shown, but its name and Orchard's convention of injecting `IAuthorizationService` make this declaration the static target.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Roles/Migrations.cs",
+     "line": 113
+    },
+    {
+     "path": "src/Orchard/Security/IAuthorizationService.cs",
+     "line": 13
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3343,
+   "output_tokens": 369,
+   "cost_usd": 0.034412,
+   "seconds": 7.3,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Tests.Modules.Comments.Services.CommentServiceTests::ApproveShouldUpdateCommentStatus",
+   "dst": "Function:orchard:Orchard.Comments.Services.ICommentService::GetComment",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Tests.Modules/Comments/Services/CommentServiceTests.cs:159",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Comments/Services/ICommentService.cs:14-14",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 159 calls `_commentService.GetComment(commentId)` with an int argument. This matches `ICommentService.GetComment(int id)`, and `.Record` is read from the returned CommentPart. The field declaration is not shown, but the name `_commentService` and the `ApproveComment` call on line 157 point to the comment service interface.",
+   "cites": [
+    {
+     "path": "src/Orchard.Tests.Modules/Comments/Services/CommentServiceTests.cs",
+     "line": 159
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Comments/Services/ICommentService.cs",
+     "line": 14
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2178,
+   "output_tokens": 406,
+   "cost_usd": 0.025712,
+   "seconds": 5.8,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Mvc.ViewEngines.Razor.WebViewPage::RegisterImageSet",
+   "dst": "Function:orchard:Orchard.UI.Resources.ResourceRegister::Include",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard/Mvc/ViewEngines/Razor/WebViewPage.cs:128",
+   "callee_def": "orchard/src/Orchard/UI/Resources/ResourceRegister.cs:38-45",
+   "verdict": "cannot_tell",
+   "raw_verdict": "cannot_tell",
+   "reason": "Line 128 calls `Style.Include(string)`, which matches the signature of `ResourceRegister.Include(string resourcePath)`. However, the declaration of the `Style` member is not shown, so its type, and therefore which `Include` the call binds to, cannot be verified from the code shown.",
+   "cites": [
+    {
+     "path": "src/Orchard/Mvc/ViewEngines/Razor/WebViewPage.cs",
+     "line": 128
+    },
+    {
+     "path": "src/Orchard/UI/Resources/ResourceRegister.cs",
+     "line": 38
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2282,
+   "output_tokens": 434,
+   "cost_usd": 0.0271149,
+   "seconds": 5.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.ContentManagement.DefaultContentQuery.ContentQuery::Join",
+   "dst": "Function:orchard:Orchard.ContentManagement.DefaultContentQuery::Where",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard/ContentManagement/DefaultContentQuery.cs:366",
+   "callee_def": "orchard/src/Orchard/ContentManagement/DefaultContentQuery.cs:148-152",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "The marked line calls the parameterless generic `_query.Where<TRecord>()` from inside the nested `ContentQuery` class. That matches the private outer-class method `DefaultContentQuery.Where<TRecord>()`, which a nested class may call. The field `_query` is the enclosing `DefaultContentQuery`; its declaration is not shown here, but this signature is distinctive.",
+   "cites": [
+    {
+     "path": "src/Orchard/ContentManagement/DefaultContentQuery.cs",
+     "line": 366
+    },
+    {
+     "path": "src/Orchard/ContentManagement/DefaultContentQuery.cs",
+     "line": 148
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2078,
+   "output_tokens": 445,
+   "cost_usd": 0.02568,
+   "seconds": 5.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Core.Contents.Controllers.AdminController::DiscardDraft",
+   "dst": "Function:orchard:Orchard.Security.IAuthorizer::Authorize",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Core/Contents/Controllers/AdminController.cs:564",
+   "callee_def": "orchard/src/Orchard/Security/Authorizer.cs:17-17",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "The marked line calls Authorize with three arguments (permission, contentItem, message). The callee shown is the one-parameter overload Authorize(Permission permission), so the call binds to a different IAuthorizer overload.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Core/Contents/Controllers/AdminController.cs",
+     "line": 564
+    },
+    {
+     "path": "src/Orchard/Security/Authorizer.cs",
+     "line": 17
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2443,
+   "output_tokens": 214,
+   "cost_usd": 0.024016,
+   "seconds": 4.2,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Users.Controllers.AdminController::Moderate",
+   "dst": "Function:orchard:Orchard.Users.Events.IUserEventHandler::Moderate",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Users/Controllers/AdminController.cs:546",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Users/Events/IUserEventHandler.cs:71-71",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 546 calls Moderate(user) on the injected field _userEventHandlers with an IUser argument, which matches the IUserEventHandler.Moderate(IUser) declaration. The field's declared type is not in the snippet, but its name points to the IUserEventHandler interface.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Users/Controllers/AdminController.cs",
+     "line": 546
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Users/Events/IUserEventHandler.cs",
+     "line": 71
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2417,
+   "output_tokens": 432,
+   "cost_usd": 0.0281674,
+   "seconds": 6.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Tests.ContentManagement.Handlers.Coordinators.ContentPartDriverCoordinatorTests::TestDriverCanAddDisplay",
+   "dst": "Function:orchard:Orchard.ContentManagement.ContentItem::Weld",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Tests/ContentManagement/Handlers/Coordinators/ContentPartDriverCoordinatorTests.cs:71",
+   "callee_def": "orchard/src/Orchard/ContentManagement/ContentItem.cs:47-51",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 70 declares contentItem as a new ContentItem, and line 71 calls contentItem.Weld with a StubPart argument. That call binds to ContentItem.Weld(ContentPart), assuming StubPart derives from ContentPart, as the test intends.",
+   "cites": [
+    {
+     "path": "src/Orchard.Tests/ContentManagement/Handlers/Coordinators/ContentPartDriverCoordinatorTests.cs",
+     "line": 70
+    },
+    {
+     "path": "src/Orchard.Tests/ContentManagement/Handlers/Coordinators/ContentPartDriverCoordinatorTests.cs",
+     "line": 71
+    },
+    {
+     "path": "src/Orchard/ContentManagement/ContentItem.cs",
+     "line": 47
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2417,
+   "output_tokens": 269,
+   "cost_usd": 0.0249114,
+   "seconds": 4.7,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.DynamicForms.Drivers.UrlFieldElementDriver::OnBuildEditor",
+   "dst": "Function:orchard:Orchard.Layouts.Framework.Drivers.FormsElementDriver::BuildForm",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.DynamicForms/Drivers/UrlFieldElementDriver.cs:22",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Layouts/Framework/Drivers/FormsElementDriver.cs:22-46",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 22 makes an unqualified `BuildForm(context, \"AutoLabel\", \"Properties:1\")` call inside an element driver's `OnBuildEditor`. Its arguments match the protected `FormsElementDriver.BuildForm(ElementEditorContext, string, string)`, the base class this driver extends. The class declaration itself is not shown, so that inheritance is inferred rather than visible.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.DynamicForms/Drivers/UrlFieldElementDriver.cs",
+     "line": 22
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Layouts/Framework/Drivers/FormsElementDriver.cs",
+     "line": 22
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2664,
+   "output_tokens": 545,
+   "cost_usd": 0.0324321,
+   "seconds": 13.6,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Roles.Drivers.UserTaskDriver::Editor",
+   "dst": "Function:orchard:Orchard.Roles.Drivers.UserTaskDriver::Editor",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Roles/Drivers/UserTaskDriver.cs:114",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Roles/Drivers/UserTaskDriver.cs:47-66",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 114 calls Editor(part, shapeHelper) with two arguments. That binds to the two-parameter overload Editor(ContentPart, dynamic) defined in the same class at line 47, not to the three-parameter caller.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Roles/Drivers/UserTaskDriver.cs",
+     "line": 114
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Roles/Drivers/UserTaskDriver.cs",
+     "line": 47
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2912,
+   "output_tokens": 204,
+   "cost_usd": 0.0276144,
+   "seconds": 4.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Data.SessionFactoryHolder::BuildConfiguration",
+   "dst": "Function:orchard:Orchard.Data.IDatabaseCacheConfiguration::Configure",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard/Data/SessionFactoryHolder.cs:114",
+   "callee_def": "orchard/src/Orchard/Data/IDatabaseCacheConfiguration.cs:7-7",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 114 calls Configure(c) on _cacheConfiguration inside the fluent .Cache(...) lambda, and c is a CacheConfigurationProperties, which matches the callee's signature. The field's declaration isn't shown, but its name and the matching parameter type point to IDatabaseCacheConfiguration.Configure.",
+   "cites": [
+    {
+     "path": "src/Orchard/Data/SessionFactoryHolder.cs",
+     "line": 114
+    },
+    {
+     "path": "src/Orchard/Data/IDatabaseCacheConfiguration.cs",
+     "line": 7
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2508,
+   "output_tokens": 387,
+   "cost_usd": 0.02801,
+   "seconds": 5.4,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Tests.UI.Navigation.PositionComparerTests::NegativeNumericValuesShouldCompareNumerically",
+   "dst": "Function:orchard:Orchard.Tests.UI.Navigation.PositionComparerTests::AssertLess",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Tests/UI/Navigation/PositionComparerTests.cs:68",
+   "callee_def": "orchard/src/Orchard.Tests/UI/Navigation/PositionComparerTests.cs:156-160",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 68 makes an unqualified call to AssertLess(\"-8\", \"-5\") from inside PositionComparerTests. It binds to the private AssertLess(string, string) defined in the same class.",
+   "cites": [
+    {
+     "path": "src/Orchard.Tests/UI/Navigation/PositionComparerTests.cs",
+     "line": 68
+    },
+    {
+     "path": "src/Orchard.Tests/UI/Navigation/PositionComparerTests.cs",
+     "line": 156
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2191,
+   "output_tokens": 178,
+   "cost_usd": 0.0212548,
+   "seconds": 4.2,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Tests.ContentManagement.HqlExpressionTests::ShouldQueryUsingOperatorLike",
+   "dst": "Function:orchard:Orchard.ContentManagement.ContentCreateExtensions::Create",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Tests/ContentManagement/HqlExpressionTests.cs:164",
+   "callee_def": "orchard/src/Orchard/ContentManagement/ContentExtensions.cs:23-27",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "Line 164 calls the generic overload Create<LambdaPart>(\"lambda\", init => ...) with a content-type string and an initializer lambda. The callee shown is the non-generic Create(this IContentManager, IContent), which takes a single IContent argument, so the call binds to a different overload.",
+   "cites": [
+    {
+     "path": "src/Orchard.Tests/ContentManagement/HqlExpressionTests.cs",
+     "line": 164
+    },
+    {
+     "path": "src/Orchard/ContentManagement/ContentExtensions.cs",
+     "line": 23
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3048,
+   "output_tokens": 276,
+   "cost_usd": 0.030303,
+   "seconds": 4.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Azure.Tests.Environment.Configuration.AzureShellSettingsManagerTests::SingleSettingsFileShouldComeBackAsExpected",
+   "dst": "Function:orchard:Orchard.Environment.Configuration.IShellSettingsManager::LoadSettings",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Azure.Tests/Environment/Configuration/AzureShellSettingsManagerTests.cs:43",
+   "callee_def": "orchard/src/Orchard/Environment/Configuration/IShellSettingsManager.cs:11-11",
+   "verdict": "cannot_tell",
+   "raw_verdict": "cannot_tell",
+   "reason": "Line 43 calls LoadSettings() on _shellSettingsManager, but that field's declaration is not shown. If it is typed as IShellSettingsManager the call binds to this interface method; if it is typed as the concrete AzureShellSettingsManager it binds to that class's method instead.",
+   "cites": [
+    {
+     "path": "src/Orchard.Azure.Tests/Environment/Configuration/AzureShellSettingsManagerTests.cs",
+     "line": 43
+    },
+    {
+     "path": "src/Orchard/Environment/Configuration/IShellSettingsManager.cs",
+     "line": 11
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2256,
+   "output_tokens": 319,
+   "cost_usd": 0.0246043,
+   "seconds": 5.3,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.ContentManagement.Drivers.ContentFieldDriver::ImportCompleted",
+   "dst": "Function:orchard:Orchard.ContentManagement.Drivers.ContentFieldDriver::ImportCompleted",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard/ContentManagement/Drivers/ContentFieldDriver.cs:103",
+   "callee_def": "orchard/src/Orchard/ContentManagement/Drivers/ContentFieldDriver.cs:98-105",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "The call at line 103 passes three arguments (part, field, context), so it binds to a different ImportCompleted overload, not this one-parameter explicit interface implementation. An explicit interface member also cannot be called by its simple name from inside the class.",
+   "cites": [
+    {
+     "path": "src/Orchard/ContentManagement/Drivers/ContentFieldDriver.cs",
+     "line": 103
+    },
+    {
+     "path": "src/Orchard/ContentManagement/Drivers/ContentFieldDriver.cs",
+     "line": 98
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2188,
+   "output_tokens": 189,
+   "cost_usd": 0.021572,
+   "seconds": 4.2,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Projections.FieldTypeEditors.DecimalFieldTypeEditor::DisplayFilter",
+   "dst": "Function:orchard:Orchard.Projections.FilterEditors.Forms.NumericFilterForm::DisplayFilter",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Projections/FieldTypeEditors/DecimalFieldTypeEditor.cs:40",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Projections/FilterEditors/Forms/NumericFilterForm.cs:131-160",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 40 makes a static call to NumericFilterForm.DisplayFilter with three arguments (string, dynamic, Localizer). That matches the static callee signature (string fieldName, dynamic formState, Localizer T) declared at line 131.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Projections/FieldTypeEditors/DecimalFieldTypeEditor.cs",
+     "line": 40
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Projections/FilterEditors/Forms/NumericFilterForm.cs",
+     "line": 131
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2663,
+   "output_tokens": 226,
+   "cost_usd": 0.026046000000000003,
+   "seconds": 4.3,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Roles.Controllers.AdminController::CreatePOST",
+   "dst": "Function:orchard:Orchard.Roles.Services.IRoleService::GetInstalledPermissions",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Roles/Controllers/AdminController.cs:130",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Roles/Services/IRoleService.cs:16-16",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 130 calls `_roleService.GetInstalledPermissions()`. The field's declaration is not shown, but `_roleService` is used as the role service throughout `CreatePOST` (GetRoleByName, CreateRole, CreatePermissionForRole), and IRoleService declares this parameterless method, so the call binds to IRoleService::GetInstalledPermissions.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Roles/Controllers/AdminController.cs",
+     "line": 130
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Roles/Services/IRoleService.cs",
+     "line": 16
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2548,
+   "output_tokens": 332,
+   "cost_usd": 0.0272265,
+   "seconds": 5.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Scripting.Ast.ErrorNodeCollector::Visit",
+   "dst": "Function:orchard:Orchard.Scripting.Ast.AstVisitor::VisitChildren",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Scripting/Ast/AbstractSyntaxTree.cs:28",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Scripting/Ast/AstVisitor.cs:12-15",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 28 makes an unqualified call to VisitChildren(node) inside an override of Visit, so it targets the inherited virtual AstVisitor.VisitChildren(AstNode). The signature matches, and nothing shown indicates another declaration that would take over the binding.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Scripting/Ast/AbstractSyntaxTree.cs",
+     "line": 28
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Scripting/Ast/AstVisitor.cs",
+     "line": 12
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2077,
+   "output_tokens": 353,
+   "cost_usd": 0.023834900000000003,
+   "seconds": 5.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Themes.Services.ThemeService::IsRecentlyInstalled",
+   "dst": "Function:orchard:Orchard.FileSystems.VirtualPath.IVirtualPathProvider::GetFileLastWriteTimeUtc",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Themes/Services/ThemeService.cs:178",
+   "callee_def": "orchard/src/Orchard/FileSystems/VirtualPath/IVirtualPathProvider.cs:19-19",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 178 calls GetFileLastWriteTimeUtc on _virtualPathProvider, the usual Orchard field typed as IVirtualPathProvider. The single-string-argument signature matches the interface declaration, so the call binds statically to it. The field's declared type is not shown in the snippet, but the name and the matching signature make this target clear.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Themes/Services/ThemeService.cs",
+     "line": 178
+    },
+    {
+     "path": "src/Orchard/FileSystems/VirtualPath/IVirtualPathProvider.cs",
+     "line": 19
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2291,
+   "output_tokens": 232,
+   "cost_usd": 0.023146299999999998,
+   "seconds": 5.1,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Tests.Modules.Indexing.LuceneIndexProviderTests::PropertiesShouldNotBeLost",
+   "dst": "Function:orchard:Orchard.Indexing.ISearchBuilder::Get",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Tests.Modules/Indexing/LuceneIndexProviderTests.cs:163",
+   "callee_def": "orchard/src/Orchard/Indexing/ISearchBuilder.cs:67-67",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "The marked line calls `.Get(42)` on the result of `_provider.CreateSearchBuilder(\"default\")`. In Orchard that method returns `ISearchBuilder`, so the call binds statically to `ISearchBuilder.Get(int documentId)`, and the single int argument matches this declaration.",
+   "cites": [
+    {
+     "path": "src/Orchard.Tests.Modules/Indexing/LuceneIndexProviderTests.cs",
+     "line": 163
+    },
+    {
+     "path": "src/Orchard/Indexing/ISearchBuilder.cs",
+     "line": 67
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2447,
+   "output_tokens": 366,
+   "cost_usd": 0.0270944,
+   "seconds": 5.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.ContentManagement.DefaultContentDisplay::BindPlacement",
+   "dst": "Function:orchard:Orchard.ContentManagement.DefaultContentDisplay::GetPath",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard/ContentManagement/DefaultContentDisplay.cs:158",
+   "callee_def": "orchard/src/Orchard/ContentManagement/DefaultContentDisplay.cs:183-191",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 158 calls the unqualified `GetPath()` inside a lambda in the same class, and it binds to the private parameterless `GetPath` method in the same file at line 183.",
+   "cites": [
+    {
+     "path": "src/Orchard/ContentManagement/DefaultContentDisplay.cs",
+     "line": 158
+    },
+    {
+     "path": "src/Orchard/ContentManagement/DefaultContentDisplay.cs",
+     "line": 183
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2689,
+   "output_tokens": 162,
+   "cost_usd": 0.0249726,
+   "seconds": 3.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.ContentPicker.Drivers.NavigationPartDriver::Editor",
+   "dst": "Function:orchard:Orchard.ContentManagement.ContentQueryExtensions::Query",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.ContentPicker/Drivers/NavigationPartDriver.cs:60",
+   "callee_def": "orchard/src/Orchard/ContentManagement/ContentExtensions.cs:82-86",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 61 calls `_contentManager.Query<MenuPart>()` with one type argument and no arguments. This matches the extension method `Query<TPart>(this IContentManager manager)` where TPart : ContentPart. `_contentManager`'s declaration is not shown, but its name and the chained `Join`/`Where`/`List` calls point to an IContentManager receiver.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.ContentPicker/Drivers/NavigationPartDriver.cs",
+     "line": 61
+    },
+    {
+     "path": "src/Orchard/ContentManagement/ContentExtensions.cs",
+     "line": 82
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2499,
+   "output_tokens": 507,
+   "cost_usd": 0.030329099999999998,
+   "seconds": 6.4,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.MediaPicker.Controllers.AdminController::CreateFolder",
+   "dst": "Function:orchard:Orchard.Media.Services.IMediaService::CreateFolder",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.MediaPicker/Controllers/AdminController.cs:48",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Media/Services/IMediaService.cs:47-47",
+   "verdict": "cannot_tell",
+   "raw_verdict": "cannot_tell",
+   "reason": "Line 48 calls `_mediaService.CreateFolder(string, string)`, which matches the callee's name and two-string-parameter signature. However, the declared type of the `_mediaService` field is not shown, so it is not certain the call binds to `Orchard.Media.Services.IMediaService`.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.MediaPicker/Controllers/AdminController.cs",
+     "line": 48
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Media/Services/IMediaService.cs",
+     "line": 47
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2227,
+   "output_tokens": 496,
+   "cost_usd": 0.0279079,
+   "seconds": 6.3,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Tests.Modules.Scripting.TokenizerTests::TestStringLiteral",
+   "dst": "Function:orchard:Orchard.Scripting.Compiler.Tokenizer::NextToken",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Tests.Modules/Scripting/TokenizerTests.cs:31",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Scripting/Compiler/Tokenizer.cs:18-84",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 30 assigns `lexer` a new `Tokenizer`, so the call `lexer.NextToken()` on line 31 binds to `Tokenizer.NextToken`, which is the callee shown.",
+   "cites": [
+    {
+     "path": "src/Orchard.Tests.Modules/Scripting/TokenizerTests.cs",
+     "line": 30
+    },
+    {
+     "path": "src/Orchard.Tests.Modules/Scripting/TokenizerTests.cs",
+     "line": 31
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Scripting/Compiler/Tokenizer.cs",
+     "line": 18
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2910,
+   "output_tokens": 230,
+   "cost_usd": 0.0282222,
+   "seconds": 4.7,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Comments.Services.CommentService::GetCommentsForContainer",
+   "dst": "Function:orchard:Orchard.Comments.Services.CommentService::GetComments",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Comments/Services/CommentService.cs:68",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Comments/Services/CommentService.cs:77-81",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 68 makes an unqualified call to GetComments() with no arguments inside CommentService. That binds to the parameterless GetComments() declared in the same class at line 77.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Comments/Services/CommentService.cs",
+     "line": 68
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Comments/Services/CommentService.cs",
+     "line": 77
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2094,
+   "output_tokens": 173,
+   "cost_usd": 0.020369599999999998,
+   "seconds": 4.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Comments.Drivers.CommentPartDriver::Exporting",
+   "dst": "Function:orchard:Orchard.ContentManagement.IContentManager::GetItemMetadata",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Comments/Drivers/CommentPartDriver.cs:243",
+   "callee_def": "orchard/src/Orchard/ContentManagement/IContentManager.cs:116-116",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 243 calls `_contentManager.GetItemMetadata(commentedOn)` with a content item, which matches the `IContentManager.GetItemMetadata(IContent)` declaration. The field's declaration is not shown, but its name and its use of `Get(id)` on line 240 fit the `IContentManager` service.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Comments/Drivers/CommentPartDriver.cs",
+     "line": 243
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Comments/Drivers/CommentPartDriver.cs",
+     "line": 240
+    },
+    {
+     "path": "src/Orchard/ContentManagement/IContentManager.cs",
+     "line": 116
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2993,
+   "output_tokens": 465,
+   "cost_usd": 0.0334945,
+   "seconds": 6.3,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Projections.Controllers.LayoutController::EditPost",
+   "dst": "Function:orchard:Orchard.Forms.Services.IFormManager::Build",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Projections/Controllers/LayoutController.cs:214",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Forms/Services/IFormManager.cs:8-8",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 214 calls `_formManager.Build(layout.Form)` with a single string argument, which matches `Build(string formName, string prefix = \"\")` on IFormManager. The field's declaration is not shown, but the same receiver also calls `Validate` and `Bind`, which fits the IFormManager API, so the call binds statically to this interface method.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Projections/Controllers/LayoutController.cs",
+     "line": 214
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Forms/Services/IFormManager.cs",
+     "line": 8
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3037,
+   "output_tokens": 402,
+   "cost_usd": 0.032586399999999995,
+   "seconds": 5.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Tests.FileSystems.LockFile.LockFileManagerTests::LockShouldBeGrantedWhenDoesNotExist",
+   "dst": "Function:orchard:Orchard.FileSystems.AppData.IAppDataFolder::ListFiles",
+   "stratum": "orchard | static | confirmed",
+   "verify": "confirmed",
+   "call_site": "orchard/src/Orchard.Tests/FileSystems/LockFile/LockFileManagerTests.cs:60",
+   "callee_def": "orchard/src/Orchard/FileSystems/AppData/IAppDataFolder.cs:14-14",
+   "verdict": "cannot_tell",
+   "raw_verdict": "cannot_tell",
+   "reason": "Line 60 calls `_appDataFolder.ListFiles(\"\")`, which matches the callee's name and single-string signature. However, the declared type of `_appDataFolder` is not in the code shown, so it could be IAppDataFolder or a concrete or mock class.",
+   "cites": [
+    {
+     "path": "src/Orchard.Tests/FileSystems/LockFile/LockFileManagerTests.cs",
+     "line": 60
+    },
+    {
+     "path": "src/Orchard/FileSystems/AppData/IAppDataFolder.cs",
+     "line": 14
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2202,
+   "output_tokens": 375,
+   "cost_usd": 0.025291900000000003,
+   "seconds": 5.5,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Email.Handlers.SmtpSettingsPartHandler::LazyLoadHandlers",
+   "dst": "Function:orchard:Orchard.ContentManagement.ContentPart::Retrieve",
+   "stratum": "orchard | static | contradicted",
+   "verify": "contradicted",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Email/Handlers/SmtpSettingsPartHandler.cs:44",
+   "callee_def": "orchard/src/Orchard/ContentManagement/ContentPart.cs:85-88",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "Line 44 passes a lambda expression (`x => x.Password`), not a string. So it cannot bind to the `Retrieve<T>(string fieldName)` instance method shown at line 85. It targets a different `Retrieve` overload that takes an expression, such as the ContentPart extension method.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Email/Handlers/SmtpSettingsPartHandler.cs",
+     "line": 44
+    },
+    {
+     "path": "src/Orchard/ContentManagement/ContentPart.cs",
+     "line": 85
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2472,
+   "output_tokens": 348,
+   "cost_usd": 0.0269414,
+   "seconds": 5.4,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Tests.Modules.Migrations.SchemaCommandGeneratorTests::ScaffoldingCommandInterpreterShouldDetectContentParts",
+   "dst": "Function:orchard:Orchard.CodeGeneration.Services.CodeGenerationCommandInterpreter::Visit",
+   "stratum": "orchard | static | contradicted",
+   "verify": "contradicted",
+   "call_site": "orchard/src/Orchard.Tests.Modules/Migrations/SchemaCommandGeneratorTests.cs:268",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.CodeGeneration/Services/CodeGenerationCommandInterpreter.cs:19-104",
+   "verdict": "cannot_tell",
+   "raw_verdict": "cannot_tell",
+   "reason": "The receiver is a CodeGenerationCommandInterpreter (line 261), but blogRecord's static type comes from GetCreateFeatureCommands, whose return type is not shown. If it is SchemaCommand rather than CreateTableCommand, the call binds to a base Visit overload instead of this Visit(CreateTableCommand) override.",
+   "cites": [
+    {
+     "path": "src/Orchard.Tests.Modules/Migrations/SchemaCommandGeneratorTests.cs",
+     "line": 268
+    },
+    {
+     "path": "src/Orchard.Tests.Modules/Migrations/SchemaCommandGeneratorTests.cs",
+     "line": 256
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.CodeGeneration/Services/CodeGenerationCommandInterpreter.cs",
+     "line": 19
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 4054,
+   "output_tokens": 835,
+   "cost_usd": 0.0495971,
+   "seconds": 10.7,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.FileSystems.Dependencies.DefaultExtensionDependenciesManager::LoadDescriptors",
+   "dst": "Function:orchard:Orchard.Caching.ICacheManager::Get",
+   "stratum": "orchard | static | contradicted",
+   "verify": "contradicted",
+   "call_site": "orchard/src/Orchard/FileSystems/Dependencies/DefaultExtensionDependenciesManager.cs:76",
+   "callee_def": "orchard/src/Orchard/Caching/ICacheManager.cs:8-8",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "The marked call passes three arguments (PersistencePath, true, lambda), but the callee shown takes only two (key, acquire). This call therefore binds to a different overload, likely a Get with a preventConcurrentCalls flag, possibly an extension method.",
+   "cites": [
+    {
+     "path": "src/Orchard/FileSystems/Dependencies/DefaultExtensionDependenciesManager.cs",
+     "line": 76
+    },
+    {
+     "path": "src/Orchard/Caching/ICacheManager.cs",
+     "line": 8
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2235,
+   "output_tokens": 431,
+   "cost_usd": 0.0266757,
+   "seconds": 6.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Templates.Drivers.ShapePartDriver::Editor",
+   "dst": "Function:orchard:Orchard.ContentManagement.IContentManager::Query",
+   "stratum": "orchard | static | contradicted",
+   "verify": "contradicted",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Templates/Drivers/ShapePartDriver.cs:79",
+   "callee_def": "orchard/src/Orchard/ContentManagement/IContentManager.cs:113-113",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "The marked call passes two arguments, `Query(VersionOptions.Latest, contentTypesWithShapePart.ToArray())`. The callee shown is the parameterless `IContentManager.Query()`, so the call binds to a different overload, likely the `Query(VersionOptions, params string[])` extension method, not this declaration.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Templates/Drivers/ShapePartDriver.cs",
+     "line": 80
+    },
+    {
+     "path": "src/Orchard/ContentManagement/IContentManager.cs",
+     "line": 113
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3127,
+   "output_tokens": 327,
+   "cost_usd": 0.0318154,
+   "seconds": 5.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Environment.Extensions.ExtensionManager::LoadFeatures",
+   "dst": "Function:orchard:Orchard.Caching.ICacheManager::Get",
+   "stratum": "orchard | static | contradicted",
+   "verify": "contradicted",
+   "call_site": "orchard/src/Orchard/Environment/Extensions/ExtensionManager.cs:129",
+   "callee_def": "orchard/src/Orchard/Caching/ICacheManager.cs:8-8",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "The marked call `_cacheManager.Get(cacheKey, true, ctk => ...)` passes three arguments (key, bool, func), but the callee shown is the two-parameter overload `Get(TKey key, Func<...> acquire)`. The call therefore binds to a different overload, such as a three-argument extension method, not this declaration.",
+   "cites": [
+    {
+     "path": "src/Orchard/Environment/Extensions/ExtensionManager.cs",
+     "line": 129
+    },
+    {
+     "path": "src/Orchard/Environment/Extensions/ExtensionManager.cs",
+     "line": 130
+    },
+    {
+     "path": "src/Orchard/Caching/ICacheManager.cs",
+     "line": 8
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2536,
+   "output_tokens": 409,
+   "cost_usd": 0.0286718,
+   "seconds": 6.4,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:NHibernate.Linq.Visitors.WhereArgumentsVisitor::VisitTypeIs",
+   "dst": "Function:orchard:NHibernate.Linq.Util.CriteriaUtil::Add",
+   "stratum": "orchard | static | contradicted",
+   "verify": "contradicted",
+   "call_site": "orchard/src/Libraries/NHibernate/NHibernate.Linq/Visitors/WhereArgumentsVisitor.cs:148",
+   "callee_def": "orchard/src/Libraries/NHibernate/NHibernate.Linq/Util/CriteriaUtil.cs:38-44",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "At line 148 the argument `disjunction` is a single `Disjunction` (an ICriterion), so the call binds to ICriteria's own instance method `Add(ICriterion)`. It does not bind to the CriteriaUtil extension `Add`, which takes an `IEnumerable<ICriterion>`, and C# prefers an applicable instance method over an extension method anyway.",
+   "cites": [
+    {
+     "path": "src/Libraries/NHibernate/NHibernate.Linq/Visitors/WhereArgumentsVisitor.cs",
+     "line": 148
+    },
+    {
+     "path": "src/Libraries/NHibernate/NHibernate.Linq/Visitors/WhereArgumentsVisitor.cs",
+     "line": 142
+    },
+    {
+     "path": "src/Libraries/NHibernate/NHibernate.Linq/Util/CriteriaUtil.cs",
+     "line": 38
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2516,
+   "output_tokens": 413,
+   "cost_usd": 0.028590800000000003,
+   "seconds": 5.8,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Layouts.Services.LayoutEditorFactory::RenderElement",
+   "dst": "Function:orchard:Orchard.DisplayManagement.IShapeDisplay::Display",
+   "stratum": "orchard | static | contradicted",
+   "verify": "contradicted",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Layouts/Services/LayoutEditorFactory.cs:105",
+   "callee_def": "orchard/src/Orchard/DisplayManagement/IShapeDisplay.cs:8-8",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 105 calls Display on `_shapeDisplay`, which by Orchard naming convention is the injected IShapeDisplay. Its argument is the shape returned by DisplayElement, so the call matches Display(Shape). The field's declared type is not shown here, so this rests on the naming convention.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Layouts/Services/LayoutEditorFactory.cs",
+     "line": 105
+    },
+    {
+     "path": "src/Orchard/DisplayManagement/IShapeDisplay.cs",
+     "line": 8
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2038,
+   "output_tokens": 535,
+   "cost_usd": 0.0271605,
+   "seconds": 7.4,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Themes.Preview.PreviewThemeFilter::OnResultExecuting",
+   "dst": "Function:orchard:Orchard.IWorkContextAccessor::GetContext",
+   "stratum": "orchard | static | contradicted",
+   "verify": "contradicted",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Themes/Preview/PreviewThemeFilter.cs:54",
+   "callee_def": "orchard/src/Orchard/IWorkContextAccessor.cs:8-8",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "reason": "The call passes `filterContext`, a `ResultExecutingContext`, which is not an `HttpContextBase`. So it cannot bind to the interface's `GetContext(HttpContextBase)` declaration; it binds to a different overload, likely a `ControllerContext` extension method.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Themes/Preview/PreviewThemeFilter.cs",
+     "line": 54
+    },
+    {
+     "path": "src/Orchard/IWorkContextAccessor.cs",
+     "line": 8
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2373,
+   "output_tokens": 381,
+   "cost_usd": 0.0267915,
+   "seconds": 5.6,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Layouts.Handlers.LayoutPartHandler::IndexLayout",
+   "dst": "Function:orchard:Orchard.Indexing.IDocumentIndex::Add",
+   "stratum": "orchard | static | unverifiable",
+   "verify": "unverifiable",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Layouts/Handlers/LayoutPartHandler.cs:56",
+   "callee_def": "orchard/src/Orchard/Indexing/IIndexDocument.cs:11-11",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "The call binds to IDocumentIndex.Add(string, string), the declaration shown in IIndexDocument.cs. The first call is on context.DocumentIndex (line 56) with two string arguments, and the chained second .Add on line 58 also has the (string, string) shape. The interface's Add returns IDocumentIndex, which is what allows the chaining.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Layouts/Handlers/LayoutPartHandler.cs",
+     "line": 56
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Layouts/Handlers/LayoutPartHandler.cs",
+     "line": 57
+    },
+    {
+     "path": "src/Orchard/Indexing/IIndexDocument.cs",
+     "line": 11
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2111,
+   "output_tokens": 284,
+   "cost_usd": 0.022728800000000004,
+   "seconds": 4.6,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Mvc.ViewPage::DisplayChildren",
+   "dst": "Function:orchard:Orchard.Mvc.Spooling.HtmlStringWriter::Write",
+   "stratum": "orchard | static | unverifiable",
+   "verify": "unverifiable",
+   "call_site": "orchard/src/Orchard/Mvc/ViewPage.cs:119",
+   "callee_def": "orchard/src/Orchard/Mvc/Spooling/HtmlStringWriter.cs:28-31",
+   "verdict": "cannot_tell",
+   "raw_verdict": "cannot_tell",
+   "reason": "The receiver `writer` is an HtmlStringWriter, but the argument `Display(item)` is a dynamic call because `item` is dynamic, and Display's return type is not shown. The overload is chosen at runtime, and if Display returns an IHtmlString it would bind to Write(object), not this Write(string) override.",
+   "cites": [
+    {
+     "path": "src/Orchard/Mvc/ViewPage.cs",
+     "line": 119
+    },
+    {
+     "path": "src/Orchard/Mvc/ViewPage.cs",
+     "line": 116
+    },
+    {
+     "path": "src/Orchard/Mvc/Spooling/HtmlStringWriter.cs",
+     "line": 28
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2048,
+   "output_tokens": 537,
+   "cost_usd": 0.027277000000000003,
+   "seconds": 7.1,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Forms.Services.DefaultFormManager::Export",
+   "dst": "Function:orchard:Orchard.Forms.Services.FormParametersHelper::ToString",
+   "stratum": "orchard | static | unverifiable",
+   "verify": "unverifiable",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Forms/Services/DefaultFormManager.cs:77",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Forms/Services/FormParametersHelper.cs:13-22",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 77 calls the static method FormParametersHelper.ToString(dynamicState) on the FormParametersHelper class. That matches the callee, the static ToString(dynamic state) declared in FormParametersHelper.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Forms/Services/DefaultFormManager.cs",
+     "line": 77
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Forms/Services/FormParametersHelper.cs",
+     "line": 13
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2355,
+   "output_tokens": 333,
+   "cost_usd": 0.0073288,
+   "seconds": 5.4,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Layouts.Tokens.ElementTokens::TokenValue",
+   "dst": "Function:orchard:Orchard.DisplayManagement.IShapeDisplay::Display",
+   "stratum": "orchard | static | unverifiable",
+   "verify": "unverifiable",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Layouts/Tokens/ElementTokens.cs:47",
+   "callee_def": "orchard/src/Orchard/DisplayManagement/IShapeDisplay.cs:8-8",
+   "verdict": "cannot_tell",
+   "raw_verdict": "cannot_tell",
+   "reason": "Line 47 calls Display on `_shapeDisplay`, but neither that field's declared type nor the return type of DisplayElement is shown. So I can't confirm the call binds to IShapeDisplay rather than another type, or to the `Display(Shape)` overload rather than another overload.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Layouts/Tokens/ElementTokens.cs",
+     "line": 47
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Layouts/Tokens/ElementTokens.cs",
+     "line": 46
+    },
+    {
+     "path": "src/Orchard/DisplayManagement/IShapeDisplay.cs",
+     "line": 8
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2174,
+   "output_tokens": 550,
+   "cost_usd": 0.0285571,
+   "seconds": 7.2,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.ContentPicker.Services.ContentPickerShapes::ContentPickerNavigation",
+   "dst": "Function:orchard:Orchard.UI.Navigation.NavigationHelper::PopulateLocalMenu",
+   "stratum": "orchard | static | unverifiable",
+   "verify": "unverifiable",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.ContentPicker/Services/ContentPickerShapes.cs:57",
+   "callee_def": "orchard/src/Orchard/UI/Navigation/NavigationHelper.cs:41-50",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "reason": "Line 57 calls the static NavigationHelper.PopulateLocalMenu with four arguments, and the fourth is a Stack<MenuItem>. That matches this overload's signature (dynamic, dynamic, dynamic, Stack<MenuItem>), not the IEnumerable variant that the callee itself calls at line 48.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.ContentPicker/Services/ContentPickerShapes.cs",
+     "line": 57
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.ContentPicker/Services/ContentPickerShapes.cs",
+     "line": 51
+    },
+    {
+     "path": "src/Orchard/UI/Navigation/NavigationHelper.cs",
+     "line": 41
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2507,
+   "output_tokens": 413,
+   "cost_usd": 0.0285199,
+   "seconds": 5.5,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Layouts.Drivers.LayoutPartDriver::Display",
+   "dst": "Function:orchard:Orchard.DisplayManagement.IShapeDisplay::Display",
+   "stratum": "orchard | static | unverifiable",
+   "verify": "unverifiable",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Layouts/Drivers/LayoutPartDriver.cs:79",
+   "callee_def": "orchard/src/Orchard/DisplayManagement/IShapeDisplay.cs:8-8",
+   "verdict": "cannot_tell",
+   "raw_verdict": "cannot_tell",
+   "reason": "Line 79 calls `_shapeDisplay.Display(layoutShape)`, and the field name points strongly to `IShapeDisplay`. However, the field's declaration is not in the code shown. The argument comes from `BuildDisplay` and may be dynamic, so the static binding to `IShapeDisplay.Display(Shape)` cannot be verified.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Layouts/Drivers/LayoutPartDriver.cs",
+     "line": 79
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Layouts/Drivers/LayoutPartDriver.cs",
+     "line": 78
+    },
+    {
+     "path": "src/Orchard/DisplayManagement/IShapeDisplay.cs",
+     "line": 8
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2403,
+   "output_tokens": 660,
+   "cost_usd": 0.0326155,
+   "seconds": 8.3,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Layouts.Handlers.LayoutPartHandler::IndexLayout",
+   "dst": "Function:orchard:Orchard.DisplayManagement.IShapeDisplay::Display",
+   "stratum": "orchard | static | unverifiable",
+   "verify": "unverifiable",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Layouts/Handlers/LayoutPartHandler.cs:54",
+   "callee_def": "orchard/src/Orchard/DisplayManagement/IShapeDisplay.cs:8-8",
+   "verdict": "cannot_tell",
+   "raw_verdict": "cannot_tell",
+   "reason": "Line 54 calls `Display` on `_shapeDisplay`, but the field's declared type is not shown. The argument comes from `BuildDisplay`, whose return type is also not shown and is likely dynamic, so the code shown cannot confirm that this `Display(Shape)` overload is the target.",
+   "cites": [
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Layouts/Handlers/LayoutPartHandler.cs",
+     "line": 54
+    },
+    {
+     "path": "src/Orchard.Web/Modules/Orchard.Layouts/Handlers/LayoutPartHandler.cs",
+     "line": 53
+    },
+    {
+     "path": "src/Orchard/DisplayManagement/IShapeDisplay.cs",
+     "line": 8
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2111,
+   "output_tokens": 588,
+   "cost_usd": 0.0288088,
+   "seconds": 7.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:orchard:Orchard.Forms.Services.DefaultFormManager::Import",
+   "dst": "Function:orchard:Orchard.Forms.Services.FormParametersHelper::ToString",
+   "stratum": "orchard | static | unverifiable",
+   "verify": "unverifiable",
+   "call_site": "orchard/src/Orchard.Web/Modules/Orchard.Forms/Services/DefaultFormManager.cs:98",
+   "callee_def": "orchard/src/Orchard.Web/Modules/Orchard.Forms/Services/FormParametersHelper.cs:13-22",
+   "verdict": "not_run",
+   "raw_verdict": "",
+   "reason": "",
+   "cites": [],
+   "note": "cost cap reached ($2.50)",
+   "model": "",
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "cost_usd": null,
+   "seconds": 0.0,
+   "redactions": 0,
+   "injection_lines": []
+  }
+ ],
+ "edges_written": 99,
+ "notes": []
+}

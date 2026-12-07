@@ -928,5 +928,9 @@ from lma.cli_summarise import register as _register_summarise  # noqa: E402
 
 _register_summarise(app)
 
+from lma.cli_checks import register as _register_checks  # noqa: E402
+
+_register_checks(app)
+
 if __name__ == "__main__":
     app()

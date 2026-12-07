@@ -1,0 +1,1647 @@
+{
+ "kind": "spot-check",
+ "project": "oscommerce",
+ "generated_at": "2026-12-07T06:58:23+00:00",
+ "command": "lma spot-check real-targets/oscommerce --n 50 --seed 7 --min-per-stratum 8 --effort medium --max-cost 1.05 --concurrency 3",
+ "seed": 7,
+ "n_requested": 50,
+ "min_per_stratum": 8,
+ "repo": null,
+ "population": 5507,
+ "population_skipped": 0,
+ "model_choice": {
+  "model": "claude-opus-5-5",
+  "source": "worker",
+  "independent_vendor": false,
+  "note": "no second model is approved in the manifest (D25); used the project's worker model instead. It already processes this code, so no new data is shared, but it is not an independent vendor: read the agreement as a same-vendor model check, not a cross-model one."
+ },
+ "plan": {
+  "admin | dynamic/low | not-checked": {
+   "population": 225,
+   "sampled": 8
+  },
+  "admin | static | not-checked": {
+   "population": 1283,
+   "sampled": 10
+  },
+  "install | static | not-checked": {
+   "population": 45,
+   "sampled": 8
+  },
+  "storefront | dynamic/low | not-checked": {
+   "population": 326,
+   "sampled": 9
+  },
+  "storefront | static | not-checked": {
+   "population": 3628,
+   "sampled": 15
+  }
+ },
+ "summary": {
+  "sampled": 50,
+  "answered": 43,
+  "not_run": 7,
+  "counts": {
+   "confirm": 42,
+   "refute": 1,
+   "cannot_tell": 0
+  },
+  "uncited": 0,
+  "overload": {
+   "shown": 42,
+   "other": 0,
+   "unknown": 1
+  },
+  "confirmed_share_raw": 0.9767,
+  "confirmed_ci95_raw": [
+   0.8794,
+   0.9959
+  ],
+  "weighted": {
+   "share": 0.9934,
+   "ci95": [
+    0.8151,
+    1.0
+   ],
+   "population": 5507
+  },
+  "strata": {
+   "admin | dynamic/low | not-checked": {
+    "population": 225,
+    "sampled": 8,
+    "answered": 8,
+    "confirm": 8,
+    "refute": 0,
+    "cannot_tell": 0,
+    "confirmed_share": 1.0,
+    "confirmed_ci95": [
+     0.6756,
+     1.0
+    ],
+    "confirmed_of_decided": 1.0
+   },
+   "admin | static | not-checked": {
+    "population": 1283,
+    "sampled": 10,
+    "answered": 10,
+    "confirm": 10,
+    "refute": 0,
+    "cannot_tell": 0,
+    "confirmed_share": 1.0,
+    "confirmed_ci95": [
+     0.7225,
+     1.0
+    ],
+    "confirmed_of_decided": 1.0
+   },
+   "install | static | not-checked": {
+    "population": 45,
+    "sampled": 8,
+    "answered": 8,
+    "confirm": 8,
+    "refute": 0,
+    "cannot_tell": 0,
+    "confirmed_share": 1.0,
+    "confirmed_ci95": [
+     0.6756,
+     1.0
+    ],
+    "confirmed_of_decided": 1.0
+   },
+   "storefront | dynamic/low | not-checked": {
+    "population": 326,
+    "sampled": 9,
+    "answered": 9,
+    "confirm": 8,
+    "refute": 1,
+    "cannot_tell": 0,
+    "confirmed_share": 0.8889,
+    "confirmed_ci95": [
+     0.565,
+     0.9801
+    ],
+    "confirmed_of_decided": 0.8889
+   },
+   "storefront | static | not-checked": {
+    "population": 3628,
+    "sampled": 15,
+    "answered": 8,
+    "confirm": 8,
+    "refute": 0,
+    "cannot_tell": 0,
+    "confirmed_share": 1.0,
+    "confirmed_ci95": [
+     0.6756,
+     1.0
+    ],
+    "confirmed_of_decided": 1.0
+   }
+  },
+  "vs_compiler": {
+   "not-checked": {
+    "confirm": 42,
+    "refute": 1,
+    "cannot_tell": 0
+   }
+  },
+  "cost_usd": 1.1285,
+  "cost_known_for": 43,
+  "input_tokens": 139784,
+  "output_tokens": 9182,
+  "redactions": 10,
+  "injection_notices": 0
+ },
+ "results": [
+  {
+   "src": "Function:admin:includes/graphs/banner_infobox.php#main",
+   "dst": "Function:admin:PHPlot::SetDrawYGrid",
+   "stratum": "admin | dynamic/low | not-checked",
+   "verify": "not-checked",
+   "call_site": "admin/includes/graphs/banner_infobox.php:32",
+   "callee_def": "admin/includes/classes/phplot.php:582-584",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "$graph is constructed as `new PHPlot(...)` on line 23, so `$graph->SetDrawYGrid(0)` on line 32 calls PHPlot::SetDrawYGrid. The call passes one argument, which matches the single-parameter definition shown.",
+   "cites": [
+    {
+     "path": "includes/graphs/banner_infobox.php",
+     "line": 23
+    },
+    {
+     "path": "includes/graphs/banner_infobox.php",
+     "line": 32
+    },
+    {
+     "path": "includes/classes/phplot.php",
+     "line": 582
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2898,
+   "output_tokens": 201,
+   "cost_usd": 0.0274339,
+   "seconds": 4.3,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:admin:currencies.php#main",
+   "dst": "Function:admin:splitPageResults::display_count",
+   "stratum": "admin | dynamic/low | not-checked",
+   "verify": "not-checked",
+   "call_site": "admin/currencies.php:223",
+   "callee_def": "admin/includes/classes/split_page_results.php:88-99",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "$currency_split is assigned a new splitPageResults instance at line 194, and line 223 calls $currency_split->display_count with four arguments, matching the shown definition.",
+   "cites": [
+    {
+     "path": "currencies.php",
+     "line": 194
+    },
+    {
+     "path": "currencies.php",
+     "line": 223
+    },
+    {
+     "path": "includes/classes/split_page_results.php",
+     "line": 88
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 4611,
+   "output_tokens": 149,
+   "cost_usd": 0.0402672,
+   "seconds": 4.3,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:admin:includes/graphs/banner_monthly.php#main",
+   "dst": "Function:admin:PHPlot::SetPlotType",
+   "stratum": "admin | dynamic/low | not-checked",
+   "verify": "not-checked",
+   "call_site": "admin/includes/graphs/banner_monthly.php:36",
+   "callee_def": "admin/includes/classes/phplot.php:779-789",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "$graph is constructed as `new PHPlot(...)` on line 27, so `$graph->SetPlotType('lines')` on line 36 calls PHPlot::SetPlotType. It passes one argument, which matches the single-parameter definition shown.",
+   "cites": [
+    {
+     "path": "includes/graphs/banner_monthly.php",
+     "line": 27
+    },
+    {
+     "path": "includes/graphs/banner_monthly.php",
+     "line": 36
+    },
+    {
+     "path": "includes/classes/phplot.php",
+     "line": 779
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3164,
+   "output_tokens": 195,
+   "cost_usd": 0.029466,
+   "seconds": 4.3,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:admin:product_notification::send",
+   "dst": "Function:admin:email::add_html",
+   "stratum": "admin | dynamic/low | not-checked",
+   "verify": "not-checked",
+   "call_site": "admin/includes/modules/newsletters/product_notification.php:204",
+   "callee_def": "admin/includes/classes/email.php:158-163",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 199 assigns `$mimemessage = new email(...)`, so its type is `email`. Line 204 calls `$mimemessage->add_html($this->content, $text)`, which matches the shown `email::add_html($html, $text = NULL, $images_dir = NULL)` signature.",
+   "cites": [
+    {
+     "path": "includes/modules/newsletters/product_notification.php",
+     "line": 199
+    },
+    {
+     "path": "includes/modules/newsletters/product_notification.php",
+     "line": 204
+    },
+    {
+     "path": "includes/classes/email.php",
+     "line": 158
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3634,
+   "output_tokens": 210,
+   "cost_usd": 0.0289607,
+   "seconds": 4.4,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:admin:banner_manager.php#main",
+   "dst": "Function:admin:messageStack::add",
+   "stratum": "admin | dynamic/low | not-checked",
+   "verify": "not-checked",
+   "call_site": "admin/banner_manager.php:49",
+   "callee_def": "admin/includes/classes/message_stack.php:36-48",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 49 calls `$messageStack->add(ERROR_BANNER_TITLE_REQUIRED, 'error')` with two arguments, which matches `messageStack::add($message, $type = 'error')`. The `$messageStack` global (also used with `add_session` at line 25) is the admin messageStack instance by osCommerce convention, though its creation is not shown here.",
+   "cites": [
+    {
+     "path": "banner_manager.php",
+     "line": 49
+    },
+    {
+     "path": "banner_manager.php",
+     "line": 25
+    },
+    {
+     "path": "includes/classes/message_stack.php",
+     "line": 36
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3785,
+   "output_tokens": 410,
+   "cost_usd": 0.034184299999999994,
+   "seconds": 6.3,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:admin:banner_manager.php#main",
+   "dst": "Function:admin:upload::set_destination",
+   "stratum": "admin | dynamic/low | not-checked",
+   "verify": "not-checked",
+   "call_site": "admin/banner_manager.php:61",
+   "callee_def": "admin/includes/classes/upload.php:111-113",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "$banners_image is created as `new upload('banners_image')` on line 60. Line 61 then calls set_destination on it with one argument, which matches the upload::set_destination($destination) definition shown.",
+   "cites": [
+    {
+     "path": "banner_manager.php",
+     "line": 60
+    },
+    {
+     "path": "banner_manager.php",
+     "line": 61
+    },
+    {
+     "path": "includes/classes/upload.php",
+     "line": 111
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3342,
+   "output_tokens": 159,
+   "cost_usd": 0.025575,
+   "seconds": 3.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:admin:tep_remove",
+   "dst": "Function:admin:messageStack::add",
+   "stratum": "admin | dynamic/low | not-checked",
+   "verify": "not-checked",
+   "call_site": "admin/includes/functions/general.php:1107",
+   "callee_def": "admin/includes/classes/message_stack.php:36-48",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "The marked line calls `add` on the global `$messageStack`, which in osCommerce admin holds an instance of the messageStack class. The call passes two arguments (message, 'error'), which matches the `add($message, $type)` signature shown.",
+   "cites": [
+    {
+     "path": "includes/functions/general.php",
+     "line": 1107
+    },
+    {
+     "path": "includes/functions/general.php",
+     "line": 1096
+    },
+    {
+     "path": "includes/classes/message_stack.php",
+     "line": 36
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2891,
+   "output_tokens": 180,
+   "cost_usd": 0.022534900000000004,
+   "seconds": 4.2,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:admin:manufacturers.php#main",
+   "dst": "Function:admin:splitPageResults::display_count",
+   "stratum": "admin | dynamic/low | not-checked",
+   "verify": "not-checked",
+   "call_site": "admin/manufacturers.php:154",
+   "callee_def": "admin/includes/classes/split_page_results.php:88-99",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "$manufacturers_split is created as new splitPageResults on line 128, and line 154 calls display_count on it with four arguments, which matches the shown definition.",
+   "cites": [
+    {
+     "path": "manufacturers.php",
+     "line": 128
+    },
+    {
+     "path": "manufacturers.php",
+     "line": 154
+    },
+    {
+     "path": "includes/classes/split_page_results.php",
+     "line": 88
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 4420,
+   "output_tokens": 149,
+   "cost_usd": 0.0341068,
+   "seconds": 3.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:admin:administrators.php#main",
+   "dst": "Function:admin:tep_draw_form",
+   "stratum": "admin | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "admin/administrators.php:311",
+   "callee_def": "admin/includes/functions/html_output.php:179-193",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 311 calls the global function tep_draw_form with 5 arguments. That matches the shown definition tep_draw_form($name, $action, $parameters, $method, $params) in html_output.php.",
+   "cites": [
+    {
+     "path": "administrators.php",
+     "line": 311
+    },
+    {
+     "path": "includes/functions/html_output.php",
+     "line": 179
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3987,
+   "output_tokens": 139,
+   "cost_usd": 0.0304005,
+   "seconds": 3.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:admin:newsletters.php#main",
+   "dst": "Function:admin:tep_set_time_limit",
+   "stratum": "admin | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "admin/newsletters.php:262",
+   "callee_def": "admin/includes/functions/general.php:784-788",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 262 directly calls the global function tep_set_time_limit(0), which matches the single-parameter function defined in includes/functions/general.php.",
+   "cites": [
+    {
+     "path": "newsletters.php",
+     "line": 262
+    },
+    {
+     "path": "includes/functions/general.php",
+     "line": 784
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3566,
+   "output_tokens": 121,
+   "cost_usd": 0.026632899999999998,
+   "seconds": 3.4,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:admin:tep_info_image",
+   "dst": "Function:admin:tep_not_null",
+   "stratum": "admin | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "admin/includes/functions/general.php:271",
+   "callee_def": "admin/includes/functions/general.php:321-335",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 271 calls the global function tep_not_null($image). The callee is that same global function, defined in the same file, and PHP has no overloading.",
+   "cites": [
+    {
+     "path": "includes/functions/general.php",
+     "line": 271
+    },
+    {
+     "path": "includes/functions/general.php",
+     "line": 321
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2309,
+   "output_tokens": 122,
+   "cost_usd": 0.0164702,
+   "seconds": 3.7,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:admin:PHPlot::SetLabelColor",
+   "dst": "Function:admin:PHPlot::SetIndexColor",
+   "stratum": "admin | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "admin/includes/classes/phplot.php:752",
+   "callee_def": "admin/includes/classes/phplot.php:1303-1313",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "The marked line calls $this->SetIndexColor($which_color) inside PHPlot's own method, so it binds to PHPlot::SetIndexColor. PHP has no overloading, so this is the single definition shown.",
+   "cites": [
+    {
+     "path": "includes/classes/phplot.php",
+     "line": 752
+    },
+    {
+     "path": "includes/classes/phplot.php",
+     "line": 1303
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2307,
+   "output_tokens": 152,
+   "cost_usd": 0.0171795,
+   "seconds": 4.1,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:admin:tep_banner_graph_yearly",
+   "dst": "Function:admin:tep_db_query",
+   "stratum": "admin | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "admin/includes/functions/html_graphs.php:417",
+   "callee_def": "admin/includes/functions/database.php:45-56",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 417 calls the global function tep_db_query with a single query string. That matches the admin-repo definition in database.php, with $link defaulting to 'db_link'.",
+   "cites": [
+    {
+     "path": "includes/functions/html_graphs.php",
+     "line": 417
+    },
+    {
+     "path": "includes/functions/database.php",
+     "line": 45
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3151,
+   "output_tokens": 134,
+   "cost_usd": 0.023532900000000002,
+   "seconds": 3.6,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:admin:d_security_checks::install",
+   "dst": "Function:admin:tep_db_query",
+   "stratum": "admin | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "admin/includes/modules/dashboard/d_security_checks.php:115",
+   "callee_def": "admin/includes/functions/database.php:45-56",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 115 makes a direct call to the global function tep_db_query, passing one query string. This binds to the function defined in includes/functions/database.php, with $link left at its default.",
+   "cites": [
+    {
+     "path": "includes/modules/dashboard/d_security_checks.php",
+     "line": 115
+    },
+    {
+     "path": "includes/functions/database.php",
+     "line": 45
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2541,
+   "output_tokens": 142,
+   "cost_usd": 0.018550200000000003,
+   "seconds": 3.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:admin:PHPlot::DrawXAxis",
+   "dst": "Function:admin:PHPlot::DrawVerticalTick",
+   "stratum": "admin | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "admin/includes/classes/phplot.php:1498",
+   "callee_def": "admin/includes/classes/phplot.php:1643-1693",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 1498 calls $this->DrawVerticalTick($ylab, $this->x_axis_position) inside the PHPlot class. It passes two arguments, which matches the two-parameter DrawVerticalTick definition in the same class.",
+   "cites": [
+    {
+     "path": "includes/classes/phplot.php",
+     "line": 1498
+    },
+    {
+     "path": "includes/classes/phplot.php",
+     "line": 1643
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3515,
+   "output_tokens": 161,
+   "cost_usd": 0.0270233,
+   "seconds": 3.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:admin:action_recorder.php#main",
+   "dst": "Function:admin:tep_get_all_get_params",
+   "stratum": "admin | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "admin/action_recorder.php:161",
+   "callee_def": "admin/includes/functions/general.php:120-133",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 161 calls the global function tep_get_all_get_params(array('aID')) as the argument to tep_href_link. This matches the function defined in includes/functions/general.php, which takes an exclude array.",
+   "cites": [
+    {
+     "path": "action_recorder.php",
+     "line": 161
+    },
+    {
+     "path": "includes/functions/general.php",
+     "line": 120
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 4445,
+   "output_tokens": 141,
+   "cost_usd": 0.0337622,
+   "seconds": 4.1,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:admin:securityCheck_extended_last_run::pass",
+   "dst": "Function:admin:tep_db_query",
+   "stratum": "admin | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "admin/includes/modules/security_check/extended_last_run.php:27",
+   "callee_def": "admin/includes/functions/database.php:45-56",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 27 calls the global function tep_db_query with a single query-string argument. This matches the global function tep_db_query($query, $link = 'db_link') defined in includes/functions/database.php.",
+   "cites": [
+    {
+     "path": "includes/modules/security_check/extended_last_run.php",
+     "line": 27
+    },
+    {
+     "path": "includes/functions/database.php",
+     "line": 45
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2671,
+   "output_tokens": 148,
+   "cost_usd": 0.0199194,
+   "seconds": 5.2,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:admin:reviews.php#main",
+   "dst": "Function:admin:tep_db_prepare_input",
+   "stratum": "admin | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "admin/reviews.php:29",
+   "callee_def": "admin/includes/functions/database.php:149-161",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 29 directly calls the global function tep_db_prepare_input with one argument. That matches the single-parameter global function defined in admin/includes/functions/database.php.",
+   "cites": [
+    {
+     "path": "reviews.php",
+     "line": 29
+    },
+    {
+     "path": "includes/functions/database.php",
+     "line": 149
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3514,
+   "output_tokens": 127,
+   "cost_usd": 0.0263332,
+   "seconds": 4.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:install:osc_db_install",
+   "dst": "Function:install:mysqli_error",
+   "stratum": "install | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "install/includes/functions/database.php:69",
+   "callee_def": "install/includes/functions/database.php:179-185",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 69 calls `mysqli_error($$link)`. The same file defines a global function `mysqli_error($link = null)`, which looks like a compatibility shim for when the mysqli extension is missing, so the call binds to it by name. If the native mysqli extension is loaded, the built-in would be used at runtime instead.",
+   "cites": [
+    {
+     "path": "includes/functions/database.php",
+     "line": 69
+    },
+    {
+     "path": "includes/functions/database.php",
+     "line": 179
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3213,
+   "output_tokens": 348,
+   "cost_usd": 0.0283121,
+   "seconds": 8.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:install:osc_draw_time_zone_select_menu",
+   "dst": "Function:install:osc_draw_select_menu",
+   "stratum": "install | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "install/includes/functions/html_output.php:115",
+   "callee_def": "install/includes/functions/html_output.php:34-88",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 115 calls the global function osc_draw_select_menu with three arguments, and it is defined in the same file at line 34. PHP has no overloading, so the call binds to the shown definition, whose optional $parameters defaults to null.",
+   "cites": [
+    {
+     "path": "includes/functions/html_output.php",
+     "line": 115
+    },
+    {
+     "path": "includes/functions/html_output.php",
+     "line": 34
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3228,
+   "output_tokens": 156,
+   "cost_usd": 0.024600600000000004,
+   "seconds": 5.5,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:install:osc_db_install",
+   "dst": "Function:install:osc_db_query",
+   "stratum": "install | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "install/includes/functions/database.php:66",
+   "callee_def": "install/includes/functions/database.php:50-54",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 66 calls the global function osc_db_query with one argument. That matches the function osc_db_query($query, $link = 'db_link') defined in the same file.",
+   "cites": [
+    {
+     "path": "includes/functions/database.php",
+     "line": 66
+    },
+    {
+     "path": "includes/functions/database.php",
+     "line": 50
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3202,
+   "output_tokens": 128,
+   "cost_usd": 0.0238235,
+   "seconds": 3.8,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:install:templates/pages/install_3.php#main",
+   "dst": "Function:install:osc_draw_input_field",
+   "stratum": "install | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "install/templates/pages/install_3.php:56",
+   "callee_def": "install/includes/functions/html_output.php:13-24",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 56 calls the global function osc_draw_input_field('CFG_STORE_NAME', null, 'class=\"text\"'). That matches the function of the same name defined in the same install repo's html_output.php, and its three arguments fit the shown signature.",
+   "cites": [
+    {
+     "path": "templates/pages/install_3.php",
+     "line": 56
+    },
+    {
+     "path": "includes/functions/html_output.php",
+     "line": 13
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3674,
+   "output_tokens": 164,
+   "cost_usd": 0.028519700000000002,
+   "seconds": 4.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:install:templates/pages/install.php#main",
+   "dst": "Function:install:osc_draw_input_field",
+   "stratum": "install | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "install/templates/pages/install.php:133",
+   "callee_def": "install/includes/functions/html_output.php:13-24",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 133 calls the global function osc_draw_input_field('DB_SERVER', 'localhost', 'class=\"text\"'), and the callee shown is that global function defined in the same install repo. PHP has no function overloading, so the shown definition is the target.",
+   "cites": [
+    {
+     "path": "templates/pages/install.php",
+     "line": 133
+    },
+    {
+     "path": "includes/functions/html_output.php",
+     "line": 13
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3311,
+   "output_tokens": 163,
+   "cost_usd": 0.0254064,
+   "seconds": 6.6,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:install:osc_db_connect",
+   "dst": "Function:install:mysqli_set_charset",
+   "stratum": "install | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "install/includes/functions/database.php:26",
+   "callee_def": "install/includes/functions/database.php:165-169",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 26 calls the global function `mysqli_set_charset($$link, 'utf8')`. The callee is a same-named global function in the same file, and PHP has one global function namespace, so the call resolves to it. The callee's indentation suggests it is a polyfill defined only when the native mysqli function is missing; with the mysqli extension loaded, the built-in would run instead.",
+   "cites": [
+    {
+     "path": "includes/functions/database.php",
+     "line": 26
+    },
+    {
+     "path": "includes/functions/database.php",
+     "line": 165
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2252,
+   "output_tokens": 470,
+   "cost_usd": 0.0229705,
+   "seconds": 6.4,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:install:templates/pages/install_3.php#main",
+   "dst": "Function:install:osc_draw_time_zone_select_menu",
+   "stratum": "install | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "install/templates/pages/install_3.php:89",
+   "callee_def": "install/includes/functions/html_output.php:90-116",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 89 calls the global function osc_draw_time_zone_select_menu('CFG_TIME_ZONE') with one argument. The defined function takes $name and an optional $default, so the call binds to the definition shown.",
+   "cites": [
+    {
+     "path": "templates/pages/install_3.php",
+     "line": 89
+    },
+    {
+     "path": "includes/functions/html_output.php",
+     "line": 90
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3412,
+   "output_tokens": 152,
+   "cost_usd": 0.026005,
+   "seconds": 3.7,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:install:osc_db_num_rows",
+   "dst": "Function:install:mysqli_num_rows",
+   "stratum": "install | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "install/includes/functions/database.php:57",
+   "callee_def": "install/includes/functions/database.php:187-189",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 57 calls `mysqli_num_rows($db_query)`, and the same file defines a user-level `mysqli_num_rows` at line 187 (indented, so probably a conditional fallback for the built-in). Statically, the call binds to that definition.",
+   "cites": [
+    {
+     "path": "includes/functions/database.php",
+     "line": 57
+    },
+    {
+     "path": "includes/functions/database.php",
+     "line": 187
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2029,
+   "output_tokens": 373,
+   "cost_usd": 0.019225199999999998,
+   "seconds": 6.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:cm_cs_thank_you::execute",
+   "dst": "Function:storefront:oscTemplate::addContent",
+   "stratum": "storefront | dynamic/low | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/includes/modules/content/checkout_success/cm_cs_thank_you.php:41",
+   "callee_def": "storefront/includes/classes/osc_template.php:110-112",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "The marked line calls addContent on the global $oscTemplate, which by name matches the oscTemplate class defined in osc_template.php. The call passes two arguments, which fits the shown addContent($content, $group) signature. The instantiation of $oscTemplate is not shown, so the receiver's type is inferred from naming rather than seen.",
+   "cites": [
+    {
+     "path": "includes/modules/content/checkout_success/cm_cs_thank_you.php",
+     "line": 35
+    },
+    {
+     "path": "includes/modules/content/checkout_success/cm_cs_thank_you.php",
+     "line": 41
+    },
+    {
+     "path": "includes/classes/osc_template.php",
+     "line": 110
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2136,
+   "output_tokens": 436,
+   "cost_usd": 0.0213539,
+   "seconds": 6.2,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:usps::_getQuote",
+   "dst": "Function:storefront:httpClient::Connect",
+   "stratum": "storefront | dynamic/low | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/includes/modules/shipping/usps.php:228",
+   "callee_def": "storefront/includes/classes/http_client.php:136-142",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "$http is created with `new httpClient()` on line 227. Line 228 then calls $http->Connect with a host and a port, which matches the shown Connect($host, $port) definition in the httpClient class file.",
+   "cites": [
+    {
+     "path": "includes/modules/shipping/usps.php",
+     "line": 227
+    },
+    {
+     "path": "includes/modules/shipping/usps.php",
+     "line": 228
+    },
+    {
+     "path": "includes/classes/http_client.php",
+     "line": 136
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3206,
+   "output_tokens": 176,
+   "cost_usd": 0.0248159,
+   "seconds": 4.1,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:tp_account::build",
+   "dst": "Function:storefront:oscTemplate::addContent",
+   "stratum": "storefront | dynamic/low | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/includes/modules/pages/tp_account.php:66",
+   "callee_def": "storefront/includes/classes/osc_template.php:110-112",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "The marked line calls addContent($output, $this->group) on the global $oscTemplate. In this codebase that global is the template object of class oscTemplate (includes/classes/osc_template.php), and the two-argument call matches the shown addContent($content, $group). PHP has no overloads, so this is the only definition.",
+   "cites": [
+    {
+     "path": "includes/modules/pages/tp_account.php",
+     "line": 66
+    },
+    {
+     "path": "includes/modules/pages/tp_account.php",
+     "line": 43
+    },
+    {
+     "path": "includes/classes/osc_template.php",
+     "line": 110
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2368,
+   "output_tokens": 358,
+   "cost_usd": 0.0216691,
+   "seconds": 5.7,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:shopping_cart.php#main",
+   "dst": "Function:storefront:shoppingCart::show_total",
+   "stratum": "storefront | dynamic/low | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/shopping_cart.php:111",
+   "callee_def": "storefront/includes/classes/shopping_cart.php:360-364",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 111 calls `$cart->show_total()`. In this osCommerce-style storefront, `$cart` is the session `shoppingCart` instance, and `show_total` is defined in that class. PHP has no overloads, so the call binds to the definition shown, though the `$cart` declaration itself is not in the excerpt.",
+   "cites": [
+    {
+     "path": "shopping_cart.php",
+     "line": 111
+    },
+    {
+     "path": "includes/classes/shopping_cart.php",
+     "line": 360
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3251,
+   "output_tokens": 365,
+   "cost_usd": 0.028960899999999998,
+   "seconds": 5.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:account_edit.php#main",
+   "dst": "Function:storefront:messageStack::size",
+   "stratum": "storefront | dynamic/low | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/account_edit.php:129",
+   "callee_def": "storefront/includes/classes/message_stack.php:77-87",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 129 calls size('account_edit') on $messageStack, the global messageStack instance (it also uses add_session and output). PHP has no overloads, so this binds to the single size($class) method shown.",
+   "cites": [
+    {
+     "path": "account_edit.php",
+     "line": 129
+    },
+    {
+     "path": "includes/classes/message_stack.php",
+     "line": 77
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3478,
+   "output_tokens": 263,
+   "cost_usd": 0.0287591,
+   "seconds": 5.5,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:shopping_cart.php#main",
+   "dst": "Function:storefront:currencies::format",
+   "stratum": "storefront | dynamic/low | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/shopping_cart.php:111",
+   "callee_def": "storefront/includes/classes/currencies.php:35-48",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 111 calls `$currencies->format(...)` with one argument. That fits `currencies::format`, whose other parameters have defaults. The receiver `$currencies` is the osCommerce global instance of the `currencies` class; line 104 also calls `display_price` on it. PHP has no overloads, so the call binds to the definition shown.",
+   "cites": [
+    {
+     "path": "shopping_cart.php",
+     "line": 111
+    },
+    {
+     "path": "shopping_cart.php",
+     "line": 104
+    },
+    {
+     "path": "includes/classes/currencies.php",
+     "line": 35
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3680,
+   "output_tokens": 388,
+   "cost_usd": 0.0328938,
+   "seconds": 5.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:sofortueberweisung_direct::before_process",
+   "dst": "Function:storefront:currencies::display_price",
+   "stratum": "storefront | dynamic/low | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/includes/modules/payment/sofortueberweisung_direct.php:469",
+   "callee_def": "storefront/includes/classes/currencies.php:72-74",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 469 calls `$currencies->display_price(...)` with three arguments (price, tax, qty). In this osCommerce-style storefront, `$currencies` is the global instance of the `currencies` class, so the call binds to `currencies::display_price($products_price, $products_tax, $quantity)`.",
+   "cites": [
+    {
+     "path": "includes/modules/payment/sofortueberweisung_direct.php",
+     "line": 469
+    },
+    {
+     "path": "includes/classes/currencies.php",
+     "line": 72
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 4091,
+   "output_tokens": 277,
+   "cost_usd": 0.0340064,
+   "seconds": 5.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:includes/template_top.php#main",
+   "dst": "Function:storefront:oscTemplate::buildBlocks",
+   "stratum": "storefront | dynamic/low | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/includes/template_top.php:13",
+   "callee_def": "storefront/includes/classes/osc_template.php:72-108",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 13 calls buildBlocks() with no arguments on $oscTemplate. That is the osCommerce global template object, an instance of oscTemplate, whose buildBlocks() is shown, and PHP has no overloads. The variable's type is assigned outside the code shown, so this rests on the name and the osCommerce convention.",
+   "cites": [
+    {
+     "path": "includes/template_top.php",
+     "line": 13
+    },
+    {
+     "path": "includes/classes/osc_template.php",
+     "line": 72
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3978,
+   "output_tokens": 395,
+   "cost_usd": 0.035448600000000004,
+   "seconds": 6.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:Braintree_Xml_Parser::_iteratorToArray",
+   "dst": "Function:storefront:Braintree_ResourceCollection::rewind",
+   "stratum": "storefront | dynamic/low | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/includes/modules/payment/braintree_cc/Braintree/Xml/Parser.php:56",
+   "callee_def": "storefront/includes/modules/payment/braintree_cc/Braintree/ResourceCollection.php:87-91",
+   "verdict": "refute",
+   "raw_verdict": "refute",
+   "overload": "unknown",
+   "reason": "The $iterator here is a SimpleXMLIterator: line 70 checks for SimpleXMLIterator, and the code uses xpath/attributes/hasChildren. So rewind() is the built-in SimpleXMLIterator::rewind, not Braintree_ResourceCollection::rewind.",
+   "cites": [
+    {
+     "path": "includes/modules/payment/braintree_cc/Braintree/Xml/Parser.php",
+     "line": 56
+    },
+    {
+     "path": "includes/modules/payment/braintree_cc/Braintree/Xml/Parser.php",
+     "line": 70
+    },
+    {
+     "path": "includes/modules/payment/braintree_cc/Braintree/Xml/Parser.php",
+     "line": 69
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3088,
+   "output_tokens": 261,
+   "cost_usd": 0.025694599999999998,
+   "seconds": 4.5,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:bm_manufacturers::getData",
+   "dst": "Function:storefront:tep_hide_session_id",
+   "stratum": "storefront | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/includes/modules/boxes/bm_manufacturers.php:66",
+   "callee_def": "storefront/includes/functions/html_output.php:283-289",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 66 calls the global function tep_hide_session_id() with no arguments. This matches the global function defined in html_output.php, and PHP functions cannot be overloaded.",
+   "cites": [
+    {
+     "path": "includes/modules/boxes/bm_manufacturers.php",
+     "line": 66
+    },
+    {
+     "path": "includes/functions/html_output.php",
+     "line": 283
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3460,
+   "output_tokens": 146,
+   "cost_usd": 0.0259822,
+   "seconds": 3.5,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:Braintree_Http::_doRequest",
+   "dst": "Function:storefront:Braintree_Http::_doUrlRequest",
+   "stratum": "storefront | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/includes/modules/payment/braintree_cc/Braintree/Http.php:64",
+   "callee_def": "storefront/includes/modules/payment/braintree_cc/Braintree/Http.php:67-103",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 64 calls self::_doUrlRequest with three arguments. Inside Braintree_Http, that resolves to the static method _doUrlRequest defined in the same class, which accepts ($httpVerb, $url, $requestBody).",
+   "cites": [
+    {
+     "path": "includes/modules/payment/braintree_cc/Braintree/Http.php",
+     "line": 64
+    },
+    {
+     "path": "includes/modules/payment/braintree_cc/Braintree/Http.php",
+     "line": 67
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2949,
+   "output_tokens": 187,
+   "cost_usd": 0.023080200000000002,
+   "seconds": 4.7,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:moneyorder::remove",
+   "dst": "Function:storefront:moneyorder::keys",
+   "stratum": "storefront | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/includes/modules/payment/moneyorder.php:108",
+   "callee_def": "storefront/includes/modules/payment/moneyorder.php:111-113",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 108 calls `$this->keys()` inside `moneyorder::remove`. In PHP `$this` refers to the moneyorder instance, so the call goes to `moneyorder::keys`, which is defined at line 111.",
+   "cites": [
+    {
+     "path": "includes/modules/payment/moneyorder.php",
+     "line": 108
+    },
+    {
+     "path": "includes/modules/payment/moneyorder.php",
+     "line": 111
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2202,
+   "output_tokens": 165,
+   "cost_usd": 0.016462499999999998,
+   "seconds": 3.9,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:tep_get_path",
+   "dst": "Function:storefront:tep_not_null",
+   "stratum": "storefront | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/includes/functions/general.php:227",
+   "callee_def": "storefront/includes/functions/general.php:1167-1181",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 227 makes a direct global function call `tep_not_null($current_category_id)`. It matches the global function `tep_not_null` defined in the same file, and PHP has no overloading.",
+   "cites": [
+    {
+     "path": "includes/functions/general.php",
+     "line": 227
+    },
+    {
+     "path": "includes/functions/general.php",
+     "line": 1167
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2753,
+   "output_tokens": 138,
+   "cost_usd": 0.0203866,
+   "seconds": 3.8,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:account.php#main",
+   "dst": "Function:storefront:tep_session_is_registered",
+   "stratum": "storefront | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/account.php:15",
+   "callee_def": "storefront/includes/functions/sessions.php:118-124",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 15 calls the global function tep_session_is_registered('customer_id') with one argument. That matches the single-parameter function defined in includes/functions/sessions.php, which application_top.php is expected to load.",
+   "cites": [
+    {
+     "path": "account.php",
+     "line": 15
+    },
+    {
+     "path": "includes/functions/sessions.php",
+     "line": 118
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2647,
+   "output_tokens": 140,
+   "cost_usd": 0.019567499999999998,
+   "seconds": 3.7,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:chronopay::pre_confirmation_check",
+   "dst": "Function:storefront:tep_session_is_registered",
+   "stratum": "storefront | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/includes/modules/payment/chronopay.php:96",
+   "callee_def": "storefront/includes/functions/sessions.php:118-124",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 96 calls the global function tep_session_is_registered('cartID') with one argument. This matches the free function defined in includes/functions/sessions.php.",
+   "cites": [
+    {
+     "path": "includes/modules/payment/chronopay.php",
+     "line": 96
+    },
+    {
+     "path": "includes/functions/sessions.php",
+     "line": 118
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 2205,
+   "output_tokens": 135,
+   "cost_usd": 0.0157222,
+   "seconds": 3.8,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:includes/languages/english/modules/payment/moneybookers.php#main",
+   "dst": "Function:storefront:tep_href_link",
+   "stratum": "storefront | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/includes/languages/english/modules/payment/moneybookers.php:15",
+   "callee_def": "storefront/includes/functions/html_output.php:15-72",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 15 directly calls the global function tep_href_link with three arguments (page, parameters, 'SSL'). These match the parameters of the shown definition in html_output.php. However, osCommerce also defines a tep_href_link in admin/includes/functions/html_output.php, and this language file looks like it is also loaded from the admin side. Since this is the storefront copy, the storefront definition is the plausible binding.",
+   "cites": [
+    {
+     "path": "includes/languages/english/modules/payment/moneybookers.php",
+     "line": 15
+    },
+    {
+     "path": "includes/functions/html_output.php",
+     "line": 15
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 5301,
+   "output_tokens": 224,
+   "cost_usd": 0.0427449,
+   "seconds": 4.9,
+   "redactions": 8,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:account_newsletters.php#main",
+   "dst": "Function:storefront:tep_db_query",
+   "stratum": "storefront | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/account_newsletters.php:23",
+   "callee_def": "storefront/includes/functions/database.php:43-53",
+   "verdict": "confirm",
+   "raw_verdict": "confirm",
+   "overload": "shown",
+   "reason": "Line 23 makes a direct global function call to tep_db_query with a single query string. This matches the function defined in includes/functions/database.php, and the $link parameter falls back to its default.",
+   "cites": [
+    {
+     "path": "account_newsletters.php",
+     "line": 23
+    },
+    {
+     "path": "includes/functions/database.php",
+     "line": 43
+    }
+   ],
+   "note": "",
+   "model": "claude-opus-5-5",
+   "input_tokens": 3919,
+   "output_tokens": 134,
+   "cost_usd": 0.0297532,
+   "seconds": 3.4,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:moneybookers_psp::update_status",
+   "dst": "Function:storefront:tep_db_fetch_array",
+   "stratum": "storefront | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/includes/modules/payment/moneybookers_psp.php:60",
+   "callee_def": "storefront/includes/functions/database.php:99-101",
+   "verdict": "not_run",
+   "raw_verdict": "",
+   "overload": "",
+   "reason": "",
+   "cites": [],
+   "note": "cost cap reached ($1.05)",
+   "model": "",
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "cost_usd": null,
+   "seconds": 0.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:MCAPI::campaignPause",
+   "dst": "Function:storefront:MCAPI::callServer",
+   "stratum": "storefront | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/includes/modules/header_tags/ht_mailchimp_360/MCAPI.class.php:130",
+   "callee_def": "storefront/includes/modules/header_tags/ht_mailchimp_360/MCAPI.class.php:1576-1639",
+   "verdict": "not_run",
+   "raw_verdict": "",
+   "overload": "",
+   "reason": "",
+   "cites": [],
+   "note": "cost cap reached ($1.05)",
+   "model": "",
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "cost_usd": null,
+   "seconds": 0.0,
+   "redactions": 2,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:ot_shipping::remove",
+   "dst": "Function:storefront:tep_db_query",
+   "stratum": "storefront | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/includes/modules/order_total/ot_shipping.php:90",
+   "callee_def": "storefront/includes/functions/database.php:43-53",
+   "verdict": "not_run",
+   "raw_verdict": "",
+   "overload": "",
+   "reason": "",
+   "cites": [],
+   "note": "cost cap reached ($1.05)",
+   "model": "",
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "cost_usd": null,
+   "seconds": 0.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:cm_paypal_login::execute",
+   "dst": "Function:storefront:cm_paypal_login_get_attributes",
+   "stratum": "storefront | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/includes/modules/content/login/cm_paypal_login.php:77",
+   "callee_def": "storefront/includes/modules/content/login/cm_paypal_login.php:637-656",
+   "verdict": "not_run",
+   "raw_verdict": "",
+   "overload": "",
+   "reason": "",
+   "cites": [],
+   "note": "cost cap reached ($1.05)",
+   "model": "",
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "cost_usd": null,
+   "seconds": 0.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:nochex::process_button",
+   "dst": "Function:storefront:tep_href_link",
+   "stratum": "storefront | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/includes/modules/payment/nochex.php:82",
+   "callee_def": "storefront/includes/functions/html_output.php:15-72",
+   "verdict": "not_run",
+   "raw_verdict": "",
+   "overload": "",
+   "reason": "",
+   "cites": [],
+   "note": "cost cap reached ($1.05)",
+   "model": "",
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "cost_usd": null,
+   "seconds": 0.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:stripe::selection",
+   "dst": "Function:storefront:tep_session_register",
+   "stratum": "storefront | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/includes/modules/payment/stripe.php:99",
+   "callee_def": "storefront/includes/functions/sessions.php:100-116",
+   "verdict": "not_run",
+   "raw_verdict": "",
+   "overload": "",
+   "reason": "",
+   "cites": [],
+   "note": "cost cap reached ($1.05)",
+   "model": "",
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "cost_usd": null,
+   "seconds": 0.0,
+   "redactions": 0,
+   "injection_lines": []
+  },
+  {
+   "src": "Function:storefront:product_reviews.php#main",
+   "dst": "Function:storefront:tep_image",
+   "stratum": "storefront | static | not-checked",
+   "verify": "not-checked",
+   "call_site": "storefront/product_reviews.php:63",
+   "callee_def": "storefront/includes/functions/html_output.php:76-115",
+   "verdict": "not_run",
+   "raw_verdict": "",
+   "overload": "",
+   "reason": "",
+   "cites": [],
+   "note": "cost cap reached ($1.05)",
+   "model": "",
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "cost_usd": null,
+   "seconds": 0.0,
+   "redactions": 0,
+   "injection_lines": []
+  }
+ ],
+ "edges_written": 43,
+ "notes": []
+}

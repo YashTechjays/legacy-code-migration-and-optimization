@@ -1,0 +1,57 @@
+{
+  "ReverseProxy": {
+    "Routes": {
+      "migrated-000-catalogservice-svc": {
+        "ClusterId": "migrated",
+        "Match": {
+          "Path": "/CatalogService.svc"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopWCFService/eShopWCFService.csproj",
+          "lma.status": "assumed verified (preview; evidence says: not migrated)",
+          "lma.kind": "wcf",
+          "lma.handlers": "eShopWCFService.CatalogService::CreateAvailableStock, eShopWCFService.CatalogService::CreateCatalogItem, eShopWCFService.CatalogService::FindCatalogItem, eShopWCFService.CatalogService::GetAvailableStock, eShopWCFService.CatalogService::GetCatalogBrands, eShopWCFService.CatalogService::GetCatalogItems, eShopWCFService.CatalogService::GetCatalogTypes, eShopWCFService.CatalogService::GetDiscount, eShopWCFService.CatalogService::RemoveCatalogItem, eShopWCFService.CatalogService::UpdateCatalogItem",
+          "lma.evidence": "src/eShopWCFService/CatalogService.svc.cs:28, src/eShopWCFService/CatalogService.svc.cs:33, src/eShopWCFService/CatalogService.svc.cs:46, src/eShopWCFService/CatalogService.svc.cs:51, src/eShopWCFService/CatalogService.svc.cs:56, src/eShopWCFService/CatalogService.svc.cs:65, src/eShopWCFService/CatalogService.svc.cs:73, src/eShopWCFService/CatalogService.svc.cs:79, src/eShopWCFService/CatalogService.svc.cs:90, src/eShopWCFService/CatalogService.svc.cs:99",
+          "lma.flags": ""
+        }
+      },
+      "migrated-001-catalogservice-svc-rest": {
+        "ClusterId": "migrated",
+        "Match": {
+          "Path": "/CatalogService.svc/{**rest}"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopWCFService/eShopWCFService.csproj",
+          "lma.status": "assumed verified (preview; evidence says: not migrated)",
+          "lma.kind": "wcf",
+          "lma.handlers": "eShopWCFService.CatalogService::CreateAvailableStock, eShopWCFService.CatalogService::CreateCatalogItem, eShopWCFService.CatalogService::FindCatalogItem, eShopWCFService.CatalogService::GetAvailableStock, eShopWCFService.CatalogService::GetCatalogBrands, eShopWCFService.CatalogService::GetCatalogItems, eShopWCFService.CatalogService::GetCatalogTypes, eShopWCFService.CatalogService::GetDiscount, eShopWCFService.CatalogService::RemoveCatalogItem, eShopWCFService.CatalogService::UpdateCatalogItem",
+          "lma.evidence": "src/eShopWCFService/CatalogService.svc.cs:28, src/eShopWCFService/CatalogService.svc.cs:33, src/eShopWCFService/CatalogService.svc.cs:46, src/eShopWCFService/CatalogService.svc.cs:51, src/eShopWCFService/CatalogService.svc.cs:56, src/eShopWCFService/CatalogService.svc.cs:65, src/eShopWCFService/CatalogService.svc.cs:73, src/eShopWCFService/CatalogService.svc.cs:79, src/eShopWCFService/CatalogService.svc.cs:90, src/eShopWCFService/CatalogService.svc.cs:99",
+          "lma.flags": ""
+        }
+      },
+      "legacy-fallback": {
+        "ClusterId": "legacy",
+        "Order": 100000,
+        "Match": {
+          "Path": "/{**catch-all}"
+        }
+      }
+    },
+    "Clusters": {
+      "legacy": {
+        "Destinations": {
+          "legacy": {
+            "Address": "http://legacy.internal/"
+          }
+        }
+      },
+      "migrated": {
+        "Destinations": {
+          "migrated": {
+            "Address": "http://migrated.internal/"
+          }
+        }
+      }
+    }
+  }
+}

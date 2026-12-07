@@ -9,8 +9,10 @@ from pathlib import Path
 from typing import Any
 
 from lma.delivery.bundles import modea_bundles, modeb_bundles
-from lma.delivery.routes import as_rows, render_nginx, render_yarp, route_table
+from lma.delivery.routes import as_rows, render_nginx, route_table
 from lma.delivery.strangler import strangler_check
+from lma.delivery.yarp import build_routes, render_routes_md, render_yarp_config, unit_statuses
+from lma.delivery.yarp_check import YarpCheckUnavailable, run_check
 from lma.envresolver.resolve import resolve_repo
 from lma.graph.build import build_project
 from lma.ingest.manifest import Manifest
@@ -76,22 +78,68 @@ def deliver_modeb(m: Manifest, repo: str, *, strangler: bool = True) -> dict[str
     return report
 
 
+def yarp_routes(
+    m: Manifest,
+    repo: str,
+    *,
+    apps: list[str] | None = None,
+    assume_migrated: list[str] | None = None,
+    move: list[str] | None = None,
+    validate: bool = False,
+    out: Path | None = None,
+) -> dict[str, Any]:
+    """YARP routes for one .NET repo's web units (lma/delivery/yarp.py), optionally loaded
+    in the real YARP and probed (yarp_check.py). Writes strangler.yarp.json + routes."""
+    spec_r = next(r for r in m.repos if r.name == repo)
+    g, _ = build_project(m)
+    ev = (m.workspace_root / m.project / "migration" / repo / "evidence").resolve()
+    res = build_routes(g, repo, m.repo_root(spec_r), unit_statuses(ev), apps=apps,
+                       assume_migrated=assume_migrated, move=move)  # fmt: skip
+    config = render_yarp_config(res)
+    res |= {
+        "kind": "yarp-routes",
+        "project": m.project,
+        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "evidence_dir": str(ev),
+        "preview": bool(assume_migrated or move),
+        "check": None,
+    }
+    if validate:
+        try:
+            res["check"] = run_check(config, res["routes"])
+        except YarpCheckUnavailable as e:
+            res["check"] = {"ok": False, "error": str(e)}
+    if out is not None:
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "strangler.yarp.json").write_text(config)
+        (out / "yarp-routes.json").write_text(json.dumps(res, indent=1, default=str))
+        (out / "yarp-routes.md").write_text(render_routes_md(res))
+    return res
+
+
 def deliver_modea(m: Manifest, repo: str, jobs: list[Any] | None = None) -> dict[str, Any]:
     spec_r = next(r for r in m.repos if r.name == repo)
     ws = open_workspace(m, spec_r)
     out = delivery_dir(m, repo)
-    # .NET strangler front end: YARP. Route extraction for migrated web units is not built
-    # yet, so every request falls back to legacy (stated in the report, not hidden).
-    (out / "strangler.yarp.json").write_text(render_yarp([]))
+    # .NET strangler front end: YARP, one route per endpoint of the repo's web units; only
+    # routes of verified units go to the migrated cluster (yarp.py).
+    yr = yarp_routes(m, repo, out=out)
+    routes = [
+        {"route": f"{','.join(r['methods']) or 'any'} {r['path']}", "status": r["status"],
+         "upstream": r["cluster"]}
+        for r in yr["routes"]
+    ]  # fmt: skip
+    flagged = sum(bool(r["flags"]) for r in yr["routes"])
     report: dict[str, Any] = {
         "kind": "delivery",
         "project": m.project,
         "repo": repo,
         "path": "B1 .NET Framework -> .NET 10",
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
-        "routes": [],
-        "routes_note": "YARP config with a legacy fallback only: per-route extraction for "
-        "migrated web projects is not built yet; no web project is verified in this run",
+        "routes": routes,
+        "routes_note": f"YARP config strangler.yarp.json: {len(routes)} route(s) from "
+        f"{yr['handlers']} endpoint handler(s) in {len(yr['units'])} web unit(s); "
+        f"{flagged} flagged for a person (yarp-routes.md); unmatched requests go to legacy",
         "bundles": modea_bundles(ws, out / "bundles", jobs),
         "strangler": None,
     }

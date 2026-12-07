@@ -1,0 +1,299 @@
+{
+ "repo": "eshop-mvc",
+ "units": [
+  {
+   "unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+   "name": "eShopLegacyMVC",
+   "type": "mvc",
+   "status": "compiles",
+   "registrations": [
+    {
+     "kind": "ignore",
+     "path": "src/eShopLegacyMVC/App_Start/RouteConfig.cs",
+     "line": 11,
+     "name": "",
+     "template": "{resource}.axd/{*pathInfo}",
+     "defaults": {},
+     "constraints": {},
+     "page": "",
+     "area": "",
+     "problems": []
+    },
+    {
+     "kind": "mvc",
+     "path": "src/eShopLegacyMVC/App_Start/RouteConfig.cs",
+     "line": 13,
+     "name": "Default",
+     "template": "{controller}/{action}/{id}",
+     "defaults": {
+      "controller": "Catalog",
+      "action": "Index",
+      "id": "<optional>"
+     },
+     "constraints": {},
+     "page": "",
+     "area": "",
+     "problems": []
+    },
+    {
+     "kind": "api",
+     "path": "src/eShopLegacyMVC/App_Start/WebApiConfig.cs",
+     "line": 12,
+     "name": "DefaultApi",
+     "template": "api/{controller}/{id}",
+     "defaults": {
+      "id": "<optional>"
+     },
+     "constraints": {},
+     "page": "",
+     "area": "",
+     "problems": []
+    }
+   ]
+  }
+ ],
+ "skipped_endpoints": {
+  "eShopPorted (library)": 12
+ },
+ "handlers": 12,
+ "routes": [
+  {
+   "path": "/",
+   "methods": [],
+   "unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+   "cluster": "legacy",
+   "status": "compiles",
+   "kind": "mvc",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.CatalogController::Index"
+   ],
+   "evidence": [
+    "src/eShopLegacyMVC/Controllers/CatalogController.cs:22"
+   ],
+   "notes": [
+    "conventional route 'Default' ({controller}/{action}/{id})"
+   ],
+   "flags": []
+  },
+  {
+   "path": "/api/Brands/{id?}",
+   "methods": [
+    "DELETE"
+   ],
+   "unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+   "cluster": "legacy",
+   "status": "compiles",
+   "kind": "webapi",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.WebApi.BrandsController::Delete"
+   ],
+   "evidence": [
+    "src/eShopLegacyMVC/Controllers/WebApi/BrandsController.cs:38"
+   ],
+   "notes": [
+    "conventional route 'DefaultApi' (api/{controller}/{id})"
+   ],
+   "flags": []
+  },
+  {
+   "path": "/api/Brands/{id?}",
+   "methods": [
+    "GET"
+   ],
+   "unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+   "cluster": "legacy",
+   "status": "compiles",
+   "kind": "webapi",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.WebApi.BrandsController::Get"
+   ],
+   "evidence": [
+    "src/eShopLegacyMVC/Controllers/WebApi/BrandsController.cs:22"
+   ],
+   "notes": [
+    "conventional route 'DefaultApi' (api/{controller}/{id})"
+   ],
+   "flags": []
+  },
+  {
+   "path": "/api/Files/{id?}",
+   "methods": [
+    "GET"
+   ],
+   "unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+   "cluster": "legacy",
+   "status": "compiles",
+   "kind": "webapi",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.WebApi.FilesController::Get"
+   ],
+   "evidence": [
+    "src/eShopLegacyMVC/Controllers/WebApi/FilesController.cs:21"
+   ],
+   "notes": [
+    "conventional route 'DefaultApi' (api/{controller}/{id})"
+   ],
+   "flags": []
+  },
+  {
+   "path": "/Catalog",
+   "methods": [],
+   "unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+   "cluster": "legacy",
+   "status": "compiles",
+   "kind": "mvc",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.CatalogController::Index"
+   ],
+   "evidence": [
+    "src/eShopLegacyMVC/Controllers/CatalogController.cs:22"
+   ],
+   "notes": [
+    "conventional route 'Default' ({controller}/{action}/{id})"
+   ],
+   "flags": []
+  },
+  {
+   "path": "/Catalog/Create/{id?}",
+   "methods": [],
+   "unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+   "cluster": "legacy",
+   "status": "compiles",
+   "kind": "mvc",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.CatalogController::Create"
+   ],
+   "evidence": [
+    "src/eShopLegacyMVC/Controllers/CatalogController.cs:49"
+   ],
+   "notes": [
+    "conventional route 'Default' ({controller}/{action}/{id})"
+   ],
+   "flags": []
+  },
+  {
+   "path": "/Catalog/Delete/{id?}",
+   "methods": [],
+   "unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+   "cluster": "legacy",
+   "status": "compiles",
+   "kind": "mvc",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.CatalogController::Delete",
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.CatalogController::DeleteConfirmed"
+   ],
+   "evidence": [
+    "src/eShopLegacyMVC/Controllers/CatalogController.cs:114",
+    "src/eShopLegacyMVC/Controllers/CatalogController.cs:132"
+   ],
+   "notes": [
+    "conventional route 'Default' ({controller}/{action}/{id})"
+   ],
+   "flags": []
+  },
+  {
+   "path": "/Catalog/Details/{id?}",
+   "methods": [],
+   "unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+   "cluster": "legacy",
+   "status": "compiles",
+   "kind": "mvc",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.CatalogController::Details"
+   ],
+   "evidence": [
+    "src/eShopLegacyMVC/Controllers/CatalogController.cs:31"
+   ],
+   "notes": [
+    "conventional route 'Default' ({controller}/{action}/{id})"
+   ],
+   "flags": []
+  },
+  {
+   "path": "/Catalog/Edit/{id?}",
+   "methods": [],
+   "unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+   "cluster": "legacy",
+   "status": "compiles",
+   "kind": "mvc",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.CatalogController::Edit"
+   ],
+   "evidence": [
+    "src/eShopLegacyMVC/Controllers/CatalogController.cs:77"
+   ],
+   "notes": [
+    "conventional route 'Default' ({controller}/{action}/{id})"
+   ],
+   "flags": []
+  },
+  {
+   "path": "/Catalog/Index/{id?}",
+   "methods": [],
+   "unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+   "cluster": "legacy",
+   "status": "compiles",
+   "kind": "mvc",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.CatalogController::Index"
+   ],
+   "evidence": [
+    "src/eShopLegacyMVC/Controllers/CatalogController.cs:22"
+   ],
+   "notes": [
+    "conventional route 'Default' ({controller}/{action}/{id})"
+   ],
+   "flags": []
+  },
+  {
+   "path": "/items/{catalogItemId:int}/pic",
+   "methods": [
+    "GET"
+   ],
+   "unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+   "cluster": "legacy",
+   "status": "compiles",
+   "kind": "attribute",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.PicController::Index"
+   ],
+   "evidence": [
+    "src/eShopLegacyMVC/Controllers/PicController.cs:23"
+   ],
+   "notes": [],
+   "flags": []
+  }
+ ],
+ "notes": [],
+ "kind": "yarp-routes",
+ "project": "eshop-legacy",
+ "generated_at": "2026-12-07T07:22:53+00:00",
+ "evidence_dir": "/Users/mainadmin/Desktop/Legacy code migration/workspaces/eshop-legacy/migration/eshop-mvc/evidence",
+ "preview": false,
+ "check": {
+  "image": "lma-yarp-check:1",
+  "yarp_loaded": true,
+  "start_error": null,
+  "routes": 12,
+  "probes": 26,
+  "asserted": 25,
+  "passed": 25,
+  "failed": 0,
+  "not_asserted": [
+   {
+    "id": "r1-wrong-method",
+    "method": "GET",
+    "path": "/api/Brands/s1",
+    "route": 1,
+    "expect": "legacy",
+    "assert": false,
+    "upstream": "legacy",
+    "status": 200,
+    "ok": true,
+    "error": null
+   }
+  ],
+  "failures": [],
+  "ok": true
+ }
+}
