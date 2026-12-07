@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     # (none = deterministic node, no LLM). JSON in env, e.g.
     # LMA_NODE_WORKERS='{"answerer": "generic"}' (merged over the defaults below).
     lma_node_workers: dict[str, str] = {}
-    lma_generic_model: str = ""  # e.g. openai:gpt-5.1, gemini:gemini-3-pro, ollama:qwen3
+    lma_generic_model: str = ""  # e.g. openai:gpt-5.1, gemini (pinned model), ollama:qwen3
     lma_checkpointer: str = "postgres"  # postgres | memory
 
     lma_workspace_root: Path = Path("./workspaces")

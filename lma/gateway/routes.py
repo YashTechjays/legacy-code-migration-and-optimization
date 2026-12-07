@@ -8,10 +8,16 @@ OpenAI-compatible chat API, which also covers self-hosted servers (Ollama, vLLM,
 |---------------|-----------|--------------------------------------------|-------------------------|
 | anthropic     | anthropic | default                                    | ANTHROPIC_API_KEY       |
 | openai        | openai    | default                                    | OPENAI_API_KEY          |
-| gemini        | openai    | Google's OpenAI-compatible endpoint        | GEMINI_API_KEY          |
+| gemini        | openai    | Google's OpenAI-compatible endpoint        | GEMINI_API_KEY [1]      |
 | openrouter    | openai    | https://openrouter.ai/api/v1               | OPENROUTER_API_KEY      |
 | ollama        | openai    | $OLLAMA_BASE_URL or localhost:11434/v1     | none                    |
 | openai_compat | openai    | $LMA_OPENAI_COMPAT_BASE_URL (self-hosted) | optional *_API_KEY |
+[1] or GOOGLE_API_KEY when GEMINI_API_KEY is absent.
+
+Gemini uses the plain Gemini API key (Google AI Studio) only. The Vertex AI settings
+(GOOGLE_GENAI_USE_VERTEXAI, GOOGLE_CLOUD_PROJECT, GOOGLE_CLOUD_LOCATION) are never read for
+this route, so a .env that sets them (even with an empty project) does not change it.
+A bare provider name (`gemini`) means the pinned model in PINNED_MODELS.
 """
 
 from __future__ import annotations
@@ -50,13 +56,19 @@ class _Provider:
     base_url: str | None
     key_name: str | None
     key_required: bool = True
+    alt_key_names: tuple[str, ...] = ()  # read in order when key_name is absent
 
+
+GEMINI_OPENAI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+# The model a bare provider name means. Gemini: Gemini 4 Neon, Google's stable frontier
+# model (function calling, thinking; model list checked 8 Dec 2026). Change it here.
+PINNED_MODELS: dict[str, str] = {"gemini": "gemini-4-neon"}
 
 PROVIDERS: dict[str, _Provider] = {
     "anthropic": _Provider("anthropic", None, "ANTHROPIC_API_KEY"),
     "openai": _Provider("openai", None, "OPENAI_API_KEY"),
     "gemini": _Provider(
-        "openai", "https://generativelanguage.googleapis.com/v1beta/openai/", "GEMINI_API_KEY"
+        "openai", GEMINI_OPENAI_BASE_URL, "GEMINI_API_KEY", alt_key_names=("GOOGLE_API_KEY",)
     ),
     "openrouter": _Provider("openai", "https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
     "ollama": _Provider("openai", None, None, key_required=False),
@@ -72,6 +84,8 @@ _PREFIXES = [
 
 def split_model_name(name: str) -> tuple[str, str]:
     name = name.strip()
+    if name in PINNED_MODELS:
+        return name, PINNED_MODELS[name]
     if ":" in name:
         provider, _, model = name.partition(":")
         if provider in PROVIDERS:
@@ -83,6 +97,14 @@ def split_model_name(name: str) -> tuple[str, str]:
         f"cannot tell the provider of model {name!r}; use provider:model with provider in "
         f"{sorted(PROVIDERS)}"
     )
+
+
+def _key(spec: _Provider) -> str | None:
+    for key_name in (spec.key_name, *spec.alt_key_names):
+        key = lookup_secret(key_name) if key_name else None
+        if key:
+            return key
+    return None
 
 
 def resolve_route(name: str) -> ModelRoute:
@@ -99,9 +121,10 @@ def resolve_route(name: str) -> ModelRoute:
         base_url = lookup_secret("LMA_OPENAI_COMPAT_BASE_URL")
         if not base_url:
             raise RouteUnavailable("openai_compat needs LMA_OPENAI_COMPAT_BASE_URL in .env")
-    key = lookup_secret(spec.key_name) if spec.key_name else None
+    key = _key(spec)
     if spec.key_required and not key:
-        raise RouteUnavailable(f"{spec.key_name} not found in .env or the shell; skipping {name}")
+        names = " or ".join(n for n in (spec.key_name, *spec.alt_key_names) if n)
+        raise RouteUnavailable(f"{names} not found in .env or the shell; skipping {name}")
     if not key and spec.api_style == "openai":
         key = "not-needed"  # local servers ignore it, the client library insists on one
     return ModelRoute(

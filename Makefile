@@ -1,6 +1,6 @@
 COMPOSE = docker compose -f infra/docker-compose.yml --env-file .env
 
-.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan yarp-check opt-image ui-sidecar eval-week3
+.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan yarp-check opt-image ui-sidecar eval-week3 eval-gemini
 
 install:   ## Create .venv and install all deps
 	uv sync
@@ -41,6 +41,9 @@ ui:        ## Demo web page (live workflow runs, golden cases, cited source) on 
 
 eval-week3: ## Week 3 eval set, 62 cases (MODEL=claude-sonnet-5-5 MAX_COST=12; ARGS="--only demo" etc.)
 	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases lma/evals/week3.yaml --checkpointer memory --model $(or $(MODEL),claude-opus-5-5) --max-cost $(or $(MAX_COST),12) $(ARGS)
+
+eval-gemini: ## Week 3 set on Gemini (generic worker, pinned gemini-4-neon; needs GEMINI_API_KEY, else skipped). REPEATS=2 MAX_COST=10 ARGS=...
+	uv run lma eval --cases lma/evals/week3.yaml --checkpointer memory --worker generic --model $(or $(MODEL),gemini) --repeats $(or $(REPEATS),1) --max-cost $(or $(MAX_COST),10) --out runs/eval-gemini.json $(ARGS)
 
 roslyn:    ## Build the .NET (Roslyn) parser sidecar image, lma-roslyn:1 (Docker only)
 	docker build -t lma-roslyn:1 infra/sidecars/roslyn

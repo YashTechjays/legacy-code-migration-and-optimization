@@ -29,15 +29,19 @@ from lma.agents.workers.base import (
     tool_result_text,
 )
 from lma.gateway.base import GatewayError
+from lma.gateway.pricing import cost_usd
 from lma.gateway.routes import ModelRoute, RouteUnavailable, resolve_route
+from lma.log import get_logger
 from lma.mcp_server.launch import stdio_launch
 from lma.mcp_server.server import DEMO_TOOLS
 
 SERVER = "lma"
+log = get_logger(__name__)
 
 
-def build_chat_model(route: ModelRoute) -> BaseChatModel:
-    """LangChain chat model for a gateway route (the only place provider classes appear)."""
+def build_chat_model(route: ModelRoute, **client: Any) -> BaseChatModel:
+    """LangChain chat model for a gateway route (the only place provider classes appear).
+    `client` goes to the OpenAI-style class (tests pass a mocked `http_async_client`)."""
     key = route.api_key.get_secret_value()
     if route.api_style == "anthropic":
         from langchain_anthropic import ChatAnthropic
@@ -45,7 +49,12 @@ def build_chat_model(route: ModelRoute) -> BaseChatModel:
         return ChatAnthropic(model_name=route.model, api_key=key, timeout=120, stop=None)  # type: ignore[arg-type]
     from langchain_openai import ChatOpenAI
 
-    return ChatOpenAI(model=route.model, api_key=key, base_url=route.base_url, timeout=120)  # type: ignore[arg-type]
+    cls: type[ChatOpenAI] = ChatOpenAI
+    if route.provider == "gemini":
+        from lma.agents.workers.gemini_compat import GeminiChatOpenAI
+
+        cls = GeminiChatOpenAI  # keeps thought signatures on tool calls
+    return cls(model=route.model, api_key=key, base_url=route.base_url, timeout=120, **client)  # type: ignore[arg-type]
 
 
 def build_react_graph(
@@ -105,8 +114,10 @@ class GenericWorker:
                 raise WorkerUnavailable(str(e)) from e
             chat_model = build_chat_model(route)
             self.model = route.label
+            self.price_model = route.model
         else:
             self.model = model_name
+            self.price_model = model_name.partition(":")[2] or model_name
         self.chat_model = chat_model
 
     async def run(self, task: WorkerTask, on_tool: ToolCallback | None = None) -> WorkerResult:
@@ -134,23 +145,32 @@ class GenericWorker:
                 {"messages": [("user", task.prompt)]},
                 config={"recursion_limit": 2 * task.max_turns + 1},
             )
-        messages: list[BaseMessage] = out.get("messages", [])
-        for m in messages:
-            if isinstance(m, AIMessage):
-                res.turns += 1
-                u: dict[str, Any] = dict(m.usage_metadata or {})
-                details: dict[str, Any] = dict(u.get("input_token_details") or {})
-                cache_read = int(details.get("cache_read") or 0)
-                cache_write = int(details.get("cache_creation") or 0)
-                res.input_tokens += int(u.get("input_tokens") or 0) - cache_read - cache_write
-                res.output_tokens += int(u.get("output_tokens") or 0)
-                res.cache_read_tokens += cache_read
-                res.cache_write_tokens += cache_write
-        final = next((m for m in reversed(messages) if isinstance(m, AIMessage)), None)
-        res.text = _text(final.content).strip() if final is not None else ""
+        account(out.get("messages", []), res, self.price_model)
         res.tool_calls, res.evidence = rec.calls, rec.evidence
         res.seconds = round(time.monotonic() - t0, 2)
         return res
+
+
+def account(messages: list[BaseMessage], res: WorkerResult, price_model: str) -> None:
+    """Turns, tokens, cost (gateway price table) and final text of a finished ReAct run."""
+    for m in messages:
+        if isinstance(m, AIMessage):
+            res.turns += 1
+            u: dict[str, Any] = dict(m.usage_metadata or {})
+            details: dict[str, Any] = dict(u.get("input_token_details") or {})
+            cache_read = int(details.get("cache_read") or 0)
+            cache_write = int(details.get("cache_creation") or 0)
+            res.input_tokens += int(u.get("input_tokens") or 0) - cache_read - cache_write
+            res.output_tokens += int(u.get("output_tokens") or 0)
+            res.cache_read_tokens += cache_read
+            res.cache_write_tokens += cache_write
+    cost = cost_usd(price_model, res.input_tokens, res.output_tokens,
+                    res.cache_read_tokens, res.cache_write_tokens)  # fmt: skip
+    if cost is None:
+        log.warning("no_price", model=price_model, note="cost counted as 0; add it to pricing.py")
+    res.cost_usd = round(cost or 0.0, 6)
+    final = next((m for m in reversed(messages) if isinstance(m, AIMessage)), None)
+    res.text = _text(final.content).strip() if final is not None else ""
 
 
 def _text(content: Any) -> str:
