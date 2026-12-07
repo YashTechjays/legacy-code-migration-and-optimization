@@ -1,0 +1,5512 @@
+{
+ "kind": "traced-recording",
+ "project": "phx-oscommerce",
+ "repo": "storefront",
+ "run_id": "phx-b039569d",
+ "image": "lma-php:5.6-phx",
+ "data": "the schema files' own rows (956 INSERT statements, installer sample data)",
+ "xdebug_args": [
+  "-d",
+  "zend_extension=/opt/lma/xdebug.so",
+  "-d",
+  "xdebug.trace_format=1",
+  "-d",
+  "xdebug.max_nesting_level=100000",
+  "-d",
+  "xdebug.auto_trace=0",
+  "-d",
+  "xdebug.default_enable=0",
+  "-d",
+  "xdebug.overload_var_dump=0",
+  "-d",
+  "xdebug.collect_params=0",
+  "-d",
+  "xdebug.collect_return=0",
+  "-d",
+  "xdebug.remote_enable=0",
+  "-d",
+  "xdebug.profiler_enable=0",
+  "-d",
+  "xdebug.coverage_enable=0"
+ ],
+ "endpoints": [
+  {
+   "run_id": "phx-b039569d",
+   "repo": "storefront",
+   "cases": 2,
+   "scope_files": [
+    "contact_us.php",
+    "includes/application_bottom.php",
+    "includes/application_top.php",
+    "includes/classes/action_recorder.php",
+    "includes/classes/breadcrumb.php",
+    "includes/classes/currencies.php",
+    "includes/classes/language.php",
+    "includes/classes/message_stack.php",
+    "includes/classes/navigation_history.php",
+    "includes/classes/osc_template.php",
+    "includes/classes/shopping_cart.php",
+    "includes/configure.php",
+    "includes/counter.php",
+    "includes/footer.php",
+    "includes/functions/banner.php",
+    "includes/functions/compatibility.php",
+    "includes/functions/database.php",
+    "includes/functions/general.php",
+    "includes/functions/html_output.php",
+    "includes/functions/sessions.php",
+    "includes/functions/specials.php",
+    "includes/functions/whos_online.php",
+    "includes/header.php",
+    "includes/languages/english.php",
+    "includes/modules/boxes/bm_best_sellers.php",
+    "includes/modules/boxes/bm_card_acceptance.php",
+    "includes/modules/boxes/bm_categories.php",
+    "includes/modules/boxes/bm_currencies.php",
+    "includes/modules/boxes/bm_information.php",
+    "includes/modules/boxes/bm_manufacturers.php",
+    "includes/modules/boxes/bm_order_history.php",
+    "includes/modules/boxes/bm_reviews.php",
+    "includes/modules/boxes/bm_search.php",
+    "includes/modules/boxes/bm_shopping_cart.php",
+    "includes/modules/boxes/bm_specials.php",
+    "includes/modules/boxes/bm_whats_new.php",
+    "includes/modules/header_tags/ht_robot_noindex.php",
+    "includes/template_bottom.php",
+    "includes/template_top.php"
+   ],
+   "static_edges": 530,
+   "confirmed": 202,
+   "confirmed_share": 0.381,
+   "confirmed_edges": [
+    {
+     "src": "Function:storefront:bm_best_sellers::execute",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6969,
+     "site": "includes/modules/boxes/bm_best_sellers.php:43"
+    },
+    {
+     "src": "Function:storefront:bm_best_sellers::execute",
+     "dst": "Function:storefront:tep_db_query",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6963,
+     "site": "includes/modules/boxes/bm_best_sellers.php:40"
+    },
+    {
+     "src": "Function:storefront:bm_card_acceptance::execute",
+     "dst": "Function:storefront:oscTemplate::addBlock",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6771,
+     "site": "includes/modules/boxes/bm_card_acceptance.php:48"
+    },
+    {
+     "src": "Function:storefront:bm_card_acceptance::execute",
+     "dst": "Function:storefront:tep_image",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6403,
+     "site": "includes/modules/boxes/bm_card_acceptance.php:42"
+    },
+    {
+     "src": "Function:storefront:bm_card_acceptance::execute",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6389,
+     "site": "includes/modules/boxes/bm_card_acceptance.php:36"
+    },
+    {
+     "src": "Function:storefront:bm_categories::execute",
+     "dst": "Function:storefront:bm_categories::getData",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4093,
+     "site": "includes/modules/boxes/bm_categories.php:159"
+    },
+    {
+     "src": "Function:storefront:bm_categories::execute",
+     "dst": "Function:storefront:oscTemplate::addBlock",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4979,
+     "site": "includes/modules/boxes/bm_categories.php:162"
+    },
+    {
+     "src": "Function:storefront:bm_categories::getData",
+     "dst": "Function:storefront:bm_categories::tep_show_category",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4124,
+     "site": "includes/modules/boxes/bm_categories.php:143"
+    },
+    {
+     "src": "Function:storefront:bm_categories::getData",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4100,
+     "site": "includes/modules/boxes/bm_categories.php:88"
+    },
+    {
+     "src": "Function:storefront:bm_categories::getData",
+     "dst": "Function:storefront:tep_db_query",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4094,
+     "site": "includes/modules/boxes/bm_categories.php:87"
+    },
+    {
+     "src": "Function:storefront:bm_categories::getData",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4120,
+     "site": "includes/modules/boxes/bm_categories.php:106"
+    },
+    {
+     "src": "Function:storefront:bm_categories::tep_show_category",
+     "dst": "Function:storefront:bm_categories::tep_show_category",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4435,
+     "site": "includes/modules/boxes/bm_categories.php:77"
+    },
+    {
+     "src": "Function:storefront:bm_categories::tep_show_category",
+     "dst": "Function:storefront:tep_count_products_in_category",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4201,
+     "site": "includes/modules/boxes/bm_categories.php:68"
+    },
+    {
+     "src": "Function:storefront:bm_categories::tep_show_category",
+     "dst": "Function:storefront:tep_has_category_subcategories",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4189,
+     "site": "includes/modules/boxes/bm_categories.php:61"
+    },
+    {
+     "src": "Function:storefront:bm_categories::tep_show_category",
+     "dst": "Function:storefront:tep_href_link",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4125,
+     "site": "includes/modules/boxes/bm_categories.php:48"
+    },
+    {
+     "src": "Function:storefront:bm_currencies::execute",
+     "dst": "Function:storefront:oscTemplate::addBlock",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8235,
+     "site": "includes/modules/boxes/bm_currencies.php:60"
+    },
+    {
+     "src": "Function:storefront:bm_currencies::execute",
+     "dst": "Function:storefront:tep_draw_form",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8099,
+     "site": "includes/modules/boxes/bm_currencies.php:55"
+    },
+    {
+     "src": "Function:storefront:bm_currencies::execute",
+     "dst": "Function:storefront:tep_draw_pull_down_menu",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8129,
+     "site": "includes/modules/boxes/bm_currencies.php:56"
+    },
+    {
+     "src": "Function:storefront:bm_currencies::execute",
+     "dst": "Function:storefront:tep_hide_session_id",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8183,
+     "site": "includes/modules/boxes/bm_currencies.php:56"
+    },
+    {
+     "src": "Function:storefront:bm_currencies::execute",
+     "dst": "Function:storefront:tep_href_link",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8067,
+     "site": "includes/modules/boxes/bm_currencies.php:55"
+    },
+    {
+     "src": "Function:storefront:bm_information::execute",
+     "dst": "Function:storefront:oscTemplate::addBlock",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6347,
+     "site": "includes/modules/boxes/bm_information.php:46"
+    },
+    {
+     "src": "Function:storefront:bm_information::execute",
+     "dst": "Function:storefront:tep_href_link",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6147,
+     "site": "includes/modules/boxes/bm_information.php:39"
+    },
+    {
+     "src": "Function:storefront:bm_manufacturers::execute",
+     "dst": "Function:storefront:bm_manufacturers::getData",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5011,
+     "site": "includes/modules/boxes/bm_manufacturers.php:85"
+    },
+    {
+     "src": "Function:storefront:bm_manufacturers::execute",
+     "dst": "Function:storefront:oscTemplate::addBlock",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5399,
+     "site": "includes/modules/boxes/bm_manufacturers.php:88"
+    },
+    {
+     "src": "Function:storefront:bm_manufacturers::getData",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5022,
+     "site": "includes/modules/boxes/bm_manufacturers.php:59"
+    },
+    {
+     "src": "Function:storefront:bm_manufacturers::getData",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5018,
+     "site": "includes/modules/boxes/bm_manufacturers.php:39"
+    },
+    {
+     "src": "Function:storefront:bm_manufacturers::getData",
+     "dst": "Function:storefront:tep_db_query",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5012,
+     "site": "includes/modules/boxes/bm_manufacturers.php:38"
+    },
+    {
+     "src": "Function:storefront:bm_manufacturers::getData",
+     "dst": "Function:storefront:tep_draw_form",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5118,
+     "site": "includes/modules/boxes/bm_manufacturers.php:65"
+    },
+    {
+     "src": "Function:storefront:bm_manufacturers::getData",
+     "dst": "Function:storefront:tep_draw_pull_down_menu",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5148,
+     "site": "includes/modules/boxes/bm_manufacturers.php:66"
+    },
+    {
+     "src": "Function:storefront:bm_manufacturers::getData",
+     "dst": "Function:storefront:tep_hide_session_id",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5346,
+     "site": "includes/modules/boxes/bm_manufacturers.php:66"
+    },
+    {
+     "src": "Function:storefront:bm_manufacturers::getData",
+     "dst": "Function:storefront:tep_href_link",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5086,
+     "site": "includes/modules/boxes/bm_manufacturers.php:65"
+    },
+    {
+     "src": "Function:storefront:bm_order_history::execute",
+     "dst": "Function:storefront:tep_session_is_registered",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6929,
+     "site": "includes/modules/boxes/bm_order_history.php:36"
+    },
+    {
+     "src": "Function:storefront:bm_reviews::execute",
+     "dst": "Function:storefront:oscTemplate::addBlock",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7977,
+     "site": "includes/modules/boxes/bm_reviews.php:66"
+    },
+    {
+     "src": "Function:storefront:bm_reviews::execute",
+     "dst": "Function:storefront:tep_break_string",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7511,
+     "site": "includes/modules/boxes/bm_reviews.php:50"
+    },
+    {
+     "src": "Function:storefront:bm_reviews::execute",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7501,
+     "site": "includes/modules/boxes/bm_reviews.php:48"
+    },
+    {
+     "src": "Function:storefront:bm_reviews::execute",
+     "dst": "Function:storefront:tep_db_query",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7495,
+     "site": "includes/modules/boxes/bm_reviews.php:47"
+    },
+    {
+     "src": "Function:storefront:bm_reviews::execute",
+     "dst": "Function:storefront:tep_href_link",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7635,
+     "site": "includes/modules/boxes/bm_reviews.php:52"
+    },
+    {
+     "src": "Function:storefront:bm_reviews::execute",
+     "dst": "Function:storefront:tep_image",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7699,
+     "site": "includes/modules/boxes/bm_reviews.php:52"
+    },
+    {
+     "src": "Function:storefront:bm_reviews::execute",
+     "dst": "Function:storefront:tep_output_string_protected",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7505,
+     "site": "includes/modules/boxes/bm_reviews.php:50"
+    },
+    {
+     "src": "Function:storefront:bm_reviews::execute",
+     "dst": "Function:storefront:tep_random_select",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7473,
+     "site": "includes/modules/boxes/bm_reviews.php:41"
+    },
+    {
+     "src": "Function:storefront:bm_search::execute",
+     "dst": "Function:storefront:oscTemplate::addBlock",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5703,
+     "site": "includes/modules/boxes/bm_search.php:45"
+    },
+    {
+     "src": "Function:storefront:bm_search::execute",
+     "dst": "Function:storefront:tep_draw_form",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5467,
+     "site": "includes/modules/boxes/bm_search.php:39"
+    },
+    {
+     "src": "Function:storefront:bm_search::execute",
+     "dst": "Function:storefront:tep_draw_hidden_field",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5529,
+     "site": "includes/modules/boxes/bm_search.php:40"
+    },
+    {
+     "src": "Function:storefront:bm_search::execute",
+     "dst": "Function:storefront:tep_draw_input_field",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5497,
+     "site": "includes/modules/boxes/bm_search.php:40"
+    },
+    {
+     "src": "Function:storefront:bm_search::execute",
+     "dst": "Function:storefront:tep_hide_session_id",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5561,
+     "site": "includes/modules/boxes/bm_search.php:40"
+    },
+    {
+     "src": "Function:storefront:bm_search::execute",
+     "dst": "Function:storefront:tep_href_link",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5435,
+     "site": "includes/modules/boxes/bm_search.php:39"
+    },
+    {
+     "src": "Function:storefront:bm_search::execute",
+     "dst": "Function:storefront:tep_image_submit",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5613,
+     "site": "includes/modules/boxes/bm_search.php:40"
+    },
+    {
+     "src": "Function:storefront:bm_shopping_cart::execute",
+     "dst": "Function:storefront:oscTemplate::addBlock",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6863,
+     "site": "includes/modules/boxes/bm_shopping_cart.php:85"
+    },
+    {
+     "src": "Function:storefront:bm_shopping_cart::execute",
+     "dst": "Function:storefront:shoppingCart::count_contents",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6805,
+     "site": "includes/modules/boxes/bm_shopping_cart.php:38"
+    },
+    {
+     "src": "Function:storefront:bm_shopping_cart::execute",
+     "dst": "Function:storefront:tep_href_link",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6813,
+     "site": "includes/modules/boxes/bm_shopping_cart.php:81"
+    },
+    {
+     "src": "Function:storefront:bm_specials::execute",
+     "dst": "Function:storefront:currencies::display_price",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7351,
+     "site": "includes/modules/boxes/bm_specials.php:40"
+    },
+    {
+     "src": "Function:storefront:bm_specials::execute",
+     "dst": "Function:storefront:oscTemplate::addBlock",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7435,
+     "site": "includes/modules/boxes/bm_specials.php:43"
+    },
+    {
+     "src": "Function:storefront:bm_specials::execute",
+     "dst": "Function:storefront:tep_get_tax_rate",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7345,
+     "site": "includes/modules/boxes/bm_specials.php:40"
+    },
+    {
+     "src": "Function:storefront:bm_specials::execute",
+     "dst": "Function:storefront:tep_href_link",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7091,
+     "site": "includes/modules/boxes/bm_specials.php:39"
+    },
+    {
+     "src": "Function:storefront:bm_specials::execute",
+     "dst": "Function:storefront:tep_image",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7205,
+     "site": "includes/modules/boxes/bm_specials.php:40"
+    },
+    {
+     "src": "Function:storefront:bm_specials::execute",
+     "dst": "Function:storefront:tep_random_select",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7067,
+     "site": "includes/modules/boxes/bm_specials.php:37"
+    },
+    {
+     "src": "Function:storefront:bm_whats_new::execute",
+     "dst": "Function:storefront:currencies::display_price",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5811,
+     "site": "includes/modules/boxes/bm_whats_new.php:44"
+    },
+    {
+     "src": "Function:storefront:bm_whats_new::execute",
+     "dst": "Function:storefront:oscTemplate::addBlock",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6107,
+     "site": "includes/modules/boxes/bm_whats_new.php:52"
+    },
+    {
+     "src": "Function:storefront:bm_whats_new::execute",
+     "dst": "Function:storefront:tep_get_products_name",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5759,
+     "site": "includes/modules/boxes/bm_whats_new.php:37"
+    },
+    {
+     "src": "Function:storefront:bm_whats_new::execute",
+     "dst": "Function:storefront:tep_get_products_special_price",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5771,
+     "site": "includes/modules/boxes/bm_whats_new.php:38"
+    },
+    {
+     "src": "Function:storefront:bm_whats_new::execute",
+     "dst": "Function:storefront:tep_get_tax_rate",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5787,
+     "site": "includes/modules/boxes/bm_whats_new.php:44"
+    },
+    {
+     "src": "Function:storefront:bm_whats_new::execute",
+     "dst": "Function:storefront:tep_href_link",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5853,
+     "site": "includes/modules/boxes/bm_whats_new.php:48"
+    },
+    {
+     "src": "Function:storefront:bm_whats_new::execute",
+     "dst": "Function:storefront:tep_image",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5967,
+     "site": "includes/modules/boxes/bm_whats_new.php:49"
+    },
+    {
+     "src": "Function:storefront:bm_whats_new::execute",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5783,
+     "site": "includes/modules/boxes/bm_whats_new.php:40"
+    },
+    {
+     "src": "Function:storefront:bm_whats_new::execute",
+     "dst": "Function:storefront:tep_random_select",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5735,
+     "site": "includes/modules/boxes/bm_whats_new.php:36"
+    },
+    {
+     "src": "Function:storefront:breadcrumb::breadcrumb",
+     "dst": "Function:storefront:breadcrumb::reset",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3892,
+     "site": "includes/classes/breadcrumb.php:17"
+    },
+    {
+     "src": "Function:storefront:breadcrumb::trail",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8827,
+     "site": "includes/classes/breadcrumb.php:32"
+    },
+    {
+     "src": "Function:storefront:contact_us.php#main",
+     "dst": "Function:storefront:messageStack::size",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8860,
+     "site": "contact_us.php:56"
+    },
+    {
+     "src": "Function:storefront:contact_us.php#main",
+     "dst": "Function:storefront:tep_draw_button",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9052,
+     "site": "contact_us.php:98"
+    },
+    {
+     "src": "Function:storefront:contact_us.php#main",
+     "dst": "Function:storefront:tep_draw_form",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8928,
+     "site": "contact_us.php:77"
+    },
+    {
+     "src": "Function:storefront:contact_us.php#main",
+     "dst": "Function:storefront:tep_draw_input_field",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8966,
+     "site": "contact_us.php:84"
+    },
+    {
+     "src": "Function:storefront:contact_us.php#main",
+     "dst": "Function:storefront:tep_draw_textarea_field",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9018,
+     "site": "contact_us.php:92"
+    },
+    {
+     "src": "Function:storefront:contact_us.php#main",
+     "dst": "Function:storefront:tep_href_link",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3976,
+     "site": "contact_us.php:48"
+    },
+    {
+     "src": "Function:storefront:currencies::calculate_price",
+     "dst": "Function:storefront:tep_add_tax",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5813,
+     "site": "includes/classes/currencies.php:53"
+    },
+    {
+     "src": "Function:storefront:currencies::calculate_price",
+     "dst": "Function:storefront:tep_round",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5815,
+     "site": "includes/classes/currencies.php:53"
+    },
+    {
+     "src": "Function:storefront:currencies::currencies",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3084,
+     "site": "includes/classes/currencies.php:23"
+    },
+    {
+     "src": "Function:storefront:currencies::currencies",
+     "dst": "Function:storefront:tep_db_query",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3078,
+     "site": "includes/classes/currencies.php:22"
+    },
+    {
+     "src": "Function:storefront:currencies::display_price",
+     "dst": "Function:storefront:currencies::calculate_price",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5812,
+     "site": "includes/classes/currencies.php:73"
+    },
+    {
+     "src": "Function:storefront:currencies::display_price",
+     "dst": "Function:storefront:currencies::format",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5834,
+     "site": "includes/classes/currencies.php:73"
+    },
+    {
+     "src": "Function:storefront:currencies::format",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5835,
+     "site": "includes/classes/currencies.php:41"
+    },
+    {
+     "src": "Function:storefront:currencies::format",
+     "dst": "Function:storefront:tep_round",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5839,
+     "site": "includes/classes/currencies.php:42"
+    },
+    {
+     "src": "Function:storefront:ht_robot_noindex::execute",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8407,
+     "site": "includes/modules/header_tags/ht_robot_noindex.php:34"
+    },
+    {
+     "src": "Function:storefront:includes/application_bottom.php#main",
+     "dst": "Function:storefront:tep_session_close",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9331,
+     "site": "includes/application_bottom.php:14"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:language::get_browser_language",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3137,
+     "site": "includes/application_top.php:276"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:navigationHistory::add_current_page",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3721,
+     "site": "includes/application_top.php:304"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_activate_banners",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3843,
+     "site": "includes/application_top.php:428"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_db_connect",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 353,
+     "site": "includes/application_top.php:66"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 367,
+     "site": "includes/application_top.php:70"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_db_query",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 361,
+     "site": "includes/application_top.php:69"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_expire_banners",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3855,
+     "site": "includes/application_top.php:429"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_expire_specials",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3869,
+     "site": "includes/application_top.php:433"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_href_link",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3897,
+     "site": "includes/application_top.php:460"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 2129,
+     "site": "includes/application_top.php:172"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_rand",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3035,
+     "site": "includes/application_top.php:200"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_session_is_registered",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3031,
+     "site": "includes/application_top.php:199"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_session_name",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 2103,
+     "site": "includes/application_top.php:136"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_session_register",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3053,
+     "site": "includes/application_top.php:201"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_session_save_path",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 2107,
+     "site": "includes/application_top.php:137"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_session_start",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3007,
+     "site": "includes/application_top.php:186"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_update_whos_online",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3745,
+     "site": "includes/application_top.php:412"
+    },
+    {
+     "src": "Function:storefront:includes/counter.php#main",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9097,
+     "site": "includes/counter.php:15"
+    },
+    {
+     "src": "Function:storefront:includes/counter.php#main",
+     "dst": "Function:storefront:tep_db_query",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9091,
+     "site": "includes/counter.php:13"
+    },
+    {
+     "src": "Function:storefront:includes/footer.php#main",
+     "dst": "Function:storefront:tep_banner_exists",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9120,
+     "site": "includes/footer.php:21"
+    },
+    {
+     "src": "Function:storefront:includes/footer.php#main",
+     "dst": "Function:storefront:tep_display_banner",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9148,
+     "site": "includes/footer.php:25"
+    },
+    {
+     "src": "Function:storefront:includes/functions/compatibility.php#main",
+     "dst": "Function:storefront:do_magic_quotes_gpc",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 100,
+     "site": "includes/functions/compatibility.php:47"
+    },
+    {
+     "src": "Function:storefront:includes/header.php#main",
+     "dst": "Function:storefront:breadcrumb::trail",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8824,
+     "site": "includes/header.php:39"
+    },
+    {
+     "src": "Function:storefront:includes/header.php#main",
+     "dst": "Function:storefront:messageStack::size",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8504,
+     "site": "includes/header.php:13"
+    },
+    {
+     "src": "Function:storefront:includes/header.php#main",
+     "dst": "Function:storefront:shoppingCart::count_contents",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8644,
+     "site": "includes/header.php:23"
+    },
+    {
+     "src": "Function:storefront:includes/header.php#main",
+     "dst": "Function:storefront:tep_draw_button",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8702,
+     "site": "includes/header.php:23"
+    },
+    {
+     "src": "Function:storefront:includes/header.php#main",
+     "dst": "Function:storefront:tep_href_link",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8508,
+     "site": "includes/header.php:19"
+    },
+    {
+     "src": "Function:storefront:includes/header.php#main",
+     "dst": "Function:storefront:tep_image",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8558,
+     "site": "includes/header.php:19"
+    },
+    {
+     "src": "Function:storefront:includes/header.php#main",
+     "dst": "Function:storefront:tep_session_is_registered",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8820,
+     "site": "includes/header.php:27"
+    },
+    {
+     "src": "Function:storefront:includes/languages/english.php#main",
+     "dst": "Function:storefront:tep_href_link",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3646,
+     "site": "includes/languages/english.php:248"
+    },
+    {
+     "src": "Function:storefront:includes/template_bottom.php#main",
+     "dst": "Function:storefront:oscTemplate::getBlocks",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9073,
+     "site": "includes/template_bottom.php:21"
+    },
+    {
+     "src": "Function:storefront:includes/template_bottom.php#main",
+     "dst": "Function:storefront:oscTemplate::getGridColumnWidth",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9069,
+     "site": "includes/template_bottom.php:20"
+    },
+    {
+     "src": "Function:storefront:includes/template_bottom.php#main",
+     "dst": "Function:storefront:oscTemplate::getGridContentWidth",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9071,
+     "site": "includes/template_bottom.php:20"
+    },
+    {
+     "src": "Function:storefront:includes/template_bottom.php#main",
+     "dst": "Function:storefront:oscTemplate::hasBlocks",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9067,
+     "site": "includes/template_bottom.php:17"
+    },
+    {
+     "src": "Function:storefront:includes/template_top.php#main",
+     "dst": "Function:storefront:oscTemplate::buildBlocks",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4029,
+     "site": "includes/template_top.php:13"
+    },
+    {
+     "src": "Function:storefront:includes/template_top.php#main",
+     "dst": "Function:storefront:oscTemplate::getBlocks",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8497,
+     "site": "includes/template_top.php:51"
+    },
+    {
+     "src": "Function:storefront:includes/template_top.php#main",
+     "dst": "Function:storefront:oscTemplate::getGridColumnWidth",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8857,
+     "site": "includes/template_top.php:59"
+    },
+    {
+     "src": "Function:storefront:includes/template_top.php#main",
+     "dst": "Function:storefront:oscTemplate::getGridContainerWidth",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8501,
+     "site": "includes/template_top.php:55"
+    },
+    {
+     "src": "Function:storefront:includes/template_top.php#main",
+     "dst": "Function:storefront:oscTemplate::getGridContentWidth",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8853,
+     "site": "includes/template_top.php:59"
+    },
+    {
+     "src": "Function:storefront:includes/template_top.php#main",
+     "dst": "Function:storefront:oscTemplate::hasBlocks",
+     "prior_confidence": "dynamic/low",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8479,
+     "site": "includes/template_top.php:15"
+    },
+    {
+     "src": "Function:storefront:includes/template_top.php#main",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8491,
+     "site": "includes/template_top.php:34"
+    },
+    {
+     "src": "Function:storefront:includes/template_top.php#main",
+     "dst": "Function:storefront:tep_output_string_protected",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8485,
+     "site": "includes/template_top.php:27"
+    },
+    {
+     "src": "Function:storefront:language::language",
+     "dst": "Function:storefront:language::set_language",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3130,
+     "site": "includes/classes/language.php:70"
+    },
+    {
+     "src": "Function:storefront:language::language",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3122,
+     "site": "includes/classes/language.php:60"
+    },
+    {
+     "src": "Function:storefront:language::language",
+     "dst": "Function:storefront:tep_db_query",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3116,
+     "site": "includes/classes/language.php:59"
+    },
+    {
+     "src": "Function:storefront:language::set_language",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3131,
+     "site": "includes/classes/language.php:74"
+    },
+    {
+     "src": "Function:storefront:messageStack::messageStack",
+     "dst": "Function:storefront:tep_session_is_registered",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3952,
+     "site": "includes/classes/message_stack.php:28"
+    },
+    {
+     "src": "Function:storefront:navigationHistory::add_current_page",
+     "dst": "Function:storefront:navigationHistory::filter_parameters",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3724,
+     "site": "includes/classes/navigation_history.php:63"
+    },
+    {
+     "src": "Function:storefront:navigationHistory::navigationHistory",
+     "dst": "Function:storefront:navigationHistory::reset",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3718,
+     "site": "includes/classes/navigation_history.php:17"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4032,
+     "site": "includes/classes/osc_template.php:75"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::getBlocks",
+     "dst": "Function:storefront:oscTemplate::hasBlocks",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8498,
+     "site": "includes/classes/osc_template.php:67"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::reset",
+     "dst": "Function:storefront:tep_session_is_registered",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3065,
+     "site": "includes/classes/shopping_cart.php:72"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::shoppingCart",
+     "dst": "Function:storefront:shoppingCart::reset",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3064,
+     "site": "includes/classes/shopping_cart.php:17"
+    },
+    {
+     "src": "Function:storefront:tep_activate_banners",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3850,
+     "site": "includes/functions/banner.php:29"
+    },
+    {
+     "src": "Function:storefront:tep_activate_banners",
+     "dst": "Function:storefront:tep_db_query",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3844,
+     "site": "includes/functions/banner.php:28"
+    },
+    {
+     "src": "Function:storefront:tep_banner_exists",
+     "dst": "Function:storefront:tep_db_input",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9121,
+     "site": "includes/functions/banner.php:98"
+    },
+    {
+     "src": "Function:storefront:tep_banner_exists",
+     "dst": "Function:storefront:tep_random_select",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9125,
+     "site": "includes/functions/banner.php:98"
+    },
+    {
+     "src": "Function:storefront:tep_count_products_in_category",
+     "dst": "Function:storefront:tep_count_products_in_category",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4226,
+     "site": "includes/functions/general.php:414"
+    },
+    {
+     "src": "Function:storefront:tep_count_products_in_category",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4208,
+     "site": "includes/functions/general.php:408"
+    },
+    {
+     "src": "Function:storefront:tep_count_products_in_category",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4218,
+     "site": "includes/functions/general.php:412"
+    },
+    {
+     "src": "Function:storefront:tep_count_products_in_category",
+     "dst": "Function:storefront:tep_db_query",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4202,
+     "site": "includes/functions/general.php:406"
+    },
+    {
+     "src": "Function:storefront:tep_db_prepare_input",
+     "dst": "Function:storefront:tep_sanitize_string",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3771,
+     "site": "includes/functions/database.php:137"
+    },
+    {
+     "src": "Function:storefront:tep_display_banner",
+     "dst": "Function:storefront:tep_href_link",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9155,
+     "site": "includes/functions/banner.php:86"
+    },
+    {
+     "src": "Function:storefront:tep_display_banner",
+     "dst": "Function:storefront:tep_image",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9219,
+     "site": "includes/functions/banner.php:86"
+    },
+    {
+     "src": "Function:storefront:tep_display_banner",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9151,
+     "site": "includes/functions/banner.php:83"
+    },
+    {
+     "src": "Function:storefront:tep_display_banner",
+     "dst": "Function:storefront:tep_update_banner_display_count",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9305,
+     "site": "includes/functions/banner.php:89"
+    },
+    {
+     "src": "Function:storefront:tep_draw_button",
+     "dst": "Function:storefront:tep_output_string",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9055,
+     "site": "includes/functions/html_output.php:370"
+    },
+    {
+     "src": "Function:storefront:tep_draw_form",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5143,
+     "site": "includes/functions/html_output.php:155"
+    },
+    {
+     "src": "Function:storefront:tep_draw_form",
+     "dst": "Function:storefront:tep_output_string",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5119,
+     "site": "includes/functions/html_output.php:153"
+    },
+    {
+     "src": "Function:storefront:tep_draw_hidden_field",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5374,
+     "site": "includes/functions/html_output.php:264"
+    },
+    {
+     "src": "Function:storefront:tep_draw_hidden_field",
+     "dst": "Function:storefront:tep_output_string",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5366,
+     "site": "includes/functions/html_output.php:262"
+    },
+    {
+     "src": "Function:storefront:tep_draw_input_field",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5514,
+     "site": "includes/functions/html_output.php:181"
+    },
+    {
+     "src": "Function:storefront:tep_draw_input_field",
+     "dst": "Function:storefront:tep_output_string",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5498,
+     "site": "includes/functions/html_output.php:171"
+    },
+    {
+     "src": "Function:storefront:tep_draw_pull_down_menu",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5157,
+     "site": "includes/functions/html_output.php:298"
+    },
+    {
+     "src": "Function:storefront:tep_draw_pull_down_menu",
+     "dst": "Function:storefront:tep_output_string",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5149,
+     "site": "includes/functions/html_output.php:296"
+    },
+    {
+     "src": "Function:storefront:tep_draw_textarea_field",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9043,
+     "site": "includes/functions/html_output.php:238"
+    },
+    {
+     "src": "Function:storefront:tep_draw_textarea_field",
+     "dst": "Function:storefront:tep_output_string",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9019,
+     "site": "includes/functions/html_output.php:236"
+    },
+    {
+     "src": "Function:storefront:tep_expire_banners",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3862,
+     "site": "includes/functions/banner.php:42"
+    },
+    {
+     "src": "Function:storefront:tep_expire_banners",
+     "dst": "Function:storefront:tep_db_query",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3856,
+     "site": "includes/functions/banner.php:41"
+    },
+    {
+     "src": "Function:storefront:tep_expire_specials",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3876,
+     "site": "includes/functions/specials.php:23"
+    },
+    {
+     "src": "Function:storefront:tep_expire_specials",
+     "dst": "Function:storefront:tep_db_query",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3870,
+     "site": "includes/functions/specials.php:22"
+    },
+    {
+     "src": "Function:storefront:tep_get_ip_address",
+     "dst": "Function:storefront:tep_validate_ip_address",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3755,
+     "site": "includes/functions/general.php:1333"
+    },
+    {
+     "src": "Function:storefront:tep_get_products_name",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5766,
+     "site": "includes/functions/general.php:106"
+    },
+    {
+     "src": "Function:storefront:tep_get_products_name",
+     "dst": "Function:storefront:tep_db_query",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5760,
+     "site": "includes/functions/general.php:105"
+    },
+    {
+     "src": "Function:storefront:tep_get_products_special_price",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5778,
+     "site": "includes/functions/general.php:116"
+    },
+    {
+     "src": "Function:storefront:tep_get_products_special_price",
+     "dst": "Function:storefront:tep_db_query",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5772,
+     "site": "includes/functions/general.php:115"
+    },
+    {
+     "src": "Function:storefront:tep_get_tax_rate",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5802,
+     "site": "includes/functions/general.php:346"
+    },
+    {
+     "src": "Function:storefront:tep_get_tax_rate",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5798,
+     "site": "includes/functions/general.php:344"
+    },
+    {
+     "src": "Function:storefront:tep_get_tax_rate",
+     "dst": "Function:storefront:tep_db_query",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5792,
+     "site": "includes/functions/general.php:343"
+    },
+    {
+     "src": "Function:storefront:tep_get_tax_rate",
+     "dst": "Function:storefront:tep_session_is_registered",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5788,
+     "site": "includes/functions/general.php:333"
+    },
+    {
+     "src": "Function:storefront:tep_has_category_subcategories",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4196,
+     "site": "includes/functions/general.php:426"
+    },
+    {
+     "src": "Function:storefront:tep_has_category_subcategories",
+     "dst": "Function:storefront:tep_db_query",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4190,
+     "site": "includes/functions/general.php:425"
+    },
+    {
+     "src": "Function:storefront:tep_hide_session_id",
+     "dst": "Function:storefront:tep_draw_hidden_field",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5365,
+     "site": "includes/functions/html_output.php:287"
+    },
+    {
+     "src": "Function:storefront:tep_hide_session_id",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5347,
+     "site": "includes/functions/html_output.php:286"
+    },
+    {
+     "src": "Function:storefront:tep_hide_session_id",
+     "dst": "Function:storefront:tep_session_id",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5361,
+     "site": "includes/functions/html_output.php:287"
+    },
+    {
+     "src": "Function:storefront:tep_hide_session_id",
+     "dst": "Function:storefront:tep_session_name",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5357,
+     "site": "includes/functions/html_output.php:287"
+    },
+    {
+     "src": "Function:storefront:tep_href_link",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3655,
+     "site": "includes/functions/html_output.php:20"
+    },
+    {
+     "src": "Function:storefront:tep_href_link",
+     "dst": "Function:storefront:tep_output_string",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3647,
+     "site": "includes/functions/html_output.php:18"
+    },
+    {
+     "src": "Function:storefront:tep_image",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5984,
+     "site": "includes/functions/html_output.php:85"
+    },
+    {
+     "src": "Function:storefront:tep_image",
+     "dst": "Function:storefront:tep_output_string",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5968,
+     "site": "includes/functions/html_output.php:83"
+    },
+    {
+     "src": "Function:storefront:tep_image_submit",
+     "dst": "Function:storefront:tep_not_null",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5630,
+     "site": "includes/functions/html_output.php:125"
+    },
+    {
+     "src": "Function:storefront:tep_image_submit",
+     "dst": "Function:storefront:tep_output_string",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5614,
+     "site": "includes/functions/html_output.php:123"
+    },
+    {
+     "src": "Function:storefront:tep_output_string",
+     "dst": "Function:storefront:tep_parse_input_field_data",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3648,
+     "site": "includes/functions/general.php:65"
+    },
+    {
+     "src": "Function:storefront:tep_output_string_protected",
+     "dst": "Function:storefront:tep_output_string",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7506,
+     "site": "includes/functions/general.php:73"
+    },
+    {
+     "src": "Function:storefront:tep_random_select",
+     "dst": "Function:storefront:tep_db_data_seek",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5750,
+     "site": "includes/functions/general.php:90"
+    },
+    {
+     "src": "Function:storefront:tep_random_select",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5754,
+     "site": "includes/functions/general.php:91"
+    },
+    {
+     "src": "Function:storefront:tep_random_select",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5742,
+     "site": "includes/functions/general.php:87"
+    },
+    {
+     "src": "Function:storefront:tep_random_select",
+     "dst": "Function:storefront:tep_db_query",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5736,
+     "site": "includes/functions/general.php:86"
+    },
+    {
+     "src": "Function:storefront:tep_random_select",
+     "dst": "Function:storefront:tep_rand",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5746,
+     "site": "includes/functions/general.php:89"
+    },
+    {
+     "src": "Function:storefront:tep_session_start",
+     "dst": "Function:storefront:tep_session_name",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3008,
+     "site": "includes/functions/sessions.php:64"
+    },
+    {
+     "src": "Function:storefront:tep_update_banner_display_count",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9312,
+     "site": "includes/functions/banner.php:111"
+    },
+    {
+     "src": "Function:storefront:tep_update_banner_display_count",
+     "dst": "Function:storefront:tep_db_query",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 9306,
+     "site": "includes/functions/banner.php:110"
+    },
+    {
+     "src": "Function:storefront:tep_update_whos_online",
+     "dst": "Function:storefront:tep_db_input",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3788,
+     "site": "includes/functions/whos_online.php:38"
+    },
+    {
+     "src": "Function:storefront:tep_update_whos_online",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3798,
+     "site": "includes/functions/whos_online.php:40"
+    },
+    {
+     "src": "Function:storefront:tep_update_whos_online",
+     "dst": "Function:storefront:tep_db_prepare_input",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3766,
+     "site": "includes/functions/whos_online.php:30"
+    },
+    {
+     "src": "Function:storefront:tep_update_whos_online",
+     "dst": "Function:storefront:tep_db_query",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3782,
+     "site": "includes/functions/whos_online.php:36"
+    },
+    {
+     "src": "Function:storefront:tep_update_whos_online",
+     "dst": "Function:storefront:tep_get_ip_address",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3754,
+     "site": "includes/functions/whos_online.php:29"
+    },
+    {
+     "src": "Function:storefront:tep_update_whos_online",
+     "dst": "Function:storefront:tep_session_id",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3750,
+     "site": "includes/functions/whos_online.php:28"
+    },
+    {
+     "src": "Function:storefront:tep_update_whos_online",
+     "dst": "Function:storefront:tep_session_is_registered",
+     "prior_confidence": "static",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3746,
+     "site": "includes/functions/whos_online.php:16"
+    }
+   ],
+   "not_observed": [
+    {
+     "src": "Function:storefront:_sess_destroy",
+     "dst": "Function:storefront:tep_db_input",
+     "site": "includes/functions/sessions.php:49",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:_sess_destroy",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/sessions.php:49",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:_sess_gc",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/sessions.php:53",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:_sess_read",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/sessions.php:29",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:_sess_read",
+     "dst": "Function:storefront:tep_db_input",
+     "site": "includes/functions/sessions.php:28",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:_sess_read",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/sessions.php:28",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:_sess_write",
+     "dst": "Function:storefront:tep_db_input",
+     "site": "includes/functions/sessions.php:39",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:_sess_write",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "site": "includes/functions/sessions.php:41",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:_sess_write",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/sessions.php:39",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:actionRecorder::actionRecorder",
+     "dst": "Function:storefront:tep_not_null",
+     "site": "includes/classes/action_recorder.php:23",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:actionRecorder::actionRecorder",
+     "dst": "Function:storefront:tep_sanitize_string",
+     "site": "includes/classes/action_recorder.php:21",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:actionRecorder::canPerform",
+     "dst": "Function:storefront:tep_not_null",
+     "site": "includes/classes/action_recorder.php:55",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:actionRecorder::expireEntries",
+     "dst": "Function:storefront:tep_not_null",
+     "site": "includes/classes/action_recorder.php:81",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:actionRecorder::getIdentifier",
+     "dst": "Function:storefront:tep_not_null",
+     "site": "includes/classes/action_recorder.php:69",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:actionRecorder::getTitle",
+     "dst": "Function:storefront:tep_not_null",
+     "site": "includes/classes/action_recorder.php:63",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:actionRecorder::record",
+     "dst": "Function:storefront:actionRecorder::getIdentifier",
+     "site": "includes/classes/action_recorder.php:76",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:actionRecorder::record",
+     "dst": "Function:storefront:tep_db_input",
+     "site": "includes/classes/action_recorder.php:76",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:actionRecorder::record",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/classes/action_recorder.php:76",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:actionRecorder::record",
+     "dst": "Function:storefront:tep_not_null",
+     "site": "includes/classes/action_recorder.php:75",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_best_sellers::execute",
+     "dst": "Function:storefront:oscTemplate::addBlock",
+     "site": "includes/modules/boxes/bm_best_sellers.php:55",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_best_sellers::execute",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/modules/boxes/bm_best_sellers.php:45",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_best_sellers::execute",
+     "dst": "Function:storefront:tep_href_link",
+     "site": "includes/modules/boxes/bm_best_sellers.php:46",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_best_sellers::install",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_best_sellers.php:69",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_best_sellers::remove",
+     "dst": "Function:storefront:bm_best_sellers::keys",
+     "site": "includes/modules/boxes/bm_best_sellers.php:75",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_best_sellers::remove",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_best_sellers.php:75",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_card_acceptance::install",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_card_acceptance.php:61",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_card_acceptance::remove",
+     "dst": "Function:storefront:bm_card_acceptance::keys",
+     "site": "includes/modules/boxes/bm_card_acceptance.php:68",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_card_acceptance::remove",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_card_acceptance.php:68",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_card_acceptance_edit_logos",
+     "dst": "Function:storefront:tep_draw_hidden_field",
+     "site": "includes/modules/boxes/bm_card_acceptance.php:115",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_card_acceptance_edit_logos",
+     "dst": "Function:storefront:tep_image",
+     "site": "includes/modules/boxes/bm_card_acceptance.php:115",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_card_acceptance_show_logos",
+     "dst": "Function:storefront:tep_image",
+     "site": "includes/modules/boxes/bm_card_acceptance.php:83",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_categories::execute",
+     "dst": "Function:storefront:tep_cache_categories_box",
+     "site": "includes/modules/boxes/bm_categories.php:157",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_categories::getData",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "site": "includes/modules/boxes/bm_categories.php:113",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_categories::install",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_categories.php:174",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_categories::remove",
+     "dst": "Function:storefront:bm_categories::keys",
+     "site": "includes/modules/boxes/bm_categories.php:180",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_categories::remove",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_categories.php:180",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_currencies::execute",
+     "dst": "Function:storefront:tep_draw_hidden_field",
+     "site": "includes/modules/boxes/bm_currencies.php:48",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_currencies::execute",
+     "dst": "Function:storefront:tep_session_name",
+     "site": "includes/modules/boxes/bm_currencies.php:47",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_currencies::install",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_currencies.php:74",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_currencies::remove",
+     "dst": "Function:storefront:bm_currencies::keys",
+     "site": "includes/modules/boxes/bm_currencies.php:80",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_currencies::remove",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_currencies.php:80",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_information::install",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_information.php:58",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_information::remove",
+     "dst": "Function:storefront:bm_information::keys",
+     "site": "includes/modules/boxes/bm_information.php:64",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_information::remove",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_information.php:64",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_manufacturers::execute",
+     "dst": "Function:storefront:tep_cache_manufacturers_box",
+     "site": "includes/modules/boxes/bm_manufacturers.php:83",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_manufacturers::install",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_manufacturers.php:100",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_manufacturers::remove",
+     "dst": "Function:storefront:bm_manufacturers::keys",
+     "site": "includes/modules/boxes/bm_manufacturers.php:106",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_manufacturers::remove",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_manufacturers.php:106",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_order_history::execute",
+     "dst": "Function:storefront:oscTemplate::addBlock",
+     "site": "includes/modules/boxes/bm_order_history.php:61",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_order_history::execute",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/modules/boxes/bm_order_history.php:41",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_order_history::execute",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "site": "includes/modules/boxes/bm_order_history.php:39",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_order_history::execute",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_order_history.php:38",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_order_history::execute",
+     "dst": "Function:storefront:tep_get_all_get_params",
+     "site": "includes/modules/boxes/bm_order_history.php:51",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_order_history::execute",
+     "dst": "Function:storefront:tep_href_link",
+     "site": "includes/modules/boxes/bm_order_history.php:50",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_order_history::execute",
+     "dst": "Function:storefront:tep_image",
+     "site": "includes/modules/boxes/bm_order_history.php:51",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_order_history::install",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_order_history.php:75",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_order_history::remove",
+     "dst": "Function:storefront:bm_order_history::keys",
+     "site": "includes/modules/boxes/bm_order_history.php:81",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_order_history::remove",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_order_history.php:81",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_reviews::install",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_reviews.php:78",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_reviews::remove",
+     "dst": "Function:storefront:bm_reviews::keys",
+     "site": "includes/modules/boxes/bm_reviews.php:84",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_reviews::remove",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_reviews.php:84",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_search::install",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_search.php:57",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_search::remove",
+     "dst": "Function:storefront:bm_search::keys",
+     "site": "includes/modules/boxes/bm_search.php:63",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_search::remove",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_search.php:63",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_shopping_cart::execute",
+     "dst": "Function:storefront:currencies::format",
+     "site": "includes/modules/boxes/bm_shopping_cart.php:74",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_shopping_cart::execute",
+     "dst": "Function:storefront:shoppingCart::get_products",
+     "site": "includes/modules/boxes/bm_shopping_cart.php:40",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_shopping_cart::execute",
+     "dst": "Function:storefront:shoppingCart::show_total",
+     "site": "includes/modules/boxes/bm_shopping_cart.php:74",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_shopping_cart::execute",
+     "dst": "Function:storefront:tep_draw_separator",
+     "site": "includes/modules/boxes/bm_shopping_cart.php:73",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_shopping_cart::execute",
+     "dst": "Function:storefront:tep_session_is_registered",
+     "site": "includes/modules/boxes/bm_shopping_cart.php:44",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_shopping_cart::execute",
+     "dst": "Function:storefront:tep_session_unregister",
+     "site": "includes/modules/boxes/bm_shopping_cart.php:69",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_shopping_cart::install",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_shopping_cart.php:97",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_shopping_cart::remove",
+     "dst": "Function:storefront:bm_shopping_cart::keys",
+     "site": "includes/modules/boxes/bm_shopping_cart.php:103",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_shopping_cart::remove",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_shopping_cart.php:103",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_specials::install",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_specials.php:57",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_specials::remove",
+     "dst": "Function:storefront:bm_specials::keys",
+     "site": "includes/modules/boxes/bm_specials.php:63",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_specials::remove",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_specials.php:63",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_whats_new::install",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_whats_new.php:65",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_whats_new::remove",
+     "dst": "Function:storefront:bm_whats_new::keys",
+     "site": "includes/modules/boxes/bm_whats_new.php:71",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:bm_whats_new::remove",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/boxes/bm_whats_new.php:71",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:checkdnsrr",
+     "dst": "Function:storefront:tep_not_null",
+     "site": "includes/functions/compatibility.php:59",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:contact_us.php#main",
+     "dst": "Function:storefront:actionRecorder::record",
+     "site": "contact_us.php:34",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:contact_us.php#main",
+     "dst": "Function:storefront:tep_db_prepare_input",
+     "site": "contact_us.php:20",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:contact_us.php#main",
+     "dst": "Function:storefront:tep_mail",
+     "site": "contact_us.php:40",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:contact_us.php#main",
+     "dst": "Function:storefront:tep_redirect",
+     "site": "contact_us.php:44",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:contact_us.php#main",
+     "dst": "Function:storefront:tep_session_is_registered",
+     "site": "contact_us.php:30",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:contact_us.php#main",
+     "dst": "Function:storefront:tep_validate_email",
+     "site": "contact_us.php:24",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:currencies::is_set",
+     "dst": "Function:storefront:tep_not_null",
+     "site": "includes/classes/currencies.php:57",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:do_magic_quotes_gpc",
+     "dst": "Function:storefront:do_magic_quotes_gpc",
+     "site": "includes/functions/compatibility.php:24",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:ht_robot_noindex::execute",
+     "dst": "Function:storefront:oscTemplate::addBlock",
+     "site": "includes/modules/header_tags/ht_robot_noindex.php:46",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:ht_robot_noindex::install",
+     "dst": "Function:storefront:ht_robot_noindex::get_default_pages",
+     "site": "includes/modules/header_tags/ht_robot_noindex.php:61",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:ht_robot_noindex::install",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/header_tags/ht_robot_noindex.php:60",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:ht_robot_noindex::remove",
+     "dst": "Function:storefront:ht_robot_noindex::keys",
+     "site": "includes/modules/header_tags/ht_robot_noindex.php:66",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:ht_robot_noindex::remove",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/modules/header_tags/ht_robot_noindex.php:66",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:ht_robot_noindex_edit_pages",
+     "dst": "Function:storefront:tep_draw_checkbox_field",
+     "site": "includes/modules/header_tags/ht_robot_noindex.php:129",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:ht_robot_noindex_edit_pages",
+     "dst": "Function:storefront:tep_draw_hidden_field",
+     "site": "includes/modules/header_tags/ht_robot_noindex.php:136",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:ht_robot_noindex_edit_pages",
+     "dst": "Function:storefront:tep_output_string",
+     "site": "includes/modules/header_tags/ht_robot_noindex.php:129",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/application_bottom.php#main",
+     "dst": "Function:storefront:tep_gzip_output",
+     "site": "includes/application_bottom.php:29",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:currencies::is_set",
+     "site": "includes/application_top.php:292",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:do_magic_quotes_gpc",
+     "site": "includes/application_top.php:97",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:language::set_language",
+     "site": "includes/application_top.php:274",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:navigationHistory::set_snapshot",
+     "site": "includes/application_top.php:382",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:shoppingCart::add_cart",
+     "site": "includes/application_top.php:334",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:shoppingCart::get_quantity",
+     "site": "includes/application_top.php:342",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "site": "includes/application_top.php:466",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_get_all_get_params",
+     "site": "includes/application_top.php:337",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_get_ip_address",
+     "site": "includes/application_top.php:237",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_get_product_path",
+     "site": "includes/application_top.php:442",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_get_uprid",
+     "site": "includes/application_top.php:342",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_has_product_attributes",
+     "site": "includes/application_top.php:354",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_parse_category_path",
+     "site": "includes/application_top.php:448",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_redirect",
+     "site": "includes/application_top.php:217",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_session_destroy",
+     "site": "includes/application_top.php:216",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_session_id",
+     "site": "includes/application_top.php:153",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "dst": "Function:storefront:tep_setcookie",
+     "site": "includes/application_top.php:162",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/counter.php#main",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/counter.php:21",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/header.php#main",
+     "dst": "Function:storefront:tep_not_null",
+     "site": "includes/header.php:43",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/template_top.php#main",
+     "dst": "Function:storefront:oscTemplate::setGridContentWidth",
+     "site": "includes/template_top.php:16",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:includes/template_top.php#main",
+     "dst": "Function:storefront:stripos",
+     "site": "includes/template_top.php:49",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:messageStack::add",
+     "dst": "Function:storefront:tep_image",
+     "site": "includes/classes/message_stack.php:39",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:messageStack::add_session",
+     "dst": "Function:storefront:tep_session_is_registered",
+     "site": "includes/classes/message_stack.php:52",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:messageStack::add_session",
+     "dst": "Function:storefront:tep_session_register",
+     "site": "includes/classes/message_stack.php:53",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:messageStack::messageStack",
+     "dst": "Function:storefront:messageStack::add",
+     "site": "includes/classes/message_stack.php:30",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:messageStack::messageStack",
+     "dst": "Function:storefront:tep_session_unregister",
+     "site": "includes/classes/message_stack.php:32",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:messageStack::output",
+     "dst": "Function:storefront:tableBox::tableBox",
+     "site": "includes/classes/message_stack.php:74",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:navigationHistory::debug",
+     "dst": "Function:storefront:tep_array_to_string",
+     "site": "includes/classes/navigation_history.php:123",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:navigationHistory::debug",
+     "dst": "Function:storefront:tep_session_name",
+     "site": "includes/classes/navigation_history.php:123",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:navigationHistory::set_snapshot",
+     "dst": "Function:storefront:navigationHistory::filter_parameters",
+     "site": "includes/classes/navigation_history.php:83",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::getContent",
+     "dst": "Function:storefront:oscTemplate::getContentModules",
+     "site": "includes/classes/osc_template.php:131",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::getContent",
+     "dst": "Function:storefront:oscTemplate::hasContent",
+     "site": "includes/classes/osc_template.php:155",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::getContent",
+     "dst": "Function:storefront:tp_account::build",
+     "site": "includes/classes/osc_template.php:152",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::getContent",
+     "dst": "Function:storefront:tp_account::prepare",
+     "site": "includes/classes/osc_template.php:128",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::add_cart",
+     "dst": "Function:storefront:shoppingCart::cleanup",
+     "site": "includes/classes/shopping_cart.php:138",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::add_cart",
+     "dst": "Function:storefront:shoppingCart::generate_cart_id",
+     "site": "includes/classes/shopping_cart.php:141",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::add_cart",
+     "dst": "Function:storefront:shoppingCart::in_cart",
+     "site": "includes/classes/shopping_cart.php:121",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::add_cart",
+     "dst": "Function:storefront:shoppingCart::update_quantity",
+     "site": "includes/classes/shopping_cart.php:122",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::add_cart",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/classes/shopping_cart.php:113",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::add_cart",
+     "dst": "Function:storefront:tep_db_input",
+     "site": "includes/classes/shopping_cart.php:126",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::add_cart",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "site": "includes/classes/shopping_cart.php:101",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::add_cart",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/classes/shopping_cart.php:100",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::add_cart",
+     "dst": "Function:storefront:tep_get_prid",
+     "site": "includes/classes/shopping_cart.php:85",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::add_cart",
+     "dst": "Function:storefront:tep_get_uprid",
+     "site": "includes/classes/shopping_cart.php:84",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::add_cart",
+     "dst": "Function:storefront:tep_has_product_attributes",
+     "site": "includes/classes/shopping_cart.php:107",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::add_cart",
+     "dst": "Function:storefront:tep_session_is_registered",
+     "site": "includes/classes/shopping_cart.php:126",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::add_cart",
+     "dst": "Function:storefront:tep_session_register",
+     "site": "includes/classes/shopping_cart.php:118",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::attributes_price",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/classes/shopping_cart.php:313",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::attributes_price",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/classes/shopping_cart.php:312",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::calculate",
+     "dst": "Function:storefront:currencies::calculate_price",
+     "site": "includes/classes/shopping_cart.php:286",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::calculate",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/classes/shopping_cart.php:274",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::calculate",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "site": "includes/classes/shopping_cart.php:281",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::calculate",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/classes/shopping_cart.php:273",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::calculate",
+     "dst": "Function:storefront:tep_get_tax_rate",
+     "site": "includes/classes/shopping_cart.php:276",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::cleanup",
+     "dst": "Function:storefront:tep_db_input",
+     "site": "includes/classes/shopping_cart.php:196",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::cleanup",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/classes/shopping_cart.php:196",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::cleanup",
+     "dst": "Function:storefront:tep_session_is_registered",
+     "site": "includes/classes/shopping_cart.php:195",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::count_contents",
+     "dst": "Function:storefront:shoppingCart::get_quantity",
+     "site": "includes/classes/shopping_cart.php:208",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::generate_cart_id",
+     "dst": "Function:storefront:tep_create_random_value",
+     "site": "includes/classes/shopping_cart.php:373",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::get_content_type",
+     "dst": "Function:storefront:shoppingCart::count_contents",
+     "site": "includes/classes/shopping_cart.php:379",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::get_content_type",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/classes/shopping_cart.php:386",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::get_content_type",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/classes/shopping_cart.php:385",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::get_products",
+     "dst": "Function:storefront:shoppingCart::attributes_price",
+     "site": "includes/classes/shopping_cart.php:351",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::get_products",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/classes/shopping_cart.php:334",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::get_products",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "site": "includes/classes/shopping_cart.php:339",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::get_products",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/classes/shopping_cart.php:333",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::remove",
+     "dst": "Function:storefront:shoppingCart::generate_cart_id",
+     "site": "includes/classes/shopping_cart.php:242",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::remove",
+     "dst": "Function:storefront:tep_db_input",
+     "site": "includes/classes/shopping_cart.php:237",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::remove",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/classes/shopping_cart.php:237",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::remove",
+     "dst": "Function:storefront:tep_session_is_registered",
+     "site": "includes/classes/shopping_cart.php:236",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::remove_all",
+     "dst": "Function:storefront:shoppingCart::reset",
+     "site": "includes/classes/shopping_cart.php:246",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::reset",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/classes/shopping_cart.php:73",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::reset",
+     "dst": "Function:storefront:tep_session_unregister",
+     "site": "includes/classes/shopping_cart.php:78",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::restore_contents",
+     "dst": "Function:storefront:shoppingCart::cleanup",
+     "site": "includes/classes/shopping_cart.php:58",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::restore_contents",
+     "dst": "Function:storefront:shoppingCart::generate_cart_id",
+     "site": "includes/classes/shopping_cart.php:61",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::restore_contents",
+     "dst": "Function:storefront:shoppingCart::reset",
+     "site": "includes/classes/shopping_cart.php:46",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::restore_contents",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/classes/shopping_cart.php:49",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::restore_contents",
+     "dst": "Function:storefront:tep_db_input",
+     "site": "includes/classes/shopping_cart.php:30",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::restore_contents",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "site": "includes/classes/shopping_cart.php:31",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::restore_contents",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/classes/shopping_cart.php:30",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::restore_contents",
+     "dst": "Function:storefront:tep_session_is_registered",
+     "site": "includes/classes/shopping_cart.php:23",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::show_total",
+     "dst": "Function:storefront:shoppingCart::calculate",
+     "site": "includes/classes/shopping_cart.php:361",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::show_weight",
+     "dst": "Function:storefront:shoppingCart::calculate",
+     "site": "includes/classes/shopping_cart.php:367",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::update_quantity",
+     "dst": "Function:storefront:shoppingCart::generate_cart_id",
+     "site": "includes/classes/shopping_cart.php:183",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::update_quantity",
+     "dst": "Function:storefront:tep_db_input",
+     "site": "includes/classes/shopping_cart.php:171",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::update_quantity",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/classes/shopping_cart.php:171",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::update_quantity",
+     "dst": "Function:storefront:tep_get_prid",
+     "site": "includes/classes/shopping_cart.php:150",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::update_quantity",
+     "dst": "Function:storefront:tep_get_uprid",
+     "site": "includes/classes/shopping_cart.php:149",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:shoppingCart::update_quantity",
+     "dst": "Function:storefront:tep_session_is_registered",
+     "site": "includes/classes/shopping_cart.php:171",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_activate_banners",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/banner.php:30",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_activate_banners",
+     "dst": "Function:storefront:tep_set_banner_status",
+     "site": "includes/functions/banner.php:32",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_add_tax",
+     "dst": "Function:storefront:tep_calculate_tax",
+     "site": "includes/functions/general.php:387",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_address_format",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/general.php:453",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_address_format",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/general.php:452",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_address_format",
+     "dst": "Function:storefront:tep_get_country_name",
+     "site": "includes/functions/general.php:471",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_address_format",
+     "dst": "Function:storefront:tep_get_zone_code",
+     "site": "includes/functions/general.php:474",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_address_format",
+     "dst": "Function:storefront:tep_not_null",
+     "site": "includes/functions/general.php:456",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_address_format",
+     "dst": "Function:storefront:tep_output_string_protected",
+     "site": "includes/functions/general.php:455",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_address_label",
+     "dst": "Function:storefront:tep_address_format",
+     "site": "includes/functions/general.php:524",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_address_label",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/general.php:528",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_address_label",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/general.php:527",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_address_label",
+     "dst": "Function:storefront:tep_get_address_format_id",
+     "site": "includes/functions/general.php:530",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_banner_exists",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/banner.php:101",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_banner_exists",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/banner.php:100",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_check_stock",
+     "dst": "Function:storefront:tep_get_products_stock",
+     "site": "includes/functions/general.php:136",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_checkdate",
+     "dst": "Function:storefront:tep_is_leap_year",
+     "site": "includes/functions/general.php:862",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_count_customer_address_book_entries",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/general.php:1383",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_count_customer_address_book_entries",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/general.php:1382",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_count_customer_address_book_entries",
+     "dst": "Function:storefront:tep_session_is_registered",
+     "site": "includes/functions/general.php:1369",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_count_customer_orders",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/general.php:1360",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_count_customer_orders",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/general.php:1359",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_count_customer_orders",
+     "dst": "Function:storefront:tep_session_is_registered",
+     "site": "includes/functions/general.php:1346",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_count_payment_modules",
+     "dst": "Function:storefront:tep_count_modules",
+     "site": "includes/functions/general.php:1100",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_count_shipping_modules",
+     "dst": "Function:storefront:tep_count_modules",
+     "site": "includes/functions/general.php:1104",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_create_random_value",
+     "dst": "Function:storefront:PasswordHash::get_random_bytes",
+     "site": "includes/functions/general.php:1132",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_create_sort_heading",
+     "dst": "Function:storefront:tep_get_all_get_params",
+     "site": "includes/functions/general.php:896",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_create_sort_heading",
+     "dst": "Function:storefront:tep_href_link",
+     "site": "includes/functions/general.php:896",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_create_sort_heading",
+     "dst": "Function:storefront:tep_output_string",
+     "site": "includes/functions/general.php:896",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_currency_exists",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/general.php:1225",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_currency_exists",
+     "dst": "Function:storefront:tep_db_input",
+     "site": "includes/functions/general.php:1223",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_currency_exists",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "site": "includes/functions/general.php:1224",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_currency_exists",
+     "dst": "Function:storefront:tep_db_prepare_input",
+     "site": "includes/functions/general.php:1221",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_currency_exists",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/general.php:1223",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_customer_greeting",
+     "dst": "Function:storefront:tep_href_link",
+     "site": "includes/functions/general.php:1017",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_customer_greeting",
+     "dst": "Function:storefront:tep_output_string_protected",
+     "site": "includes/functions/general.php:1017",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_customer_greeting",
+     "dst": "Function:storefront:tep_session_is_registered",
+     "site": "includes/functions/general.php:1016",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_affected_rows",
+     "dst": "Function:storefront:mysqli_affected_rows",
+     "site": "includes/functions/database.php:152",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_close",
+     "dst": "Function:storefront:mysqli_close",
+     "site": "includes/functions/database.php:32",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_connect",
+     "dst": "Function:storefront:mysqli_connect",
+     "site": "includes/functions/database.php:20",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_connect",
+     "dst": "Function:storefront:mysqli_connect_errno",
+     "site": "includes/functions/database.php:22",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_connect",
+     "dst": "Function:storefront:mysqli_set_charset",
+     "site": "includes/functions/database.php:23",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_data_seek",
+     "dst": "Function:storefront:mysqli_data_seek",
+     "site": "includes/functions/database.php:108",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_fetch_array",
+     "dst": "Function:storefront:mysqli_fetch_array",
+     "site": "includes/functions/database.php:100",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_fetch_fields",
+     "dst": "Function:storefront:mysqli_fetch_field",
+     "site": "includes/functions/database.php:122",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_free_result",
+     "dst": "Function:storefront:mysqli_free_result",
+     "site": "includes/functions/database.php:118",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_get_server_info",
+     "dst": "Function:storefront:mysqli_get_server_info",
+     "site": "includes/functions/database.php:158",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_input",
+     "dst": "Function:storefront:mysqli_real_escape_string",
+     "site": "includes/functions/database.php:132",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_insert_id",
+     "dst": "Function:storefront:mysqli_insert_id",
+     "site": "includes/functions/database.php:114",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_num_rows",
+     "dst": "Function:storefront:mysqli_num_rows",
+     "site": "includes/functions/database.php:104",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_perform",
+     "dst": "Function:storefront:tep_db_input",
+     "site": "includes/functions/database.php:73",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_perform",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/database.php:96",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_prepare_input",
+     "dst": "Function:storefront:tep_db_prepare_input",
+     "site": "includes/functions/database.php:141",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_query",
+     "dst": "Function:storefront:mysqli_errno",
+     "site": "includes/functions/database.php:50",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_query",
+     "dst": "Function:storefront:mysqli_error",
+     "site": "includes/functions/database.php:50",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_query",
+     "dst": "Function:storefront:mysqli_query",
+     "site": "includes/functions/database.php:50",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_db_query",
+     "dst": "Function:storefront:tep_db_error",
+     "site": "includes/functions/database.php:50",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_display_banner",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/banner.php:62",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_display_banner",
+     "dst": "Function:storefront:tep_db_input",
+     "site": "includes/functions/banner.php:61",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_display_banner",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "site": "includes/functions/banner.php:73",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_display_banner",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/banner.php:61",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_display_banner",
+     "dst": "Function:storefront:tep_random_select",
+     "site": "includes/functions/banner.php:64",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_draw_checkbox_field",
+     "dst": "Function:storefront:tep_draw_selection_field",
+     "site": "includes/functions/html_output.php:221",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_draw_password_field",
+     "dst": "Function:storefront:tep_draw_input_field",
+     "site": "includes/functions/html_output.php:195",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_draw_radio_field",
+     "dst": "Function:storefront:tep_draw_selection_field",
+     "site": "includes/functions/html_output.php:227",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_draw_selection_field",
+     "dst": "Function:storefront:tep_not_null",
+     "site": "includes/functions/html_output.php:205",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_draw_selection_field",
+     "dst": "Function:storefront:tep_output_string",
+     "site": "includes/functions/html_output.php:203",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_draw_separator",
+     "dst": "Function:storefront:tep_image",
+     "site": "includes/functions/html_output.php:145",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_draw_textarea_field",
+     "dst": "Function:storefront:tep_output_string_protected",
+     "site": "includes/functions/html_output.php:244",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_expire_banners",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/banner.php:43",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_expire_banners",
+     "dst": "Function:storefront:tep_not_null",
+     "site": "includes/functions/banner.php:44",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_expire_banners",
+     "dst": "Function:storefront:tep_set_banner_status",
+     "site": "includes/functions/banner.php:46",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_expire_specials",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/specials.php:24",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_expire_specials",
+     "dst": "Function:storefront:tep_set_specials_status",
+     "site": "includes/functions/specials.php:25",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_address_format_id",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/general.php:441",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_address_format_id",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "site": "includes/functions/general.php:440",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_address_format_id",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/general.php:439",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_all_get_params",
+     "dst": "Function:storefront:tep_session_name",
+     "site": "includes/functions/general.php:179",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_categories",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/general.php:547",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_categories",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/general.php:546",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_categories",
+     "dst": "Function:storefront:tep_get_categories",
+     "site": "includes/functions/general.php:552",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_countries",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/general.php:196",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_countries",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/general.php:195",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_countries",
+     "dst": "Function:storefront:tep_not_null",
+     "site": "includes/functions/general.php:193",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_countries_with_iso_codes",
+     "dst": "Function:storefront:tep_get_countries",
+     "site": "includes/functions/general.php:219",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_country_list",
+     "dst": "Function:storefront:tep_draw_pull_down_menu",
+     "site": "includes/functions/html_output.php:335",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_country_list",
+     "dst": "Function:storefront:tep_get_countries",
+     "site": "includes/functions/html_output.php:329",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_country_name",
+     "dst": "Function:storefront:tep_get_countries",
+     "site": "includes/functions/general.php:272",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_manufacturers",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/general.php:563",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_manufacturers",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/general.php:562",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_parent_categories",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/general.php:908",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_parent_categories",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/general.php:907",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_parent_categories",
+     "dst": "Function:storefront:tep_get_parent_categories",
+     "site": "includes/functions/general.php:912",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_path",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/general.php:234",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_path",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/general.php:233",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_path",
+     "dst": "Function:storefront:tep_not_null",
+     "site": "includes/functions/general.php:227",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_product_path",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/general.php:925",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_product_path",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "site": "includes/functions/general.php:924",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_product_path",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/general.php:923",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_product_path",
+     "dst": "Function:storefront:tep_get_parent_categories",
+     "site": "includes/functions/general.php:928",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_product_path",
+     "dst": "Function:storefront:tep_not_null",
+     "site": "includes/functions/general.php:934",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_products_stock",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/general.php:127",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_products_stock",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/general.php:126",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_products_stock",
+     "dst": "Function:storefront:tep_get_prid",
+     "site": "includes/functions/general.php:125",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_subcategories",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/general.php:575",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_subcategories",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/general.php:574",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_subcategories",
+     "dst": "Function:storefront:tep_get_subcategories",
+     "site": "includes/functions/general.php:578",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_tax_description",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/general.php:369",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_tax_description",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "site": "includes/functions/general.php:367",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_tax_description",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/general.php:366",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_uprid",
+     "dst": "Function:storefront:tep_get_prid",
+     "site": "includes/functions/general.php:966",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_zone_code",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/general.php:296",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_zone_code",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "site": "includes/functions/general.php:295",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_zone_code",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/general.php:294",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_zone_name",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/general.php:283",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_zone_name",
+     "dst": "Function:storefront:tep_db_num_rows",
+     "site": "includes/functions/general.php:282",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_get_zone_name",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/general.php:281",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_has_product_attributes",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/general.php:1062",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_has_product_attributes",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/general.php:1061",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_href_link",
+     "dst": "Function:storefront:tep_session_id",
+     "site": "includes/functions/html_output.php:52",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_href_link",
+     "dst": "Function:storefront:tep_session_name",
+     "site": "includes/functions/html_output.php:52",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_image_button",
+     "dst": "Function:storefront:tep_image",
+     "site": "includes/functions/html_output.php:139",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_mail",
+     "dst": "Function:storefront:email::add_html",
+     "site": "includes/functions/general.php:1048",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_mail",
+     "dst": "Function:storefront:email::add_text",
+     "site": "includes/functions/general.php:1050",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_mail",
+     "dst": "Function:storefront:email::build_message",
+     "site": "includes/functions/general.php:1054",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_mail",
+     "dst": "Function:storefront:email::send",
+     "site": "includes/functions/general.php:1055",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_redirect",
+     "dst": "Function:storefront:tep_exit",
+     "site": "includes/functions/general.php:51",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_redirect",
+     "dst": "Function:storefront:tep_href_link",
+     "site": "includes/functions/general.php:36",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_redirect",
+     "dst": "Function:storefront:tep_redirect",
+     "site": "includes/functions/general.php:36",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_session_destroy",
+     "dst": "Function:storefront:tep_session_name",
+     "site": "includes/functions/sessions.php:161",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_session_recreate",
+     "dst": "Function:storefront:tep_session_id",
+     "site": "includes/functions/sessions.php:188",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_session_recreate",
+     "dst": "Function:storefront:tep_session_name",
+     "site": "includes/functions/sessions.php:188",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_session_recreate",
+     "dst": "Function:storefront:tep_whos_online_update_session_id",
+     "site": "includes/functions/sessions.php:191",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_session_start",
+     "dst": "Function:storefront:tep_href_link",
+     "site": "includes/functions/sessions.php:92",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_session_start",
+     "dst": "Function:storefront:tep_redirect",
+     "site": "includes/functions/sessions.php:92",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_set_banner_status",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/banner.php:17",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_set_specials_status",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/specials.php:16",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_setcookie",
+     "dst": "Function:storefront:tep_not_null",
+     "site": "includes/functions/general.php:1279",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_update_banner_click_count",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/banner.php:123",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_update_whos_online",
+     "dst": "Function:storefront:tep_db_fetch_array",
+     "site": "includes/functions/whos_online.php:20",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_whos_online_update_session_id",
+     "dst": "Function:storefront:tep_db_input",
+     "site": "includes/functions/whos_online.php:48",
+     "note": "not observed in 2 case(s)"
+    },
+    {
+     "src": "Function:storefront:tep_whos_online_update_session_id",
+     "dst": "Function:storefront:tep_db_query",
+     "site": "includes/functions/whos_online.php:48",
+     "note": "not observed in 2 case(s)"
+    }
+   ],
+   "dynamic_sites": 0,
+   "settled": [],
+   "unsettled": [],
+   "missing": [
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "callee": "Function:storefront:shoppingCart::shoppingCart",
+     "callee_name": "shoppingCart->shoppingCart",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3063,
+     "site": "includes/application_top.php:252"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "callee": "Function:storefront:currencies::currencies",
+     "callee_name": "currencies->currencies",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3077,
+     "site": "includes/application_top.php:257"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "callee": "Function:storefront:language::language",
+     "callee_name": "language->language",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3115,
+     "site": "includes/application_top.php:271"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "callee": "Function:storefront:navigationHistory::navigationHistory",
+     "callee_name": "navigationHistory->navigationHistory",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3717,
+     "site": "includes/application_top.php:302"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "callee": "Function:storefront:oscTemplate::oscTemplate",
+     "callee_name": "oscTemplate->oscTemplate",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3883,
+     "site": "includes/application_top.php:436"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "callee": "Function:storefront:breadcrumb::breadcrumb",
+     "callee_name": "breadcrumb->breadcrumb",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3891,
+     "site": "includes/application_top.php:457"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "callee": "Function:storefront:breadcrumb::add",
+     "callee_name": "breadcrumb->add",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3895,
+     "site": "includes/application_top.php:459"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "callee": "Function:storefront:breadcrumb::add",
+     "callee_name": "breadcrumb->add",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3947,
+     "site": "includes/application_top.php:460"
+    },
+    {
+     "src": "Function:storefront:includes/application_top.php#main",
+     "callee": "Function:storefront:messageStack::messageStack",
+     "callee_name": "messageStack->messageStack",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 3951,
+     "site": "includes/application_top.php:492"
+    },
+    {
+     "src": "Function:storefront:contact_us.php#main",
+     "callee": "Function:storefront:breadcrumb::add",
+     "callee_name": "breadcrumb->add",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4026,
+     "site": "contact_us.php:48"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_categories::bm_categories",
+     "callee_name": "bm_categories->bm_categories",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4086,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_categories::isEnabled",
+     "callee_name": "bm_categories->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4090,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_categories::execute",
+     "callee_name": "bm_categories->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 4092,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_manufacturers::bm_manufacturers",
+     "callee_name": "bm_manufacturers->bm_manufacturers",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5004,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_manufacturers::isEnabled",
+     "callee_name": "bm_manufacturers->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5008,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_manufacturers::execute",
+     "callee_name": "bm_manufacturers->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5010,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_search::bm_search",
+     "callee_name": "bm_search->bm_search",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5428,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_search::isEnabled",
+     "callee_name": "bm_search->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5432,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_search::execute",
+     "callee_name": "bm_search->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5434,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_whats_new::bm_whats_new",
+     "callee_name": "bm_whats_new->bm_whats_new",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5728,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_whats_new::isEnabled",
+     "callee_name": "bm_whats_new->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5732,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_whats_new::execute",
+     "callee_name": "bm_whats_new->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 5734,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_information::bm_information",
+     "callee_name": "bm_information->bm_information",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6140,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_information::isEnabled",
+     "callee_name": "bm_information->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6144,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_information::execute",
+     "callee_name": "bm_information->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6146,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_card_acceptance::bm_card_acceptance",
+     "callee_name": "bm_card_acceptance->bm_card_acceptance",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6378,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_card_acceptance::isEnabled",
+     "callee_name": "bm_card_acceptance->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6382,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_card_acceptance::execute",
+     "callee_name": "bm_card_acceptance->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6384,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_shopping_cart::bm_shopping_cart",
+     "callee_name": "bm_shopping_cart->bm_shopping_cart",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6798,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_shopping_cart::isEnabled",
+     "callee_name": "bm_shopping_cart->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6802,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_shopping_cart::execute",
+     "callee_name": "bm_shopping_cart->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6804,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_manufacturer_info::bm_manufacturer_info",
+     "callee_name": "bm_manufacturer_info->bm_manufacturer_info",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6892,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_manufacturer_info::isEnabled",
+     "callee_name": "bm_manufacturer_info->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6896,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_manufacturer_info::execute",
+     "callee_name": "bm_manufacturer_info->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6898,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_order_history::bm_order_history",
+     "callee_name": "bm_order_history->bm_order_history",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6922,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_order_history::isEnabled",
+     "callee_name": "bm_order_history->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6926,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_order_history::execute",
+     "callee_name": "bm_order_history->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6928,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_best_sellers::bm_best_sellers",
+     "callee_name": "bm_best_sellers->bm_best_sellers",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6956,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_best_sellers::isEnabled",
+     "callee_name": "bm_best_sellers->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6960,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_best_sellers::execute",
+     "callee_name": "bm_best_sellers->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 6962,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_product_notifications::bm_product_notifications",
+     "callee_name": "bm_product_notifications->bm_product_notifications",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7000,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_product_notifications::isEnabled",
+     "callee_name": "bm_product_notifications->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7004,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_product_notifications::execute",
+     "callee_name": "bm_product_notifications->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7006,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_product_social_bookmarks::bm_product_social_bookmarks",
+     "callee_name": "bm_product_social_bookmarks->bm_product_social_bookmarks",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7030,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_product_social_bookmarks::isEnabled",
+     "callee_name": "bm_product_social_bookmarks->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7034,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_product_social_bookmarks::execute",
+     "callee_name": "bm_product_social_bookmarks->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7036,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_specials::bm_specials",
+     "callee_name": "bm_specials->bm_specials",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7060,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_specials::isEnabled",
+     "callee_name": "bm_specials->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7064,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_specials::execute",
+     "callee_name": "bm_specials->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7066,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_reviews::bm_reviews",
+     "callee_name": "bm_reviews->bm_reviews",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7466,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_reviews::isEnabled",
+     "callee_name": "bm_reviews->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7470,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_reviews::execute",
+     "callee_name": "bm_reviews->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 7472,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_languages::bm_languages",
+     "callee_name": "bm_languages->bm_languages",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8002,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_languages::isEnabled",
+     "callee_name": "bm_languages->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8006,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_languages::execute",
+     "callee_name": "bm_languages->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8008,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_currencies::bm_currencies",
+     "callee_name": "bm_currencies->bm_currencies",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8040,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_currencies::isEnabled",
+     "callee_name": "bm_currencies->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8044,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:bm_currencies::execute",
+     "callee_name": "bm_currencies->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8046,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:ht_canonical::ht_canonical",
+     "callee_name": "ht_canonical->ht_canonical",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8278,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:ht_canonical::isEnabled",
+     "callee_name": "ht_canonical->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8282,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:ht_canonical::execute",
+     "callee_name": "ht_canonical->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8284,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:ht_manufacturer_title::ht_manufacturer_title",
+     "callee_name": "ht_manufacturer_title->ht_manufacturer_title",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8310,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:ht_manufacturer_title::isEnabled",
+     "callee_name": "ht_manufacturer_title->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8314,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:ht_manufacturer_title::execute",
+     "callee_name": "ht_manufacturer_title->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8316,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:ht_category_title::ht_category_title",
+     "callee_name": "ht_category_title->ht_category_title",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8340,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:ht_category_title::isEnabled",
+     "callee_name": "ht_category_title->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8344,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:ht_category_title::execute",
+     "callee_name": "ht_category_title->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8346,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:ht_product_title::ht_product_title",
+     "callee_name": "ht_product_title->ht_product_title",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8370,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:ht_product_title::isEnabled",
+     "callee_name": "ht_product_title->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8374,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:ht_product_title::execute",
+     "callee_name": "ht_product_title->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8376,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:ht_robot_noindex::ht_robot_noindex",
+     "callee_name": "ht_robot_noindex->ht_robot_noindex",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8400,
+     "site": "includes/classes/osc_template.php:98"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:ht_robot_noindex::isEnabled",
+     "callee_name": "ht_robot_noindex->isEnabled",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8404,
+     "site": "includes/classes/osc_template.php:100"
+    },
+    {
+     "src": "Function:storefront:oscTemplate::buildBlocks",
+     "callee": "Function:storefront:ht_robot_noindex::execute",
+     "callee_name": "ht_robot_noindex->execute",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8406,
+     "site": "includes/classes/osc_template.php:101"
+    },
+    {
+     "src": "Function:storefront:includes/template_top.php#main",
+     "callee": "Function:storefront:oscTemplate::getTitle",
+     "callee_name": "oscTemplate->getTitle",
+     "reason": "no edge in the graph",
+     "cases": [
+      "get",
+      "post"
+     ],
+     "trace": "case-get.xt",
+     "trace_line": 8483,
+     "site": "includes/template_top.php:27"
+    }
+   ],
+   "unmapped": [],
+   "endpoint": "/contact_us.php",
+   "cases_without_trace": [],
+   "trace_files": {
+    "get": "case-get.xt",
+    "post": "case-post.xt"
+   },
+   "frames": 9339,
+   "tracing_changed_behaviour": {
+    "cases": 2,
+    "identical": 0,
+    "differ": [
+     "get",
+     "post"
+    ],
+    "problems": {
+     "get": [
+      "body differs: got '<!DOCTYPE html>\\n<html dir=\"ltr\" lang=\"en\">\\n<head>\\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\" />\\n<title>osCommerce</title>\\n<base href=\"\" />\\n<link rel=\"s",
+      "database changes differ: got {\"banners_history\": {\"added\": [{\"banners_clicked\": 0, \"banners_history_date\": \"2026-12-07 20:19:53\", \"banners_history_id\": 1, \"banners_id\": 1, \"banners_shown\": 1}], \"remov"
+     ],
+     "post": [
+      "body differs: got '<!DOCTYPE html>\\n<html dir=\"ltr\" lang=\"en\">\\n<head>\\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\" />\\n<title>osCommerce</title>\\n<base href=\"\" />\\n<link rel=\"s",
+      "database changes differ: got {\"banners_history\": {\"added\": [{\"banners_clicked\": 0, \"banners_history_date\": \"2026-12-07 20:19:58\", \"banners_history_id\": 1, \"banners_id\": 1, \"banners_shown\": 1}], \"remov"
+     ]
+    },
+    "untraced_twice": {
+     "cases": 2,
+     "identical": 0,
+     "differ": [
+      "get",
+      "post"
+     ],
+     "problems": {
+      "get": [
+       "body differs: got '<!DOCTYPE html>\\n<html dir=\"ltr\" lang=\"en\">\\n<head>\\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\" />\\n<title>osCommerce</title>\\n<base href=\"\" />\\n<link rel=\"s",
+       "database changes differ: got {\"banners_history\": {\"added\": [{\"banners_clicked\": 0, \"banners_history_date\": \"2026-12-07 20:20:03\", \"banners_history_id\": 1, \"banners_id\": 1, \"banners_shown\": 1}], \"remov"
+      ],
+      "post": [
+       "body differs: got '<!DOCTYPE html>\\n<html dir=\"ltr\" lang=\"en\">\\n<head>\\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\" />\\n<title>osCommerce</title>\\n<base href=\"\" />\\n<link rel=\"s",
+       "database changes differ: got {\"banners_history\": {\"added\": [{\"banners_clicked\": 0, \"banners_history_date\": \"2026-12-07 20:20:05\", \"banners_history_id\": 1, \"banners_id\": 1, \"banners_shown\": 1}], \"remov"
+      ]
+     }
+    }
+   },
+   "php_errors": ""
+  }
+ ],
+ "gated": [],
+ "graph_written": [
+  {
+   "confirmed": 202,
+   "settled_edges": 0,
+   "unresolved_marked": 0
+  }
+ ],
+ "summary": {
+  "endpoints": 1,
+  "cases": 2,
+  "static_edges": 530,
+  "confirmed": 202,
+  "confirmed_share": 0.381,
+  "confirmed_from_dynamic": 29,
+  "dynamic_sites": 0,
+  "settled_sites": 0,
+  "settled_targets": 0,
+  "not_observed": 328,
+  "missing": 74
+ }
+}

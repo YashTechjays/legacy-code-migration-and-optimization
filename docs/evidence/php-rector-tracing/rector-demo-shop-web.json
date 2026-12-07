@@ -1,0 +1,18 @@
+{
+ "ran": true,
+ "error": "",
+ "image": "lma-rector:2",
+ "to": "8.3",
+ "seconds": 3.9,
+ "files_scanned": 5,
+ "files_changed": 0,
+ "counts": {},
+ "by_rule": {},
+ "excluded": [],
+ "runtime_bound": {
+  "below": null,
+  "evidence": []
+ },
+ "findings_total": 0,
+ "spec_kind_findings": []
+}

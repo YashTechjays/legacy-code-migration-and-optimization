@@ -161,6 +161,22 @@ class GraphStore:
             n += int(result.records[0]["c"]) if result.records else 0
         return n
 
+    async def merge_edges(self, project_id: str, kind: EdgeKind,
+                          rows: list[dict[str, Any]]) -> int:  # fmt: skip
+        """rows: {src, dst, props} (node ids). Creates the edge if missing, else adds the
+        properties; never deletes. Returns edges written (both nodes must exist)."""
+        cypher = _q(
+            "UNWIND $rows AS r MATCH (a:Node {uid: $p + '|' + r.src}) "
+            "MATCH (b:Node {uid: $p + '|' + r.dst}) "
+            f"MERGE (a)-[e:{kind.value}]->(b) ON CREATE SET e = r.props ON MATCH SET e += r.props "
+            "RETURN count(e) AS c"
+        )
+        n = 0
+        for chunk in _chunks(rows):
+            result = await self.driver.execute_query(cypher, {"p": project_id, "rows": list(chunk)})
+            n += int(result.records[0]["c"]) if result.records else 0
+        return n
+
     async def export_project(self, project_id: str) -> tuple[list[dict[str, Any]],
                                                              list[dict[str, Any]]]:  # fmt: skip
         """Every node (id + properties) and edge (type, src id, dst id + properties)."""

@@ -1,6 +1,6 @@
 COMPOSE = docker compose -f infra/docker-compose.yml --env-file .env
 
-.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan yarp-check opt-image ui-sidecar eval-week3
+.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan rector yarp-check opt-image ui-sidecar eval-week3
 
 install:   ## Create .venv and install all deps
 	uv sync
@@ -47,6 +47,9 @@ roslyn:    ## Build the .NET (Roslyn) parser sidecar image, lma-roslyn:1 (Docker
 
 phpstan:   ## Build the PHPStan sidecar image (strict rules), lma-phpstan:2 (Docker only)
 	docker build -t lma-phpstan:2 infra/sidecars/phpstan
+
+rector:   ## Build the Rector sidecar image (dry-run upgrade review), lma-rector:2 (Docker only)
+	docker build -t lma-rector:2 infra/sidecars/rector
 
 yarp-check:  ## Build the YARP config check image (.NET 10 + YARP), lma-yarp-check:1
 	docker build -t lma-yarp-check:1 infra/yarp-check

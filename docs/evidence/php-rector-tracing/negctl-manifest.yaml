@@ -1,0 +1,7 @@
+project: phx-demo-negctl
+description: Negative control copy of the demo shop-web (notify_by_sms calls a function declared in eval).
+repos:
+  - {name: shop-web, source: {type: local, path: shop-web}, language: php}
+  - {name: billing-api, source: {type: local, path: billing-api}, language: php}
+databases:
+  - {name: default, dialect: mysql, schema_files: [db/schema.sql]}

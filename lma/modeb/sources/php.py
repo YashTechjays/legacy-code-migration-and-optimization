@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from lma.adapters.php.phpstan import run_phpstan
+from lma.adapters.php.rector import run_rector
 from lma.envresolver.resolve import resolve_repo
 from lma.ingest.manifest import Manifest, RepoSpec
 from lma.ir import IRGraph
@@ -32,7 +33,13 @@ class PhpSource:
     def prepare(
         self, m: Manifest, repo: RepoSpec, root: Path, g: IRGraph, cfg: ModeBConfig, log: Log
     ) -> Prepared:
-        res = resolve_repo(repo, root)
+        rector = run_rector(root, to=cfg.rector_to) if cfg.rector else None
+        bounds = None
+        if rector is not None:
+            log("rector", {"ran": rector.ran, "counts": rector.counts, "error": rector.error})
+            ver, ev = rector.runtime_bound()
+            bounds = [(ver, f.file, f.line, f.note) for f in ev[:10]] if ver else None
+        res = resolve_repo(repo, root, bounds)  # removed constructs bound the legacy runtime
         if res.image is None or res.profile.get("language") != "php":
             raise ValueError(f"{repo.name}: no PHP runtime resolved ({res.label})")
         stan = run_phpstan(root) if cfg.phpstan else None
@@ -45,6 +52,11 @@ class PhpSource:
             s = build_spec(m.project, repo.name, root, g, route, script, pat)
             if stan is not None and stan.ran:
                 s.static_findings = [asdict(f) for f in stan.for_files(s.files)]
+            if rector is not None and rector.ran:
+                s.upgrade_findings = [
+                    {k: v for k, v in asdict(f).items() if k != "rule_class"}
+                    for f in rector.for_files(s.files, limit=100)
+                ]
             s.cases = make_cases(s)
             specs.append(s)
         env = {v: "lma-stand-in" for v in res.profile.get("env_vars", [])}
@@ -60,12 +72,25 @@ class PhpSource:
                 }
                 if stan is not None
                 else {"ran": False, "error": "switched off (--no-phpstan)"}
-            )
+            ),
+            "rector": (
+                {
+                    "ran": rector.ran,
+                    "error": rector.error,
+                    "seconds": rector.seconds,
+                    "to": rector.to,
+                    "counts": rector.counts,
+                    "excluded": [x["file"] for x in rector.excluded],
+                }
+                if rector is not None
+                else {"ran": False, "error": "switched off (--no-rector)"}
+            ),
         }
+        image = cfg.legacy_image or res.image
         return Prepared(
             specs,
-            PhpRuntime(res.image, root, env),
-            {"image": res.image, "label": res.label, "rung": res.rung_name},
+            PhpRuntime(image, root, env),
+            {"image": image, "label": res.label, "rung": res.rung_name},
             report,
         )
 
@@ -73,10 +98,29 @@ class PhpSource:
         return []
 
     def notes(self, spec: EndpointSpec) -> list[str]:
-        if not spec.static_findings:
-            return []
+        out = []
         found = spec.static_findings
-        return [
-            f"PHPStan: {len(found)} finding(s) in the endpoint's files: "
-            + ", ".join(f"{f['file']}:{f['line']} {f['category']}" for f in found[:8])
-        ]
+        if found:
+            out.append(
+                f"PHPStan: {len(found)} finding(s) in the endpoint's files: "
+                + ", ".join(f"{f['file']}:{f['line']} {f['category']}" for f in found[:8])
+            )
+        up = spec.upgrade_findings
+        if up:
+            by_rule: dict[str, list[dict[str, Any]]] = {}
+            for f in up:
+                by_rule.setdefault(f["rule"], []).append(f)
+            parts = []
+            for rule, fs in list(by_rule.items())[:8]:
+                f = fs[0]
+                sites = ", ".join(f"{x['file']}:{x['line']}" for x in fs[:6])
+                more = f" (+{len(fs) - 6})" if len(fs) > 6 else ""
+                parts.append(
+                    f"{rule} ({f['kind']}, PHP {f['version']}: {f['note']}) at {sites}{more}"
+                )
+            out.append(
+                f"Rector (dry run): {len(up)} construct(s) removed, changed in meaning or "
+                "deprecated in later PHP; the legacy recording decides the behaviour: "
+                + "; ".join(parts)
+            )
+        return out

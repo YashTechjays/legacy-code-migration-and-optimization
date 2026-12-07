@@ -1024,5 +1024,9 @@ from lma.cli_ui import register as _register_ui  # noqa: E402
 
 _register_ui(app)  # F2 `lma ui-port`
 
+from lma.cli_php import register as _register_php  # noqa: E402
+
+_register_php(app)  # `lma rector`, `lma trace-calls`
+
 if __name__ == "__main__":
     app()

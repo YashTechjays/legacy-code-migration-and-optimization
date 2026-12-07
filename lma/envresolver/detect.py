@@ -100,10 +100,23 @@ def _line(text: str, pos: int) -> int:
     return text.count("\n", 0, pos) + 1
 
 
-def detect_php(repo: str, root: Path) -> RuntimeProfile:
+# An upper bound found by an upgrade reviewer (Rector, dry run): (version, path, line, why).
+UpgradeBound = tuple[str, str, int, str]
+
+
+def detect_php(
+    repo: str, root: Path, upgrade_bounds: list[UpgradeBound] | None = None
+) -> RuntimeProfile:
+    """`upgrade_bounds`: constructs removed at a version (Rector's `removed` findings): the
+    legacy runtime must be older; each one is kept as evidence."""
     prof = RuntimeProfile(repo, "php", "php")
     lo: tuple[int, int] = (5, 3)
     hi: tuple[int, int] | None = None
+    for bound_ver, path, line, why in upgrade_bounds or []:
+        major, _, minor = bound_ver.partition(".")
+        upper = (int(major), int(minor or 0))
+        hi = upper if hi is None else min(hi, upper)
+        prof.evidence.append(Evidence(path, line, f"{why} (Rector)"))
     comp = root / "composer.json"
     if comp.is_file():
         req = json.loads(comp.read_text(encoding="utf-8")).get("require", {}).get("php")

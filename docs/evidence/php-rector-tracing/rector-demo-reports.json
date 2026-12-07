@@ -1,0 +1,27 @@
+{
+ "ran": true,
+ "error": "",
+ "image": "lma-rector:2",
+ "to": "8.3",
+ "seconds": 6.0,
+ "files_scanned": 3,
+ "files_changed": 2,
+ "counts": {
+  "modernize": 2
+ },
+ "by_rule": {
+  "DirNameFileConstantToDirConstantRector": {
+   "kind": "modernize",
+   "version": "5.3",
+   "changes": 2,
+   "files": 2
+  }
+ },
+ "excluded": [],
+ "runtime_bound": {
+  "below": null,
+  "evidence": []
+ },
+ "findings_total": 2,
+ "spec_kind_findings": []
+}

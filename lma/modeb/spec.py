@@ -79,6 +79,9 @@ class EndpointSpec:
     boundaries: list[str] = field(default_factory=list)  # numbers the code compares with
     # PHPStan findings in the endpoint's files (D25): type juggling, removed APIs, ...
     static_findings: list[dict[str, Any]] = field(default_factory=list)
+    # Rector (dry run) findings in the endpoint's files: constructs removed, changed in
+    # meaning or deprecated between PHP versions (lma/adapters/php/rector.py)
+    upgrade_findings: list[dict[str, Any]] = field(default_factory=list)
     # session keys the code reads -> synthetic values to prime them with (first = default)
     session_values: dict[str, list[str]] = field(default_factory=dict)
     # other services the endpoint calls over HTTP: stubbed in the sandbox, calls recorded

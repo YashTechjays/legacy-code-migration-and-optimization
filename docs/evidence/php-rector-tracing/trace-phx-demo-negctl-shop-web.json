@@ -1,0 +1,232 @@
+{
+ "kind": "traced-recording",
+ "project": "phx-demo-negctl",
+ "repo": "shop-web",
+ "run_id": "phx-neg-7994218d",
+ "image": "lma-php:5.6-phx",
+ "data": "synthetic seed (Mode B)",
+ "xdebug_args": [
+  "-d",
+  "zend_extension=/opt/lma/xdebug.so",
+  "-d",
+  "xdebug.trace_format=1",
+  "-d",
+  "xdebug.max_nesting_level=100000",
+  "-d",
+  "xdebug.auto_trace=0",
+  "-d",
+  "xdebug.default_enable=0",
+  "-d",
+  "xdebug.overload_var_dump=0",
+  "-d",
+  "xdebug.collect_params=0",
+  "-d",
+  "xdebug.collect_return=0",
+  "-d",
+  "xdebug.remote_enable=0",
+  "-d",
+  "xdebug.profiler_enable=0",
+  "-d",
+  "xdebug.coverage_enable=0"
+ ],
+ "endpoints": [
+  {
+   "run_id": "phx-neg-7994218d",
+   "repo": "shop-web",
+   "cases": 11,
+   "scope_files": [
+    "checkout.php",
+    "config.php",
+    "lib/billing.php",
+    "lib/db.php",
+    "lib/notify.php"
+   ],
+   "static_edges": 4,
+   "confirmed": 4,
+   "confirmed_share": 1.0,
+   "confirmed_edges": [
+    {
+     "src": "Function:shop-web:checkout.php#main",
+     "dst": "Function:shop-web:place_order",
+     "prior_confidence": "static",
+     "cases": [
+      "no-session",
+      "post-0",
+      "post-1",
+      "post-2",
+      "post-3",
+      "post-4",
+      "post-5",
+      "post-6",
+      "post-missing",
+      "session-1"
+     ],
+     "trace": "case-no-session.xt",
+     "trace_line": 38,
+     "site": "checkout.php:20"
+    },
+    {
+     "src": "Function:shop-web:place_order",
+     "dst": "Function:shop-web:db_connect",
+     "prior_confidence": "static",
+     "cases": [
+      "no-session",
+      "post-0",
+      "post-1",
+      "post-2",
+      "post-3",
+      "post-4",
+      "post-5",
+      "post-6",
+      "post-missing",
+      "session-1"
+     ],
+     "trace": "case-no-session.xt",
+     "trace_line": 39,
+     "site": "checkout.php:11"
+    },
+    {
+     "src": "Function:shop-web:place_order",
+     "dst": "Function:shop-web:notify_customer",
+     "prior_confidence": "static",
+     "cases": [
+      "no-session",
+      "post-0",
+      "post-1",
+      "post-2",
+      "post-3",
+      "post-4",
+      "post-5",
+      "post-6",
+      "post-missing",
+      "session-1"
+     ],
+     "trace": "case-no-session.xt",
+     "trace_line": 65,
+     "site": "checkout.php:15"
+    },
+    {
+     "src": "Function:shop-web:place_order",
+     "dst": "Function:shop-web:request_invoice",
+     "prior_confidence": "static",
+     "cases": [
+      "no-session",
+      "post-0",
+      "post-1",
+      "post-2",
+      "post-3",
+      "post-4",
+      "post-5",
+      "post-6",
+      "post-missing",
+      "session-1"
+     ],
+     "trace": "case-no-session.xt",
+     "trace_line": 49,
+     "site": "checkout.php:14"
+    }
+   ],
+   "not_observed": [],
+   "dynamic_sites": 1,
+   "settled": [
+    {
+     "unresolved": {
+      "src": "Function:shop-web:notify_customer",
+      "dst": "Function:shop-web:?$handler",
+      "site": "lib/notify.php:5",
+      "raw": "$handler"
+     },
+     "targets": [
+      {
+       "dst": "Function:shop-web:notify_by_email",
+       "cases": [
+        "post-0",
+        "post-1",
+        "post-2",
+        "post-3",
+        "post-4",
+        "post-5",
+        "post-6",
+        "post-missing"
+       ],
+       "trace": "case-post-0.xt",
+       "trace_line": 66,
+       "site": "lib/notify.php:5"
+      },
+      {
+       "dst": "Function:shop-web:notify_by_sms",
+       "cases": [
+        "session-1"
+       ],
+       "trace": "case-session-1.xt",
+       "trace_line": 66,
+       "site": "lib/notify.php:5"
+      }
+     ]
+    }
+   ],
+   "unsettled": [],
+   "missing": [
+    {
+     "src": "Function:shop-web:notify_by_sms",
+     "callee": null,
+     "callee_name": "notify_audit",
+     "reason": "callee not in the graph",
+     "cases": [
+      "session-1"
+     ],
+     "trace": "case-session-1.xt",
+     "trace_line": 71,
+     "site": "lib/notify.php:17"
+    }
+   ],
+   "unmapped": [
+    {
+     "case": "session-1",
+     "name": "notify_audit",
+     "site": "lib/notify.php:17",
+     "why": "callee not in the graph",
+     "trace": "case-session-1.xt:71"
+    }
+   ],
+   "endpoint": "/checkout.php",
+   "cases_without_trace": [],
+   "trace_files": {
+    "get-no-input": "case-get-no-input.xt",
+    "no-session": "case-no-session.xt",
+    "post-0": "case-post-0.xt",
+    "post-1": "case-post-1.xt",
+    "post-2": "case-post-2.xt",
+    "post-3": "case-post-3.xt",
+    "post-4": "case-post-4.xt",
+    "post-5": "case-post-5.xt",
+    "post-6": "case-post-6.xt",
+    "post-missing": "case-post-missing.xt",
+    "session-1": "case-session-1.xt"
+   },
+   "frames": 367,
+   "tracing_changed_behaviour": {
+    "cases": 11,
+    "identical": 11,
+    "differ": [],
+    "problems": {}
+   },
+   "php_errors": "[07-Dec-2026 20:20:35 UTC] SMS for order 4\n[07-Dec-2026 20:20:35 UTC] PHP Fatal error:  Call to undefined function notify_by_() in /src/lib/notify.php on line 5\n[07-Dec-2026 20:20:39 UTC] SMS for order 4\n[07-Dec-2026 20:20:39 UTC] PHP Fatal error:  Call to undefined function notify_by_() in /src/lib/notify.php on line 5\n"
+  }
+ ],
+ "gated": [],
+ "graph_written": null,
+ "summary": {
+  "endpoints": 1,
+  "cases": 11,
+  "static_edges": 4,
+  "confirmed": 4,
+  "confirmed_share": 1.0,
+  "confirmed_from_dynamic": 0,
+  "dynamic_sites": 1,
+  "settled_sites": 1,
+  "settled_targets": 2,
+  "not_observed": 0,
+  "missing": 1
+ }
+}

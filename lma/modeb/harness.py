@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -84,18 +84,30 @@ class LegacyRuntime(Protocol):
 
 @dataclass
 class PhpRuntime:
-    """PHP's built-in server with the rewrite rules as a router (B3)."""
+    """PHP's built-in server with the rewrite rules as a router (B3). `php_args` non-empty
+    means a traced recording (Xdebug loaded, one trace per case, lma/modeb/trace.py)."""
 
     image: str
     src: Path
     env: dict[str, str]
     port: int = 8000
+    php_args: list[str] = field(default_factory=list)
+
+    @property
+    def trace(self) -> bool:
+        return bool(self.php_args)
 
     def start(self, stack: Stack, spec: EndpointSpec, work: Path) -> str:
         hosts = [st["host"] for st in spec.stubs]
+        if self.trace:
+            traces = work / "traces"
+            traces.mkdir(parents=True, exist_ok=True)
+            for old in traces.glob("*.xt"):
+                old.unlink()
         return stack.start_php(
-            self.image, self.src, {spec.pattern: spec.script}, self.env, work, self.port, hosts
-        )
+            self.image, self.src, {spec.pattern: spec.script}, self.env, work, self.port, hosts,
+            self.php_args,
+        )  # fmt: skip
 
     def errors(self, stack: Stack, app: str, work: Path) -> str:
         log = work / "php-errors.log"
@@ -113,6 +125,7 @@ class Harness:
     sql_sources: list[str] | None = None
     recordings: Path | None = None  # earlier recordings: answers for the HTTP stubs
     strict: bool = False  # compare JSON numbers as written + only near-now timestamps (B2)
+    base_rows: list[str] | None = None  # fixed seed for every case (else the synthetic seed)
 
     def start(self, database: str) -> None:
         self.work.mkdir(parents=True, exist_ok=True)
@@ -129,10 +142,12 @@ class Harness:
         self.stack.start_db(database, self.work / "init.sql")
 
     def seed_for(self, spec: EndpointSpec) -> list[str]:
+        if self.base_rows is not None:
+            return self.base_rows
         return seed_rows(self.cols or {}, SEED_N, boundaries=spec.boundaries)
 
     def _payload(
-        self, spec: EndpointSpec, port: int, hidden: bool, seed: list[str]
+        self, spec: EndpointSpec, port: int, hidden: bool, seed: list[str], trace: bool = False
     ) -> dict[str, Any]:
         cases = [c.__dict__ for c in spec.cases if hidden or not c.hidden]
         return {
@@ -145,6 +160,7 @@ class Harness:
             "stubs": stub_responses(spec, self.recordings),
             "mail": spec.mail,
             "smtp_port": SMTP_PORT,
+            "trace": trace,
         }
 
     def record(
@@ -162,7 +178,8 @@ class Harness:
         app = runtime.start(self.stack, spec, work)
         try:
             seed = self.seed_for(spec)
-            out = self.stack.drive(app, work, self._payload(spec, runtime.port, True, seed))
+            trace = bool(getattr(runtime, "trace", False))
+            out = self.stack.drive(app, work, self._payload(spec, runtime.port, True, seed, trace))
         finally:
             errors = runtime.errors(self.stack, app, work)
             self.stack.stop_app(app)
@@ -189,6 +206,8 @@ class Harness:
             "cases": [c.__dict__ for c in spec.cases],
             "tables": self.tables,
             "sql_sources": self.sql_sources,
+            "work": str(work),
+            "traced": trace,
         }
 
     def replay(
