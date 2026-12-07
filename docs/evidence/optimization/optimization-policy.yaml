@@ -1,0 +1,13 @@
+# Per-report freshness policy for the optimization ladder steps (c)-(f) (lma/optimize/policy.py).
+# EXAMPLE values for the synthetic demo. On a client project the client sets and signs these:
+# until approved_by and approved_on are filled in by a person, cache and pre-generation are
+# measured on the sandbox but never recommended for delivery. The agent never fills them in.
+reports:
+  monthly_revenue:
+    freshness: max_staleness      # real_time | max_staleness | daily
+    max_staleness_s: 300          # a served result may be up to 5 minutes old
+    vary_by: [tenant, role, user] # cache / blob scope (narrowing needs a sign-off)
+    target_ms: 1000               # per-request latency wanted
+    async_over_ms: 10000          # run as an async job when requests take longer
+    approved_by: ""
+    approved_on: ""
