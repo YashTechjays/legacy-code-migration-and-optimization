@@ -1,6 +1,6 @@
 COMPOSE = docker compose -f infra/docker-compose.yml --env-file .env
 
-.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan
+.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan ui-sidecar
 
 install:   ## Create .venv and install all deps
 	uv sync
@@ -44,6 +44,9 @@ roslyn:    ## Build the .NET (Roslyn) parser sidecar image, lma-roslyn:1 (Docker
 
 phpstan:   ## Build the PHPStan sidecar image (strict rules), lma-phpstan:2 (Docker only)
 	docker build -t lma-phpstan:2 infra/sidecars/phpstan
+
+ui-sidecar: ## Build the F1 sidecar image (node 22, React/TS/Vite, Playwright), lma-ui:1
+	docker build -t lma-ui:1 infra/sidecars/ui
 
 roslyn-fixture: roslyn  ## Re-record the sidecar output the .NET unit tests use
 	docker run --rm --pull never --network none -v "$(CURDIR)/tests/fixtures/dotnet/legacy-orders:/src:ro" lma-roslyn:1 /src | python3 -m json.tool --indent 1 > tests/fixtures/dotnet/legacy-orders.sidecar.json

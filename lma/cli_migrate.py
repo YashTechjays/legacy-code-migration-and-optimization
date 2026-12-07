@@ -331,6 +331,9 @@ def register(app: typer.Typer) -> None:
     app.command("data-dryrun")(data_dryrun)
     app.command("optimize")(optimize)
     app.command("phpstan")(phpstan_cmd)
+    from lma.cli_frontend import frontend  # F1 (React + TypeScript), UI parity
+
+    app.command("frontend")(frontend)
 
 
 def env(

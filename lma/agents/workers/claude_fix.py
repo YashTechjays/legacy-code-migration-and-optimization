@@ -30,6 +30,9 @@ from claude_agent_sdk import (
 )
 
 from lma.config import Settings
+from lma.frontend.prompts import F1_SYSTEM
+from lma.frontend.prompts import render_task as _render_f1
+from lma.frontend.tools import TOOL_SPECS as F1_TOOLS
 from lma.gateway.base import GatewayError
 from lma.gateway.claude_code import LOGIN_HINT, AuthError, agent_env
 from lma.migrate.prompts import FIX_SYSTEM, FIX_TASK, GOALS, render_context
@@ -136,6 +139,7 @@ PROFILES: dict[str, tuple[list[tuple[str, str, dict[str, Any], list[str]]], str,
     "dotnet": (TOOLS, FIX_SYSTEM, _render_dotnet),
     "modeb": (MODEB_TOOLS, MODEB_SYSTEM, _render_modeb),
     "sql": (OPT_TOOLS, OPT_SYSTEM, _render_sql),
+    "f1": (F1_TOOLS, F1_SYSTEM, lambda task, tools: _render_f1(task)),
 }
 
 

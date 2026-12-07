@@ -63,6 +63,17 @@ def render(ev: dict[str, Any]) -> str:
     ):
         if g.get(k):
             out.append(f"- {label}: " + ", ".join(f"`{x}`" for x in g[k][:20]))
+    up = ev.get("ui_parity") or {}
+    if up.get("cases"):  # F1 pages: one row per browser case (rung 6)
+        out += ["", "## UI parity cases (rung 6)", "", "| Case | Hidden | Result | Screenshot "
+                "diff | Problems |", "|---|---|---|---:|---|"]  # fmt: skip
+        for c in up["cases"]:
+            ratio = "-" if c.get("shot_ratio") is None else f"{c['shot_ratio']:.2%}"
+            probs = "; ".join(c.get("problems", [])).replace("|", "/")[:240]
+            out.append(
+                f"| {c['id']} | {'yes' if c['hidden'] else 'no'} | "
+                f"{'passed' if c['ok'] else 'FAILED'} | {ratio} | {probs} |"
+            )
     if ev.get("untrusted_text"):
         out += ["", "## Text addressed to an AI model in the legacy files (client data)", ""]
         out += [f"- `{x}`" for x in ev["untrusted_text"]]
