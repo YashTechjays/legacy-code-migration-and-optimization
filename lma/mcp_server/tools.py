@@ -194,9 +194,15 @@ class GraphTools:
     async def _text_search(self, terms: list[str]) -> list[dict[str, Any]]:
         hits: list[dict[str, Any]] = []
         pattern = re.compile("|".join(re.escape(t) for t in terms), re.IGNORECASE)
-        for repo, root in (await self.repo_roots()).items():
+        roots = await self.repo_roots()
+        for repo, root in roots.items():
+            # a repo nested inside this one (osCommerce admin/ in the storefront) is searched
+            # as itself, not again under this repo's name
+            nested = [r for r in roots.values() if r != root and r.is_relative_to(root)]
             for f in sorted(root.rglob("*")):
                 if f.suffix.lower() not in TEXT_EXTENSIONS or not f.is_file():
+                    continue
+                if any(f.is_relative_to(n) for n in nested):
                     continue
                 rel = f.relative_to(root).as_posix()
                 if rel.startswith(("vendor/", ".git/")):
