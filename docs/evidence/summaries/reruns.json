@@ -1,0 +1,57 @@
+{
+ "summaries-demo-20261207T070430Z": {
+  "units": 44,
+  "features": null,
+  "hits": 44,
+  "calls": 0,
+  "cost_usd": 0.0,
+  "hit_rate": 1.0,
+  "by_level": {
+   "function": {
+    "hit": 21
+   },
+   "file": {
+    "hit": 12
+   },
+   "module": {
+    "hit": 8
+   },
+   "repo": {
+    "hit": 3
+   }
+  }
+ },
+ "features-demo-20261207T072033Z": {
+  "units": null,
+  "features": 4,
+  "hits": 4,
+  "calls": 0,
+  "cost_usd": 0.0,
+  "hit_rate": 1.0,
+  "by_level": null,
+  "expectations_passed": 34,
+  "expectations": 34
+ },
+ "summaries-oscommerce-20261207T072202Z": {
+  "units": 9,
+  "features": null,
+  "hits": 9,
+  "calls": 0,
+  "cost_usd": 0.0,
+  "hit_rate": 1.0,
+  "by_level": {
+   "function": {
+    "hit": 6
+   },
+   "file": {
+    "hit": 1
+   },
+   "module": {
+    "hit": 1
+   },
+   "repo": {
+    "hit": 1
+   }
+  }
+ }
+}

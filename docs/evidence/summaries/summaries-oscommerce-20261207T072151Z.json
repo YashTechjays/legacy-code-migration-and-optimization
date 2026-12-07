@@ -1,0 +1,723 @@
+{
+ "project": "oscommerce",
+ "model": "claude-opus-5-5",
+ "worker": "claude",
+ "filters": {
+  "repo": "storefront",
+  "path": "includes/functions/password_funcs.php",
+  "max_level": "repo"
+ },
+ "caps": {
+  "max_calls": 15,
+  "max_cost_usd": 0.6,
+  "concurrency": 4
+ },
+ "stats": {
+  "units": 9,
+  "hits": 0,
+  "calls": 9,
+  "cost_usd": 0.3315326,
+  "calls_without_cost": 0,
+  "skipped_cap": 0,
+  "skipped_stale": 0,
+  "skipped_children": 0,
+  "not_cached": 0,
+  "failed": 0,
+  "redactions": 2,
+  "injection_units": [],
+  "claims_kept": 48,
+  "claims_dropped": 0,
+  "by_level": {
+   "function": {
+    "call": 6
+   },
+   "file": {
+    "call": 1
+   },
+   "module": {
+    "call": 1
+   },
+   "repo": {
+    "call": 1
+   }
+  },
+  "seconds": 44.9,
+  "errors": [],
+  "hit_rate": 0.0
+ },
+ "summaries": {
+  "Function:storefront:tep_encrypt_old_password": {
+   "summary": "Generates a stored password value in the legacy (old-style) format: it builds a random two-character salt and returns the hashed password joined to that salt with a colon. This is the legacy password-hashing routine used for storing customer/admin passwords; the exact hash expression on line 77 is redacted.",
+   "claims": [
+    {
+     "text": "Builds a random string by calling tep_rand ten times and concatenating the results.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L71-L73]"
+    },
+    {
+     "text": "Derives a two-character salt from the first two characters of the MD5 of that random string.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L75-L75]"
+    },
+    {
+     "text": "Returns a password value whose final part is a colon followed by the salt (format '<hash>:<salt>').",
+     "cite": "[storefront/includes/functions/password_funcs.php:L77-L79]"
+    },
+    {
+     "text": "Takes the plain-text password as its single input.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L68-L68]"
+    }
+   ],
+   "unknowns": [
+    "How the hash part is computed from the plain password and salt: line 77 is redacted.",
+    "Whether the hash is MD5-based is not confirmed; md5 and substr are listed as builtins/unknown with no evidence.",
+    "Behaviour and randomness quality of tep_rand are not shown.",
+    "Which callers use this function (e.g. customer vs admin accounts) is not shown."
+   ],
+   "dropped": [],
+   "node": "Function:storefront:tep_encrypt_old_password",
+   "level": "function",
+   "name": "tep_encrypt_old_password",
+   "cite": "[storefront/includes/functions/password_funcs.php:L68-L80]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "calls Function tep_rand (Function:storefront:tep_rand)",
+     "cite": "[storefront/includes/functions/password_funcs.php:L72-L72]"
+    },
+    {
+     "text": "calls builtins/unknown functions: md5, substr",
+     "cite": null
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 1,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:21:15+00:00"
+  },
+  "Function:storefront:tep_password_type": {
+   "summary": "Determines which password-hashing scheme a stored customer password hash uses, so the storefront can verify logins against either legacy salted hashes or newer phpass hashes. It returns 'salt' when the stored value matches the legacy format of 32 alphanumeric characters, a colon, and a 2-character salt; otherwise it returns 'phpass'. It is used during password validation and by the login form module.",
+   "claims": [
+    {
+     "text": "Classifies a stored password hash as the legacy 'salt' type when it matches 32 alphanumeric characters, a colon, and 2 alphanumeric characters (case-insensitive).",
+     "cite": "[storefront/includes/functions/password_funcs.php:L86-L88]"
+    },
+    {
+     "text": "Any stored hash not matching the legacy pattern is treated as a 'phpass' hash.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L90-L90]"
+    },
+    {
+     "text": "It is called by the password validation routine tep_validate_password.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L18-L18]"
+    },
+    {
+     "text": "It is called by the customer login form content module (cm_login_form::execute).",
+     "cite": "[storefront/includes/modules/content/login/cm_login_form.php:L58-L58]"
+    }
+   ],
+   "unknowns": [
+    "How callers act on the returned type (e.g. whether cm_login_form re-hashes legacy 'salt' passwords to phpass) is not shown.",
+    "Where the stored hash value comes from (database table/column) is not shown."
+   ],
+   "dropped": [],
+   "node": "Function:storefront:tep_password_type",
+   "level": "function",
+   "name": "tep_password_type",
+   "cite": "[storefront/includes/functions/password_funcs.php:L85-L91]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "called by tep_validate_password (Function:storefront:tep_validate_password)",
+     "cite": "[storefront/includes/functions/password_funcs.php:L18-L18]"
+    },
+    {
+     "text": "called by cm_login_form::execute (Function:storefront:cm_login_form::execute)",
+     "cite": "[storefront/includes/modules/content/login/cm_login_form.php:L58-L58]"
+    },
+    {
+     "text": "calls builtins/unknown functions: preg_match",
+     "cite": null
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:21:15+00:00"
+  },
+  "Function:storefront:tep_encrypt_password": {
+   "summary": "tep_encrypt_password turns a customer's plain-text password into a one-way hash for storage, using the bundled PasswordHash library. It is the shared password-hashing helper for customer account flows: account creation, password change, password reset, set-password, login, and PayPal Express checkout account creation.",
+   "claims": [
+    {
+     "text": "Loads the PasswordHash class file from the classes directory on demand if it is not already available.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L56-L58]"
+    },
+    {
+     "text": "Hashes the supplied plain-text password with PasswordHash configured with cost 10 and portable hashes enabled, and returns the hash.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L60-L62]"
+    },
+    {
+     "text": "Used when a new customer account is created.",
+     "cite": "[storefront/create_account.php:L177-L177]"
+    },
+    {
+     "text": "Used when customers change or reset their password.",
+     "cite": "[storefront/password_reset.php:L74-L74]"
+    },
+    {
+     "text": "Used by the login form module, which may re-hash a password during sign-in.",
+     "cite": "[storefront/includes/modules/content/login/cm_login_form.php:L59-L59]"
+    },
+    {
+     "text": "Used by the PayPal Express checkout flow, which handles customer passwords during checkout.",
+     "cite": "[storefront/ext/modules/payment/paypal/express.php:L365-L365]"
+    }
+   ],
+   "unknowns": [
+    "The hashing algorithm actually produced by PasswordHash::HashPassword (its source was not shown).",
+    "Where the returned hash is stored (database table/column not shown).",
+    "Why the login form calls this function (e.g. upgrading legacy hashes) is not visible in what was shown.",
+    "The value of DIR_WS_CLASSES and the contents of passwordhash.php are not shown."
+   ],
+   "dropped": [],
+   "node": "Function:storefront:tep_encrypt_password",
+   "level": "function",
+   "name": "tep_encrypt_password",
+   "cite": "[storefront/includes/functions/password_funcs.php:L55-L63]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "calls Function PasswordHash::HashPassword (Function:storefront:PasswordHash::HashPassword)",
+     "cite": "[storefront/includes/functions/password_funcs.php:L62-L62]"
+    },
+    {
+     "text": "called by account_password.php#main (Function:storefront:account_password.php#main)",
+     "cite": "[storefront/account_password.php:L45-L45]"
+    },
+    {
+     "text": "called by create_account.php#main (Function:storefront:create_account.php#main)",
+     "cite": "[storefront/create_account.php:L177-L177]"
+    },
+    {
+     "text": "called by ext/modules/content/account/set_password.php#main (Function:storefront:ext/modules/content/account/set_password.php#main)",
+     "cite": "[storefront/ext/modules/content/account/set_password.php:L51-L51]"
+    },
+    {
+     "text": "called by ext/modules/payment/paypal/express.php#main (Function:storefront:ext/modules/payment/paypal/express.php#main)",
+     "cite": "[storefront/ext/modules/payment/paypal/express.php:L365-L365]"
+    },
+    {
+     "text": "called by ext/modules/payment/paypal/express_payflow.php#main (Function:storefront:ext/modules/payment/paypal/express_payflow.php#main)",
+     "cite": "[storefront/ext/modules/payment/paypal/express_payflow.php:L158-L158]"
+    },
+    {
+     "text": "called by cm_login_form::execute (Function:storefront:cm_login_form::execute)",
+     "cite": "[storefront/includes/modules/content/login/cm_login_form.php:L59-L59]"
+    },
+    {
+     "text": "called by password_reset.php#main (Function:storefront:password_reset.php#main)",
+     "cite": "[storefront/password_reset.php:L74-L74]"
+    },
+    {
+     "text": "calls builtins/unknown functions: class_exists",
+     "cite": null
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:21:16+00:00"
+  },
+  "Function:storefront:includes/functions/password_funcs.php#main": {
+   "summary": "This file provides the storefront's customer password handling: it checks a typed password against a stored one and creates stored password hashes. It supports two stored formats, a newer phpass format and an older MD5 'hash:salt' format, and picks the right check automatically. New passwords are hashed with phpass, while a helper for producing the legacy salted format is still present.",
+   "claims": [
+    {
+     "text": "tep_validate_password checks a plain password against a stored one, sending legacy salted hashes to the old MD5 check and all others to the phpass PasswordHash checker; it returns false if either value is empty.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L16-L32]"
+    },
+    {
+     "text": "The legacy check splits the stored value at ':' into hash and salt and compares it with the MD5 of salt plus plain password.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L37-L50]"
+    },
+    {
+     "text": "tep_encrypt_password creates new stored passwords using phpass (PasswordHash with cost 10, portable mode), loading the class file from DIR_WS_CLASSES if needed.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L55-L63]"
+    },
+    {
+     "text": "tep_encrypt_old_password builds a 2-character salt from the MD5 of ten tep_rand() values and returns a value in the legacy 'hash:salt' format.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L68-L80]"
+    },
+    {
+     "text": "tep_password_type labels a stored value 'salt' when it is 32 alphanumeric characters, a colon, and 2 alphanumeric characters, and 'phpass' otherwise.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L85-L91]"
+    },
+    {
+     "text": "The legacy MD5 salted format is a weak hashing scheme, so migration should plan to rehash or retire such stored passwords.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L44-L44]"
+    }
+   ],
+   "unknowns": [
+    "Exact hash expression on line 77 is redacted, so the precise legacy hash construction there is not shown.",
+    "Contents of passwordhash.php (PasswordHash class) and behaviour of tep_not_null and tep_rand are not shown.",
+    "Which callers use these functions and which database tables or columns store the passwords are not shown.",
+    "Whether legacy passwords are rehashed to phpass after a successful login is not shown."
+   ],
+   "dropped": [],
+   "node": "Function:storefront:includes/functions/password_funcs.php#main",
+   "level": "function",
+   "name": "includes/functions/password_funcs.php#main",
+   "cite": "[storefront/includes/functions/password_funcs.php:L1-L92]",
+   "children": [],
+   "partial": false,
+   "facts": [],
+   "injection_lines": [],
+   "redactions": 1,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:21:18+00:00"
+  },
+  "Function:storefront:tep_validate_password": {
+   "summary": "Checks whether a customer's plain-text password matches the stored encrypted password, returning true or false. It supports two storage formats: legacy salted hashes are checked by an older routine, while all others are verified with the PasswordHash library. It is used both when customers log in and when they change their account password.",
+   "claims": [
+    {
+     "text": "Returns false unless both the entered password and the stored encrypted password are non-empty.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L17-L31]"
+    },
+    {
+     "text": "If the stored password is identified as the legacy 'salt' type, validation is delegated to tep_validate_old_password.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L18-L19]"
+    },
+    {
+     "text": "Otherwise it loads the PasswordHash class file if needed and verifies the password with PasswordHash::CheckPassword (configured with 10 and true).",
+     "cite": "[storefront/includes/functions/password_funcs.php:L22-L28]"
+    },
+    {
+     "text": "Called by the account password change page.",
+     "cite": "[storefront/account_password.php:L44-L44]"
+    },
+    {
+     "text": "Called by the storefront login form content module during login.",
+     "cite": "[storefront/includes/modules/content/login/cm_login_form.php:L51-L51]"
+    }
+   ],
+   "unknowns": [
+    "How tep_password_type classifies hash formats and what other types exist is not shown.",
+    "The hashing algorithm used by the legacy 'salt' format (tep_validate_old_password) is not shown.",
+    "The internals of PasswordHash and the meaning of its constructor arguments (10, true) are not shown.",
+    "The value of DIR_WS_CLASSES (location of passwordhash.php) is not shown."
+   ],
+   "dropped": [],
+   "node": "Function:storefront:tep_validate_password",
+   "level": "function",
+   "name": "tep_validate_password",
+   "cite": "[storefront/includes/functions/password_funcs.php:L16-L32]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "calls Function tep_validate_old_password (Function:storefront:tep_validate_old_password)",
+     "cite": "[storefront/includes/functions/password_funcs.php:L19-L19]"
+    },
+    {
+     "text": "calls Function tep_password_type (Function:storefront:tep_password_type)",
+     "cite": "[storefront/includes/functions/password_funcs.php:L18-L18]"
+    },
+    {
+     "text": "calls Function tep_not_null (Function:storefront:tep_not_null)",
+     "cite": "[storefront/includes/functions/password_funcs.php:L17-L17]"
+    },
+    {
+     "text": "calls Function PasswordHash::CheckPassword (Function:storefront:PasswordHash::CheckPassword)",
+     "cite": "[storefront/includes/functions/password_funcs.php:L28-L28]"
+    },
+    {
+     "text": "called by account_password.php#main (Function:storefront:account_password.php#main)",
+     "cite": "[storefront/account_password.php:L44-L44]"
+    },
+    {
+     "text": "called by cm_login_form::execute (Function:storefront:cm_login_form::execute)",
+     "cite": "[storefront/includes/modules/content/login/cm_login_form.php:L51-L51]"
+    },
+    {
+     "text": "calls builtins/unknown functions: class_exists",
+     "cite": null
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:21:23+00:00"
+  },
+  "Function:storefront:tep_validate_old_password": {
+   "summary": "Checks a customer's entered password against a stored password in the older salted-MD5 format (hash:salt). It returns true only when both values are present, the stored value has exactly two parts, and the salted MD5 of the entered password matches the stored hash. It is used as a fallback by the main password validation routine.",
+   "claims": [
+    {
+     "text": "Returns false unless both the plain password and the stored encrypted password are non-empty.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L38-L38]"
+    },
+    {
+     "text": "The stored password is split on ':' into a hash part and a salt part, and is rejected if it does not have exactly two parts.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L40-L42]"
+    },
+    {
+     "text": "The password is accepted when MD5 of the salt followed by the plain password equals the stored hash.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L44-L46]"
+    },
+    {
+     "text": "In all other cases the function returns false.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L49-L49]"
+    },
+    {
+     "text": "It is called by tep_validate_password, the main password check.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L19-L19]"
+    }
+   ],
+   "unknowns": [
+    "Under what conditions tep_validate_password chooses to call this legacy check, and whether old hashes are upgraded after a successful match.",
+    "Which tables or fields hold the stored encrypted password values.",
+    "The exact behaviour of tep_not_null beyond the name suggesting a non-empty check."
+   ],
+   "dropped": [],
+   "node": "Function:storefront:tep_validate_old_password",
+   "level": "function",
+   "name": "tep_validate_old_password",
+   "cite": "[storefront/includes/functions/password_funcs.php:L37-L50]",
+   "children": [],
+   "partial": false,
+   "facts": [
+    {
+     "text": "calls Function tep_not_null (Function:storefront:tep_not_null)",
+     "cite": "[storefront/includes/functions/password_funcs.php:L38-L38]"
+    },
+    {
+     "text": "called by tep_validate_password (Function:storefront:tep_validate_password)",
+     "cite": "[storefront/includes/functions/password_funcs.php:L19-L19]"
+    },
+    {
+     "text": "calls builtins/unknown functions: explode, md5, sizeof",
+     "cite": null
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:21:24+00:00"
+  },
+  "File:storefront:includes/functions/password_funcs.php": {
+   "summary": "This file holds the storefront's customer password handling: it checks an entered password against the stored one and creates new stored password hashes. It supports two stored formats, newer phpass hashes and an older salted-MD5 'hash:salt' format, and detects which one applies automatically. It is loaded globally through application_top.php and used by account creation, login, password change/reset and PayPal Express checkout.",
+   "claims": [
+    {
+     "text": "Password checks route legacy 'salt'-format stored values to the old MD5 check and all others to the PasswordHash (phpass) checker, returning false if either value is empty.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L16-L32]"
+    },
+    {
+     "text": "The legacy check accepts a password when the MD5 of the salt followed by the plain password equals the stored hash part, which is a weak scheme migration should plan to rehash or retire.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L44-L46]"
+    },
+    {
+     "text": "New passwords are hashed with PasswordHash configured with cost 10 and portable hashes, loading the class file on demand.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L55-L63]"
+    },
+    {
+     "text": "A stored value is classified as legacy 'salt' when it is 32 alphanumeric characters, a colon and 2 alphanumeric characters; otherwise it is treated as phpass.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L85-L91]"
+    },
+    {
+     "text": "A helper that produces legacy 'hash:salt' values with a 2-character random salt is still present.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L68-L80]"
+    },
+    {
+     "text": "The file is included globally by the storefront bootstrap application_top.php.",
+     "cite": "[storefront/includes/application_top.php:L415-L415]"
+    }
+   ],
+   "unknowns": [
+    "The hash expression on line 77 of the legacy encrypt helper is redacted, so its exact construction is not shown.",
+    "Contents of passwordhash.php (PasswordHash class) and the behaviour of tep_not_null and tep_rand are not shown.",
+    "Which database tables or columns store the password hashes is not shown.",
+    "Whether the login form upgrades legacy hashes to phpass after a successful sign-in is not visible."
+   ],
+   "dropped": [],
+   "node": "File:storefront:includes/functions/password_funcs.php",
+   "level": "file",
+   "name": "storefront/includes/functions/password_funcs.php",
+   "cite": "[storefront/includes/functions/password_funcs.php:L1-L92]",
+   "children": [
+    "Function:storefront:includes/functions/password_funcs.php#main",
+    "Function:storefront:tep_encrypt_old_password",
+    "Function:storefront:tep_encrypt_password",
+    "Function:storefront:tep_password_type",
+    "Function:storefront:tep_validate_old_password",
+    "Function:storefront:tep_validate_password"
+   ],
+   "partial": false,
+   "facts": [
+    {
+     "text": "includes includes/classes/passwordhash.php",
+     "cite": "[storefront/includes/functions/password_funcs.php:L23-L23]"
+    },
+    {
+     "text": "included by includes/application_top.php",
+     "cite": "[storefront/includes/application_top.php:L415-L415]"
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:21:33+00:00"
+  },
+  "Dir:storefront:includes": {
+   "summary": "Within the part of storefront/includes shown in this run, the module provides the storefront's customer password handling: verifying entered passwords against stored values and creating new stored hashes. It supports both modern phpass hashes and a legacy salted-MD5 'hash:salt' format, choosing the check automatically, and is loaded globally by the storefront bootstrap. Only password_funcs.php was in scope, so the rest of the module's responsibilities are not described here.",
+   "claims": [
+    {
+     "text": "Password checks route stored values in the legacy 'salt' format to an old MD5 check and all others to the PasswordHash (phpass) checker, returning false if either value is empty.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L16-L32]"
+    },
+    {
+     "text": "The legacy check accepts a password when the MD5 of salt plus plain password matches the stored hash, a weak scheme the migration should plan to rehash or retire.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L44-L46]"
+    },
+    {
+     "text": "New passwords are hashed with PasswordHash using cost 10 and portable hashes, loading the class on demand.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L55-L63]"
+    },
+    {
+     "text": "A stored value is treated as legacy when it is 32 alphanumeric characters, a colon and 2 alphanumeric characters; otherwise it is treated as phpass.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L85-L91]"
+    },
+    {
+     "text": "A helper that still generates legacy 'hash:salt' values with a 2-character random salt remains in the code.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L68-L80]"
+    },
+    {
+     "text": "The password functions are included globally by the storefront bootstrap application_top.php.",
+     "cite": "[storefront/includes/application_top.php:L415-L415]"
+    }
+   ],
+   "unknowns": [
+    "This is a partial view: other files under storefront/includes (including most of application_top.php) were outside this run's scope, so the module's full responsibilities are unknown.",
+    "The hash expression on line 77 of the legacy encrypt helper is redacted, so its exact construction is not shown.",
+    "Contents of passwordhash.php (PasswordHash class) and the behaviour of tep_not_null and tep_rand are not shown.",
+    "Which database tables or columns store the password hashes is not shown.",
+    "The child summary mentions use by account creation, login, password change/reset and PayPal Express checkout, but no citation for those call sites was provided."
+   ],
+   "dropped": [],
+   "node": "Dir:storefront:includes",
+   "level": "module",
+   "name": "storefront/includes",
+   "cite": null,
+   "children": [
+    "File:storefront:includes/functions/password_funcs.php"
+   ],
+   "partial": true,
+   "facts": [],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:21:41+00:00"
+  },
+  "Repo:storefront": {
+   "summary": "Storefront is a PHP online shop exposing customer-facing web pages for account management, address books, product search and a multi-step checkout, backed by a relational database covering customers, carts, catalog categories, currencies, banners and saved payment-provider card tokens. Within the parts summarised in this run, its customer password handling verifies passwords against either modern phpass hashes or a weak legacy salted-MD5 format and is loaded globally by the bootstrap. This is a partial view: most entry points and most of the includes module were outside this run's scope.",
+   "claims": [
+    {
+     "text": "The repo exposes customer account pages such as account editing as web entry points.",
+     "cite": "[storefront/account_edit.php:L1-L217]"
+    },
+    {
+     "text": "Checkout is handled by a series of entry pages, including shipping selection.",
+     "cite": "[storefront/checkout_shipping.php:L1-L372]"
+    },
+    {
+     "text": "The shopping cart reads saved customer baskets from the database.",
+     "cite": "[storefront/includes/classes/shopping_cart.php:L30-L30]"
+    },
+    {
+     "text": "Saved payment cards are read from provider-specific token tables, e.g. Stripe tokens.",
+     "cite": "[storefront/ext/modules/content/account/stripe/cards.php:L46-L46]"
+    },
+    {
+     "text": "Password checks route legacy 'hash:salt' values to an MD5 check and all others to the phpass checker.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L16-L32]"
+    },
+    {
+     "text": "The legacy check accepts a password when the MD5 of salt plus password matches, a weak scheme the migration should plan to rehash or retire.",
+     "cite": "[storefront/includes/functions/password_funcs.php:L44-L46]"
+    }
+   ],
+   "unknowns": [
+    "42 further entry points were listed without evidence; their purposes are not shown.",
+    "Only password_funcs.php under storefront/includes was summarised; the rest of the includes module and other directories (e.g. ext/) were outside this run's scope.",
+    "Table writes, and table reads beyond those listed, are not shown.",
+    "The redacted hash expression in the legacy encrypt helper and the contents of the PasswordHash class are not shown.",
+    "External systems such as payment gateways (PayPal, Stripe, Braintree, Sage Pay) are implied only by table and file names; how they are called is unknown."
+   ],
+   "dropped": [],
+   "node": "Repo:storefront",
+   "level": "repo",
+   "name": "storefront",
+   "cite": null,
+   "children": [
+    "Dir:storefront:includes"
+   ],
+   "partial": true,
+   "facts": [
+    {
+     "text": "entry point ANY /account.php",
+     "cite": "[storefront/account.php:L1-L47]"
+    },
+    {
+     "text": "entry point ANY /account_edit.php",
+     "cite": "[storefront/account_edit.php:L1-L217]"
+    },
+    {
+     "text": "entry point ANY /account_history.php",
+     "cite": "[storefront/account_history.php:L1-L96]"
+    },
+    {
+     "text": "entry point ANY /account_history_info.php",
+     "cite": "[storefront/account_history_info.php:L1-L194]"
+    },
+    {
+     "text": "entry point ANY /account_newsletters.php",
+     "cite": "[storefront/account_newsletters.php:L1-L79]"
+    },
+    {
+     "text": "entry point ANY /account_notifications.php",
+     "cite": "[storefront/account_notifications.php:L1-L165]"
+    },
+    {
+     "text": "entry point ANY /account_password.php",
+     "cite": "[storefront/account_password.php:L1-L113]"
+    },
+    {
+     "text": "entry point ANY /address_book.php",
+     "cite": "[storefront/address_book.php:L1-L97]"
+    },
+    {
+     "text": "entry point ANY /address_book_process.php",
+     "cite": "[storefront/address_book_process.php:L1-L336]"
+    },
+    {
+     "text": "entry point ANY /advanced_search.php",
+     "cite": "[storefront/advanced_search.php:L1-L191]"
+    },
+    {
+     "text": "entry point ANY /advanced_search_result.php",
+     "cite": "[storefront/advanced_search_result.php:L1-L327]"
+    },
+    {
+     "text": "entry point ANY /checkout_confirmation.php",
+     "cite": "[storefront/checkout_confirmation.php:L1-L322]"
+    },
+    {
+     "text": "entry point ANY /checkout_payment.php",
+     "cite": "[storefront/checkout_payment.php:L1-L297]"
+    },
+    {
+     "text": "entry point ANY /checkout_payment_address.php",
+     "cite": "[storefront/checkout_payment_address.php:L1-L387]"
+    },
+    {
+     "text": "entry point ANY /checkout_shipping.php",
+     "cite": "[storefront/checkout_shipping.php:L1-L372]"
+    },
+    {
+     "text": "... 42 more entry points",
+     "cite": null
+    },
+    {
+     "text": "reads table action_recorder",
+     "cite": "[storefront/includes/modules/action_recorder/ar_admin_login.php:L37-L37]"
+    },
+    {
+     "text": "reads table address_book",
+     "cite": "[storefront/address_book.php:L58-L58]"
+    },
+    {
+     "text": "reads table address_format",
+     "cite": "[storefront/includes/functions/general.php:L452-L452]"
+    },
+    {
+     "text": "reads table banners",
+     "cite": "[storefront/includes/functions/banner.php:L28-L28]"
+    },
+    {
+     "text": "reads table banners_history",
+     "cite": "[storefront/includes/functions/banner.php:L41-L41]"
+    },
+    {
+     "text": "reads table categories",
+     "cite": "[storefront/includes/functions/general.php:L233-L233]"
+    },
+    {
+     "text": "reads table categories_description",
+     "cite": "[storefront/includes/application_top.php:L465-L465]"
+    },
+    {
+     "text": "reads table configuration",
+     "cite": "[storefront/includes/application_top.php:L69-L69]"
+    },
+    {
+     "text": "reads table counter",
+     "cite": "[storefront/includes/counter.php:L13-L13]"
+    },
+    {
+     "text": "reads table countries",
+     "cite": "[storefront/ext/modules/payment/paypal/express.php:L118-L118]"
+    },
+    {
+     "text": "reads table currencies",
+     "cite": "[storefront/includes/classes/currencies.php:L22-L22]"
+    },
+    {
+     "text": "reads table customers",
+     "cite": "[storefront/account_edit.php:L74-L74]"
+    },
+    {
+     "text": "reads table customers_basket",
+     "cite": "[storefront/includes/classes/shopping_cart.php:L30-L30]"
+    },
+    {
+     "text": "reads table customers_basket_attributes",
+     "cite": "[storefront/includes/classes/shopping_cart.php:L52-L52]"
+    },
+    {
+     "text": "reads table customers_braintree_tokens",
+     "cite": "[storefront/ext/modules/content/account/braintree/cards.php:L46-L46]"
+    },
+    {
+     "text": "reads table customers_info",
+     "cite": "[storefront/account_notifications.php:L23-L23]"
+    },
+    {
+     "text": "reads table customers_sagepay_tokens",
+     "cite": "[storefront/ext/modules/content/account/sage_pay/cards.php:L46-L46]"
+    },
+    {
+     "text": "reads table customers_stripe_tokens",
+     "cite": "[storefront/ext/modules/content/account/stripe/cards.php:L46-L46]"
+    },
+    {
+     "text": "reads table geo_zones",
+     "cite": "[storefront/includes/functions/general.php:L343-L343]"
+    },
+    {
+     "text": "reads table languages",
+     "cite": "[storefront/includes/classes/language.php:L59-L59]"
+    }
+   ],
+   "injection_lines": [],
+   "redactions": 0,
+   "model": "claude-opus-5-5",
+   "prompt_version": "summary-v1",
+   "created": "2026-12-07T07:21:51+00:00"
+  }
+ }
+}
