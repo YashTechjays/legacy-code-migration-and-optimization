@@ -32,6 +32,7 @@ from lma.paths.f2_razor.inventory import Inventory, html_inventory, missing
 from lma.uiport.routes import RouteMap, shape
 
 PORT = 5080
+HOSTNAME = "lma-render"  # same machine name on every run (pages that print it compare equal)
 LIMITS = ["--memory", "2g", "--cpus", "2", "--pids-limit", "512"]
 _COPY_SKIP = {"obj", ".git", ".vs", "node_modules", "TestResults", ".lma"}
 _ATTR_IN_QUERY = re.compile(r"(?:^|&(?:amp;)?)(?:class|style)=", re.IGNORECASE)
@@ -47,6 +48,7 @@ class PageCheck:
     missing: list[dict[str, Any]] = field(default_factory=list)
     error: str = ""
     bytes: int = 0
+    renderer: str = ""  # "blazor" when the response came from a Razor component
 
 
 @dataclass
@@ -61,6 +63,7 @@ class RenderResult:
     settings: list[str] = field(default_factory=list)
     log_tail: str = ""
     seconds: float = 0.0
+    bodies: dict[str, tuple[int, str]] = field(default_factory=dict, repr=False)
 
     @property
     def ok(self) -> bool:
@@ -99,6 +102,7 @@ class RenderResult:
 
     def as_dict(self) -> dict[str, Any]:
         d = asdict(self)
+        d.pop("bodies", None)
         d["ok"] = self.ok
         d["failures"] = self.failures()
         return d
@@ -154,11 +158,17 @@ class RenderCheck:
         max_pages: int = 40,
         per_shape: int = 2,
         start_timeout_s: int = 120,
+        name_prefix: str = "lma-f2",
+        require_header: str | None = None,
     ) -> None:
         self.image = image
         self.max_pages = max_pages
         self.per_shape = per_shape
         self.start_timeout_s = start_timeout_s
+        self.name_prefix = name_prefix
+        # a header every mapped page must carry (Blazor: the page came from a component,
+        # not from an MVC view behind it)
+        self.require_header = require_header
 
     def available(self) -> str | None:
         if shutil.which("docker") is None:
@@ -183,14 +193,24 @@ class RenderCheck:
             errors="replace",
         )
 
+    def _get(self, name: str, url: str) -> tuple[int, dict[str, str], str]:
+        """(status, lower-case headers, body) of one GET from inside the container."""
+        target = f"http://127.0.0.1:{PORT}{url}"
+        out = self._docker(["exec", name, "curl", "-s", "-i", "--max-time", "30", target], 45)
+        head, _, rest = out.stdout.replace("\r\n", "\n").partition("\n\n")
+        first = head.split("\n", 1)[0].split()
+        status = int(first[1]) if len(first) > 1 and first[1].isdigit() else 0
+        headers = {}
+        for h in head.split("\n")[1:]:
+            k, sep, v = h.partition(":")
+            if sep:
+                headers[k.strip().lower()] = v.strip()
+        return status, headers, rest
+
     def _curl(self, name: str, url: str, body: bool = True) -> tuple[int, str]:
         target = f"http://127.0.0.1:{PORT}{url}"
         if body:
-            out = self._docker(["exec", name, "curl", "-s", "-i", "--max-time", "30", target], 45)
-            text = out.stdout
-            head, _, rest = text.replace("\r\n", "\n").partition("\n\n")
-            first = head.split("\n", 1)[0].split()
-            status = int(first[1]) if len(first) > 1 and first[1].isdigit() else 0
+            status, _, rest = self._get(name, url)
             return status, rest
         out = self._docker(
             ["exec", name, "curl", "-s", "-o", "/dev/null", "-w", "%{http_code}",
@@ -231,16 +251,8 @@ class RenderCheck:
         )
         rdll = app / dll.relative_to(project_root)
         res = RenderResult(True, settings=apply_settings(app, rdll, settings or {}))
-        name = f"lma-f2-{uuid.uuid4().hex[:10]}"
-        start = self._docker(
-            ["run", "-d", "--name", name, "--pull", "never", "--network", "none", *LIMITS,
-             "-v", f"{app.resolve()}:/app", "-w", "/app",
-             "-e", f"ASPNETCORE_URLS=http://127.0.0.1:{PORT}",
-             "-e", "ASPNETCORE_ENVIRONMENT=Production",
-             "-e", "DOTNET_CLI_TELEMETRY_OPTOUT=1", "-e", "DOTNET_NOLOGO=1",
-             "--entrypoint", "dotnet", self.image, rdll.relative_to(app).as_posix()],
-            120,
-        )  # fmt: skip
+        name = f"{self.name_prefix}-{uuid.uuid4().hex[:10]}"
+        start = self._start(name, app, rdll)
         if start.returncode != 0:
             res.reason = f"docker run failed: {start.stderr.strip()[:300]}"
             res.ran = False
@@ -267,6 +279,58 @@ class RenderCheck:
         )
         res.seconds = round(time.monotonic() - t0, 1)
         return res
+
+    def _start(self, name: str, app: Path, rdll: Path) -> subprocess.CompletedProcess[str]:
+        return self._docker(
+            ["run", "-d", "--name", name, "--hostname", HOSTNAME, "--pull", "never",
+             "--network", "none", *LIMITS,
+             "-v", f"{app.resolve()}:/app", "-w", "/app",
+             "-e", f"ASPNETCORE_URLS=http://127.0.0.1:{PORT}",
+             "-e", "ASPNETCORE_ENVIRONMENT=Production",
+             "-e", "DOTNET_CLI_TELEMETRY_OPTOUT=1", "-e", "DOTNET_NOLOGO=1",
+             "--entrypoint", "dotnet", self.image, rdll.relative_to(app).as_posix()],
+            120,
+        )  # fmt: skip
+
+    def snapshot(
+        self,
+        *,
+        app_src: Path,
+        assembly: str,
+        run_dir: Path,
+        urls: list[str],
+        settings: dict[str, str] | None = None,
+    ) -> tuple[dict[str, tuple[int, str]], str]:
+        """GET each URL on another build (the reference): {url: (status, body)}, or ({}, why).
+        The build output is copied to `run_dir`, stand-in settings applied to the copy."""
+        why = self.available()
+        if why:
+            return {}, why
+        dll = find_output(app_src, assembly)
+        if dll is None:
+            return {}, f"no build output {assembly}.dll under {app_src.name}/bin"
+        app = run_dir
+        shutil.rmtree(app, ignore_errors=True)
+        app.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(
+            app_src, app, ignore=lambda _d, names: {n for n in names if n in _COPY_SKIP}
+        )
+        rdll = app / dll.relative_to(app_src)
+        apply_settings(app, rdll, settings or {})
+        name = f"{self.name_prefix}-ref-{uuid.uuid4().hex[:8]}"
+        start = self._start(name, app, rdll)
+        if start.returncode != 0:
+            return {}, f"docker run failed: {start.stderr.strip()[:300]}"
+        out: dict[str, tuple[int, str]] = {}
+        try:
+            if not self._wait(name):
+                return {}, "the reference app did not start"
+            for u in urls:
+                status, _, body = self._get(name, u)
+                out[u] = (status, body)
+        finally:
+            self._docker(["rm", "-f", name], 60)
+        return out, ""
 
     def _wait(self, name: str) -> bool:
         deadline = time.monotonic() + self.start_timeout_s
@@ -302,9 +366,12 @@ class RenderCheck:
             if shapes.get(sh, 0) >= self.per_shape:
                 continue
             shapes[sh] = shapes.get(sh, 0) + 1
-            status, body = self._curl(name, url)
+            status, headers, body = self._get(name, url)
             _, _, view = routes.resolve(url)
             pc = PageCheck(url, status, view, bytes=len(body))
+            if self.require_header and self.require_header in headers:
+                pc.renderer = "blazor"
+            res.bodies[url] = (status, body)
             if status == 200:
                 page = html_inventory(body)
                 if view and view in expected:
@@ -316,6 +383,14 @@ class RenderCheck:
                     for h in page.hrefs
                     if _ATTR_IN_QUERY.search(h.split("#")[0].partition("?")[2])
                 ]
+                if self.require_header and view and not pc.renderer:
+                    pc.missing.append(
+                        {
+                            "kind": "renderer",
+                            "key": "not rendered by a component "
+                            f"(no {self.require_header} header): an MVC view answered",
+                        }
+                    )
                 pc.ok = not pc.missing
                 for href in page.hrefs:
                     u = _local(href)

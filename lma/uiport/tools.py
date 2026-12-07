@@ -10,8 +10,10 @@ from typing import Any
 from lma.gateway.redact import redact
 from lma.migrate.tools import UnitTools
 from lma.uiport.render import RenderResult
+from lma.uiport.structure import StructureResult
 
 RenderFn = Callable[[], RenderResult]
+StructureFn = Callable[[RenderResult], StructureResult]
 
 _STR = {"type": "string"}
 _INT = {"type": "integer"}
@@ -21,6 +23,8 @@ _BOOL = {"type": "boolean"}
 @dataclass
 class UiTools(UnitTools):
     render_fn: RenderFn | None = None
+    # Blazor target: the rendered pages against the Razor-views build of the same pages
+    structure_fn: StructureFn | None = None
     renders: list[dict[str, Any]] = field(default_factory=list)
 
     def t_render(self) -> dict[str, Any]:
@@ -36,6 +40,13 @@ class UiTools(UnitTools):
             "pages": [{"url": p.url, "status": p.status, "view": p.view} for p in r.pages][:40],
             "failures": r.failures()[:30],
         }
+        if self.structure_fn is not None and r.ran and r.started:
+            s = self.structure_fn(r)
+            if s.ran:
+                out["structure_failures"] = s.failures()[:40]
+                out["ok"] = r.ok and s.ok
+            else:
+                out["structure"] = f"not run: {s.reason}"
         if not r.ok:
             out["log_tail"] = redact(r.log_tail[-2500:]).text
         return out
@@ -43,17 +54,22 @@ class UiTools(UnitTools):
 
 def ui_tool_specs(
     base: list[tuple[str, str, dict[str, Any], list[str]]],
+    *,
+    structure: bool = False,
 ) -> list[tuple[str, str, dict[str, Any], list[str]]]:
-    """The Mode A tool specs without run_tests, plus render."""
+    """The Mode A tool specs without run_tests, plus render. `structure`: the Blazor
+    target, whose render also compares each page with the Razor-views build."""
     specs = [t for t in base if t[0] != "run_tests"]
-    specs.append(
-        (
-            "render",
-            "Build, run the app in Docker with stand-in data, request each page; returns "
-            "HTTP status per page and failures (5xx, missing fields / links / buttons "
-            "compared with the legacy view, assets not served).",
-            {},
-            [],
-        )
+    text = (
+        "Build, run the app in Docker with stand-in data, request each page; returns "
+        "HTTP status per page and failures (5xx, missing fields / links / buttons "
+        "compared with the legacy view, assets not served)."
     )
+    if structure:
+        text += (
+            " Also structure_failures: per page, the HTML elements / text / attributes that "
+            "differ from the Razor-views build of the same URL (missing = only there, "
+            "extra = only in your page)."
+        )
+    specs.append(("render", text, {}, []))
     return specs

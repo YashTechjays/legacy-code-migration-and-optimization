@@ -1,0 +1,4 @@
+positive: 5 page(s) identical to the Razor-views build
+negative control 1 (dropped field): ["/Home/Contact (Shop.Mvc/Views/Home/Contact.cshtml): missing or wrong: field 'Email'"] ['/Home/Contact: missing: html>body>form>div>input  <input class="form-control" data-val="true" data-val-required="The Email field is required." id="Email" name="Email" placeholder="you@example.com" type="text" value="">']
+negative control 2 (wrong route): ['/Home/Contact: HTTP 500 '] ['/Home/Contact: HTTP 500 (Razor views: 200)', '/Home/Contact: missing: html  <html>']
+1 passed in 72.47s (0:01:12)

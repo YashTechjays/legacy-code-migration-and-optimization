@@ -31,8 +31,10 @@ from lma.migrate.workspace import (
 )
 
 
-def ui_root(manifest: Manifest, spec: RepoSpec) -> Path:
-    return (manifest.workspace_root / manifest.project / "ui" / spec.name).resolve()
+def ui_root(manifest: Manifest, spec: RepoSpec, area: str = "ui") -> Path:
+    """`area`: "ui" for the Razor-views target, "ui-blazor" for the Blazor target (its own
+    mirror, so the two F2 targets never share a migration branch)."""
+    return (manifest.workspace_root / manifest.project / area / spec.name).resolve()
 
 
 def mode_a_mirror(manifest: Manifest, spec: RepoSpec) -> Path | None:
@@ -40,9 +42,11 @@ def mode_a_mirror(manifest: Manifest, spec: RepoSpec) -> Path | None:
     return m if (m / ".git").exists() else None
 
 
-def open_ui_workspace(manifest: Manifest, spec: RepoSpec) -> tuple[MigrationWorkspace, str]:
+def open_ui_workspace(
+    manifest: Manifest, spec: RepoSpec, area: str = "ui"
+) -> tuple[MigrationWorkspace, str]:
     """(workspace, base) where base says where `lma/migration` started from."""
-    root = ui_root(manifest, spec)
+    root = ui_root(manifest, spec, area)
     subdir = spec.source.subdir if isinstance(spec.source, GitSource) else None
     mirror = root / "mirror"
     if (mirror / ".git").exists():

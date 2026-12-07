@@ -41,6 +41,12 @@ class Action:
     required: list[str] = field(default_factory=list)
     views: list[str] = field(default_factory=list)  # names returned
     child_only: bool = False
+    alias: str | None = None  # [ActionName("...")]
+    raw_params: str = ""  # the parameter list as written (attributes included)
+
+    @property
+    def action_name(self) -> str:
+        return self.alias or self.name
 
     @property
     def seedable(self) -> bool:
@@ -123,7 +129,11 @@ def _body(text: str, pos: int) -> str:
     return text[o:]
 
 
-def scan_controllers(repo: Path, cs_files: list[str]) -> list[Action]:
+_ACTION_NAME = re.compile(r"\bActionName\s*\(\s*\"(\w+)\"")
+
+
+def scan_controllers(repo: Path, cs_files: list[str], all_actions: bool = False) -> list[Action]:
+    """Controller actions that render a view (all public actions with `all_actions`)."""
     out: list[Action] = []
     for f in cs_files:
         try:
@@ -143,8 +153,9 @@ def scan_controllers(repo: Path, cs_files: list[str]) -> list[Action]:
                 names, required = _params(m.group(4))
                 body = _body(text, m.end())
                 views = _VIEW_CALL.findall(body)
-                if not views and not _ANY_VIEW.search(body):
+                if not views and not _ANY_VIEW.search(body) and not all_actions:
                     continue  # redirects / files / JSON only
+                alias = _ACTION_NAME.search(attrs)
                 out.append(
                     Action(
                         cm.group(1),
@@ -154,8 +165,10 @@ def scan_controllers(repo: Path, cs_files: list[str]) -> list[Action]:
                         http,
                         names,
                         required,
-                        views or [m.group(3)],
+                        views or ([m.group(3)] if _ANY_VIEW.search(body) else []),
                         "ChildActionOnly" in attrs,
+                        alias.group(1) if alias else None,
+                        m.group(4),
                     )
                 )
     return out

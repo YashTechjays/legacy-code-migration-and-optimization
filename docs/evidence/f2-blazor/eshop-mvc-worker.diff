@@ -1,0 +1,46 @@
+diff --git a/eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Layout/MainLayout.razor b/eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Layout/MainLayout.razor
+index 649632b..a2159f1 100644
+--- a/eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Layout/MainLayout.razor
++++ b/eShopLegacyMVCSolution/src/eShopLegacyMVC/Components/Layout/MainLayout.razor
+@@ -25,7 +25,7 @@
+                 <section class="col-sm-6">
+                     <img class="esh-app-footer-text hidden-xs" src="/images/main_footer_text.png" width="335" height="26" alt="footer text image" />
+                     <br />
+-                    @{ var sessionInfo = new HtmlString($"{HttpContext.Session["MachineName"]}, {HttpContext.Session["SessionStartTime"]}");}
++                    @{ var sessionInfo = new HtmlString($"{HttpContext.Session.GetString("MachineName")}, {HttpContext.Session.GetString("SessionStartTime")}");}
+                     <small>@H(sessionInfo)</small>
+                 </section>
+                 
+diff --git a/eShopLegacyMVCSolution/src/eShopLegacyMVC/Global.asax.cs b/eShopLegacyMVCSolution/src/eShopLegacyMVC/Global.asax.cs
+index 881c46f..8ff5e06 100644
+--- a/eShopLegacyMVCSolution/src/eShopLegacyMVC/Global.asax.cs
++++ b/eShopLegacyMVCSolution/src/eShopLegacyMVC/Global.asax.cs
+@@ -67,6 +67,8 @@ namespace eShopLegacyMVC
+             services.AddHttpContextAccessor();
+             services.AddDistributedMemoryCache();
+             services.AddSession();
++            // Blazor Web App, static server-side rendering only (pages under Components/Pages)
++            services.AddRazorComponents();
+             services.AddApplicationInsightsTelemetry();
+             services.AddWebOptimizer(BundleConfig.RegisterBundles);
+ 
+@@ -116,6 +118,10 @@ namespace eShopLegacyMVC
+                 await next();
+             });
+ 
++            app.UseAntiforgery();
++            // the page's controller/action as route values before the layout renders (ambient values for links)
++            eShopLegacyMVC.Components.Lma.LmaMvcApplicationBuilderExtensions.UseLmaActionRoutes(app);
++
+             app.MapGet("/favicon.ico", () => Results.File(Path.Combine(ContentRootPath, "favicon.ico"), "image/x-icon"));
+ 
+             Application_Start();
+@@ -129,6 +135,8 @@ namespace eShopLegacyMVC
+             // FilterConfig.RegisterGlobalFilters and BundleConfig.RegisterBundles run in ConfigureServices,
+             // ASP.NET Core requires filters and bundles to be registered before the host is built.
+             RouteConfig.RegisterRoutes(app);
++            // the Blazor pages that replace the MVC views (static SSR, no interactive render mode)
++            app.MapRazorComponents<eShopLegacyMVC.Components.App>();
+             ConfigDataBase();
+         }
+ 

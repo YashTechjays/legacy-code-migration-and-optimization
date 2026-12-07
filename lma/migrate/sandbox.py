@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import time
+import uuid
 import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -149,9 +150,13 @@ def parse_trx(path: Path) -> list[TestCaseResult]:
 
 
 class DotnetSandbox:
-    def __init__(self, image: str = SDK_IMAGE, timeout_s: int = 900) -> None:
+    def __init__(
+        self, image: str = SDK_IMAGE, timeout_s: int = 900, name_prefix: str | None = None
+    ) -> None:
         self.image = image
         self.timeout_s = timeout_s
+        # containers are anonymous unless a prefix is given (then <prefix>-<random>)
+        self.name_prefix = name_prefix
 
     def available(self) -> str | None:
         """None if usable, else why not."""
@@ -174,6 +179,11 @@ class DotnetSandbox:
             "docker",
             "run",
             "--rm",
+            *(
+                ["--name", f"{self.name_prefix}-{uuid.uuid4().hex[:10]}"]
+                if self.name_prefix
+                else []
+            ),
             "--pull",
             "never",
             *LIMITS,
