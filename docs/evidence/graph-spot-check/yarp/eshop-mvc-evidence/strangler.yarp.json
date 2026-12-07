@@ -1,0 +1,195 @@
+{
+  "ReverseProxy": {
+    "Routes": {
+      "legacy-000-root": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+          "lma.status": "compiles",
+          "lma.kind": "mvc",
+          "lma.handlers": "eShopLegacyMVC.Controllers.CatalogController::Index",
+          "lma.evidence": "src/eShopLegacyMVC/Controllers/CatalogController.cs:22",
+          "lma.flags": ""
+        }
+      },
+      "legacy-001-api-brands-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/api/Brands/{id?}",
+          "Methods": [
+            "DELETE"
+          ]
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+          "lma.status": "compiles",
+          "lma.kind": "webapi",
+          "lma.handlers": "eShopLegacyMVC.Controllers.WebApi.BrandsController::Delete",
+          "lma.evidence": "src/eShopLegacyMVC/Controllers/WebApi/BrandsController.cs:38",
+          "lma.flags": ""
+        }
+      },
+      "legacy-002-api-brands-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/api/Brands/{id?}",
+          "Methods": [
+            "GET"
+          ]
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+          "lma.status": "compiles",
+          "lma.kind": "webapi",
+          "lma.handlers": "eShopLegacyMVC.Controllers.WebApi.BrandsController::Get",
+          "lma.evidence": "src/eShopLegacyMVC/Controllers/WebApi/BrandsController.cs:22",
+          "lma.flags": ""
+        }
+      },
+      "legacy-003-api-files-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/api/Files/{id?}",
+          "Methods": [
+            "GET"
+          ]
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+          "lma.status": "compiles",
+          "lma.kind": "webapi",
+          "lma.handlers": "eShopLegacyMVC.Controllers.WebApi.FilesController::Get",
+          "lma.evidence": "src/eShopLegacyMVC/Controllers/WebApi/FilesController.cs:21",
+          "lma.flags": ""
+        }
+      },
+      "legacy-004-catalog": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+          "lma.status": "compiles",
+          "lma.kind": "mvc",
+          "lma.handlers": "eShopLegacyMVC.Controllers.CatalogController::Index",
+          "lma.evidence": "src/eShopLegacyMVC/Controllers/CatalogController.cs:22",
+          "lma.flags": ""
+        }
+      },
+      "legacy-005-catalog-create-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog/Create/{id?}"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+          "lma.status": "compiles",
+          "lma.kind": "mvc",
+          "lma.handlers": "eShopLegacyMVC.Controllers.CatalogController::Create",
+          "lma.evidence": "src/eShopLegacyMVC/Controllers/CatalogController.cs:49",
+          "lma.flags": ""
+        }
+      },
+      "legacy-006-catalog-delete-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog/Delete/{id?}"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+          "lma.status": "compiles",
+          "lma.kind": "mvc",
+          "lma.handlers": "eShopLegacyMVC.Controllers.CatalogController::Delete, eShopLegacyMVC.Controllers.CatalogController::DeleteConfirmed",
+          "lma.evidence": "src/eShopLegacyMVC/Controllers/CatalogController.cs:114, src/eShopLegacyMVC/Controllers/CatalogController.cs:132",
+          "lma.flags": ""
+        }
+      },
+      "legacy-007-catalog-details-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog/Details/{id?}"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+          "lma.status": "compiles",
+          "lma.kind": "mvc",
+          "lma.handlers": "eShopLegacyMVC.Controllers.CatalogController::Details",
+          "lma.evidence": "src/eShopLegacyMVC/Controllers/CatalogController.cs:31",
+          "lma.flags": ""
+        }
+      },
+      "legacy-008-catalog-edit-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog/Edit/{id?}"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+          "lma.status": "compiles",
+          "lma.kind": "mvc",
+          "lma.handlers": "eShopLegacyMVC.Controllers.CatalogController::Edit",
+          "lma.evidence": "src/eShopLegacyMVC/Controllers/CatalogController.cs:77",
+          "lma.flags": ""
+        }
+      },
+      "legacy-009-catalog-index-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog/Index/{id?}"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+          "lma.status": "compiles",
+          "lma.kind": "mvc",
+          "lma.handlers": "eShopLegacyMVC.Controllers.CatalogController::Index",
+          "lma.evidence": "src/eShopLegacyMVC/Controllers/CatalogController.cs:22",
+          "lma.flags": ""
+        }
+      },
+      "legacy-010-items-catalogitemid-int-pic": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/items/{catalogItemId:int}/pic",
+          "Methods": [
+            "GET"
+          ]
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+          "lma.status": "compiles",
+          "lma.kind": "attribute",
+          "lma.handlers": "eShopLegacyMVC.Controllers.PicController::Index",
+          "lma.evidence": "src/eShopLegacyMVC/Controllers/PicController.cs:23",
+          "lma.flags": ""
+        }
+      },
+      "legacy-fallback": {
+        "ClusterId": "legacy",
+        "Order": 100000,
+        "Match": {
+          "Path": "/{**catch-all}"
+        }
+      }
+    },
+    "Clusters": {
+      "legacy": {
+        "Destinations": {
+          "legacy": {
+            "Address": "http://legacy.internal/"
+          }
+        }
+      },
+      "migrated": {
+        "Destinations": {
+          "migrated": {
+            "Address": "http://migrated.internal/"
+          }
+        }
+      }
+    }
+  }
+}

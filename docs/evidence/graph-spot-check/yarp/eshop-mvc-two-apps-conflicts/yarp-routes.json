@@ -1,0 +1,480 @@
+{
+ "repo": "eshop-mvc",
+ "units": [
+  {
+   "unit": "eShopPorted/eShopPorted.csproj",
+   "name": "eShopPorted",
+   "type": "library",
+   "status": "compiles",
+   "registrations": [
+    {
+     "kind": "mvc",
+     "path": "eShopPorted/Startup.cs",
+     "line": 64,
+     "name": "default",
+     "template": "{controller=Catalog}/{action=Index}/{id?}",
+     "defaults": {},
+     "constraints": {},
+     "page": "",
+     "area": "",
+     "problems": []
+    }
+   ]
+  },
+  {
+   "unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+   "name": "eShopLegacyMVC",
+   "type": "mvc",
+   "status": "compiles",
+   "registrations": [
+    {
+     "kind": "ignore",
+     "path": "src/eShopLegacyMVC/App_Start/RouteConfig.cs",
+     "line": 11,
+     "name": "",
+     "template": "{resource}.axd/{*pathInfo}",
+     "defaults": {},
+     "constraints": {},
+     "page": "",
+     "area": "",
+     "problems": []
+    },
+    {
+     "kind": "mvc",
+     "path": "src/eShopLegacyMVC/App_Start/RouteConfig.cs",
+     "line": 13,
+     "name": "Default",
+     "template": "{controller}/{action}/{id}",
+     "defaults": {
+      "controller": "Catalog",
+      "action": "Index",
+      "id": "<optional>"
+     },
+     "constraints": {},
+     "page": "",
+     "area": "",
+     "problems": []
+    },
+    {
+     "kind": "api",
+     "path": "src/eShopLegacyMVC/App_Start/WebApiConfig.cs",
+     "line": 12,
+     "name": "DefaultApi",
+     "template": "api/{controller}/{id}",
+     "defaults": {
+      "id": "<optional>"
+     },
+     "constraints": {},
+     "page": "",
+     "area": "",
+     "problems": []
+    }
+   ]
+  }
+ ],
+ "skipped_endpoints": {},
+ "handlers": 24,
+ "routes": [
+  {
+   "path": "/",
+   "methods": [],
+   "unit": "eShopPorted/eShopPorted.csproj",
+   "cluster": "legacy",
+   "status": "assumed verified (preview; evidence says: compiles)",
+   "kind": "mvc",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.CatalogController::Index",
+    "Function:eshop-mvc:eShopPorted.Controllers.CatalogController::Index"
+   ],
+   "evidence": [
+    "eShopPorted/Controllers/CatalogController.cs:23",
+    "src/eShopLegacyMVC/Controllers/CatalogController.cs:22"
+   ],
+   "notes": [
+    "conventional route 'Default' ({controller}/{action}/{id})",
+    "conventional route 'default' ({controller=Catalog}/{action=Index}/{id?})",
+    "kept on legacy until a person resolves the flag"
+   ],
+   "flags": [
+    "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+   ]
+  },
+  {
+   "path": "/api/Brands",
+   "methods": [],
+   "unit": "eShopPorted/eShopPorted.csproj",
+   "cluster": "migrated",
+   "status": "assumed verified (preview; evidence says: compiles)",
+   "kind": "attribute",
+   "handlers": [
+    "Function:eshop-mvc:eShopPorted.Controllers.BrandsController::Index"
+   ],
+   "evidence": [
+    "eShopPorted/Controllers/Api/BrandsController.cs:18"
+   ],
+   "notes": [],
+   "flags": [
+    "overlaps /api/Brands/{id?} (legacy): YARP picks by route precedence (literal beats parameter), legacy by registration order; a person checks",
+    "overlaps /api/Brands/{id?} (legacy): YARP picks by route precedence (literal beats parameter), legacy by registration order; a person checks"
+   ]
+  },
+  {
+   "path": "/api/Brands/{id?}",
+   "methods": [
+    "DELETE"
+   ],
+   "unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+   "cluster": "legacy",
+   "status": "compiles",
+   "kind": "webapi",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.WebApi.BrandsController::Delete"
+   ],
+   "evidence": [
+    "src/eShopLegacyMVC/Controllers/WebApi/BrandsController.cs:38"
+   ],
+   "notes": [
+    "conventional route 'DefaultApi' (api/{controller}/{id})"
+   ],
+   "flags": [
+    "overlaps /api/Brands (migrated): YARP picks by route precedence (literal beats parameter), legacy by registration order; a person checks",
+    "overlaps /api/Brands/{id} (migrated): YARP picks by route precedence (literal beats parameter), legacy by registration order; a person checks"
+   ]
+  },
+  {
+   "path": "/api/Brands/{id?}",
+   "methods": [
+    "GET"
+   ],
+   "unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+   "cluster": "legacy",
+   "status": "compiles",
+   "kind": "webapi",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.WebApi.BrandsController::Get"
+   ],
+   "evidence": [
+    "src/eShopLegacyMVC/Controllers/WebApi/BrandsController.cs:22"
+   ],
+   "notes": [
+    "conventional route 'DefaultApi' (api/{controller}/{id})"
+   ],
+   "flags": [
+    "overlaps /api/Brands (migrated): YARP picks by route precedence (literal beats parameter), legacy by registration order; a person checks"
+   ]
+  },
+  {
+   "path": "/api/Brands/{id}",
+   "methods": [
+    "DELETE"
+   ],
+   "unit": "eShopPorted/eShopPorted.csproj",
+   "cluster": "migrated",
+   "status": "assumed verified (preview; evidence says: compiles)",
+   "kind": "attribute",
+   "handlers": [
+    "Function:eshop-mvc:eShopPorted.Controllers.BrandsController::Delete"
+   ],
+   "evidence": [
+    "eShopPorted/Controllers/Api/BrandsController.cs:24"
+   ],
+   "notes": [],
+   "flags": [
+    "overlaps /api/Brands/{id?} (legacy): YARP picks by route precedence (literal beats parameter), legacy by registration order; a person checks"
+   ]
+  },
+  {
+   "path": "/api/Files",
+   "methods": [],
+   "unit": "eShopPorted/eShopPorted.csproj",
+   "cluster": "migrated",
+   "status": "assumed verified (preview; evidence says: compiles)",
+   "kind": "attribute",
+   "handlers": [
+    "Function:eshop-mvc:eShopPorted.Controllers.FilesController::Index"
+   ],
+   "evidence": [
+    "eShopPorted/Controllers/Api/FilesController.cs:20"
+   ],
+   "notes": [],
+   "flags": [
+    "overlaps /api/Files/{id?} (legacy): YARP picks by route precedence (literal beats parameter), legacy by registration order; a person checks"
+   ]
+  },
+  {
+   "path": "/api/Files/{id?}",
+   "methods": [
+    "GET"
+   ],
+   "unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+   "cluster": "legacy",
+   "status": "compiles",
+   "kind": "webapi",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.WebApi.FilesController::Get"
+   ],
+   "evidence": [
+    "src/eShopLegacyMVC/Controllers/WebApi/FilesController.cs:21"
+   ],
+   "notes": [
+    "conventional route 'DefaultApi' (api/{controller}/{id})"
+   ],
+   "flags": [
+    "overlaps /api/Files (migrated): YARP picks by route precedence (literal beats parameter), legacy by registration order; a person checks"
+   ]
+  },
+  {
+   "path": "/Catalog",
+   "methods": [],
+   "unit": "eShopPorted/eShopPorted.csproj",
+   "cluster": "legacy",
+   "status": "assumed verified (preview; evidence says: compiles)",
+   "kind": "mvc",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.CatalogController::Index",
+    "Function:eshop-mvc:eShopPorted.Controllers.CatalogController::Index"
+   ],
+   "evidence": [
+    "eShopPorted/Controllers/CatalogController.cs:23",
+    "src/eShopLegacyMVC/Controllers/CatalogController.cs:22"
+   ],
+   "notes": [
+    "conventional route 'Default' ({controller}/{action}/{id})",
+    "conventional route 'default' ({controller=Catalog}/{action=Index}/{id?})",
+    "kept on legacy until a person resolves the flag"
+   ],
+   "flags": [
+    "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+   ]
+  },
+  {
+   "path": "/Catalog/Create/{id?}",
+   "methods": [],
+   "unit": "eShopPorted/eShopPorted.csproj",
+   "cluster": "legacy",
+   "status": "assumed verified (preview; evidence says: compiles)",
+   "kind": "mvc",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.CatalogController::Create",
+    "Function:eshop-mvc:eShopPorted.Controllers.CatalogController::Create"
+   ],
+   "evidence": [
+    "eShopPorted/Controllers/CatalogController.cs:50",
+    "src/eShopLegacyMVC/Controllers/CatalogController.cs:49"
+   ],
+   "notes": [
+    "conventional route 'Default' ({controller}/{action}/{id})",
+    "conventional route 'default' ({controller=Catalog}/{action=Index}/{id?})",
+    "kept on legacy until a person resolves the flag"
+   ],
+   "flags": [
+    "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+   ]
+  },
+  {
+   "path": "/Catalog/Create/{id?}",
+   "methods": [
+    "POST"
+   ],
+   "unit": "eShopPorted/eShopPorted.csproj",
+   "cluster": "legacy",
+   "status": "assumed verified (preview; evidence says: compiles)",
+   "kind": "mvc",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.CatalogController::Create",
+    "Function:eshop-mvc:eShopPorted.Controllers.CatalogController::Create"
+   ],
+   "evidence": [
+    "eShopPorted/Controllers/CatalogController.cs:50",
+    "src/eShopLegacyMVC/Controllers/CatalogController.cs:49"
+   ],
+   "notes": [
+    "conventional route 'Default' ({controller}/{action}/{id})",
+    "conventional route 'default' ({controller=Catalog}/{action=Index}/{id?})",
+    "kept on legacy until a person resolves the flag"
+   ],
+   "flags": [
+    "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+   ]
+  },
+  {
+   "path": "/Catalog/Delete/{id?}",
+   "methods": [],
+   "unit": "eShopPorted/eShopPorted.csproj",
+   "cluster": "legacy",
+   "status": "assumed verified (preview; evidence says: compiles)",
+   "kind": "mvc",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.CatalogController::Delete",
+    "Function:eshop-mvc:eShopPorted.Controllers.CatalogController::Delete"
+   ],
+   "evidence": [
+    "eShopPorted/Controllers/CatalogController.cs:115",
+    "src/eShopLegacyMVC/Controllers/CatalogController.cs:114"
+   ],
+   "notes": [
+    "conventional route 'Default' ({controller}/{action}/{id})",
+    "conventional route 'default' ({controller=Catalog}/{action=Index}/{id?})",
+    "kept on legacy until a person resolves the flag"
+   ],
+   "flags": [
+    "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+   ]
+  },
+  {
+   "path": "/Catalog/Delete/{id?}",
+   "methods": [
+    "POST"
+   ],
+   "unit": "eShopPorted/eShopPorted.csproj",
+   "cluster": "legacy",
+   "status": "assumed verified (preview; evidence says: compiles)",
+   "kind": "mvc",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.CatalogController::DeleteConfirmed",
+    "Function:eshop-mvc:eShopPorted.Controllers.CatalogController::DeleteConfirmed"
+   ],
+   "evidence": [
+    "eShopPorted/Controllers/CatalogController.cs:133",
+    "src/eShopLegacyMVC/Controllers/CatalogController.cs:132"
+   ],
+   "notes": [
+    "conventional route 'Default' ({controller}/{action}/{id})",
+    "conventional route 'default' ({controller=Catalog}/{action=Index}/{id?})",
+    "kept on legacy until a person resolves the flag"
+   ],
+   "flags": [
+    "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+   ]
+  },
+  {
+   "path": "/Catalog/Details/{id?}",
+   "methods": [],
+   "unit": "eShopPorted/eShopPorted.csproj",
+   "cluster": "legacy",
+   "status": "assumed verified (preview; evidence says: compiles)",
+   "kind": "mvc",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.CatalogController::Details",
+    "Function:eshop-mvc:eShopPorted.Controllers.CatalogController::Details"
+   ],
+   "evidence": [
+    "eShopPorted/Controllers/CatalogController.cs:32",
+    "src/eShopLegacyMVC/Controllers/CatalogController.cs:31"
+   ],
+   "notes": [
+    "conventional route 'Default' ({controller}/{action}/{id})",
+    "conventional route 'default' ({controller=Catalog}/{action=Index}/{id?})",
+    "kept on legacy until a person resolves the flag"
+   ],
+   "flags": [
+    "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+   ]
+  },
+  {
+   "path": "/Catalog/Edit/{id?}",
+   "methods": [],
+   "unit": "eShopPorted/eShopPorted.csproj",
+   "cluster": "legacy",
+   "status": "assumed verified (preview; evidence says: compiles)",
+   "kind": "mvc",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.CatalogController::Edit",
+    "Function:eshop-mvc:eShopPorted.Controllers.CatalogController::Edit"
+   ],
+   "evidence": [
+    "eShopPorted/Controllers/CatalogController.cs:78",
+    "src/eShopLegacyMVC/Controllers/CatalogController.cs:77"
+   ],
+   "notes": [
+    "conventional route 'Default' ({controller}/{action}/{id})",
+    "conventional route 'default' ({controller=Catalog}/{action=Index}/{id?})",
+    "kept on legacy until a person resolves the flag"
+   ],
+   "flags": [
+    "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+   ]
+  },
+  {
+   "path": "/Catalog/Edit/{id?}",
+   "methods": [
+    "POST"
+   ],
+   "unit": "eShopPorted/eShopPorted.csproj",
+   "cluster": "legacy",
+   "status": "assumed verified (preview; evidence says: compiles)",
+   "kind": "mvc",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.CatalogController::Edit",
+    "Function:eshop-mvc:eShopPorted.Controllers.CatalogController::Edit"
+   ],
+   "evidence": [
+    "eShopPorted/Controllers/CatalogController.cs:78",
+    "src/eShopLegacyMVC/Controllers/CatalogController.cs:77"
+   ],
+   "notes": [
+    "conventional route 'Default' ({controller}/{action}/{id})",
+    "conventional route 'default' ({controller=Catalog}/{action=Index}/{id?})",
+    "kept on legacy until a person resolves the flag"
+   ],
+   "flags": [
+    "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+   ]
+  },
+  {
+   "path": "/Catalog/Index/{id?}",
+   "methods": [],
+   "unit": "eShopPorted/eShopPorted.csproj",
+   "cluster": "legacy",
+   "status": "assumed verified (preview; evidence says: compiles)",
+   "kind": "mvc",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.CatalogController::Index",
+    "Function:eshop-mvc:eShopPorted.Controllers.CatalogController::Index"
+   ],
+   "evidence": [
+    "eShopPorted/Controllers/CatalogController.cs:23",
+    "src/eShopLegacyMVC/Controllers/CatalogController.cs:22"
+   ],
+   "notes": [
+    "conventional route 'Default' ({controller}/{action}/{id})",
+    "conventional route 'default' ({controller=Catalog}/{action=Index}/{id?})",
+    "kept on legacy until a person resolves the flag"
+   ],
+   "flags": [
+    "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+   ]
+  },
+  {
+   "path": "/items/{catalogItemId:int}/pic",
+   "methods": [
+    "GET"
+   ],
+   "unit": "eShopPorted/eShopPorted.csproj",
+   "cluster": "legacy",
+   "status": "assumed verified (preview; evidence says: compiles)",
+   "kind": "attribute",
+   "handlers": [
+    "Function:eshop-mvc:eShopLegacyMVC.Controllers.PicController::Index",
+    "Function:eshop-mvc:eShopPorted.Controllers.PicController::Index"
+   ],
+   "evidence": [
+    "eShopPorted/Controllers/PicController.cs:23",
+    "src/eShopLegacyMVC/Controllers/PicController.cs:23"
+   ],
+   "notes": [
+    "kept on legacy until a person resolves the flag"
+   ],
+   "flags": [
+    "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+   ]
+  }
+ ],
+ "notes": [],
+ "kind": "yarp-routes",
+ "project": "eshop-legacy",
+ "generated_at": "2026-12-07T07:24:35+00:00",
+ "evidence_dir": "/Users/mainadmin/Desktop/Legacy code migration/workspaces/eshop-legacy/migration/eshop-mvc/evidence",
+ "preview": true,
+ "check": null
+}

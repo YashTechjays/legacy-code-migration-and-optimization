@@ -106,6 +106,75 @@ def _routes(cls: dict[str, Any], m: dict[str, Any]) -> list[tuple[str, str, str]
     return [(verb or "ANY", path, kind)]
 
 
+def _str_arg(a: dict[str, Any] | None, named: str = "") -> str | None:
+    if a is None:
+        return None
+    if a["args"]:
+        return str(a["args"][0])
+    return str(a["named"][named]) if named and named in a["named"] else ""
+
+
+def _route_facts(
+    cls: dict[str, Any], m: dict[str, Any], path: str, kind: str
+) -> dict[str, PropValue]:
+    """Raw routing facts for one action, kept on its EXPOSES edge for delivery (YARP): the
+    unnormalised attribute template (constraints, optional parameters), controller, action
+    name ([ActionName]), area, MVC vs Web API, declared verbs. No route is computed here."""
+    if kind not in ("attribute", "conventional"):
+        return {"route_kind": kind}
+    bases = {b.split("<", 1)[0].split(".")[-1] for b in cls["bases"]}
+    cattrs = {a["name"] for a in cls["attributes"]}
+    core = "ControllerBase" in bases or "ApiController" in cattrs
+    api = core or "ApiController" in bases
+    verbs = sorted({VERB_ATTRS[a["name"]] for a in m["attributes"] if a["name"] in VERB_ATTRS})
+    for a in m["attributes"]:
+        if a["name"] == "AcceptVerbs":  # ("GET", "POST") or HttpVerbs.Get | HttpVerbs.Post
+            words = {w.upper() for v in a["args"] for w in re.findall(r"[A-Za-z]+", str(v))}
+            verbs = sorted(set(verbs) | (words & set(VERB_ATTRS.values())))
+    area_attr = _attr(cls["attributes"], "RouteArea", "Area")
+    area = _str_arg(area_attr) or ""
+    area_prefix = str(area_attr["named"].get("AreaPrefix", area)) if area_attr else ""
+    if not area:
+        parts = path.split("/")
+        if "Areas" in parts and parts.index("Areas") + 1 < len(parts) - 1:
+            area = parts[parts.index("Areas") + 1]
+    prefix = _str_arg(_attr(cls["attributes"], "RoutePrefix"), "prefix")
+    class_route = _str_arg(_attr(cls["attributes"], "Route"), "template")
+    own = _str_arg(_attr(m["attributes"], "Route"), "template")
+    verb_attr = next((a for a in m["attributes"] if a["name"] in VERB_ATTRS), None)
+    if own is None and verb_attr is not None and verb_attr["args"]:
+        own = str(verb_attr["args"][0])
+    if core:  # ASP.NET Core: the controller's [Route] is a prefix of every action route
+        prefix = class_route if prefix is None else prefix
+    elif own is None:  # MVC 5 / Web API 2: the controller's [Route] is the actions' default
+        own = class_route
+    if api and not verbs:  # Web API convention: the verb is the action name's prefix
+        verbs = [v for v in ("GET", "POST", "PUT", "DELETE", "PATCH")
+                 if m["name"].upper().startswith(v)][:1]  # fmt: skip
+    if core and own is None:
+        own = "" if prefix is not None else None
+    template = ""
+    if own is not None:
+        if own.startswith(("~/", "/")):
+            template = "/" + own.lstrip("~/")
+        else:
+            template = "/" + "/".join(x.strip("/") for x in (area_prefix, prefix, own)
+                                      if x and x.strip("/"))  # fmt: skip
+    action = _str_arg(_attr(m["attributes"], "ActionName")) or m["name"]
+    ctrl = cls["name"].removesuffix("Controller")
+    template = template.replace("[controller]", ctrl).replace("[action]", action)
+    return {
+        "route_kind": kind,
+        "controller": ctrl,
+        "action": action,
+        "area": area,
+        "api": api,
+        "framework": "aspnetcore" if core else "aspnet",
+        "template": template,
+        "verbs": verbs,
+    }
+
+
 PAGE_KINDS = {".aspx.cs": "page", ".ashx.cs": "handler", ".asmx.cs": "asmx", ".svc.cs": "wcf"}
 
 
@@ -243,7 +312,8 @@ def convert(
                                      "route_kind": kind})  # fmt: skip
                     g.add_node(ep)
                     g.add_edge(Edge(kind=EdgeKind.EXPOSES, src=fn.uid, dst=ep.uid,
-                                    evidence=ev(m["line_start"])))  # fmt: skip
+                                    evidence=ev(m["line_start"]),
+                                    props=_route_facts(t, m, path, kind)))  # fmt: skip
     for caller, u, evidence in ef_pending:
         table, mapping = ef_map.get(u["entity"], (pluralize(u["entity"]), "convention"))
         conf = Confidence.DYNAMIC if mapping == "convention" else Confidence.STATIC

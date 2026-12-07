@@ -1,0 +1,225 @@
+{
+  "ReverseProxy": {
+    "Routes": {
+      "legacy-000-root": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+          "lma.status": "not migrated",
+          "lma.kind": "page",
+          "lma.handlers": "eShopLegacyWebForms._Default::Page_Load",
+          "lma.evidence": "src/eShopLegacyWebForms/Default.aspx.cs:22",
+          "lma.flags": ""
+        }
+      },
+      "legacy-001-about-aspx": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/About.aspx"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+          "lma.status": "not migrated",
+          "lma.kind": "page",
+          "lma.handlers": "eShopLegacyWebForms.About::Page_Load",
+          "lma.evidence": "src/eShopLegacyWebForms/About.aspx.cs:11",
+          "lma.flags": ""
+        }
+      },
+      "legacy-002-catalog-create": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog/Create"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+          "lma.status": "not migrated",
+          "lma.kind": "page-route",
+          "lma.handlers": "eShopLegacyWebForms.Catalog.Create::Create_Click, eShopLegacyWebForms.Catalog.Create::Page_Load",
+          "lma.evidence": "src/eShopLegacyWebForms/App_Start/RouteConfig.cs:19",
+          "lma.flags": ""
+        }
+      },
+      "legacy-003-catalog-create-aspx": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog/Create.aspx"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+          "lma.status": "not migrated",
+          "lma.kind": "page",
+          "lma.handlers": "eShopLegacyWebForms.Catalog.Create::Create_Click, eShopLegacyWebForms.Catalog.Create::Page_Load",
+          "lma.evidence": "src/eShopLegacyWebForms/Catalog/Create.aspx.cs:15, src/eShopLegacyWebForms/Catalog/Create.aspx.cs:30",
+          "lma.flags": ""
+        }
+      },
+      "legacy-004-catalog-delete-aspx": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog/Delete.aspx"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+          "lma.status": "not migrated",
+          "lma.kind": "page",
+          "lma.handlers": "eShopLegacyWebForms.Catalog.Delete::Delete_Click, eShopLegacyWebForms.Catalog.Delete::Page_Load",
+          "lma.evidence": "src/eShopLegacyWebForms/Catalog/Delete.aspx.cs:17, src/eShopLegacyWebForms/Catalog/Delete.aspx.cs:27",
+          "lma.flags": ""
+        }
+      },
+      "legacy-005-catalog-delete-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog/Delete/{id}"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+          "lma.status": "not migrated",
+          "lma.kind": "page-route",
+          "lma.handlers": "eShopLegacyWebForms.Catalog.Delete::Delete_Click, eShopLegacyWebForms.Catalog.Delete::Page_Load",
+          "lma.evidence": "src/eShopLegacyWebForms/App_Start/RouteConfig.cs:34",
+          "lma.flags": ""
+        }
+      },
+      "legacy-006-catalog-details-aspx": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog/Details.aspx"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+          "lma.status": "not migrated",
+          "lma.kind": "page",
+          "lma.handlers": "eShopLegacyWebForms.Catalog.Details::Page_Load",
+          "lma.evidence": "src/eShopLegacyWebForms/Catalog/Details.aspx.cs:17",
+          "lma.flags": ""
+        }
+      },
+      "legacy-007-catalog-details-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog/Details/{id}"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+          "lma.status": "not migrated",
+          "lma.kind": "page-route",
+          "lma.handlers": "eShopLegacyWebForms.Catalog.Details::Page_Load",
+          "lma.evidence": "src/eShopLegacyWebForms/App_Start/RouteConfig.cs:29",
+          "lma.flags": ""
+        }
+      },
+      "migrated-008-catalog-edit-aspx": {
+        "ClusterId": "migrated",
+        "Match": {
+          "Path": "/Catalog/Edit.aspx"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+          "lma.status": "moved to migrated (preview; evidence says: not migrated)",
+          "lma.kind": "page",
+          "lma.handlers": "eShopLegacyWebForms.Catalog.Edit::Page_Load, eShopLegacyWebForms.Catalog.Edit::Save_Click",
+          "lma.evidence": "src/eShopLegacyWebForms/Catalog/Edit.aspx.cs:18, src/eShopLegacyWebForms/Catalog/Edit.aspx.cs:47",
+          "lma.flags": ""
+        }
+      },
+      "migrated-009-catalog-edit-id": {
+        "ClusterId": "migrated",
+        "Match": {
+          "Path": "/Catalog/Edit/{id}"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+          "lma.status": "moved to migrated (preview; evidence says: not migrated)",
+          "lma.kind": "page-route",
+          "lma.handlers": "eShopLegacyWebForms.Catalog.Edit::Page_Load, eShopLegacyWebForms.Catalog.Edit::Save_Click",
+          "lma.evidence": "src/eShopLegacyWebForms/App_Start/RouteConfig.cs:24",
+          "lma.flags": ""
+        }
+      },
+      "legacy-010-contact-aspx": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Contact.aspx"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+          "lma.status": "not migrated",
+          "lma.kind": "page",
+          "lma.handlers": "eShopLegacyWebForms.Contact::Page_Load",
+          "lma.evidence": "src/eShopLegacyWebForms/Contact.aspx.cs:11",
+          "lma.flags": ""
+        }
+      },
+      "legacy-011-default": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Default"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+          "lma.status": "not migrated",
+          "lma.kind": "page-route",
+          "lma.handlers": "eShopLegacyWebForms._Default::Page_Load",
+          "lma.evidence": "src/eShopLegacyWebForms/App_Start/RouteConfig.cs:9",
+          "lma.flags": ""
+        }
+      },
+      "legacy-012-default-aspx": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Default.aspx"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+          "lma.status": "not migrated",
+          "lma.kind": "page",
+          "lma.handlers": "eShopLegacyWebForms._Default::Page_Load",
+          "lma.evidence": "src/eShopLegacyWebForms/Default.aspx.cs:22",
+          "lma.flags": ""
+        }
+      },
+      "legacy-013-default-index-index-size-size": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Default/index/{index}/size/{size}"
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+          "lma.status": "not migrated",
+          "lma.kind": "page-route",
+          "lma.handlers": "eShopLegacyWebForms._Default::Page_Load",
+          "lma.evidence": "src/eShopLegacyWebForms/App_Start/RouteConfig.cs:14",
+          "lma.flags": ""
+        }
+      },
+      "legacy-fallback": {
+        "ClusterId": "legacy",
+        "Order": 100000,
+        "Match": {
+          "Path": "/{**catch-all}"
+        }
+      }
+    },
+    "Clusters": {
+      "legacy": {
+        "Destinations": {
+          "legacy": {
+            "Address": "http://legacy.internal/"
+          }
+        }
+      },
+      "migrated": {
+        "Destinations": {
+          "migrated": {
+            "Address": "http://migrated.internal/"
+          }
+        }
+      }
+    }
+  }
+}

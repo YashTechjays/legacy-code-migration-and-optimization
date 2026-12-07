@@ -1,0 +1,355 @@
+{
+ "repo": "eshop-webforms",
+ "units": [
+  {
+   "unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+   "name": "eShopLegacyWebForms",
+   "type": "webforms",
+   "status": "not migrated",
+   "registrations": [
+    {
+     "kind": "page",
+     "path": "src/eShopLegacyWebForms/App_Start/RouteConfig.cs",
+     "line": 9,
+     "name": "",
+     "template": "Default",
+     "defaults": {},
+     "constraints": {},
+     "page": "~/Default.aspx",
+     "area": "",
+     "problems": []
+    },
+    {
+     "kind": "page",
+     "path": "src/eShopLegacyWebForms/App_Start/RouteConfig.cs",
+     "line": 14,
+     "name": "ProductsByPageRoute",
+     "template": "Default/index/{index}/size/{size}",
+     "defaults": {},
+     "constraints": {},
+     "page": "~/Default.aspx",
+     "area": "",
+     "problems": []
+    },
+    {
+     "kind": "page",
+     "path": "src/eShopLegacyWebForms/App_Start/RouteConfig.cs",
+     "line": 19,
+     "name": "CreateProductRoute",
+     "template": "Catalog/Create",
+     "defaults": {},
+     "constraints": {},
+     "page": "~/Catalog/Create.aspx",
+     "area": "",
+     "problems": []
+    },
+    {
+     "kind": "page",
+     "path": "src/eShopLegacyWebForms/App_Start/RouteConfig.cs",
+     "line": 24,
+     "name": "EditProductRoute",
+     "template": "Catalog/Edit/{id}",
+     "defaults": {},
+     "constraints": {},
+     "page": "~/Catalog/Edit.aspx",
+     "area": "",
+     "problems": []
+    },
+    {
+     "kind": "page",
+     "path": "src/eShopLegacyWebForms/App_Start/RouteConfig.cs",
+     "line": 29,
+     "name": "ProductDetailsRoute",
+     "template": "Catalog/Details/{id}",
+     "defaults": {},
+     "constraints": {},
+     "page": "~/Catalog/Details.aspx",
+     "area": "",
+     "problems": []
+    },
+    {
+     "kind": "page",
+     "path": "src/eShopLegacyWebForms/App_Start/RouteConfig.cs",
+     "line": 34,
+     "name": "DeleteProductRoute",
+     "template": "Catalog/Delete/{id}",
+     "defaults": {},
+     "constraints": {},
+     "page": "~/Catalog/Delete.aspx",
+     "area": "",
+     "problems": []
+    }
+   ]
+  }
+ ],
+ "skipped_endpoints": {},
+ "handlers": 10,
+ "routes": [
+  {
+   "path": "/",
+   "methods": [],
+   "unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+   "cluster": "legacy",
+   "status": "not migrated",
+   "kind": "page",
+   "handlers": [
+    "Function:eshop-webforms:eShopLegacyWebForms._Default::Page_Load"
+   ],
+   "evidence": [
+    "src/eShopLegacyWebForms/Default.aspx.cs:22"
+   ],
+   "notes": [
+    "IIS default document"
+   ],
+   "flags": []
+  },
+  {
+   "path": "/About.aspx",
+   "methods": [],
+   "unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+   "cluster": "legacy",
+   "status": "not migrated",
+   "kind": "page",
+   "handlers": [
+    "Function:eshop-webforms:eShopLegacyWebForms.About::Page_Load"
+   ],
+   "evidence": [
+    "src/eShopLegacyWebForms/About.aspx.cs:11"
+   ],
+   "notes": [],
+   "flags": []
+  },
+  {
+   "path": "/Catalog/Create",
+   "methods": [],
+   "unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+   "cluster": "legacy",
+   "status": "not migrated",
+   "kind": "page-route",
+   "handlers": [
+    "Function:eshop-webforms:eShopLegacyWebForms.Catalog.Create::Create_Click",
+    "Function:eshop-webforms:eShopLegacyWebForms.Catalog.Create::Page_Load"
+   ],
+   "evidence": [
+    "src/eShopLegacyWebForms/App_Start/RouteConfig.cs:19"
+   ],
+   "notes": [
+    "MapPageRoute 'CreateProductRoute' -> ~/Catalog/Create.aspx"
+   ],
+   "flags": []
+  },
+  {
+   "path": "/Catalog/Create.aspx",
+   "methods": [],
+   "unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+   "cluster": "legacy",
+   "status": "not migrated",
+   "kind": "page",
+   "handlers": [
+    "Function:eshop-webforms:eShopLegacyWebForms.Catalog.Create::Create_Click",
+    "Function:eshop-webforms:eShopLegacyWebForms.Catalog.Create::Page_Load"
+   ],
+   "evidence": [
+    "src/eShopLegacyWebForms/Catalog/Create.aspx.cs:15",
+    "src/eShopLegacyWebForms/Catalog/Create.aspx.cs:30"
+   ],
+   "notes": [],
+   "flags": []
+  },
+  {
+   "path": "/Catalog/Delete.aspx",
+   "methods": [],
+   "unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+   "cluster": "legacy",
+   "status": "not migrated",
+   "kind": "page",
+   "handlers": [
+    "Function:eshop-webforms:eShopLegacyWebForms.Catalog.Delete::Delete_Click",
+    "Function:eshop-webforms:eShopLegacyWebForms.Catalog.Delete::Page_Load"
+   ],
+   "evidence": [
+    "src/eShopLegacyWebForms/Catalog/Delete.aspx.cs:17",
+    "src/eShopLegacyWebForms/Catalog/Delete.aspx.cs:27"
+   ],
+   "notes": [],
+   "flags": []
+  },
+  {
+   "path": "/Catalog/Delete/{id}",
+   "methods": [],
+   "unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+   "cluster": "legacy",
+   "status": "not migrated",
+   "kind": "page-route",
+   "handlers": [
+    "Function:eshop-webforms:eShopLegacyWebForms.Catalog.Delete::Delete_Click",
+    "Function:eshop-webforms:eShopLegacyWebForms.Catalog.Delete::Page_Load"
+   ],
+   "evidence": [
+    "src/eShopLegacyWebForms/App_Start/RouteConfig.cs:34"
+   ],
+   "notes": [
+    "MapPageRoute 'DeleteProductRoute' -> ~/Catalog/Delete.aspx"
+   ],
+   "flags": []
+  },
+  {
+   "path": "/Catalog/Details.aspx",
+   "methods": [],
+   "unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+   "cluster": "legacy",
+   "status": "not migrated",
+   "kind": "page",
+   "handlers": [
+    "Function:eshop-webforms:eShopLegacyWebForms.Catalog.Details::Page_Load"
+   ],
+   "evidence": [
+    "src/eShopLegacyWebForms/Catalog/Details.aspx.cs:17"
+   ],
+   "notes": [],
+   "flags": []
+  },
+  {
+   "path": "/Catalog/Details/{id}",
+   "methods": [],
+   "unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+   "cluster": "legacy",
+   "status": "not migrated",
+   "kind": "page-route",
+   "handlers": [
+    "Function:eshop-webforms:eShopLegacyWebForms.Catalog.Details::Page_Load"
+   ],
+   "evidence": [
+    "src/eShopLegacyWebForms/App_Start/RouteConfig.cs:29"
+   ],
+   "notes": [
+    "MapPageRoute 'ProductDetailsRoute' -> ~/Catalog/Details.aspx"
+   ],
+   "flags": []
+  },
+  {
+   "path": "/Catalog/Edit.aspx",
+   "methods": [],
+   "unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+   "cluster": "migrated",
+   "status": "moved to migrated (preview; evidence says: not migrated)",
+   "kind": "page",
+   "handlers": [
+    "Function:eshop-webforms:eShopLegacyWebForms.Catalog.Edit::Page_Load",
+    "Function:eshop-webforms:eShopLegacyWebForms.Catalog.Edit::Save_Click"
+   ],
+   "evidence": [
+    "src/eShopLegacyWebForms/Catalog/Edit.aspx.cs:18",
+    "src/eShopLegacyWebForms/Catalog/Edit.aspx.cs:47"
+   ],
+   "notes": [],
+   "flags": []
+  },
+  {
+   "path": "/Catalog/Edit/{id}",
+   "methods": [],
+   "unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+   "cluster": "migrated",
+   "status": "moved to migrated (preview; evidence says: not migrated)",
+   "kind": "page-route",
+   "handlers": [
+    "Function:eshop-webforms:eShopLegacyWebForms.Catalog.Edit::Page_Load",
+    "Function:eshop-webforms:eShopLegacyWebForms.Catalog.Edit::Save_Click"
+   ],
+   "evidence": [
+    "src/eShopLegacyWebForms/App_Start/RouteConfig.cs:24"
+   ],
+   "notes": [
+    "MapPageRoute 'EditProductRoute' -> ~/Catalog/Edit.aspx"
+   ],
+   "flags": []
+  },
+  {
+   "path": "/Contact.aspx",
+   "methods": [],
+   "unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+   "cluster": "legacy",
+   "status": "not migrated",
+   "kind": "page",
+   "handlers": [
+    "Function:eshop-webforms:eShopLegacyWebForms.Contact::Page_Load"
+   ],
+   "evidence": [
+    "src/eShopLegacyWebForms/Contact.aspx.cs:11"
+   ],
+   "notes": [],
+   "flags": []
+  },
+  {
+   "path": "/Default",
+   "methods": [],
+   "unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+   "cluster": "legacy",
+   "status": "not migrated",
+   "kind": "page-route",
+   "handlers": [
+    "Function:eshop-webforms:eShopLegacyWebForms._Default::Page_Load"
+   ],
+   "evidence": [
+    "src/eShopLegacyWebForms/App_Start/RouteConfig.cs:9"
+   ],
+   "notes": [
+    "MapPageRoute '' -> ~/Default.aspx"
+   ],
+   "flags": []
+  },
+  {
+   "path": "/Default.aspx",
+   "methods": [],
+   "unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+   "cluster": "legacy",
+   "status": "not migrated",
+   "kind": "page",
+   "handlers": [
+    "Function:eshop-webforms:eShopLegacyWebForms._Default::Page_Load"
+   ],
+   "evidence": [
+    "src/eShopLegacyWebForms/Default.aspx.cs:22"
+   ],
+   "notes": [],
+   "flags": []
+  },
+  {
+   "path": "/Default/index/{index}/size/{size}",
+   "methods": [],
+   "unit": "src/eShopLegacyWebForms/eShopLegacyWebForms.csproj",
+   "cluster": "legacy",
+   "status": "not migrated",
+   "kind": "page-route",
+   "handlers": [
+    "Function:eshop-webforms:eShopLegacyWebForms._Default::Page_Load"
+   ],
+   "evidence": [
+    "src/eShopLegacyWebForms/App_Start/RouteConfig.cs:14"
+   ],
+   "notes": [
+    "MapPageRoute 'ProductsByPageRoute' -> ~/Default.aspx"
+   ],
+   "flags": []
+  }
+ ],
+ "notes": [],
+ "kind": "yarp-routes",
+ "project": "eshop-legacy",
+ "generated_at": "2026-12-07T07:23:15+00:00",
+ "evidence_dir": "/Users/mainadmin/Desktop/Legacy code migration/workspaces/eshop-legacy/migration/eshop-webforms/evidence",
+ "preview": true,
+ "check": {
+  "image": "lma-yarp-check:1",
+  "yarp_loaded": true,
+  "start_error": null,
+  "routes": 15,
+  "probes": 28,
+  "asserted": 28,
+  "passed": 28,
+  "failed": 0,
+  "not_asserted": [],
+  "failures": [],
+  "ok": true
+ }
+}

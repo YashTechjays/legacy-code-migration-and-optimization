@@ -1,0 +1,291 @@
+{
+  "ReverseProxy": {
+    "Routes": {
+      "legacy-000-root": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/"
+        },
+        "Metadata": {
+          "lma.unit": "eShopPorted/eShopPorted.csproj",
+          "lma.status": "assumed verified (preview; evidence says: compiles)",
+          "lma.kind": "mvc",
+          "lma.handlers": "eShopLegacyMVC.Controllers.CatalogController::Index, eShopPorted.Controllers.CatalogController::Index",
+          "lma.evidence": "eShopPorted/Controllers/CatalogController.cs:23, src/eShopLegacyMVC/Controllers/CatalogController.cs:22",
+          "lma.flags": "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+        }
+      },
+      "migrated-001-api-brands": {
+        "ClusterId": "migrated",
+        "Match": {
+          "Path": "/api/Brands"
+        },
+        "Metadata": {
+          "lma.unit": "eShopPorted/eShopPorted.csproj",
+          "lma.status": "assumed verified (preview; evidence says: compiles)",
+          "lma.kind": "attribute",
+          "lma.handlers": "eShopPorted.Controllers.BrandsController::Index",
+          "lma.evidence": "eShopPorted/Controllers/Api/BrandsController.cs:18",
+          "lma.flags": "overlaps /api/Brands/{id?} (legacy): YARP picks by route precedence (literal beats parameter), legacy by registration order; a person checks; overlaps /api/Brands/{id?} (legacy): YARP picks by route precedence (literal beats parameter), legacy by registration order; a person checks"
+        }
+      },
+      "legacy-002-api-brands-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/api/Brands/{id?}",
+          "Methods": [
+            "DELETE"
+          ]
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+          "lma.status": "compiles",
+          "lma.kind": "webapi",
+          "lma.handlers": "eShopLegacyMVC.Controllers.WebApi.BrandsController::Delete",
+          "lma.evidence": "src/eShopLegacyMVC/Controllers/WebApi/BrandsController.cs:38",
+          "lma.flags": "overlaps /api/Brands (migrated): YARP picks by route precedence (literal beats parameter), legacy by registration order; a person checks; overlaps /api/Brands/{id} (migrated): YARP picks by route precedence (literal beats parameter), legacy by registration order; a person checks"
+        }
+      },
+      "legacy-003-api-brands-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/api/Brands/{id?}",
+          "Methods": [
+            "GET"
+          ]
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+          "lma.status": "compiles",
+          "lma.kind": "webapi",
+          "lma.handlers": "eShopLegacyMVC.Controllers.WebApi.BrandsController::Get",
+          "lma.evidence": "src/eShopLegacyMVC/Controllers/WebApi/BrandsController.cs:22",
+          "lma.flags": "overlaps /api/Brands (migrated): YARP picks by route precedence (literal beats parameter), legacy by registration order; a person checks"
+        }
+      },
+      "migrated-004-api-brands-id": {
+        "ClusterId": "migrated",
+        "Match": {
+          "Path": "/api/Brands/{id}",
+          "Methods": [
+            "DELETE"
+          ]
+        },
+        "Metadata": {
+          "lma.unit": "eShopPorted/eShopPorted.csproj",
+          "lma.status": "assumed verified (preview; evidence says: compiles)",
+          "lma.kind": "attribute",
+          "lma.handlers": "eShopPorted.Controllers.BrandsController::Delete",
+          "lma.evidence": "eShopPorted/Controllers/Api/BrandsController.cs:24",
+          "lma.flags": "overlaps /api/Brands/{id?} (legacy): YARP picks by route precedence (literal beats parameter), legacy by registration order; a person checks"
+        }
+      },
+      "migrated-005-api-files": {
+        "ClusterId": "migrated",
+        "Match": {
+          "Path": "/api/Files"
+        },
+        "Metadata": {
+          "lma.unit": "eShopPorted/eShopPorted.csproj",
+          "lma.status": "assumed verified (preview; evidence says: compiles)",
+          "lma.kind": "attribute",
+          "lma.handlers": "eShopPorted.Controllers.FilesController::Index",
+          "lma.evidence": "eShopPorted/Controllers/Api/FilesController.cs:20",
+          "lma.flags": "overlaps /api/Files/{id?} (legacy): YARP picks by route precedence (literal beats parameter), legacy by registration order; a person checks"
+        }
+      },
+      "legacy-006-api-files-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/api/Files/{id?}",
+          "Methods": [
+            "GET"
+          ]
+        },
+        "Metadata": {
+          "lma.unit": "src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+          "lma.status": "compiles",
+          "lma.kind": "webapi",
+          "lma.handlers": "eShopLegacyMVC.Controllers.WebApi.FilesController::Get",
+          "lma.evidence": "src/eShopLegacyMVC/Controllers/WebApi/FilesController.cs:21",
+          "lma.flags": "overlaps /api/Files (migrated): YARP picks by route precedence (literal beats parameter), legacy by registration order; a person checks"
+        }
+      },
+      "legacy-007-catalog": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog"
+        },
+        "Metadata": {
+          "lma.unit": "eShopPorted/eShopPorted.csproj",
+          "lma.status": "assumed verified (preview; evidence says: compiles)",
+          "lma.kind": "mvc",
+          "lma.handlers": "eShopLegacyMVC.Controllers.CatalogController::Index, eShopPorted.Controllers.CatalogController::Index",
+          "lma.evidence": "eShopPorted/Controllers/CatalogController.cs:23, src/eShopLegacyMVC/Controllers/CatalogController.cs:22",
+          "lma.flags": "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+        }
+      },
+      "legacy-008-catalog-create-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog/Create/{id?}"
+        },
+        "Metadata": {
+          "lma.unit": "eShopPorted/eShopPorted.csproj",
+          "lma.status": "assumed verified (preview; evidence says: compiles)",
+          "lma.kind": "mvc",
+          "lma.handlers": "eShopLegacyMVC.Controllers.CatalogController::Create, eShopPorted.Controllers.CatalogController::Create",
+          "lma.evidence": "eShopPorted/Controllers/CatalogController.cs:50, src/eShopLegacyMVC/Controllers/CatalogController.cs:49",
+          "lma.flags": "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+        }
+      },
+      "legacy-009-catalog-create-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog/Create/{id?}",
+          "Methods": [
+            "POST"
+          ]
+        },
+        "Metadata": {
+          "lma.unit": "eShopPorted/eShopPorted.csproj",
+          "lma.status": "assumed verified (preview; evidence says: compiles)",
+          "lma.kind": "mvc",
+          "lma.handlers": "eShopLegacyMVC.Controllers.CatalogController::Create, eShopPorted.Controllers.CatalogController::Create",
+          "lma.evidence": "eShopPorted/Controllers/CatalogController.cs:50, src/eShopLegacyMVC/Controllers/CatalogController.cs:49",
+          "lma.flags": "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+        }
+      },
+      "legacy-010-catalog-delete-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog/Delete/{id?}"
+        },
+        "Metadata": {
+          "lma.unit": "eShopPorted/eShopPorted.csproj",
+          "lma.status": "assumed verified (preview; evidence says: compiles)",
+          "lma.kind": "mvc",
+          "lma.handlers": "eShopLegacyMVC.Controllers.CatalogController::Delete, eShopPorted.Controllers.CatalogController::Delete",
+          "lma.evidence": "eShopPorted/Controllers/CatalogController.cs:115, src/eShopLegacyMVC/Controllers/CatalogController.cs:114",
+          "lma.flags": "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+        }
+      },
+      "legacy-011-catalog-delete-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog/Delete/{id?}",
+          "Methods": [
+            "POST"
+          ]
+        },
+        "Metadata": {
+          "lma.unit": "eShopPorted/eShopPorted.csproj",
+          "lma.status": "assumed verified (preview; evidence says: compiles)",
+          "lma.kind": "mvc",
+          "lma.handlers": "eShopLegacyMVC.Controllers.CatalogController::DeleteConfirmed, eShopPorted.Controllers.CatalogController::DeleteConfirmed",
+          "lma.evidence": "eShopPorted/Controllers/CatalogController.cs:133, src/eShopLegacyMVC/Controllers/CatalogController.cs:132",
+          "lma.flags": "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+        }
+      },
+      "legacy-012-catalog-details-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog/Details/{id?}"
+        },
+        "Metadata": {
+          "lma.unit": "eShopPorted/eShopPorted.csproj",
+          "lma.status": "assumed verified (preview; evidence says: compiles)",
+          "lma.kind": "mvc",
+          "lma.handlers": "eShopLegacyMVC.Controllers.CatalogController::Details, eShopPorted.Controllers.CatalogController::Details",
+          "lma.evidence": "eShopPorted/Controllers/CatalogController.cs:32, src/eShopLegacyMVC/Controllers/CatalogController.cs:31",
+          "lma.flags": "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+        }
+      },
+      "legacy-013-catalog-edit-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog/Edit/{id?}"
+        },
+        "Metadata": {
+          "lma.unit": "eShopPorted/eShopPorted.csproj",
+          "lma.status": "assumed verified (preview; evidence says: compiles)",
+          "lma.kind": "mvc",
+          "lma.handlers": "eShopLegacyMVC.Controllers.CatalogController::Edit, eShopPorted.Controllers.CatalogController::Edit",
+          "lma.evidence": "eShopPorted/Controllers/CatalogController.cs:78, src/eShopLegacyMVC/Controllers/CatalogController.cs:77",
+          "lma.flags": "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+        }
+      },
+      "legacy-014-catalog-edit-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog/Edit/{id?}",
+          "Methods": [
+            "POST"
+          ]
+        },
+        "Metadata": {
+          "lma.unit": "eShopPorted/eShopPorted.csproj",
+          "lma.status": "assumed verified (preview; evidence says: compiles)",
+          "lma.kind": "mvc",
+          "lma.handlers": "eShopLegacyMVC.Controllers.CatalogController::Edit, eShopPorted.Controllers.CatalogController::Edit",
+          "lma.evidence": "eShopPorted/Controllers/CatalogController.cs:78, src/eShopLegacyMVC/Controllers/CatalogController.cs:77",
+          "lma.flags": "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+        }
+      },
+      "legacy-015-catalog-index-id": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/Catalog/Index/{id?}"
+        },
+        "Metadata": {
+          "lma.unit": "eShopPorted/eShopPorted.csproj",
+          "lma.status": "assumed verified (preview; evidence says: compiles)",
+          "lma.kind": "mvc",
+          "lma.handlers": "eShopLegacyMVC.Controllers.CatalogController::Index, eShopPorted.Controllers.CatalogController::Index",
+          "lma.evidence": "eShopPorted/Controllers/CatalogController.cs:23, src/eShopLegacyMVC/Controllers/CatalogController.cs:22",
+          "lma.flags": "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+        }
+      },
+      "legacy-016-items-catalogitemid-int-pic": {
+        "ClusterId": "legacy",
+        "Match": {
+          "Path": "/items/{catalogItemId:int}/pic",
+          "Methods": [
+            "GET"
+          ]
+        },
+        "Metadata": {
+          "lma.unit": "eShopPorted/eShopPorted.csproj",
+          "lma.status": "assumed verified (preview; evidence says: compiles)",
+          "lma.kind": "attribute",
+          "lma.handlers": "eShopLegacyMVC.Controllers.PicController::Index, eShopPorted.Controllers.PicController::Index",
+          "lma.evidence": "eShopPorted/Controllers/PicController.cs:23, src/eShopLegacyMVC/Controllers/PicController.cs:23",
+          "lma.flags": "defined by more than one unit (eShopPorted, eShopLegacyMVC): a person decides which app serves it"
+        }
+      },
+      "legacy-fallback": {
+        "ClusterId": "legacy",
+        "Order": 100000,
+        "Match": {
+          "Path": "/{**catch-all}"
+        }
+      }
+    },
+    "Clusters": {
+      "legacy": {
+        "Destinations": {
+          "legacy": {
+            "Address": "http://legacy.internal/"
+          }
+        }
+      },
+      "migrated": {
+        "Destinations": {
+          "migrated": {
+            "Address": "http://migrated.internal/"
+          }
+        }
+      }
+    }
+  }
+}
