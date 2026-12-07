@@ -50,7 +50,7 @@ class Settings(BaseSettings):
     lma_workspace_root: Path = Path("./workspaces")
 
     # .NET adapter: Roslyn sidecar image (`make roslyn`), or a local command instead of Docker
-    lma_roslyn_image: str = "lma-roslyn:1"
+    lma_roslyn_image: str = "lma-roslyn:2"  # protocol 2: one Function node per overload
     lma_roslyn_cmd: str | None = None
     # `lma fetch --packages` only: the NuGet v3 flat-container feed (a client's internal mirror)
     lma_nuget_url: str = "https://api.nuget.org/v3-flatcontainer"

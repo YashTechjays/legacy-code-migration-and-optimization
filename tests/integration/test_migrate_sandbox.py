@@ -1,4 +1,4 @@
-"""Needs Docker with mcr.microsoft.com/dotnet/sdk:10.0 and lma-roslyn:1, and `make up`
+"""Needs Docker with mcr.microsoft.com/dotnet/sdk:10.0 and lma-roslyn:2, and `make up`
 (Postgres). Runs the Mode A loop for real (restore, offline build, tests) without a model."""
 
 from __future__ import annotations

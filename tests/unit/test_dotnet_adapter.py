@@ -36,13 +36,16 @@ def _edges(g: IRGraph, kind: EdgeKind) -> set[tuple[str, str]]:
 
 def test_types_methods_and_semantic_calls(ir: IRGraph) -> None:
     assert ir.nodes[f"Class:{R}:{NS}.Controllers.OrdersController"].line_start == 7
-    get = ir.nodes[fn("Controllers.OrdersController::Get")]
+    get = ir.nodes[fn("Controllers.OrdersController::Get(int)")]
     assert (get.path, get.line_start, get.line_end) == ("Controllers/OrdersController.cs", 12, 17)
     calls = _edges(ir, EdgeKind.CALLS)
     # `_repo.Find(id)`: Roslyn resolved the field's type, so the edge is exact
-    assert (fn("Controllers.OrdersController::Get"), fn("Data.OrderRepository::Find")) in calls
-    assert (fn("Controllers.OrdersController::Create"),
-            fn("Services.BillingClient::RequestInvoice")) in calls  # fmt: skip
+    assert (
+        fn("Controllers.OrdersController::Get(int)"),
+        fn("Data.OrderRepository::Find(int)"),
+    ) in calls
+    assert (fn("Controllers.OrdersController::Create(OrderDto)"),
+            fn("Services.BillingClient::RequestInvoice(int)")) in calls  # fmt: skip
     assert "Ok" in get.props["external_calls"]  # framework call: not in source
 
 
@@ -57,13 +60,16 @@ def test_attribute_and_conventional_routes(ir: IRGraph) -> None:
     assert conv.props["route_kind"] == "conventional" and conv.confidence == Confidence.DYNAMIC
     exposes = _edges(ir, EdgeKind.EXPOSES)
     assert (
-        fn("Controllers.OrdersController::Get"),
+        fn("Controllers.OrdersController::Get(int)"),
         f"Endpoint:{R}:GET /api/orders/{{id}}",
     ) in exposes
 
 
 def test_sql_with_folded_constants_procs_and_dynamic_tables(ir: IRGraph) -> None:
-    find, insert = fn("Data.OrderRepository::Find"), fn("Data.OrderRepository::Insert")
+    find, insert = (
+        fn("Data.OrderRepository::Find(int)"),
+        fn("Data.OrderRepository::Insert(OrderDto)"),
+    )
     reads, writes = _edges(ir, EdgeKind.READS), _edges(ir, EdgeKind.WRITES)
     # `const string SelectOrder = "SELECT ... FROM " + Tables.Orders + " o JOIN " + ...`
     assert {(find, "DbTable:default:orders"), (find, "DbTable:default:customers")} <= reads
@@ -71,10 +77,10 @@ def test_sql_with_folded_constants_procs_and_dynamic_tables(ir: IRGraph) -> None
     (w,) = [e for e in ir.edges_of(EdgeKind.WRITES) if e.src == insert]
     assert w.evidence is not None and w.evidence.cite() == f"[{R}/Data/OrderRepository.cs:L21-L21]"
     # new SqlCommand("dbo.usp_MonthlyRevenue") + CommandType.StoredProcedure
-    assert (fn("Data.ReportData::Monthly"), "StoredProc:default:usp_monthlyrevenue") in _edges(
+    assert (fn("Data.ReportData::Monthly(int)"), "StoredProc:default:usp_monthlyrevenue") in _edges(
         ir, EdgeKind.CALLS
     )
-    assert ir.nodes[fn("Data.OrderRepository::Purge")].props["dynamic_table_sql"] is True
+    assert ir.nodes[fn("Data.OrderRepository::Purge(string)")].props["dynamic_table_sql"] is True
 
 
 def test_stats() -> None:
@@ -90,7 +96,7 @@ def test_cross_stack_http_and_shared_table_in_the_project() -> None:
 
     g, report = build_project(load_manifest(FIXTURE / "manifest.yaml"), dotnet_runner=runner)
     (link,) = g.edges_of(EdgeKind.CALLS_HTTP)
-    assert link.src == fn("Services.BillingClient::RequestInvoice")
+    assert link.src == fn("Services.BillingClient::RequestInvoice(int)")
     assert g.nodes[link.dst].repo == "billing-api" and link.props["method"] == "POST"
     assert link.props["cross_repo"] is True
     rw = g.edges_of(EdgeKind.READS) + g.edges_of(EdgeKind.WRITES)
@@ -129,7 +135,7 @@ def test_sidecar_runs_offline_and_read_only(tmp_path: Path) -> None:
 
 
 def test_entity_framework_tables_by_mapping(ir: IRGraph) -> None:
-    place = fn("Services.OrderService::PlaceOrder")
+    place = fn("Services.OrderService::PlaceOrder(int)")
     ef = {(e.kind.value, e.dst.split(":")[-1], e.props["mapping"], e.evidence.line_start)
           for e in ir.edges.values() if e.src == place and e.props.get("via") == "entity_framework"
           and e.evidence is not None}  # fmt: skip
@@ -146,8 +152,8 @@ def test_entity_framework_tables_by_mapping(ir: IRGraph) -> None:
 def test_web_forms_wcf_and_non_controllers(ir: IRGraph) -> None:
     exposes = _edges(ir, EdgeKind.EXPOSES)
     page = f"Endpoint:{R}:ANY /Pages/Checkout.aspx"
-    assert (fn("Pages.Checkout::Page_Load"), page) in exposes
-    assert (fn("Pages.Checkout::btnPay_Click"), page) in exposes  # event handler
+    assert (fn("Pages.Checkout::Page_Load(object,EventArgs)"), page) in exposes
+    assert (fn("Pages.Checkout::btnPay_Click(object,EventArgs)"), page) in exposes  # event handler
     names = {n.name for n in ir.by_kind(NodeKind.ENDPOINT)}
     assert "POST /Services/OrderService.svc/Dispose" not in names  # not an OperationContract
     assert not any("MainController" in e for _, e in exposes)  # WinForms class: no routes

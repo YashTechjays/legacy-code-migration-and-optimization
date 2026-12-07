@@ -38,7 +38,7 @@ def result() -> dict[str, ProjectTriage]:
 @pytest.mark.parametrize(
     ("name", "lines", "bucket", "human"),
     [
-        ("Shop.Core", (0, 0, 35), "reuse", False),
+        ("Shop.Core", (0, 0, 41), "reuse", False),  # 41: the Round overload added (D28)
         ("Shop.Data", (0, 26, 5), "refactor", False),
         ("Shop.Web", (25, 10, 7), "rewrite", True),
         ("Shop.Services", (15, 6, 0), "rewrite", True),
@@ -87,8 +87,12 @@ def test_bind_coverage_and_confidence(result: dict[str, ProjectTriage]) -> None:
 
 def test_method_tags_for_the_graph(result: dict[str, ProjectTriage]) -> None:
     tags = result["Shop.Web"].function_tags
-    assert "webforms" in tags[f"Function:{R}:Shop.Web.Checkout::Page_Load"]
-    assert result["Shop.Core"].function_tags[f"Function:{R}:Shop.Core.PriceCalculator::Total"] == []
+    assert "webforms" in tags[f"Function:{R}:Shop.Web.Checkout::Page_Load(object,EventArgs)"]
+    core = result["Shop.Core"].function_tags
+    assert core[f"Function:{R}:Shop.Core.PriceCalculator::Total(Order)"] == []
+    # one entry per overload, keyed by the same id as the graph node
+    assert {f"Function:{R}:Shop.Core.PriceCalculator::Round(decimal)",
+            f"Function:{R}:Shop.Core.PriceCalculator::Round(decimal,int)"} <= set(core)  # fmt: skip
 
 
 def test_thresholds() -> None:

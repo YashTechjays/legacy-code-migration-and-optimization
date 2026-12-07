@@ -34,6 +34,15 @@ def render_verify(r: dict[str, Any], listed: int = 30) -> str:
             f"{len(c['unresolved_resolvable'])} (candidates only; the graph is not changed).",
             "",
         ]
+        for binding, v in sorted(c.get("by_binding", {}).items()):
+            out += [
+                f"Edges the graph build could not bind (`{binding}`: "
+                + ("the only overload that takes that many arguments" if binding == "arity"
+                   else "one edge per candidate overload, low confidence")
+                + f"): confirmed {v['confirmed']}, contradicted {v['contradicted']}, "
+                f"unverifiable {v['unverifiable']} (included above).",
+                "",
+            ]  # fmt: skip
         nc = ", ".join(f"{t} {n}" for t, n in c["not_checked"].items()) or "none"
         out += [f"Not checked by a compiler (structure or SQL/route facts): {nc}.", ""]
         why = Counter(

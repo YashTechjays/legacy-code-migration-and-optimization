@@ -88,3 +88,19 @@ The other in-source calls must be **confirmed**:
 
 `Gateway.Charge` (binary-only DLL) binds to nothing in either build, so the graph
 has no edge for it.
+
+## Overloads (added 2026-12-08, protocol 2)
+
+`PriceCalculator` has two overloads of `Round`: `Round(decimal)` (lines 15-18) and
+`Round(decimal, int)` (lines 21-24). Each is its own Function node:
+
+- `Function:<repo>:Shop.Core.PriceCalculator::Round(decimal)` and
+  `...::Round(decimal,int)`; both have `name` `Shop.Core.PriceCalculator::Round`,
+  `signature` `Round(decimal)` / `Round(decimal,int)`, `overloads` 2, and their own lines.
+- `DiscountPolicy::Apply` calls `Round(decimal)` (one argument), not `Round(decimal,int)`.
+- `Round(decimal)` calls `Round(decimal,int)` (line 17). Both edges are **confirmed**.
+- A lookup by the old id `Function:<repo>:Shop.Core.PriceCalculator::Round` or by the
+  name `Shop.Core.PriceCalculator::Round` returns both overloads.
+- Shop.Core stays all reuse; the cycle is unchanged.
+- Negative controls: an `Apply` edge pointed at `Round(decimal,int)`, or both overloads
+  collapsed into one node, must be reported **contradicted** by the compiler check.

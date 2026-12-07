@@ -107,22 +107,22 @@
  "mode": "semantic",
  "projects": [
   {
-   "bound": 27,
+   "bound": 30,
    "error_ids": {},
    "error_samples": {},
    "errors": 0,
    "files": 4,
    "invocations": [
     {
-     "caller": "Shop.Core.DiscountPolicy::Apply",
+     "caller": "Shop.Core.DiscountPolicy::Apply(PriceCalculator,decimal)",
      "line": 8,
      "path": "Shop.Core/DiscountPolicy.cs",
      "status": "src",
-     "target": "Shop.Core.PriceCalculator::Round",
+     "target": "Shop.Core.PriceCalculator::Round(decimal)",
      "target_path": "Shop.Core/PriceCalculator.cs"
     },
     {
-     "caller": "Shop.Core.PriceCalculator::Total",
+     "caller": "Shop.Core.PriceCalculator::Total(Order)",
      "line": 11,
      "path": "Shop.Core/PriceCalculator.cs",
      "status": "ext",
@@ -130,23 +130,31 @@
      "target_path": null
     },
     {
-     "caller": "Shop.Core.PriceCalculator::Total",
+     "caller": "Shop.Core.PriceCalculator::Total(Order)",
      "line": 12,
      "path": "Shop.Core/PriceCalculator.cs",
      "status": "src",
-     "target": "Shop.Core.DiscountPolicy::Apply",
+     "target": "Shop.Core.DiscountPolicy::Apply(PriceCalculator,decimal)",
      "target_path": "Shop.Core/DiscountPolicy.cs"
     },
     {
-     "caller": "Shop.Core.PriceCalculator::Round",
+     "caller": "Shop.Core.PriceCalculator::Round(decimal)",
      "line": 17,
+     "path": "Shop.Core/PriceCalculator.cs",
+     "status": "src",
+     "target": "Shop.Core.PriceCalculator::Round(decimal,int)",
+     "target_path": "Shop.Core/PriceCalculator.cs"
+    },
+    {
+     "caller": "Shop.Core.PriceCalculator::Round(decimal,int)",
+     "line": 23,
      "path": "Shop.Core/PriceCalculator.cs",
      "status": "ext",
      "target": "System.Math::Round",
      "target_path": null
     },
     {
-     "caller": "Shop.Common.Text::Slug",
+     "caller": "Shop.Common.Text::Slug(string)",
      "line": 7,
      "path": "Shop.Core/Text.cs",
      "status": "ext",
@@ -154,7 +162,7 @@
      "target_path": null
     },
     {
-     "caller": "Shop.Common.Text::Slug",
+     "caller": "Shop.Common.Text::Slug(string)",
      "line": 7,
      "path": "Shop.Core/Text.cs",
      "status": "ext",
@@ -162,7 +170,7 @@
      "target_path": null
     },
     {
-     "caller": "Shop.Common.Text::Slug",
+     "caller": "Shop.Common.Text::Slug(string)",
      "line": 7,
      "path": "Shop.Core/Text.cs",
      "status": "ext",
@@ -188,7 +196,8 @@
        ],
        "line_end": 9,
        "line_start": 5,
-       "name": "Apply"
+       "name": "Apply",
+       "signature": "Apply(PriceCalculator,decimal)"
       }
      ],
      "name": "Shop.Core.DiscountPolicy",
@@ -207,7 +216,7 @@
     },
     {
      "decl_ext": [],
-     "line_end": 19,
+     "line_end": 25,
      "line_start": 7,
      "member_ext": [],
      "methods": [
@@ -218,16 +227,25 @@
        ],
        "line_end": 13,
        "line_start": 9,
-       "name": "Total"
+       "name": "Total",
+       "signature": "Total(Order)"
+      },
+      {
+       "ext": [],
+       "line_end": 18,
+       "line_start": 15,
+       "name": "Round",
+       "signature": "Round(decimal)"
       },
       {
        "ext": [
         "System.Math",
         "System.MidpointRounding"
        ],
-       "line_end": 18,
-       "line_start": 15,
-       "name": "Round"
+       "line_end": 24,
+       "line_start": 21,
+       "name": "Round",
+       "signature": "Round(decimal,int)"
       }
      ],
      "name": "Shop.Core.PriceCalculator",
@@ -245,7 +263,8 @@
        ],
        "line_end": 8,
        "line_start": 5,
-       "name": "Slug"
+       "name": "Slug",
+       "signature": "Slug(string)"
       }
      ],
      "name": "Shop.Common.Text",
@@ -262,15 +281,15 @@
    "files": 1,
    "invocations": [
     {
-     "caller": "Shop.Data.OrderStore::Save",
+     "caller": "Shop.Data.OrderStore::Save(Order)",
      "line": 16,
      "path": "Shop.Data/OrderStore.cs",
      "status": "src",
-     "target": "Shop.Data.OrderStore::ConnectionString",
+     "target": "Shop.Data.OrderStore::ConnectionString()",
      "target_path": "Shop.Data/OrderStore.cs"
     },
     {
-     "caller": "Shop.Data.OrderStore::Save",
+     "caller": "Shop.Data.OrderStore::Save(Order)",
      "line": 19,
      "path": "Shop.Data/OrderStore.cs",
      "status": "ext",
@@ -278,7 +297,7 @@
      "target_path": null
     },
     {
-     "caller": "Shop.Data.OrderStore::Save",
+     "caller": "Shop.Data.OrderStore::Save(Order)",
      "line": 20,
      "path": "Shop.Data/OrderStore.cs",
      "status": "ext",
@@ -286,7 +305,7 @@
      "target_path": null
     },
     {
-     "caller": "Shop.Data.OrderStore::Save",
+     "caller": "Shop.Data.OrderStore::Save(Order)",
      "line": 21,
      "path": "Shop.Data/OrderStore.cs",
      "status": "ext",
@@ -294,7 +313,7 @@
      "target_path": null
     },
     {
-     "caller": "Shop.Data.OrderStore::Save",
+     "caller": "Shop.Data.OrderStore::Save(Order)",
      "line": 22,
      "path": "Shop.Data/OrderStore.cs",
      "status": "ext",
@@ -302,7 +321,7 @@
      "target_path": null
     },
     {
-     "caller": "Shop.Data.OrderStore::Save",
+     "caller": "Shop.Data.OrderStore::Save(Order)",
      "line": 23,
      "path": "Shop.Data/OrderStore.cs",
      "status": "ext",
@@ -310,15 +329,15 @@
      "target_path": null
     },
     {
-     "caller": "Shop.Data.OrderStore::Total",
+     "caller": "Shop.Data.OrderStore::Total(int)",
      "line": 29,
      "path": "Shop.Data/OrderStore.cs",
      "status": "src",
-     "target": "Shop.Data.OrderStore::ConnectionString",
+     "target": "Shop.Data.OrderStore::ConnectionString()",
      "target_path": "Shop.Data/OrderStore.cs"
     },
     {
-     "caller": "Shop.Data.OrderStore::Total",
+     "caller": "Shop.Data.OrderStore::Total(int)",
      "line": 32,
      "path": "Shop.Data/OrderStore.cs",
      "status": "ext",
@@ -326,7 +345,7 @@
      "target_path": null
     },
     {
-     "caller": "Shop.Data.OrderStore::Total",
+     "caller": "Shop.Data.OrderStore::Total(int)",
      "line": 33,
      "path": "Shop.Data/OrderStore.cs",
      "status": "ext",
@@ -334,7 +353,7 @@
      "target_path": null
     },
     {
-     "caller": "Shop.Data.OrderStore::Total",
+     "caller": "Shop.Data.OrderStore::Total(int)",
      "line": 34,
      "path": "Shop.Data/OrderStore.cs",
      "status": "ext",
@@ -361,7 +380,8 @@
        ],
        "line_end": 12,
        "line_start": 9,
-       "name": "ConnectionString"
+       "name": "ConnectionString",
+       "signature": "ConnectionString()"
       },
       {
        "ext": [
@@ -371,7 +391,8 @@
        ],
        "line_end": 25,
        "line_start": 14,
-       "name": "Save"
+       "name": "Save",
+       "signature": "Save(Order)"
       },
       {
        "ext": [
@@ -381,7 +402,8 @@
        ],
        "line_end": 36,
        "line_start": 27,
-       "name": "Total"
+       "name": "Total",
+       "signature": "Total(int)"
       }
      ],
      "name": "Shop.Data.OrderStore",
@@ -398,11 +420,11 @@
    "files": 2,
    "invocations": [
     {
-     "caller": "Shop.Services.OrderService::GetTotal",
+     "caller": "Shop.Services.OrderService::GetTotal(int)",
      "line": 11,
      "path": "Shop.Services/OrderService.svc.cs",
      "status": "src",
-     "target": "Shop.Data.OrderStore::Total",
+     "target": "Shop.Data.OrderStore::Total(int)",
      "target_path": "Shop.Data/OrderStore.cs"
     }
    ],
@@ -426,7 +448,8 @@
        ],
        "line_end": 9,
        "line_start": 8,
-       "name": "GetTotal"
+       "name": "GetTotal",
+       "signature": "GetTotal(int)"
       }
      ],
      "name": "Shop.Services.IOrderService",
@@ -444,7 +467,8 @@
        ],
        "line_end": 17,
        "line_start": 9,
-       "name": "GetTotal"
+       "name": "GetTotal",
+       "signature": "GetTotal(int)"
       }
      ],
      "name": "Shop.Services.OrderService",
@@ -467,31 +491,31 @@
    "files": 2,
    "invocations": [
     {
-     "caller": "Shop.Web.Checkout::Page_Load",
+     "caller": "Shop.Web.Checkout::Page_Load(object,EventArgs)",
      "line": 16,
      "path": "Shop.Web/Checkout.aspx.cs",
      "status": "src",
-     "target": "Shop.Core.PriceCalculator::Total",
+     "target": "Shop.Core.PriceCalculator::Total(Order)",
      "target_path": "Shop.Core/PriceCalculator.cs"
     },
     {
-     "caller": "Shop.Web.Checkout::Page_Load",
+     "caller": "Shop.Web.Checkout::Page_Load(object,EventArgs)",
      "line": 17,
      "path": "Shop.Web/Checkout.aspx.cs",
      "status": "src",
-     "target": "Shop.Common.Text::Slug",
+     "target": "Shop.Common.Text::Slug(string)",
      "target_path": "Shop.Web/Text.cs"
     },
     {
-     "caller": "Shop.Web.Checkout::Page_Load",
+     "caller": "Shop.Web.Checkout::Page_Load(object,EventArgs)",
      "line": 18,
      "path": "Shop.Web/Checkout.aspx.cs",
      "status": "src",
-     "target": "Shop.Data.OrderStore::Save",
+     "target": "Shop.Data.OrderStore::Save(Order)",
      "target_path": "Shop.Data/OrderStore.cs"
     },
     {
-     "caller": "Shop.Web.Checkout::Page_Load",
+     "caller": "Shop.Web.Checkout::Page_Load(object,EventArgs)",
      "line": 19,
      "path": "Shop.Web/Checkout.aspx.cs",
      "status": "none",
@@ -499,7 +523,7 @@
      "target_path": null
     },
     {
-     "caller": "Shop.Web.Checkout::Page_Load",
+     "caller": "Shop.Web.Checkout::Page_Load(object,EventArgs)",
      "line": 20,
      "path": "Shop.Web/Checkout.aspx.cs",
      "status": "ambiguous",
@@ -507,7 +531,7 @@
      "target_path": null
     },
     {
-     "caller": "Shop.Web.Checkout::Page_Load",
+     "caller": "Shop.Web.Checkout::Page_Load(object,EventArgs)",
      "line": 20,
      "path": "Shop.Web/Checkout.aspx.cs",
      "status": "none",
@@ -515,7 +539,7 @@
      "target_path": null
     },
     {
-     "caller": "Shop.Common.Text::Slug",
+     "caller": "Shop.Common.Text::Slug(string)",
      "line": 7,
      "path": "Shop.Web/Text.cs",
      "status": "ext",
@@ -523,7 +547,7 @@
      "target_path": null
     },
     {
-     "caller": "Shop.Common.Text::Slug",
+     "caller": "Shop.Common.Text::Slug(string)",
      "line": 7,
      "path": "Shop.Web/Text.cs",
      "status": "ext",
@@ -531,7 +555,7 @@
      "target_path": null
     },
     {
-     "caller": "Shop.Common.Text::Slug",
+     "caller": "Shop.Common.Text::Slug(string)",
      "line": 7,
      "path": "Shop.Web/Text.cs",
      "status": "ext",
@@ -563,7 +587,8 @@
        ],
        "line_end": 21,
        "line_start": 13,
-       "name": "Page_Load"
+       "name": "Page_Load",
+       "signature": "Page_Load(object,EventArgs)"
       }
      ],
      "name": "Shop.Web.Checkout",
@@ -581,7 +606,8 @@
        ],
        "line_end": 8,
        "line_start": 5,
-       "name": "Slug"
+       "name": "Slug",
+       "signature": "Slug(string)"
       }
      ],
      "name": "Shop.Common.Text",
@@ -591,5 +617,5 @@
    "unbound": 2
   }
  ],
- "version": 1
+ "version": 2
 }

@@ -76,8 +76,14 @@ class ProjectGraph:
         return cite(n.get("repo"), n.get("path"), n.get("line_start"), n.get("line_end"))
 
     def name(self, node_id: str) -> str:
+        """The node's name; a C# overload shows its parameter types ('T::M(int)') so two
+        overloads of one method read differently."""
         n = self.nodes.get(node_id) or {}
-        return str(n.get("name") or node_id)
+        name = str(n.get("name") or node_id)
+        sig = n.get("signature")
+        if n.get("overloads") and sig and "::" in name:
+            return f"{name.rsplit('::', 1)[0]}::{sig}"
+        return name
 
     def repo_roots(self) -> dict[str, str]:
         return {str(n["name"]): str(n["root"]) for n in self.by_kind("Repo") if n.get("root")}

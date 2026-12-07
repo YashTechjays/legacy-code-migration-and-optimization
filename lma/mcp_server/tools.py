@@ -54,9 +54,18 @@ def _node_summary(n: dict[str, Any]) -> dict[str, Any]:
         "id", "kind", "name", "repo", "path", "line_start", "line_end", "confidence",
         "endpoint_kind", "schedule", "resolved", "external_calls", "request_inputs",
         "value", "config_kind", "in_schema", "deprecated_apis", "has_inline_html", "title",
-        "smell_kinds", "calls", "avg_ms", "p95_ms",
+        "smell_kinds", "calls", "avg_ms", "p95_ms", "signature", "overloads",
     )  # fmt: skip
     return {k: n[k] for k in keep if k in n and n[k] not in (None, [], "")}
+
+
+def _group_note(ref: str, nodes: list[dict[str, Any]]) -> str:
+    """A C# method with overloads: one node per overload; say which ones were used."""
+    sigs = ", ".join(str(n.get("signature") or n["id"]) for n in nodes)
+    return (
+        f"{ref!r} is a method with {len(nodes)} overloads, one node each; results cover all "
+        f"of them ({sigs}). Pass one overload's id to narrow it."
+    )
 
 
 def _edge_ev(e: dict[str, Any]) -> dict[str, Any] | None:
@@ -129,10 +138,41 @@ class GraphTools:
         return _first(rows)
 
     async def resolve_entry(self, ref: str) -> dict[str, Any] | None:
-        """Accept a node id, 'repo/path', a route, or a symbol name."""
+        """Accept a node id, 'repo/path', a route, or a symbol name. For a C# method group
+        this is its first overload; resolve_entries gives them all."""
+        nodes = await self.resolve_entries(ref)
+        return nodes[0] if nodes else None
+
+    async def resolve_entries(self, ref: str) -> list[dict[str, Any]]:
+        """Like resolve_entry, but a C# method with overloads gives every overload (one node
+        each, id 'Function:<repo>:Ns.Type::M(int,string)'), ordered by id. Old ids without
+        the parameter list ('Function:<repo>:Ns.Type::M') and plain names still resolve."""
         node = await self._node(ref)
         if node:
-            return node
+            return [node]
+        if ref.startswith("Function:"):  # an id from before per-overload nodes (D28)
+            repo, _, name = ref.removeprefix("Function:").partition(":")
+            group = await self._overloads(repo, name)
+            if group:
+                return group
+        first = await self._resolve_other(ref)
+        if first is None:
+            return []
+        if first.get("kind") == "Function" and first.get("overloads"):
+            return await self._overloads(str(first.get("repo")), str(first.get("name"))) or [first]
+        return [first]
+
+    async def _overloads(self, repo: str, name: str) -> list[dict[str, Any]]:
+        rows = await self.store.query(
+            "MATCH (n:Function {project_id: $p, repo: $repo, name: $name}) "
+            "RETURN properties(n) AS n ORDER BY n.id",
+            p=self.project,
+            repo=repo,
+            name=name,
+        )
+        return [r["n"] for r in rows]
+
+    async def _resolve_other(self, ref: str) -> dict[str, Any] | None:
         repo, _, path = ref.partition("/")
         rows = await self.store.query(
             "MATCH (f:Function {project_id: $p, repo: $repo, path: $path, is_file_main: true}) "
@@ -143,9 +183,11 @@ class GraphTools:
         )
         if rows:
             return _first(rows)
+        # `n.name ENDS WITH`: a C# overload id ends with its parameter list, not its name
         rows = await self.store.query(
             "MATCH (n:Node {project_id: $p}) WHERE n.kind IN ['Function','Endpoint','DbTable'] "
-            "AND (toLower(n.name) = toLower($ref) OR n.id ENDS WITH $ref) "
+            "AND (toLower(n.name) = toLower($ref) OR n.id ENDS WITH $ref "
+            "OR (n.kind = 'Function' AND n.signature IS NOT NULL AND n.name ENDS WITH $ref)) "
             "RETURN properties(n) AS n LIMIT 1",
             p=self.project,
             ref=ref,
@@ -218,25 +260,30 @@ class GraphTools:
         return hits
 
     async def get_symbol(self, node_id: str) -> Result:
-        node = await self.resolve_entry(node_id)
-        if node is None:
+        nodes = await self.resolve_entries(node_id)
+        if not nodes:
             return _out(None, [], [f"unknown symbol: {node_id}"])
         rows = await self.store.query(
-            "MATCH (n:Node {project_id: $p, id: $id})-[e]-(m) "
-            "RETURN type(e) AS rel, startNode(e) = n AS outgoing, count(*) AS n",
+            "MATCH (n:Node {project_id: $p})-[e]-(m) WHERE n.id IN $ids "
+            "RETURN n.id AS id, type(e) AS rel, startNode(e) = n AS outgoing, count(*) AS n",
             p=self.project,
-            id=node["id"],
+            ids=[n["id"] for n in nodes],
         )
-        rels = {f"{'out' if r['outgoing'] else 'in'}:{r['rel']}": r["n"] for r in rows}
-        summary = _node_summary(node)
+        rels: dict[str, dict[str, int]] = defaultdict(dict)
+        for r in rows:
+            rels[r["id"]][f"{'out' if r['outgoing'] else 'in'}:{r['rel']}"] = r["n"]
+        ev = [_node_ev(n) for n in nodes]
+        if len(nodes) == 1:
+            return _out(
+                {"symbol": _node_summary(nodes[0]), "relationships": rels[nodes[0]["id"]]}, ev
+            )
         return _out(
-            {"symbol": summary, "relationships": rels},
-            [
-                evidence(
-                    node.get("repo"), node.get("path"), node.get("line_start"), node.get("line_end")
-                )
-            ],
-        )
+            {"method_group": nodes[0].get("name"),
+             "overloads": [{"symbol": _node_summary(n), "relationships": rels[n["id"]]}
+                           for n in nodes]},
+            ev,
+            [_group_note(node_id, nodes)],
+        )  # fmt: skip
 
     async def get_callers(self, node_id: str) -> Result:
         return await self._calls(node_id, incoming=True)
@@ -245,38 +292,42 @@ class GraphTools:
         return await self._calls(node_id, incoming=False)
 
     async def _calls(self, node_id: str, incoming: bool) -> Result:
-        node = await self.resolve_entry(node_id)
-        if node is None:
+        nodes = await self.resolve_entries(node_id)
+        if not nodes:
             return _out([], [], [f"unknown symbol: {node_id}"])
         pattern = (
-            "MATCH (m:Node)-[e:CALLS|CALLS_HTTP]->(n:Node {project_id: $p, id: $id}) "
+            "MATCH (m:Node)-[e:CALLS|CALLS_HTTP]->(n:Node {project_id: $p}) "
             if incoming
-            else "MATCH (n:Node {project_id: $p, id: $id})"
-            "-[e:CALLS|CALLS_HTTP|UNRESOLVED]->(m:Node) "
+            else "MATCH (n:Node {project_id: $p})-[e:CALLS|CALLS_HTTP|UNRESOLVED]->(m:Node) "
         )
         rows = await self.store.query(
-            pattern + "RETURN properties(m) AS m, type(e) AS rel, properties(e) AS e",
+            pattern + "WHERE n.id IN $ids "
+            "RETURN n.id AS of, properties(m) AS m, type(e) AS rel, properties(e) AS e",
             p=self.project,
-            id=node["id"],
+            ids=[n["id"] for n in nodes],
         )
+        group = len(nodes) > 1
         out = [
             {"symbol": _node_summary(r["m"]), "via": r["rel"],
              "confidence": r["e"].get("confidence"), "reason": r["e"].get("reason"),
-             "cite": _cite(_edge_ev(r["e"]))}
+             "cite": _cite(_edge_ev(r["e"])),
+             **({"of": r["of"]} if group else {}),
+             **({"binding": r["e"]["binding"]} if r["e"].get("binding") else {})}
             for r in rows
         ]  # fmt: skip
-        notes = []
-        if not incoming and node.get("external_calls"):
-            notes.append(f"calls to builtins/unknown: {', '.join(node['external_calls'][:30])}")
+        notes = [_group_note(node_id, nodes)] if group else []
+        external = sorted({c for n in nodes for c in n.get("external_calls") or []})
+        if not incoming and external:
+            notes.append(f"calls to builtins/unknown: {', '.join(external[:30])}")
         return _out(out, [_edge_ev(r["e"]) for r in rows], notes)
 
     async def get_neighbourhood(self, node_id: str, depth: int = 1, limit: int = 60) -> Result:
-        node = await self.resolve_entry(node_id)
-        if node is None:
+        nodes = await self.resolve_entries(node_id)
+        if not nodes:
             return _out(None, [], [f"unknown symbol: {node_id}"])
         depth = max(1, min(depth, 3))
         rows = await self.store.query(
-            "MATCH (n:Node {project_id: $p, id: $id}) "
+            "MATCH (n:Node {project_id: $p}) WHERE n.id IN $ids "
             f"MATCH path = (n)-[*1..{depth}]-(m:Node) "  # depth is a clamped int, not input text
             "WHERE m.kind <> 'DbColumn' "
             "UNWIND relationships(path) AS e "
@@ -284,28 +335,30 @@ class GraphTools:
             "RETURN startNode(e).id AS src, type(e) AS rel, endNode(e).id AS dst, "
             "properties(e) AS e",
             p=self.project,
-            id=node["id"],
+            ids=[n["id"] for n in nodes],
             limit=min(limit, 200),
         )
         edges = [{"src": r["src"], "rel": r["rel"], "dst": r["dst"],
                   "confidence": r["e"].get("confidence"), "reason": r["e"].get("reason"),
                   "cite": _cite(_edge_ev(r["e"]))} for r in rows]  # fmt: skip
-        return _out(
-            {"center": _node_summary(node), "edges": edges}, [_edge_ev(r["e"]) for r in rows]
-        )
+        if len(nodes) == 1:
+            center: Any = _node_summary(nodes[0])
+            notes = []
+        else:
+            center = [_node_summary(n) for n in nodes]
+            notes = [_group_note(node_id, nodes)]
+        return _out({"center": center, "edges": edges}, [_edge_ev(r["e"]) for r in rows], notes)
 
     async def trace_feature(self, entry: str, max_depth: int = 10) -> Result:
         """Follow an entry point through calls, HTTP hops, endpoints and DB access."""
-        start = await self.resolve_entry(entry)
-        if start is None:
+        starts = await self.resolve_entries(entry)
+        if not starts:
             return _out(None, [], [f"could not resolve entry point: {entry}"])
-        frontier, seen = [start["id"]], {start["id"]}
+        start = starts[0]
+        frontier = [n["id"] for n in starts]
+        seen = set(frontier)
         steps: list[dict[str, Any]] = []
-        ev: list[dict[str, Any] | None] = [
-            evidence(
-                start.get("repo"), start.get("path"), start.get("line_start"), start.get("line_end")
-            )
-        ]
+        ev: list[dict[str, Any] | None] = [_node_ev(n) for n in starts]
         tables: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
         for _ in range(max(1, min(max_depth, 15))):
             if not frontier:
@@ -379,10 +432,14 @@ class GraphTools:
         repos = sorted(
             {s["to_repo"] for s in steps if s.get("to_repo")} | {start.get("repo") or ""}
         )
+        entry_view: Any = (
+            _node_summary(start) if len(starts) == 1 else [_node_summary(n) for n in starts]
+        )
         return _out(
-            {"entry": _node_summary(start), "repos_involved": [r for r in repos if r],
+            {"entry": entry_view, "repos_involved": [r for r in repos if r],
              "steps": steps, "tables": table_view, "other_code_touching_same_tables": coupling},
             ev,
+            [_group_note(entry, starts)] if len(starts) > 1 else None,
         )  # fmt: skip
 
     async def find_db_usage(self, table: str) -> Result:

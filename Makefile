@@ -1,4 +1,5 @@
 COMPOSE = docker compose -f infra/docker-compose.yml --env-file .env
+ROSLYN_IMAGE ?= lma-roslyn:2
 
 .PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan yarp-check opt-image ui-sidecar eval-week3
 
@@ -42,8 +43,8 @@ ui:        ## Demo web page (live workflow runs, golden cases, cited source) on 
 eval-week3: ## Week 3 eval set, 62 cases (MODEL=claude-sonnet-5-5 MAX_COST=12; ARGS="--only demo" etc.)
 	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases lma/evals/week3.yaml --checkpointer memory --model $(or $(MODEL),claude-opus-5-5) --max-cost $(or $(MAX_COST),12) $(ARGS)
 
-roslyn:    ## Build the .NET (Roslyn) parser sidecar image, lma-roslyn:1 (Docker only)
-	docker build -t lma-roslyn:1 infra/sidecars/roslyn
+roslyn:    ## Build the .NET (Roslyn) parser sidecar image, $(ROSLYN_IMAGE) (Docker only; protocol 2 = one node per overload)
+	docker build -t $(ROSLYN_IMAGE) infra/sidecars/roslyn
 
 phpstan:   ## Build the PHPStan sidecar image (strict rules), lma-phpstan:2 (Docker only)
 	docker build -t lma-phpstan:2 infra/sidecars/phpstan
@@ -58,7 +59,7 @@ ui-sidecar: ## Build the F1 sidecar image (node 22, React/TS/Vite, Playwright), 
 	docker build -t lma-ui:1 infra/sidecars/ui
 
 roslyn-fixture: roslyn  ## Re-record the sidecar output the .NET unit tests use
-	docker run --rm --pull never --network none -v "$(CURDIR)/tests/fixtures/dotnet/legacy-orders:/src:ro" lma-roslyn:1 /src | python3 -m json.tool --indent 1 > tests/fixtures/dotnet/legacy-orders.sidecar.json
-	docker run --rm --pull never --network none -v "$(CURDIR)/tests/fixtures/dotnet/legacy-solution:/src:ro" lma-roslyn:1 /src | python3 -m json.tool --indent 1 > tests/fixtures/dotnet/legacy-solution.sidecar.json
-	docker run --rm --pull never --network none -v "$(CURDIR)/tests/fixtures/dotnet/core-api/orders-api:/src:ro" lma-roslyn:1 /src | python3 -m json.tool --indent 1 > tests/fixtures/dotnet/core-api.sidecar.json
-	uv run python tests/fixtures/dotnet/record_semantic.py
+	docker run --rm --pull never --network none -v "$(CURDIR)/tests/fixtures/dotnet/legacy-orders:/src:ro" $(ROSLYN_IMAGE) /src | python3 -m json.tool --indent 1 > tests/fixtures/dotnet/legacy-orders.sidecar.json
+	docker run --rm --pull never --network none -v "$(CURDIR)/tests/fixtures/dotnet/legacy-solution:/src:ro" $(ROSLYN_IMAGE) /src | python3 -m json.tool --indent 1 > tests/fixtures/dotnet/legacy-solution.sidecar.json
+	docker run --rm --pull never --network none -v "$(CURDIR)/tests/fixtures/dotnet/core-api/orders-api:/src:ro" $(ROSLYN_IMAGE) /src | python3 -m json.tool --indent 1 > tests/fixtures/dotnet/core-api.sidecar.json
+	LMA_ROSLYN_IMAGE=$(ROSLYN_IMAGE) uv run python tests/fixtures/dotnet/record_semantic.py

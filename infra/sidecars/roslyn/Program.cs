@@ -3,15 +3,17 @@
 // (lma/adapters/dotnet) turns this JSON into the common IR.
 //
 // Per file: types (classes, interfaces, structs, records) with attributes and bases; per
-// method: attributes, calls resolved to in-source targets with the semantic model, outbound
-// HTTP calls, SQL-shaped strings (C# constants folded by Roslyn) and stored-procedure names.
+// method: its signature (one entry per overload), attributes, calls resolved to the in-source
+// overload the compiler binds, outbound HTTP calls, SQL-shaped strings (C# constants folded
+// by Roslyn) and stored-procedure names.
+// Protocol 2: methods carry `signature`; call targets are "Ns.Type::Method(T1,T2)" ids.
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-const int ProtocolVersion = 1;
+const int ProtocolVersion = 2;
 
 // Semantic mode: per-project compilations with real references (Semantic.cs)
 if (args.Length > 0 && args[0] == "--plan")
@@ -121,13 +123,9 @@ static class Extractor
 
     static object? Method(BaseMethodDeclarationSyntax m, SemanticModel model)
     {
-        string name = m switch
-        {
-            MethodDeclarationSyntax md => md.Identifier.ValueText,
-            ConstructorDeclarationSyntax => ".ctor",
-            _ => "",
-        };
+        string name = MemberName(m);
         if (name == "") return null;
+        var declared = model.GetDeclaredSymbol(m) as IMethodSymbol;
         SyntaxNode? body = (SyntaxNode?)m.Body ?? m.ExpressionBody;
         var calls = new List<object>();
         var external = new SortedSet<string>(StringComparer.Ordinal);
@@ -138,8 +136,6 @@ static class Extractor
         {
             foreach (var inv in body.DescendantNodes().OfType<InvocationExpressionSyntax>())
             {
-                var info = model.GetSymbolInfo(inv);
-                var target = (info.Symbol ?? info.CandidateSymbols.FirstOrDefault()) as IMethodSymbol;
                 var called = inv.Expression switch
                 {
                     MemberAccessExpressionSyntax ma => ma.Name.Identifier.ValueText,
@@ -147,8 +143,11 @@ static class Extractor
                     GenericNameSyntax g => g.Identifier.ValueText,
                     _ => inv.Expression.ToString(),
                 };
-                if (target is not null && target.DeclaringSyntaxReferences.Length > 0)
-                    calls.Add(new { target = QualifiedName(target), line = Line(inv) });
+                var (binding, targets) = Targets(model.GetSymbolInfo(inv), inv.ArgumentList.Arguments.Count);
+                if (targets.Count == 1)
+                    calls.Add(new { target = (string?)targets[0], binding, candidates = new List<string>(), line = Line(inv) });
+                else if (targets.Count > 1)  // overloads the compiler could not choose between
+                    calls.Add(new { target = (string?)null, binding, candidates = targets, line = Line(inv) });
                 else
                     external.Add(called);
                 if (HttpMethods.Contains(called) && inv.ArgumentList.Arguments.Count > 0
@@ -207,6 +206,7 @@ static class Extractor
         return new
         {
             name,
+            signature = declared is null ? $"{name}(?)" : Signature(declared),
             line_start = Line(m),
             line_end = EndLine(m),
             is_public = m.Modifiers.Any(SyntaxKind.PublicKeyword),
@@ -292,13 +292,100 @@ static class Extractor
         return text is not null && literal ? text.Split('.').Last() : null;
     }
 
-    internal static string QualifiedName(IMethodSymbol s)
+    // "Ns.Type::Method(int,string)": one overload, the graph node's id. The same text for the
+    // declaration and for every call the compiler binds to it (both use the definition).
+    internal static string MethodId(IMethodSymbol s)
     {
+        s = (s.ReducedFrom ?? s).OriginalDefinition;
         var type = s.ContainingType;
         var typeName = type.ContainingType is null ? type.Name : $"{type.ContainingType.Name}.{type.Name}";
         var ns = type.ContainingNamespace is { IsGlobalNamespace: false } n ? n.ToDisplayString() + "." : "";
-        var method = s.MethodKind == MethodKind.Constructor ? ".ctor" : s.Name;
-        return $"{ns}{typeName}::{method}";
+        return $"{ns}{typeName}::{Signature(s)}";
+    }
+
+    static string PlainName(IMethodSymbol s) => s.MethodKind switch
+    {
+        MethodKind.Constructor => ".ctor",
+        MethodKind.StaticConstructor => ".cctor",
+        // an explicit interface implementation's symbol name is "Ns.IFoo.Bar"
+        _ => s.ExplicitInterfaceImplementations.FirstOrDefault()?.Name ?? s.Name,
+    };
+
+    // "Method<T>(int,ref string,List<T>)". An explicit interface implementation is
+    // "IFoo.Method(int)", so it does not collide with a Method(int) of the same type.
+    internal static string Signature(IMethodSymbol s)
+    {
+        s = (s.ReducedFrom ?? s).OriginalDefinition;
+        var name = PlainName(s);
+        if (s.ExplicitInterfaceImplementations.FirstOrDefault() is { } iface)
+            name = $"{TypeText(iface.ContainingType.OriginalDefinition)}.{name}";
+        if (s.TypeParameters.Length > 0)
+            name += "<" + string.Join(",", s.TypeParameters.Select(t => t.Name)) + ">";
+        var ps = s.Parameters.Select(p => RefPrefix(p.RefKind) + TypeText(p.Type));
+        return $"{name}({string.Join(",", ps)})";
+    }
+
+    // A parameter type as text: simple names only (no namespace, no containing type), C#
+    // keywords for special types, generic arguments kept. The same text whether the type
+    // bound or not (an unbound `A.B.Info` written in source is still "Info"), so the
+    // syntax-only scan and the semantic mode (real references) agree on the id.
+    internal static string TypeText(ITypeSymbol t) => t switch
+    {
+        IArrayTypeSymbol a => TypeText(a.ElementType) + "[" + new string(',', a.Rank - 1) + "]",
+        IPointerTypeSymbol p => TypeText(p.PointedAtType) + "*",
+        INamedTypeSymbol { IsTupleType: true } tt =>
+            "(" + string.Join(",", tt.TupleElements.Select(e => TypeText(e.Type))) + ")",
+        INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } n
+            when n.TypeArguments.Length == 1 => TypeText(n.TypeArguments[0]) + "?",
+        INamedTypeSymbol { SpecialType: not SpecialType.None } sp =>
+            sp.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
+        INamedTypeSymbol n when n.TypeArguments.Length > 0 =>
+            n.Name + "<" + string.Join(",", n.TypeArguments.Select(TypeText)) + ">",
+        IDynamicTypeSymbol => "dynamic",
+        _ => t.Name,
+    };
+
+    static string RefPrefix(RefKind k) => k switch
+    {
+        RefKind.Ref => "ref ",
+        RefKind.Out => "out ",
+        RefKind.In => "in ",
+        _ => "",
+    };
+
+    internal static string MemberName(BaseMethodDeclarationSyntax m) => m switch
+    {
+        MethodDeclarationSyntax md => md.Identifier.ValueText,
+        ConstructorDeclarationSyntax c => c.Modifiers.Any(SyntaxKind.StaticKeyword) ? ".cctor" : ".ctor",
+        _ => "",
+    };
+
+    // The in-source overloads a call goes to. Bound by the compiler: that one. Not bound
+    // (e.g. an argument's type is unknown without references): the candidates that accept
+    // this many arguments; one left is the target ("arity"), several are all listed
+    // ("ambiguous"). Never one picked at random.
+    internal static (string Binding, List<string> Targets) Targets(SymbolInfo info, int args)
+    {
+        if (info.Symbol is IMethodSymbol bound)
+        {
+            var def = (bound.ReducedFrom ?? bound).OriginalDefinition;
+            return ("bound", InSource(def) ? new List<string> { MethodId(def) } : new List<string>());
+        }
+        var cands = info.CandidateSymbols.OfType<IMethodSymbol>()
+            .Where(c => Accepts(c, args))
+            .Select(c => (c.ReducedFrom ?? c).OriginalDefinition)
+            .Where(InSource)
+            .Select(MethodId).Distinct().OrderBy(x => x, StringComparer.Ordinal).ToList();
+        return (cands.Count == 1 ? "arity" : "ambiguous", cands);
+    }
+
+    static bool InSource(IMethodSymbol m) =>
+        m.DeclaringSyntaxReferences.Length > 0 && m.MethodKind != MethodKind.LocalFunction;
+
+    static bool Accepts(IMethodSymbol m, int args)
+    {
+        var required = m.Parameters.Count(p => !p.IsOptional && !p.IsParams);
+        return args >= required && (args <= m.Parameters.Length || m.Parameters.Any(p => p.IsParams));
     }
 
     static string Verb(string called) => called switch

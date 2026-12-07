@@ -1,5 +1,5 @@
 """B2 end to end without a model. Needs Docker with mariadb:11.4, lma-python:3.12,
-lma-roslyn:1 and the pinned mcr.microsoft.com/dotnet/sdk:8.0 + aspnet:8.0 images (NuGet
+lma-roslyn:2 and the pinned mcr.microsoft.com/dotnet/sdk:8.0 + aspnet:8.0 images (NuGet
 restore needs network once). Records GET /api/Quote of the .NET 8 fixture on its real
 runtime, then replays scripted ports:
   - a faithful port (Decimal + Math.Round semantics via app.netcompat): verified, hidden
@@ -25,7 +25,7 @@ from lma.modeb.run import ModeBConfig, run_modeb
 pytestmark = pytest.mark.integration
 ROOT = Path(__file__).parents[2]
 _, ENTRY = core_entry(["net8.0"]) or ("", {})
-NEEDED = ("mariadb:11.4", "lma-python:3.12", "lma-roslyn:1", ENTRY.get("image", "-"),
+NEEDED = ("mariadb:11.4", "lma-python:3.12", "lma-roslyn:2", ENTRY.get("image", "-"),
           ENTRY.get("runtime", "-"))  # fmt: skip
 
 COMMON = """

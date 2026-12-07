@@ -38,7 +38,9 @@ def graph() -> IRGraph:
 def test_merged_duplicate_is_contradicted(graph: IRGraph) -> None:
     res = check_calls(graph, R, SEM)
     by = {(e.src, e.dst): e for e in res.edges}
-    slug = by[(fn("Shop.Web.Checkout::Page_Load"), fn("Shop.Common.Text::Slug"))]
+    slug = by[
+        (fn("Shop.Web.Checkout::Page_Load(object,EventArgs)"), fn("Shop.Common.Text::Slug(string)"))
+    ]
     assert slug.status == "contradicted"
     assert "Shop.Web/Text.cs" in slug.detail and "Shop.Core/Text.cs" in slug.detail
     assert (slug.path, slug.line) == ("Shop.Web/Checkout.aspx.cs", 17)
@@ -47,17 +49,30 @@ def test_merged_duplicate_is_contradicted(graph: IRGraph) -> None:
 def test_other_calls_confirmed(graph: IRGraph) -> None:
     res = check_calls(graph, R, SEM)
     confirmed = {(e.src, e.dst) for e in res.edges if e.status == "confirmed"}
+    page = fn("Shop.Web.Checkout::Page_Load(object,EventArgs)")
+    total, apply = (
+        fn("Shop.Core.PriceCalculator::Total(Order)"),
+        fn("Shop.Core.DiscountPolicy::Apply(PriceCalculator,decimal)"),
+    )
+    save, conn = (
+        fn("Shop.Data.OrderStore::Save(Order)"),
+        fn("Shop.Data.OrderStore::ConnectionString()"),
+    )
+    store_total = fn("Shop.Data.OrderStore::Total(int)")
+    round1 = fn("Shop.Core.PriceCalculator::Round(decimal)")
     assert confirmed == {
-        (fn("Shop.Web.Checkout::Page_Load"), fn("Shop.Core.PriceCalculator::Total")),
-        (fn("Shop.Web.Checkout::Page_Load"), fn("Shop.Data.OrderStore::Save")),
-        (fn("Shop.Core.PriceCalculator::Total"), fn("Shop.Core.DiscountPolicy::Apply")),
-        (fn("Shop.Core.DiscountPolicy::Apply"), fn("Shop.Core.PriceCalculator::Round")),
-        (fn("Shop.Data.OrderStore::Save"), fn("Shop.Data.OrderStore::ConnectionString")),
-        (fn("Shop.Data.OrderStore::Total"), fn("Shop.Data.OrderStore::ConnectionString")),
-        (fn("Shop.Services.OrderService::GetTotal"), fn("Shop.Data.OrderStore::Total")),
+        (page, total),
+        (page, save),
+        (total, apply),
+        (apply, round1),
+        (save, conn),
+        (store_total, conn),
+        (fn("Shop.Services.OrderService::GetTotal(int)"), store_total),
+        # overloads: Round(decimal) calls Round(decimal,int); each is its own node
+        (round1, fn("Shop.Core.PriceCalculator::Round(decimal,int)")),
     }
-    assert res.checked == 8 and res.counts == {"confirmed": 7, "contradicted": 1, "unverifiable": 0}
-    assert res.confirmed_share == 0.875
+    assert res.checked == 9 and res.counts == {"confirmed": 8, "contradicted": 1, "unverifiable": 0}
+    assert res.confirmed_share == 0.8889
     assert res.missing == []  # the compiler finds no in-source call the graph lacks
     assert res.not_checked.get("CALLS") is None and res.not_checked["DEPENDS_ON"] > 0
 
@@ -66,30 +81,35 @@ def test_unbound_and_missing_are_reported(graph: IRGraph) -> None:
     sem = copy.deepcopy(SEM)
     for p in sem["projects"]:
         for i in p["invocations"]:
-            if i["line"] == 12 and i["caller"] == "Shop.Core.PriceCalculator::Total":
+            if i["line"] == 12 and i["caller"] == "Shop.Core.PriceCalculator::Total(Order)":
                 i.update(status="none", target=None, target_path=None)
     # a call the graph does not have
     core = next(p for p in sem["projects"] if p["name"] == "Shop.Core")
     core["invocations"].append(
         {
-            "caller": "Shop.Core.PriceCalculator::Round",
+            "caller": "Shop.Core.PriceCalculator::Round(decimal,int)",
             "path": "Shop.Core/PriceCalculator.cs",
-            "line": 17,
+            "line": 23,
             "status": "src",
-            "target": "Shop.Core.DiscountPolicy::Apply",
+            "target": "Shop.Core.DiscountPolicy::Apply(PriceCalculator,decimal)",
             "target_path": "Shop.Core/DiscountPolicy.cs",
         }
     )
     res = check_calls(graph, R, sem)
     by = {(e.src, e.dst): e for e in res.edges}
-    total = by[(fn("Shop.Core.PriceCalculator::Total"), fn("Shop.Core.DiscountPolicy::Apply"))]
+    total = by[
+        (
+            fn("Shop.Core.PriceCalculator::Total(Order)"),
+            fn("Shop.Core.DiscountPolicy::Apply(PriceCalculator,decimal)"),
+        )
+    ]
     assert total.status == "unverifiable" and "does not bind" in total.detail
     assert res.missing == [
         {
-            "src": fn("Shop.Core.PriceCalculator::Round"),
-            "dst": fn("Shop.Core.DiscountPolicy::Apply"),
+            "src": fn("Shop.Core.PriceCalculator::Round(decimal,int)"),
+            "dst": fn("Shop.Core.DiscountPolicy::Apply(PriceCalculator,decimal)"),
             "path": "Shop.Core/PriceCalculator.cs",
-            "line": 17,
+            "line": 23,
         }
     ]
 
