@@ -61,7 +61,7 @@ out = {"as_of": as_of, "requests": {}, "checks": [], "drift": {}}
 def check(step, name, ok, detail=""):
     out["checks"].append({"step": step, "check": name, "ok": bool(ok), "detail": str(detail)[:300]})
 
-cache = ReportCache(r, sealer, secret, p["reads"], ttl_s=p["ttl_s"], vary_by=p["vary_by"])
+cache = ReportCache(r, sealer, secret, p.get("cache_reads") or p["reads"], ttl_s=p["ttl_s"], vary_by=p["vary_by"])
 store = BlobStore(Path("/lma/blobs"), sealer, secret, vary_by=p["vary_by"])
 tokens = {}
 for q in reqs:
@@ -294,8 +294,11 @@ def evaluate_serving(
     scale: Scale,
     runs: int = 3,
     hit_runs: int = 50,
+    cache_reads: dict[str, list[str]] | None = None,
 ) -> dict[str, Any]:
-    """Run the serving driver once on a fresh sandbox; return its raw measurements."""
+    """Run the serving driver once on a fresh sandbox; return its raw measurements.
+    `reads` (from the graph) decides what each write must invalidate; the cache is built
+    from `cache_reads` when given (a wrong map = the negative control), else from `reads`."""
     with OptSandbox(m, database, work, scale) as sb:
         vol = _start_redis(sb)
         w = sb.h.work
@@ -314,6 +317,7 @@ def evaluate_serving(
                     "vary_by": vary_by,
                     "requests": requests,
                     "reads": reads,
+                    "cache_reads": cache_reads,
                     "writes": writes,
                 }
             )

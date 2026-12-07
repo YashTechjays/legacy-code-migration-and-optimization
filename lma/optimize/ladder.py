@@ -281,7 +281,9 @@ def recommend(
                 s["recommendation"] = f"not allowed by the freshness policy: {why}"
                 continue
             if not policy.approved:
-                s["recommendation"] = "awaiting the client's sign-off (approved_by is empty)"
+                st = policy.status
+                why = f"{st.state}: {st.detail}" if st else "not verified"
+                s["recommendation"] = f"awaiting the client's signed sign-off ({why})"
                 continue
         if s["step"] == "async_job":
             if live_ms is not None and live_ms >= policy.async_over_ms:
@@ -359,6 +361,7 @@ def run_ladder(
     """Steps (c)-(f) after (a)/(b): evaluate, check, recommend. Returns the `ladder` part of
     the optimization report and writes the reviewed scripts / generated code."""
     from lma.graph.build import build_project
+    from lma.optimize.invalidation import invalidation_matrix
     from lma.optimize.runtime.report_cache import outbox_ddl
     from lma.optimize.serving import RUNTIME, evaluate_serving, serving_verdicts
     from lma.optimize.timedep import clock_uses, summarize
@@ -406,14 +409,17 @@ def run_ladder(
     log("ladder_step", {"unit": report, "step": "cache, pre_generate, async_job"})
     g, _ = build_project(m)
     reads = report_tables(g)
+    res["invalidation_matrix"] = invalidation_matrix(reads, cols)
+    writes = invalidation_writes(cols, reads.get(report, []))
+    control = control_reports(writes, reads)
     requests = requests_for(report, probes, procs)
     as_of = policy.as_of(FROZEN_EPOCH)
     ttl = policy.staleness_s or 300
     raw = evaluate_serving(
         m,
         requests,
-        reads,
-        invalidation_writes(cols, reads.get(report, [])),
+        reads | control,
+        writes,
         as_of=as_of,
         ttl_s=ttl,
         vary_by=policy.vary_by,
@@ -445,6 +451,7 @@ def run_ladder(
         "as_of": as_of,
         "ttl_s": ttl,
         "reads": reads,
+        "control_reports": control,
         "writers": table_writers(g),
         "cache_stats": raw.get("cache_stats"),
         "ttl_note": None
@@ -469,6 +476,50 @@ def run_ladder(
     return res
 
 
+def control_reports(
+    writes: list[dict[str, Any]], reads: dict[str, list[str]]
+) -> dict[str, list[str]]:
+    """A synthetic cached entry that reads only the unrelated table of the live writes.
+    With it the live run shows one cached report dropped and another kept on the same write,
+    even when all the graph's reports read the same tables (as in the demo)."""
+    return {
+        f"lma_control_{w['table']}": [w["table"]]
+        for w in writes
+        if w["what"].endswith("(unrelated table)") and f"lma_control_{w['table']}" not in reads
+    }
+
+
+def render_matrix(mx: dict[str, Any] | None, serving: dict[str, Any]) -> list[str]:
+    out: list[str] = []
+    ctl = serving.get("control_reports") or {}
+    if ctl:
+        out += [
+            "",
+            "Control entries in the live run (synthetic, not graph reports): "
+            + ", ".join(f"{r} reads only {', '.join(ts)}" for r, ts in ctl.items())
+            + ".",
+        ]
+    if not mx:
+        return out
+    out += [
+        "",
+        "### Invalidation from the graph, every report (generated cache code, in memory)",
+        "",
+        "All writes invalidate exactly the reports that read the table: "
+        f"**{'yes' if mx['ok'] else 'NO'}**.",
+        "",
+        "| write to | expected (graph READS) | entries dropped for | entries kept for | ok |",
+        "|---|---|---|---|---|",
+    ]
+    for r in mx["rows"]:
+        out.append(
+            f"| {r['table']} ({r['kind']}) | {', '.join(r['expected_reports']) or 'none'} | "
+            f"{', '.join(r['entries_dropped_for']) or 'none'} | "
+            f"{', '.join(r['entries_kept_for']) or 'none'} | {'yes' if r['ok'] else '**NO**'} |"
+        )
+    return out
+
+
 def _views(names: list[str], objects: dict[str, tuple[str, str]]) -> set[str]:
     return {
         n for n in names if re.search(rf"\bVIEW\s+`?{re.escape(n)}`?\s+AS\b", objects[n][1], re.I)
@@ -482,17 +533,29 @@ def _ms(x: Any) -> str:
 def render_ladder(lad: dict[str, Any]) -> list[str]:
     """Markdown for the ladder part of the optimization report."""
     pol = lad["policy"]
+    st = pol.get("status") or {}
     out = [
         "## Optimization ladder, cheapest safe step first",
         "",
         f"Freshness policy: {pol['freshness']} (staleness {pol['staleness_s']} s, vary by "
         f"{', '.join(pol['vary_by'])}, target {pol['target_ms']} ms, async above "
-        f"{pol['async_over_ms']:g} ms), source `{pol['source']}`. Signed off: "
+        f"{pol['async_over_ms']:g} ms), source `{pol['source']}`.",
+        "",
+        "Client sign-off: "
         + (
-            f"yes, by {pol['approved_by']} on {pol['approved_on']}."
+            f"**verified** (Ed25519): {st.get('detail')}, registered key {st.get('key_id')}; "
+            f"policy sha256 {str(st.get('policy_sha256'))[:16]}."
             if pol["approved"]
-            else "**no** (approved_by is empty): serving steps are measured, not recommended."
+            else f"**not approved** ({st.get('state', 'not verified')}: {st.get('detail', '')})"
+            ": serving steps are measured, not recommended."
         ),
+    ]
+    if pol.get("approved_by") or pol.get("approved_on"):
+        out.append(
+            f"Free-text approved_by / approved_on ({pol.get('approved_by')!r}, "
+            f"{pol.get('approved_on')!r}): informational only, they approve nothing."
+        )
+    out += [
         "",
         "Per request = median over the report's own requests (the procedure probes); "
         "legacy = the legacy SQL on the same sandbox.",
@@ -556,6 +619,7 @@ def render_ladder(lad: dict[str, Any]) -> list[str]:
                     f"{', '.join(i['expected_reports']) or 'none'} | {i['entries_dropped']} / "
                     f"{i['entries_kept']} | {fresh} |"
                 )
+    out += render_matrix(lad.get("invalidation_matrix"), (lad.get("serving") or {}))
     td = lad.get("time_dependence") or {}
     if td:
         out += ["", "### Time-dependent SQL", "", td["rule"] + "."]

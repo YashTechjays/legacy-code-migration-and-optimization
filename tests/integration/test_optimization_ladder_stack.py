@@ -13,6 +13,7 @@ from lma.envresolver.resolve import image_present
 from lma.ingest.manifest import load_manifest
 from lma.optimize.evaluate import Candidate
 from lma.optimize.ladder import (
+    control_reports,
     evaluate_summary,
     invalidation_writes,
     requests_for,
@@ -86,11 +87,12 @@ def test_cache_blobs_and_jobs_on_the_sandbox(setup: Any, tmp_path: Path) -> None
     m, _objs, probes = setup
     reads = {"monthly_revenue": ["invoices", "orders"], "daily_revenue": ["invoices", "orders"]}
     reqs = requests_for("monthly_revenue", probes, ["sp_monthly_revenue_report"])
+    writes = invalidation_writes(schema_cols(m), reads["monthly_revenue"])
     raw = evaluate_serving(
         m,
         reqs,
-        reads,
-        invalidation_writes(schema_cols(m), reads["monthly_revenue"]),
+        reads | control_reports(writes, reads),
+        writes,
         as_of=FROZEN_EPOCH,
         ttl_s=300,
         vary_by=["tenant", "role", "user"],
@@ -105,7 +107,46 @@ def test_cache_blobs_and_jobs_on_the_sandbox(setup: Any, tmp_path: Path) -> None
     verdicts = {v["step"]: v for v in serving_verdicts(raw)}
     assert all(v["status"] == "accepted" for v in verdicts.values()), verdicts
     inval = {i["table"]: i for i in raw["invalidation"]}
-    assert inval["users"]["invalidated_reports"] == [] and inval["users"]["entries_dropped"] == 0
+    # the control entry reads only users: dropped by the users write, kept by the others
+    assert inval["users"]["invalidated_reports"] == ["lma_control_users"]
     assert inval["orders"]["invalidated_reports"] == ["daily_revenue", "monthly_revenue"]
+    assert inval["orders"]["entries_kept"] == 1 and not inval["orders"]["wrong"]
     assert raw["drift"]["sp_monthly_revenue_report(2024)"]["plus_1_day"]  # rolling window
     assert not (tmp_path / "blobs").exists()
+
+
+def test_negative_control_cache_map_missing_a_table_is_caught(setup: Any, tmp_path: Path) -> None:
+    """Build the cache with a map that forgets monthly_revenue reads invoices (a missed graph
+    edge): the write to invoices must be reported as not invalidating it, and the served
+    result must differ from live after the write."""
+    m, _objs, probes = setup
+    reads = {"monthly_revenue": ["invoices", "orders"], "daily_revenue": ["invoices", "orders"]}
+    wrong = {**reads, "monthly_revenue": ["orders"]}
+    reqs = requests_for("monthly_revenue", probes, ["sp_monthly_revenue_report"])
+    writes = [
+        w
+        for w in invalidation_writes(schema_cols(m), reads["monthly_revenue"])
+        if w["table"] == "invoices"
+    ]
+    raw = evaluate_serving(
+        m,
+        reqs,
+        reads,
+        writes,
+        as_of=FROZEN_EPOCH,
+        ttl_s=300,
+        vary_by=["tenant", "role", "user"],
+        database="shop",
+        work=tmp_path,
+        scale=SMALL,
+        runs=1,
+        hit_runs=2,
+        cache_reads=wrong,
+    )
+    inv = raw["invalidation"][0]
+    assert inv["invalidated_reports"] == ["daily_revenue"]
+    assert inv["wrong"]  # monthly_revenue entries kept although it reads invoices
+    failed = {c["check"] for c in raw["checks"] if not c["ok"]}
+    assert "write to invoices: exactly the reports reading it are invalidated" in failed
+    if inv["results_changed"]:  # the insert moved a probe: then a stale value was served
+        assert "write to invoices: served result equals live after the write" in failed

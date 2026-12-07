@@ -1,0 +1,22 @@
+{
+ "target 0.25 ms, signed": {
+  "summary_table": "accepted, but 1.16 ms > target 0.25 ms: climb",
+  "cache": "accepted, but 0.26 ms > target 0.25 ms: climb",
+  "pre_generate": "accepted, but 0.63 ms > target 0.25 ms: climb"
+ },
+ "target 0.25 ms, unsigned": {
+  "summary_table": "accepted, but 1.16 ms > target 0.25 ms: climb",
+  "cache": "awaiting the client's signed sign-off (unsigned: no signature)",
+  "pre_generate": "awaiting the client's signed sign-off (unsigned: no signature)"
+ },
+ "target 1.0 ms, signed": {
+  "summary_table": "accepted, but 1.16 ms > target 1 ms: climb",
+  "cache": "recommended: cheapest accepted step meeting 1 ms",
+  "pre_generate": "not needed: a cheaper step already meets the target"
+ },
+ "target 1.0 ms, unsigned": {
+  "summary_table": "accepted, but 1.16 ms > target 1 ms: climb",
+  "cache": "awaiting the client's signed sign-off (unsigned: no signature)",
+  "pre_generate": "awaiting the client's signed sign-off (unsigned: no signature)"
+ }
+}

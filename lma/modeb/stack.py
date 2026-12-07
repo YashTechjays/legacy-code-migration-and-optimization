@@ -17,6 +17,8 @@ Legacy code connecting to `localhost` uses the socket (PHP's default for localho
 from __future__ import annotations
 
 import json
+import os
+import re
 import secrets
 import subprocess
 import time
@@ -81,9 +83,17 @@ def docker_logs(name: str) -> str:
     return out.stdout + out.stderr
 
 
+def _run_id() -> str:
+    """Random id of one stack. LMA_RUN_TAG (lowercase letters, digits) is put in front, so
+    containers and volumes of parallel runs on a shared Docker host can be told apart."""
+    tag = os.environ.get("LMA_RUN_TAG", "")
+    rid = secrets.token_hex(4)
+    return f"{tag}-{rid}" if re.fullmatch(r"[a-z0-9]{1,12}", tag) else rid
+
+
 @dataclass
 class Stack:
-    run_id: str = field(default_factory=lambda: secrets.token_hex(4))
+    run_id: str = field(default_factory=_run_id)
     containers: list[str] = field(default_factory=list)
     volumes: list[str] = field(default_factory=list)
 

@@ -9,9 +9,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 from lma.graph.build import build_project
-from lma.ingest.manifest import load_manifest
+from lma.ingest.manifest import FreshnessSigner, load_manifest
 from lma.optimize.ladder import (
     invalidation_writes,
     recommend,
@@ -33,6 +34,7 @@ from lma.optimize.runtime.report_cache import (
     canonical,
     outbox_ddl,
 )
+from lma.optimize.signoff import generate_keypair, load_private_key, public_key_b64, sign
 from lma.optimize.summary import NotCovered, parse_bucket_view
 from lma.optimize.timedep import clock_uses, summarize
 
@@ -89,7 +91,7 @@ def test_default_policy_is_real_time_and_blocks_serving(tmp_path: Path) -> None:
     assert not p.allows("cache")[0] and not p.allows("pre_generate")[0]
     f = tmp_path / "p.yaml"
     f.write_text("reports:\n  r:\n    freshness: daily\n    vary_by: [tenant]\n")
-    with pytest.raises(PolicyError, match="sign-off"):
+    with pytest.raises(PolicyError, match="verified client signature"):
         load_policy(f, "r")  # narrowing the cache scope needs a signature
     f.write_text("reports:\n  r:\n    freshness: hourly\n")
     with pytest.raises(PolicyError):
@@ -98,8 +100,9 @@ def test_default_policy_is_real_time_and_blocks_serving(tmp_path: Path) -> None:
         "reports:\n  r:\n    freshness: daily\n    approved_by: Client CFO\n"
         "    approved_on: 2026-12-01\n"
     )
-    signed = load_policy(f, "r")
-    assert signed.approved and signed.as_of(86_400 * 3 + 5) == 86_400 * 3
+    old = load_policy(f, "r")  # free text from before signatures: loads, approves nothing
+    assert not old.approved and old.status is not None and old.status.state == "unsigned"
+    assert old.as_of(86_400 * 3 + 5) == 86_400 * 3
 
 
 # ------------------------------------------------------------------ time-dependent SQL
@@ -296,7 +299,17 @@ def _steps() -> list[dict[str, Any]]:
     ]
 
 
-def test_ladder_recommends_the_cheapest_step_that_meets_the_target() -> None:
+def _signed(tmp_path: Path, entry: dict[str, Any]) -> FreshnessPolicy:
+    """A policy signed by a synthetic signer whose key lives only in tmp_path."""
+    sk = load_private_key(generate_keypair()[0])
+    signer = FreshnessSigner(name="Example Client QA", public_key=public_key_b64(sk))
+    block = sign(sk, "demo", "r", {**FreshnessPolicy("r").fields(), **entry}, signer.name, "d")
+    f = tmp_path / "signed.yaml"
+    f.write_text(yaml.safe_dump({"reports": {"r": {**entry, "signoff": block}}}))
+    return load_policy(f, "r", project="demo", signers=[signer])
+
+
+def test_ladder_recommends_the_cheapest_step_that_meets_the_target(tmp_path: Path) -> None:
     pol = FreshnessPolicy("r", freshness="max_staleness", max_staleness_s=300, target_ms=50)
     got = {s["step"]: s["recommendation"] for s in recommend(_steps(), pol, 2000.0)}
     assert got["rewrite"].startswith("recommended")
@@ -304,14 +317,12 @@ def test_ladder_recommends_the_cheapest_step_that_meets_the_target() -> None:
     assert got["cache"].startswith("awaiting")  # no sign-off
     assert got["pre_generate"].startswith("not allowed")  # 5 min staleness
     assert got["async_job"].startswith("not needed")  # 2 s < async_over_ms
-    pol2 = FreshnessPolicy(
-        "r",
-        freshness="daily",
-        target_ms=0.25,
-        approved_by="CFO",
-        approved_on="2026-12-01",
-        async_over_ms=1000,
-    )
+    entry = {"freshness": "daily", "target_ms": 0.25, "async_over_ms": 1000}
+    free_text = FreshnessPolicy("r", **entry, approved_by="CFO", approved_on="2026-12-01")
+    got1 = {s["step"]: s["recommendation"] for s in recommend(_steps(), free_text, 2000.0)}
+    assert got1["cache"].startswith("awaiting")  # free text is not a sign-off
+    pol2 = _signed(tmp_path, entry)
+    assert pol2.approved
     got2 = {s["step"]: s["recommendation"] for s in recommend(_steps(), pol2, 2000.0)}
     assert got2["summary_table"].startswith("accepted, but")
     assert got2["cache"].startswith("recommended")
@@ -323,6 +334,6 @@ def test_render_ladder_states_sign_off_and_steps() -> None:
     pol = FreshnessPolicy("r", freshness="max_staleness", max_staleness_s=300, target_ms=50)
     lad = {"policy": pol.as_dict(), "steps": recommend(_steps(), pol, 100.0)}
     md = "\n".join(render_ladder(lad))
-    assert "Signed off: **no**" in md
+    assert "Client sign-off: **not approved**" in md
     assert md.count("| **accepted** |") == 7
     assert md.index("rewrite") < md.index("summary_table") < md.index("async_job")

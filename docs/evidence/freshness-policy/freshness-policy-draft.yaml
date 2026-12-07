@@ -1,0 +1,105 @@
+# Freshness policy DRAFT (lma policy draft). Not signed, approves nothing.
+# Project demo; written 2026-12-07.
+# The values are the safe default (always live) or the current policy's values.
+# The client picks an option per report on the sign-off sheet, a person on the client
+# side edits freshness / max_staleness_s / vary_by / target_ms / async_over_ms here,
+# then signs with `lma policy sign` and the client's private key. `info` is for
+# reading only: it is not signed and the ladder recomputes it from the graph.
+# approved_by / approved_on (free text) approve nothing.
+reports:
+  monthly_revenue:
+    freshness: max_staleness
+    max_staleness_s: 300
+    vary_by:
+    - tenant
+    - role
+    - user
+    target_ms: 1000
+    async_over_ms: 10000
+    info:
+      report: reports/report_registry.ini:L2
+      invalidated_by_writes_to:
+      - invoices
+      - orders
+      writers:
+        invoices:
+        - '[billing-api/api/invoice.php:L9-L9]'
+        orders:
+        - '[shop-web/checkout.php:L12-L12]'
+      invalidation_check:
+        ok: true
+        per_table:
+          invoices:
+            drops:
+            - daily_revenue
+            - monthly_revenue
+            keeps: []
+          orders:
+            drops:
+            - daily_revenue
+            - monthly_revenue
+            keeps: []
+      measured:
+        measured_at: '2026-12-07T19:30:40+00:00'
+        data: synthetic, 20000 orders, sandbox only
+        legacy_ms_per_request:
+          min: 3298.62
+          max: 4473.27
+        fastest_live:
+          step: summary_table
+          ms_per_request: 1.16
+          write_ms_with_without:
+          - 8.27
+          - 0.86
+        cache:
+          status: accepted
+          hit_ms: 0.26
+          miss_ms: 4341.98
+        pre_generated:
+          status: accepted
+          serve_ms: 0.63
+        clock_dependent: true
+        closed_periods_change_with_the_clock: true
+      options:
+      - 'A. Always live: freshness=real_time'
+      - 'B. Up to 5 minutes: freshness=max_staleness, max_staleness_s=300'
+      - 'C. Up to 1 hour: freshness=max_staleness, max_staleness_s=3600'
+      - 'D. Once a day (00:00 UTC): freshness=daily'
+  daily_revenue:
+    freshness: real_time
+    max_staleness_s: 0
+    vary_by:
+    - tenant
+    - role
+    - user
+    target_ms: null
+    async_over_ms: 10000
+    info:
+      report: reports/report_registry.ini:L7
+      invalidated_by_writes_to:
+      - invoices
+      - orders
+      writers:
+        invoices:
+        - '[billing-api/api/invoice.php:L9-L9]'
+        orders:
+        - '[shop-web/checkout.php:L12-L12]'
+      invalidation_check:
+        ok: true
+        per_table:
+          invoices:
+            drops:
+            - daily_revenue
+            - monthly_revenue
+            keeps: []
+          orders:
+            drops:
+            - daily_revenue
+            - monthly_revenue
+            keeps: []
+      measured: null
+      options:
+      - 'A. Always live: freshness=real_time'
+      - 'B. Up to 5 minutes: freshness=max_staleness, max_staleness_s=300'
+      - 'C. Up to 1 hour: freshness=max_staleness, max_staleness_s=3600'
+      - 'D. Once a day (00:00 UTC): freshness=daily'

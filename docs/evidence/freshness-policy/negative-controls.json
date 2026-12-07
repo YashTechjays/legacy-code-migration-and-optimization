@@ -1,0 +1,87 @@
+{
+ "signoff": [
+  {
+   "case": "control: signed, unchanged",
+   "approved": true,
+   "state": "verified",
+   "cache_recommendation": "recommended: cheapest accepted step meeting 0.25 ms"
+  },
+  {
+   "case": "tampered: max_staleness_s 3600 -> 7200 after signing",
+   "approved": false,
+   "state": "bad_signature",
+   "cache_recommendation": "awaiting the client's signed sign-off (bad_signature: the signature does not match this policy under Example Client QA's registered key: the policy was changed after signing, signed for another report or project, or signed with another key)"
+  },
+  {
+   "case": "tampered: target_ms changed after signing",
+   "approved": false,
+   "state": "bad_signature",
+   "cache_recommendation": "awaiting the client's signed sign-off (bad_signature: the signature does not match this policy under Example Client QA's registered key: the policy was changed after signing, signed for another report or project, or signed with another key)"
+  },
+  {
+   "case": "tampered: freshness changed to daily after signing",
+   "approved": false,
+   "state": "bad_signature",
+   "cache_recommendation": "awaiting the client's signed sign-off (bad_signature: the signature does not match this policy under Example Client QA's registered key: the policy was changed after signing, signed for another report or project, or signed with another key)"
+  },
+  {
+   "case": "tampered: vary_by narrowed to tenant after signing",
+   "approved": false,
+   "state": "refused at load",
+   "detail": "monthly_revenue: narrowing vary_by below tenant+role+user needs a verified client signature (bad_signature: the signature does not match this policy under Example Client QA's registered key: the policy was changed after signing, signed for another report or project, or signed with another key)"
+  },
+  {
+   "case": "tampered: signed_on edited",
+   "approved": false,
+   "state": "bad_signature",
+   "cache_recommendation": "awaiting the client's signed sign-off (bad_signature: the signature does not match this policy under Example Client QA's registered key: the policy was changed after signing, signed for another report or project, or signed with another key)"
+  },
+  {
+   "case": "tampered: one signature bit flipped",
+   "approved": false,
+   "state": "bad_signature",
+   "cache_recommendation": "awaiting the client's signed sign-off (bad_signature: the signature does not match this policy under Example Client QA's registered key: the policy was changed after signing, signed for another report or project, or signed with another key)"
+  },
+  {
+   "case": "free text only (approved_by / approved_on filled, no signature)",
+   "approved": false,
+   "state": "unsigned",
+   "cache_recommendation": "awaiting the client's signed sign-off (unsigned: no signature)"
+  },
+  {
+   "case": "wrong key: registered name, different private key",
+   "approved": false,
+   "state": "bad_signature",
+   "cache_recommendation": "awaiting the client's signed sign-off (bad_signature: the signature does not match this policy under Example Client QA's registered key: the policy was changed after signing, signed for another report or project, or signed with another key)"
+  },
+  {
+   "case": "unregistered signer",
+   "approved": false,
+   "state": "unknown_signer",
+   "cache_recommendation": "awaiting the client's signed sign-off (unknown_signer: 'Unregistered Person' is not a registered freshness signer in the workspace manifest)"
+  },
+  {
+   "case": "report missing from the policy",
+   "approved": false,
+   "state": "no_entry",
+   "cache_recommendation": "not allowed by the freshness policy: freshness is real_time: results must be live"
+  },
+  {
+   "case": "signed for another report (daily_revenue's signoff on monthly_revenue)",
+   "approved": false,
+   "state": "bad_signature",
+   "cache_recommendation": "awaiting the client's signed sign-off (bad_signature: the signature does not match this policy under Example Client QA's registered key: the policy was changed after signing, signed for another report or project, or signed with another key)"
+  },
+  {
+   "case": "signed for another project",
+   "approved": false,
+   "state": "bad_signature",
+   "cache_recommendation": "awaiting the client's signed sign-off (bad_signature: the signature does not match this policy under Example Client QA's registered key: the policy was changed after signing, signed for another report or project, or signed with another key)"
+  }
+ ],
+ "invalidation_matrix_ok": {
+  "synthetic map, cache = graph": true,
+  "negative control: cache map misses invoices for c": false,
+  "negative control: cache map adds orders to b": false
+ }
+}
