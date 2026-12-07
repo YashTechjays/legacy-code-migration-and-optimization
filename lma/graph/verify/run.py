@@ -4,6 +4,8 @@ read-back -> runs/verify-<project>-<ts>.{json,md}; verdicts written onto the CAL
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
+from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -14,6 +16,19 @@ from lma.graph.store import GraphStore
 from lma.graph.verify.compiler import check_calls
 from lma.graph.verify.rebuild import build_twice, canonical, diff_store
 from lma.graph.verify.report import render_verify
+from lma.graph.verify.spotcheck import (
+    EDGE_QUERY,
+    Completer,
+    ModelChoice,
+    SpotResult,
+    check_edges,
+    edges_from_rows,
+    render_spotcheck,
+    repo_roots,
+    sample_edges,
+    summarise,
+    verdict_rows,
+)
 from lma.ingest.manifest import Manifest, discover_manifest, load_manifest
 from lma.ir import EdgeKind, IRGraph
 
@@ -104,3 +119,67 @@ async def _write_verdicts(
         for e in c["edges"]
     ]
     await store.set_edge_props(project, EdgeKind.CALLS, rows)
+
+
+async def run_spot_check(
+    target: Path,
+    *,
+    store: GraphStore,
+    completer: Completer,
+    choice: ModelChoice,
+    n: int,
+    seed: int,
+    min_per_stratum: int,
+    repo: str | None,
+    concurrency: int,
+    max_cost_usd: float,
+    write: bool,
+    workspace_root: Path | None,
+    runs_dir: Path,
+    command: str,
+    on_result: Callable[[SpotResult], None] | None = None,
+) -> tuple[dict[str, Any], Path, Path]:
+    """`lma spot-check`: a model checks a stratified sample of CALLS edges (step 3)."""
+    m = load_target(target, workspace_root)
+    rows = await store.query(EDGE_QUERY, p=m.project)
+    if not rows:
+        raise ValueError(f"project {m.project!r} has no CALLS edges in Neo4j: run `lma ingest`")
+    usable = edges_from_rows(rows)
+    edges = [e for e in usable if repo is None or e.repo == repo]
+    roots, notes = repo_roots(m)
+    sample, plan = sample_edges(edges, n, seed, min_per_stratum)
+    results = await check_edges(sample, roots, completer, concurrency=concurrency,
+                                max_cost_usd=max_cost_usd, on_result=on_result)  # fmt: skip
+    ts = datetime.now(UTC)
+    run = ts.isoformat(timespec="seconds")
+    written = 0
+    if write:
+        written = await store.set_edge_props(m.project, EdgeKind.CALLS, verdict_rows(results, run))
+    result = {
+        "kind": "spot-check",
+        "project": m.project,
+        "generated_at": run,
+        "command": command,
+        "seed": seed,
+        "n_requested": n,
+        "min_per_stratum": min_per_stratum,
+        "repo": repo,
+        "population": len(edges),
+        "population_skipped": len(rows) - len(usable),
+        "model_choice": choice.as_dict(),
+        "plan": plan,
+        "summary": summarise(results, plan),
+        "results": [asdict(r) for r in results],
+        "edges_written": written,
+        "notes": notes,
+    }
+    jpath, mpath = _write_spot(runs_dir, f"spotcheck-{m.project}-{ts:%Y%m%dT%H%M%SZ}", result)
+    return result, jpath, mpath
+
+
+def _write_spot(runs_dir: Path, stem: str, result: dict[str, Any]) -> tuple[Path, Path]:
+    runs_dir.mkdir(parents=True, exist_ok=True)
+    jpath, mpath = runs_dir / f"{stem}.json", runs_dir / f"{stem}.md"
+    jpath.write_text(json.dumps(result, indent=1, default=str))
+    mpath.write_text(render_spotcheck(result))
+    return jpath, mpath

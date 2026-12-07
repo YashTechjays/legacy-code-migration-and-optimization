@@ -925,5 +925,9 @@ from lma.cli_migrate import register as _register_migrate  # noqa: E402
 
 _register_migrate(app)
 
+from lma.cli_checks import register as _register_checks  # noqa: E402
+
+_register_checks(app)
+
 if __name__ == "__main__":
     app()
