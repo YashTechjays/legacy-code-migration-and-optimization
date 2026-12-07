@@ -11,6 +11,8 @@ What it does (rules in package_map.yaml; every change is listed in the result):
 - test projects get Microsoft.NET.Test.Sdk and their framework's adapter.
 - `System.Data.SqlClient` -> `Microsoft.Data.SqlClient` (whole identifiers only).
 - Web.config connectionStrings / appSettings -> appsettings.json (web projects).
+- Views: `Html.ActionLink(text, action, null, attrs)` gets named arguments so ASP.NET Core
+  binds the same overload as MVC 5 (web projects).
 
 It never deletes source files and never touches files outside the project folder.
 """
@@ -315,6 +317,54 @@ def rewrite_sources(repo: Path, p: ProjectInfo, res: UpgradeResult) -> None:
                 res.add(f, "rewrite", f"{rw['from']} -> {rw['to']} ({n}x)")
 
 
+_ACTION_LINK = re.compile(r"(?<![\w.])Html\.ActionLink\s*\(")
+
+
+def fix_view_overloads(repo: Path, p: ProjectInfo, res: UpgradeResult) -> None:
+    """Keep MVC 5 overload binding in views that carry over unchanged.
+
+    `Html.ActionLink(text, action, null, htmlAttributes)` binds to (text, action, object
+    routeValues, object htmlAttributes) on MVC 5. ASP.NET Core also has (text, action, string
+    controllerName, object routeValues), and a literal `null` prefers `string`: the HTML
+    attributes would become query-string values (?class=...). Naming the two arguments picks
+    the MVC 5 overload again. Only this exact shape is touched.
+    """
+    from lma.paths.f2_razor.csharp import match_paren, named, split_args
+    from lma.paths.f2_razor.razor import blank_comments
+
+    for f in p.content:
+        if not f.lower().endswith(".cshtml"):
+            continue
+        path = repo / f
+        try:
+            text = path.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeDecodeError):
+            continue
+        scan = blank_comments(text)
+        edits: list[tuple[int, int, str]] = []
+        for m in _ACTION_LINK.finditer(scan):
+            open_at = m.end() - 1
+            close = match_paren(scan, open_at)
+            if close is None:
+                continue
+            args = split_args(text[open_at + 1 : close])
+            if len(args) != 4 or args[2] != "null" or any(named(a)[0] for a in args):
+                continue
+            inner = f"{args[0]}, {args[1]}, routeValues: null, htmlAttributes: {args[3]}"
+            edits.append((open_at + 1, close, inner))
+        if not edits:
+            continue
+        for start, end, new in reversed(edits):
+            text = text[:start] + new + text[end:]
+        path.write_text(text, encoding="utf-8")
+        res.add(
+            f,
+            "rewrite",
+            f"Html.ActionLink(text, action, null, attrs) -> named routeValues / htmlAttributes "
+            f"({len(edits)}x; ASP.NET Core would bind null to controllerName)",
+        )
+
+
 def config_to_appsettings(repo: Path, p: ProjectInfo, res: UpgradeResult) -> None:
     pdir = posixpath.dirname(p.path)
     cfg = next((c for c in p.content if posixpath.basename(c).lower() == "web.config"), None)
@@ -387,6 +437,7 @@ def upgrade_project(
     res.add(p.path, "csproj", f"SDK-style {sdk_for(p)}, {len(p.files)} compile item(s) kept")
     rewrite_sources(repo, p, res)
     if p.project_type in WEB_TYPES:
+        fix_view_overloads(repo, p, res)
         config_to_appsettings(repo, p, res)
     return res
 
