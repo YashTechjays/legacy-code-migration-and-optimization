@@ -12,8 +12,9 @@ MVC 5 (Razor views) -> ASP.NET Core MVC views on .NET 10:
    by OUR build + render, capped by attempts / budget, stopped when no progress.
 4. guards (view inventory kept, no view deleted, no markup commented out, C# methods kept,
    human flags, render failures, text addressed to an AI), the ladder (rung 6 UI parity
-   is NOT run: the legacy UI needs the Windows host), status at best "compiles", the
-   evidence report, merge into the UI mirror's migration branch when finished.
+   runs only with a Windows host, `--windows-host`: lma/uiport/parity.py; otherwise it
+   is NOT run and the status is at best "compiles"), the evidence report, merge into the
+   UI mirror's migration branch when finished.
 
 Web Forms (.aspx/.ascx/.master): spec + Razor Pages draft only, on an unmerged branch,
 status "gated" (always a person; CLAUDE.md "Do not").
@@ -25,6 +26,7 @@ import json
 import posixpath
 import re
 import shutil
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -58,6 +60,7 @@ from lma.paths.f2_razor.webforms import (
     spec_markdown,
 )
 from lma.planning.run import load_target
+from lma.uiport.parity import LegacyUi, run_rung6
 from lma.uiport.prompts import UI_VERSION
 from lma.uiport.render import RenderCheck, RenderResult
 from lma.uiport.routes import route_map
@@ -182,8 +185,11 @@ class UiPorter:
         indexer: MethodIndexer | None,
         cfg: UiConfig,
         log: Any = None,
+        legacy_ui: LegacyUi | None = None,
     ) -> None:
         self.plan = plan
+        # the legacy UI on the Windows host (rung 6); None = no host, rung 6 "not run"
+        self.legacy_ui = legacy_ui
         self.ws = plan.ws
         self.p = plan.project
         self.store = store
@@ -329,7 +335,9 @@ class UiPorter:
         rmap = route_map(repo, self.p.dir, cs, legacy_views)
         run_dir = self.ws.root / "run" / self.slug
 
-        def render_now() -> RenderResult | None:
+        def render_now(
+            while_running: Callable[[str, int], None] | None = None,
+        ) -> RenderResult | None:
             if self.renderer is None:
                 return None
             r = self.renderer.run(
@@ -341,6 +349,7 @@ class UiPorter:
                 settings=self.cfg.settings,
                 extra_pages=self.cfg.pages,
                 views=[v for v in legacy_views if v not in partials],
+                while_running=while_running,
             )
             self.log("render", {"ok": r.ok, "pages": len(r.pages), "failures": r.failures()[:5]})
             return r
@@ -463,7 +472,13 @@ class UiPorter:
             if covering
             else "no test project references this project",
         )
-        ladder.skip(6, RUNG6_REASON)
+        parity = self._rung6(chk, render_now, run_dir)
+        if parity.get("ran"):
+            ladder.record(6, bool(parity["ok"]), str(parity["detail"]))
+            if not parity["ok"]:
+                fired.append("UI parity (rung 6): " + str(parity["detail"]))
+        else:
+            ladder.skip(6, str(parity["reason"]))
         status = status_for(ladder, fired, required=(1, 2, 6))
         if not chk.ok and not stop:
             stop = "checks failed"
@@ -503,6 +518,7 @@ class UiPorter:
                 "warnings": [w.__dict__ for w in b.warnings][:50],
             },
             "render": r.as_dict() if r is not None else {"ran": False, "reason": "off"},
+            "ui_parity": parity,
             "changed_files": changed,
             "worker": {
                 "backend": getattr(self.worker, "backend", None),
@@ -523,6 +539,28 @@ class UiPorter:
         return job
 
     # ------------------------------------------------------------------ parts
+    def _rung6(
+        self,
+        chk: Check,
+        render_now: Callable[[Callable[[str, int], None] | None], RenderResult | None],
+        run_dir: Path,
+    ) -> dict[str, Any]:
+        """Rung 6 on the Windows host when one was given, else "not run" as before."""
+        if self.legacy_ui is None:
+            return {"ran": False, "reason": RUNG6_REASON}
+        r = chk.render
+        if not chk.ok or r is None:
+            return {"ran": False, "reason": "not run: the new side did not build and render"}
+        pages = [p.url for p in r.pages if p.status == 200]
+
+        def render_new(cb: Callable[[str, int], None]) -> RenderResult:
+            return render_now(cb) or RenderResult(False, "off")
+
+        self.log("rung6_start", {"pages": len(pages), "host": self.legacy_ui.host.label})
+        out = run_rung6(self.legacy_ui, render_new, pages, run_dir / "parity")
+        self.log("rung6", {k: out.get(k) for k in ("ran", "ok", "detail", "reason")})
+        return out
+
     def _reset_views(self, legacy: Path, repo: Path) -> list[str]:
         """Views as they were at the legacy cutoff (the UI is converted from the original,
         not from Mode A's compile fixes); .cshtml files the legacy project did not have are

@@ -1024,5 +1024,9 @@ from lma.cli_ui import register as _register_ui  # noqa: E402
 
 _register_ui(app)  # F2 `lma ui-port`
 
+from lma.cli_winhost import register as _register_winhost  # noqa: E402
+
+_register_winhost(app)  # `lma winhost` (Windows host for .NET Framework runs)
+
 if __name__ == "__main__":
     app()

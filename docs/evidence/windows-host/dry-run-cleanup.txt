@@ -1,0 +1,11 @@
+$ lma winhost cleanup --dry-run
+# no Windows host configured: placeholder project your-gcp-project
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── dry run: cleanup ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+$ gcloud compute instances list '--filter=labels.lma:(run bake)' '--format=json(name,zone,labels,status)' --project=your-gcp-project
+$ gcloud compute firewall-rules list '--filter=name~^lma-(run|bake)-' '--format=json(name,targetTags)' --project=your-gcp-project
+{
+ "deleted_vms": [],
+ "kept_vms": [],
+ "deleted_firewall": [],
+ "problems": []
+}

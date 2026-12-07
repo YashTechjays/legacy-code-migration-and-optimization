@@ -1,0 +1,37 @@
+$ lma winhost run build --source tests/fixtures/dotnet/legacy-solution --solution Shop.sln --dry-run
+# no Windows host configured: placeholder project your-gcp-project
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── dry run: run build ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+$ ssh-keygen -q -t ed25519 -N '' -C lma-run-20261207-200511-d2b4 -f 'runs/winhost/20261207-200511-d2b4/id_ed25519'
+$ curl -4 -s --max-time 15 https://checkip.amazonaws.com
+$ gcloud compute firewall-rules create lma-run-20261207-200511-d2b4-ssh --network=default --direction=INGRESS --target-tags=lma-run-20261207-200511-d2b4 --priority=100 --action=ALLOW --rules=tcp:22 --source-ranges=198.51.100.7/32 '--description=lma run: SSH from the operator only' --project=your-gcp-project
+$ gcloud compute firewall-rules create lma-run-20261207-200511-d2b4-deny --network=default --direction=INGRESS --target-tags=lma-run-20261207-200511-d2b4 --priority=200 --action=DENY --rules=all --source-ranges=0.0.0.0/0 '--description=lma run: no other ingress (no RDP, no WinRM)' --project=your-gcp-project
+$ gcloud compute instances create lma-run-20261207-200511-d2b4 --machine-type=e2-standard-4 --image-family=windows-2022 --image-project=windows-cloud --boot-disk-size=64GB --boot-disk-type=pd-balanced --boot-disk-auto-delete --network=default --tags=lma-run-20261207-200511-d2b4 --labels=lma=run,lma-run=20261207-200511-d2b4,lma-expires=1796681111,lma-purpose=build --max-run-duration=120m --instance-termination-action=DELETE --no-service-account --no-scopes --shielded-secure-boot --shielded-vtpm --shielded-integrity-monitoring --metadata=enable-windows-ssh=TRUE '--metadata-from-file=ssh-keys=runs/winhost/20261207-200511-d2b4/ssh-keys.txt,windows-startup-script-ps1=runs/winhost/20261207-200511-d2b4/startup.ps1,sysprep-specialize-script-cmd=runs/winhost/20261207-200511-d2b4/specialize.cmd' --project=your-gcp-project --zone=us-central1-a
+$ gcloud compute instances get-serial-port-output lma-run-20261207-200511-d2b4 --port=1 --project=your-gcp-project --zone=us-central1-a
+$ gcloud compute instances describe lma-run-20261207-200511-d2b4 '--format=value(networkInterfaces[0].accessConfigs[0].natIP)' --project=your-gcp-project --zone=us-central1-a
+$ ssh -i 'runs/winhost/20261207-200511-d2b4/id_ed25519' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o 'UserKnownHostsFile=runs/winhost/20261207-200511-d2b4/known_hosts' -o ConnectTimeout=20 -o ServerAliveInterval=30 lma@203.0.113.10 'echo lma-ok'
+$ tar -czf 'runs/winhost/20261207-200511-d2b4/src.tgz' --exclude=.git --exclude=bin --exclude=obj --exclude=.vs --exclude=packages --exclude=node_modules --exclude=TestResults -C 'tests/fixtures/dotnet/legacy-solution' .
+$ scp -i 'runs/winhost/20261207-200511-d2b4/id_ed25519' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o 'UserKnownHostsFile=runs/winhost/20261207-200511-d2b4/known_hosts' -o ConnectTimeout=20 -o ServerAliveInterval=30 'runs/winhost/20261207-200511-d2b4/src.tgz' lma@203.0.113.10:C:/lma/src.tgz
+$ ssh -i 'runs/winhost/20261207-200511-d2b4/id_ed25519' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o 'UserKnownHostsFile=runs/winhost/20261207-200511-d2b4/known_hosts' -o ConnectTimeout=20 -o ServerAliveInterval=30 lma@203.0.113.10 'cmd /c "mkdir C:\lma\src 2>nul & tar -xzf C:\lma\src.tgz -C C:\lma\src & del C:\lma\src.tgz"'
+$ scp -i 'runs/winhost/20261207-200511-d2b4/id_ed25519' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o 'UserKnownHostsFile=runs/winhost/20261207-200511-d2b4/known_hosts' -o ConnectTimeout=20 -o ServerAliveInterval=30 'runs/winhost/20261207-200511-d2b4/scripts/build.ps1' lma@203.0.113.10:C:/lma/run/build.ps1
+$ ssh -i 'runs/winhost/20261207-200511-d2b4/id_ed25519' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o 'UserKnownHostsFile=runs/winhost/20261207-200511-d2b4/known_hosts' -o ConnectTimeout=20 -o ServerAliveInterval=30 lma@203.0.113.10 'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\lma\run\build.ps1'
+$ ssh -i 'runs/winhost/20261207-200511-d2b4/id_ed25519' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o 'UserKnownHostsFile=runs/winhost/20261207-200511-d2b4/known_hosts' -o ConnectTimeout=20 -o ServerAliveInterval=30 lma@203.0.113.10 'tar -czf C:\lma\pull.tgz -C C:\lma\out .'
+$ scp -i 'runs/winhost/20261207-200511-d2b4/id_ed25519' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o 'UserKnownHostsFile=runs/winhost/20261207-200511-d2b4/known_hosts' -o ConnectTimeout=20 -o ServerAliveInterval=30 lma@203.0.113.10:C:/lma/pull.tgz 'runs/winhost/20261207-200511-d2b4/out/pulled.tgz'
+$ tar -xzf 'runs/winhost/20261207-200511-d2b4/out/pulled.tgz' -C 'runs/winhost/20261207-200511-d2b4/out'
+$ gcloud compute instances delete lma-run-20261207-200511-d2b4 --delete-disks=all --quiet --project=your-gcp-project --zone=us-central1-a
+$ gcloud compute firewall-rules delete lma-run-20261207-200511-d2b4-ssh lma-run-20261207-200511-d2b4-deny --quiet --project=your-gcp-project
+{
+ "job": "build",
+ "host": "gcp:your-gcp-project/us-central1-a e2-standard-4",
+ "dry_run": true,
+ "note": "dry run: nothing ran; job outputs are simulated (exit 0)",
+ "build": {
+  "ok": true,
+  "host": "gcp:your-gcp-project/us-central1-a e2-standard-4",
+  "restore_rc": 0,
+  "build_rc": 0,
+  "errors": [],
+  "warnings": 0,
+  "log_tail": "",
+  "seconds": 0.0
+ }
+}
