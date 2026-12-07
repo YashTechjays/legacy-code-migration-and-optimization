@@ -640,14 +640,14 @@ async def migrate_page(
         },
     }
     jpath, _ = write_evidence(evidence_dir, spec.slug, ev)
-    detail = (
-        stop
-        if status == "failed"
-        else "; ".join(fired)
-        or ", ".join(
-            f"rung {r.n} {'passed' if r.passed else 'FAILED'}" for r in ladder.rungs if r.ran
-        )
+    rungs = ", ".join(
+        f"rung {r.n} {'passed' if r.passed else 'FAILED'}" for r in ladder.rungs if r.ran
     )
+    r6 = ladder.rung(6)
+    if status == "failed":
+        detail = "; ".join(x for x in (stop, r6.detail if r6.ran else rungs) if x)
+    else:
+        detail = "; ".join(fired) or rungs
     log("unit_end", {"unit": spec.route, "status": status, "attempts": n,
                      "cost_usd": round(cost, 4)})  # fmt: skip
     return PageOutcome(spec.route, status, detail, str(jpath), n, round(cost, 4), parity)
@@ -720,7 +720,7 @@ async def run_frontend(
         raise ValueError(f"{repo}: no page matches {sorted(cfg.only or [])}")
     base = f1_dir(m)
     out = init_output_repo(cfg.output or base / f"{repo}-react", repo)
-    evidence_dir = base / "evidence"
+    evidence_dir = out.parent / "evidence"  # next to the output repo it describes
     res = resolve_repo(rspec, root) if rspec.language == "php" else None
     recordable = [s for s in specs if not s.needs_windows]
     if recordable and (res is None or res.image is None):

@@ -57,7 +57,7 @@ def frontend(
 ) -> None:
     """F1: record legacy pages in a browser, port them to React + TypeScript, check UI parity
     (rung 6) on every case incl. hidden data variants. Needs `make ui-sidecar` (lma-ui:1)."""
-    from lma.frontend.run import F1Config, f1_dir, render_frontend, run_frontend
+    from lma.frontend.run import F1Config, render_frontend, run_frontend
     from lma.modeb.stack import StackError
     from lma.planning.run import load_target
 
@@ -95,4 +95,5 @@ def frontend(
     md = render_frontend(result)
     (RUNS_DIR / f"{stem}.md").write_text(md)
     console.print(md)
-    console.print(f"report: {RUNS_DIR / (stem + '.md')}; evidence: {f1_dir(m) / 'evidence'}")
+    ev_dir = Path(result["output_repo"]).parent / "evidence"
+    console.print(f"report: {RUNS_DIR / (stem + '.md')}; evidence: {ev_dir}")
