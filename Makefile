@@ -1,6 +1,6 @@
 COMPOSE = docker compose -f infra/docker-compose.yml --env-file .env
 
-.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan yarp-check opt-image ui-sidecar
+.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan yarp-check opt-image ui-sidecar eval-week3
 
 install:   ## Create .venv and install all deps
 	uv sync
@@ -38,6 +38,9 @@ demo:      ## Demo slice: ingest + the 4 demo questions via the LangGraph workfl
 
 ui:        ## Demo web page (live workflow runs, golden cases, cited source) on http://127.0.0.1:8420
 	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma ui $(ARGS)
+
+eval-week3: ## Week 3 eval set, 62 cases (MODEL=claude-sonnet-5-5 MAX_COST=12; ARGS="--only demo" etc.)
+	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases lma/evals/week3.yaml --checkpointer memory --model $(or $(MODEL),claude-opus-5-5) --max-cost $(or $(MAX_COST),12) $(ARGS)
 
 roslyn:    ## Build the .NET (Roslyn) parser sidecar image, lma-roslyn:1 (Docker only)
 	docker build -t lma-roslyn:1 infra/sidecars/roslyn

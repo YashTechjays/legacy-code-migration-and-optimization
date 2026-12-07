@@ -1,0 +1,483 @@
+{
+ "cases_file": "lma/evals/week3.yaml",
+ "model": "claude-sonnet-5-5",
+ "models": [
+  "claude_sdk:claude-sonnet-5-5"
+ ],
+ "selected": 4,
+ "stopped": null,
+ "trace": "runs/20261207T074149993767Z.jsonl",
+ "seconds": 96.1,
+ "agent": {
+  "passed": 2,
+  "total": 4,
+  "rate": 0.5
+ },
+ "baseline": {
+  "passed": 0,
+  "total": 4,
+  "rate": 0.0
+ },
+ "by_tag": {
+  "negative": {
+   "agent": 1,
+   "baseline": 0,
+   "total": 1
+  },
+  "real": {
+   "agent": 2,
+   "baseline": 0,
+   "total": 4
+  }
+ },
+ "metrics": {
+  "overall": {
+   "agent": {
+    "cases": 4,
+    "passed": 2,
+    "accuracy": 0.5,
+    "citation_precision": {
+     "hit": 10,
+     "total": 19,
+     "rate": 0.526
+    },
+    "link_recall": {
+     "hit": 0,
+     "total": 0,
+     "rate": null
+    },
+    "cost_usd": 1.0573,
+    "cost_usd_per_case": 0.2643,
+    "latency_s": {
+     "mean": 23.9,
+     "median": 25.4,
+     "max": 32.7
+    },
+    "tokens": 423393
+   },
+   "baseline": {
+    "cases": 4,
+    "passed": 0,
+    "accuracy": 0.0,
+    "citation_precision": {
+     "hit": 2,
+     "total": 36,
+     "rate": 0.056
+    },
+    "link_recall": {
+     "hit": 0,
+     "total": 0,
+     "rate": null
+    }
+   }
+  },
+  "by_tag": {
+   "negative": {
+    "agent": {
+     "cases": 1,
+     "passed": 1,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "cost_usd": 0.074,
+     "cost_usd_per_case": 0.074,
+     "latency_s": {
+      "mean": 12.0,
+      "median": 12.0,
+      "max": 12.0
+     },
+     "tokens": 39360
+    },
+    "baseline": {
+     "cases": 1,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     }
+    }
+   },
+   "real": {
+    "agent": {
+     "cases": 4,
+     "passed": 2,
+     "accuracy": 0.5,
+     "citation_precision": {
+      "hit": 10,
+      "total": 19,
+      "rate": 0.526
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "cost_usd": 1.0573,
+     "cost_usd_per_case": 0.2643,
+     "latency_s": {
+      "mean": 23.9,
+      "median": 25.4,
+      "max": 32.7
+     },
+     "tokens": 423393
+    },
+    "baseline": {
+     "cases": 4,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 2,
+      "total": 36,
+      "rate": 0.056
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     }
+    }
+   }
+  },
+  "by_project": {
+   "orchard": {
+    "agent": {
+     "cases": 4,
+     "passed": 2,
+     "accuracy": 0.5,
+     "citation_precision": {
+      "hit": 10,
+      "total": 19,
+      "rate": 0.526
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "cost_usd": 1.0573,
+     "cost_usd_per_case": 0.2643,
+     "latency_s": {
+      "mean": 23.9,
+      "median": 25.4,
+      "max": 32.7
+     },
+     "tokens": 423393
+    },
+    "baseline": {
+     "cases": 4,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 2,
+      "total": 36,
+      "rate": 0.056
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     }
+    }
+   }
+  }
+ },
+ "cases": [
+  {
+   "id": "orchard-remoting",
+   "project": "orchard",
+   "tags": [
+    "real"
+   ],
+   "question": "Which source files use .NET Remoting (System.Runtime.Remoting)?",
+   "agent_pass": false,
+   "agent_failures": [
+    "citation check rejected the answer"
+   ],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "missing fact /CommandHost/",
+    "missing fact /WorkContextAccessor/",
+    "missing fact /ContextState/",
+    "no citation of orchard/src/Tools/Orchard/Host/CommandHost.cs",
+    "no citation of orchard/src/Orchard/Environment/WorkContextAccessor.cs",
+    "no citation of orchard/src/Orchard/Environment/State/ContextState.cs"
+   ],
+   "attempts": 2,
+   "citations": {
+    "total": 13,
+    "valid": 13,
+    "invalid": [],
+    "uncited": [
+     "Three orchard files show .NET Remoting usage in code. Two of them call `RemotingServices` directly, and a third uses `Ca"
+    ],
+    "prompt_version": "answerer-v7"
+   },
+   "seconds": 32.7,
+   "tokens": 194249,
+   "tool_calls": 9,
+   "cost_usd": 0.4067,
+   "cost_usd_api_equivalent": 0.4067,
+   "models": [
+    "claude_sdk:claude-sonnet-5-5"
+   ],
+   "answer": "Three orchard files show .NET Remoting usage in code. Two of them call `RemotingServices` directly, and a third uses `CallContext` and `ObjectHandle`. The `using System.Runtime.Remoting*` lines did not come back this time, so I dropped the claims that depended on them.\n\n**orchard, direct `RemotingServices` calls:**\n- `ContextState.cs` calls `RemotingServices.IsTransparentProxy(handle)`. [orchard/src/Orchard/Environment/State/ContextState.cs:L36-L36]\n- `CommandHost.cs` calls `RemotingServices.IsObjectOutOfAppDomain(obj)`. [orchard/src/Tools/Orchard/Host/CommandHost.cs:L57-L57]\n- `CommandHost.cs` also casts `RemotingServices.GetLifetimeService(obj)` to `ILease`. [orchard/src/Tools/Orchard/Host/CommandHost.cs:L59-L59]\n\n**orchard, related Remoting-style APIs, with no `RemotingServices` call shown:**\n- `ContextState.cs` reads and writes `CallContext` logical data wrapped in `ObjectHandle`. [orchard/src/Orchard/Environment/State/ContextState.cs:L35-L35]\n- A comment in `ContextState.cs` says the `ObjectHandle` \"inherits from MarshalByRefObject\". [orchard/src/Orchard/Environment/State/ContextState.cs:L43-L43]\n- `WorkContextAccessor.cs` reads `CallContext.LogicalGetData(...)` as an `ObjectHandle`. [orchard/src/Orchard/Environment/WorkContextAccessor.cs:L48-L48]\n- `WorkContextAccessor.cs` also calls `CallContext.LogicalSetData(workContextSlot, new ObjectHandle(WorkContext))`. [orchard/src/Orchard/Environment/WorkContextAccessor.cs:L119-L119]\n- `CommandHost.cs` has `ExtendLifeTimeLease`, which calls `GetLifetimeService`, `IsObjectOutOfAppDomain` and `Renew`. [orchard/src/Tools/Orchard/Host/CommandHost.cs:L55-L62]\n- `InitializeLifetimeService` is defined in `CommandHost.cs`. [orchard/src/Tools/Orchard/Host/CommandHost.cs:L39-L44]\n- `InitializeLifetimeService` is also defined in `Logger.cs` [orchard/src/Tools/Orchard/Logger.cs:L26-L30], `OrchardParameters.cs` [orchard/src/Tools/Orchard/OrchardParameters.cs:L16-L20], `LocalizedString.cs` [orchard/src/Orchard/Localization/LocalizedString.cs:L77-L81] and `OrchardLog4netLogger.cs` [orchard/src/Orchard/Logging/OrchardLog4netLogger.cs:L435-L439].\n\nUnknown / unresolved: The search is fuzzy, and my queries for the literal `using System.Runtime.Remoting` lines returned only unrelated `using` lines. I could not re-confirm which files import the namespace, or whether `CallContext` and `ObjectHandle` come from `System.Runtime.Remoting.Messaging`. The list may not be exhaustive. I also did not confirm that `IAssemblyNameResolver.cs` lists the assembly name, so I left it out. I did not search `.csproj` or config files.",
+   "agent": {
+    "pass": false,
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "precision": {
+     "hit": 3,
+     "total": 7,
+     "off_list": [
+      "orchard/src/Orchard/Localization/LocalizedString.cs",
+      "orchard/src/Orchard/Logging/OrchardLog4netLogger.cs",
+      "orchard/src/Tools/Orchard/Logger.cs",
+      "orchard/src/Tools/Orchard/OrchardParameters.cs"
+     ]
+    },
+    "links": null
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "missing fact /CommandHost/",
+     "missing fact /WorkContextAccessor/",
+     "missing fact /ContextState/",
+     "no citation of orchard/src/Tools/Orchard/Host/CommandHost.cs",
+     "no citation of orchard/src/Orchard/Environment/WorkContextAccessor.cs",
+     "no citation of orchard/src/Orchard/Environment/State/ContextState.cs"
+    ],
+    "precision": {
+     "hit": 0,
+     "total": 13,
+     "off_list": [
+      "orchard/src/Orchard.Profile/Tests/HttpClient.cs",
+      "orchard/src/Orchard.Tests/FileSystems/AppData/AppDataFolderTests.cs",
+      "orchard/src/Orchard.Web/Core/Settings/Drivers/SiteSettingsPartDriver.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.AntiSpam/Services/AkismetApiSpamFilter.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.ImageEditor/Controllers/AdminController.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.MediaLibrary.WebSearch/Controllers/WebSearchController.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.MediaLibrary/Services/OEmbedService.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.OpenId/Controllers/AccountController.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.Packaging/Controllers/GalleryController.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.Users/Controllers/AccountController.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.Warmup/Services/WebDownloader.cs",
+      "orchard/src/Orchard/FileSystems/AppData/AppDataFolder.cs",
+      "orchard/src/Orchard/UI/Resources/RequireSettings.cs"
+     ]
+    },
+    "links": null
+   }
+  },
+  {
+   "id": "orchard-aspx",
+   "project": "orchard",
+   "tags": [
+    "real"
+   ],
+   "question": "Which ASP.NET Web Forms (.aspx) pages are in the Orchard repository?",
+   "agent_pass": false,
+   "agent_failures": [
+    "citation check rejected the answer"
+   ],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "missing fact /Cookie-Set|Cookie-Show|Redir\\.aspx|Results\\.aspx/"
+   ],
+   "attempts": 2,
+   "citations": {
+    "total": 12,
+    "valid": 12,
+    "invalid": [],
+    "uncited": [
+     "Two `.aspx` files are indexed in the Orchard repo, `Page.aspx` and `Redir.aspx`. Both sit in the `Orchard.Specs` test-ho"
+    ],
+    "prompt_version": "answerer-v7"
+   },
+   "seconds": 31.1,
+   "tokens": 110718,
+   "tool_calls": 6,
+   "cost_usd": 0.3169,
+   "cost_usd_api_equivalent": 0.3169,
+   "models": [
+    "claude_sdk:claude-sonnet-5-5"
+   ],
+   "answer": "Two `.aspx` files are indexed in the Orchard repo, `Page.aspx` and `Redir.aspx`. Both sit in the `Orchard.Specs` test-host folder `Simple.Web/Simple`. The graph has no File nodes for `.aspx`, so I found them only through source-text matches and the list may be incomplete.\n\norchard, `.aspx` files found:\n- `Page.aspx` is a Web Forms page with a form that posts to `~/Simple/Results.aspx` [orchard/src/Orchard.Specs/Hosting/Simple.Web/Simple/Page.aspx:L11-L11].\n- `Redir.aspx` redirects to `Page.aspx` [orchard/src/Orchard.Specs/Hosting/Simple.Web/Simple/Redir.aspx:L4-L4].\n- The spec feature `ReturningWebFormsPage` requests `Simple/Page.aspx` [orchard/src/Orchard.Specs/Tests/WebHosting.feature.cs:L104-L104].\n- The spec also requests `/simple/page.aspx` [orchard/src/Orchard.Specs/Tests/WebHosting.feature.cs:L144-L144] and `/simple/redir.aspx` [orchard/src/Orchard.Specs/Tests/WebHosting.feature.cs:L219-L219].\n\norchard, `.aspx` URLs referenced by tests with no file found:\n- The spec requests `/simple/cookie-set.aspx` [orchard/src/Orchard.Specs/Tests/WebHosting.feature.cs:L199-L199].\n- The spec also requests `/simple/cookie-show.aspx` [orchard/src/Orchard.Specs/Tests/WebHosting.feature.cs:L201-L201].\n- A File-kind search for `Simple.Web/Simple` returned only `Global.asax.cs` [orchard/src/Orchard.Specs/Hosting/Simple.Web/Global.asax.cs:L1-L19] and `HelloYetAgainHandler.cs` [orchard/src/Orchard.Specs/Hosting/Simple.Web/HelloYetAgainHandler.cs:L1-L20].\n\norchard, other `.aspx` mentions in application code:\n- The designer tools loop over the view extensions `.cshtml` and `.aspx` [orchard/src/Orchard.Web/Modules/Orchard.DesignerTools/Services/ShapeTracingFactory.cs:L131-L131]. This is a code reference, not a page.\n- The remaining hits are MSDN or blog links in comments, for example [orchard/src/Orchard/Environment/IAssemblyNameResolver.cs:L78-L78] and [orchard/src/Orchard.Web/Config/Sites.config:L25-L25].\n\nUnknown / unresolved: whether `Results.aspx`, `cookie-set.aspx` and `cookie-show.aspx` exist as files. The graph surfaces `.aspx` content only through text matches, and I found no `.aspx` files for them in the searches above.",
+   "agent": {
+    "pass": false,
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "precision": {
+     "hit": 5,
+     "total": 8,
+     "off_list": [
+      "orchard/src/Orchard.Web/Config/Sites.config",
+      "orchard/src/Orchard.Web/Modules/Orchard.DesignerTools/Services/ShapeTracingFactory.cs",
+      "orchard/src/Orchard/Environment/IAssemblyNameResolver.cs"
+     ]
+    },
+    "links": null
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "missing fact /Cookie-Set|Cookie-Show|Redir\\.aspx|Results\\.aspx/"
+    ],
+    "precision": {
+     "hit": 2,
+     "total": 12,
+     "off_list": [
+      "orchard/src/Orchard.Profile/Tests/HttpClient.cs",
+      "orchard/src/Orchard.Web/Core/Settings/Drivers/SiteSettingsPartDriver.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.AntiSpam/Drivers/ReCaptchaPartDriver.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.AntiSpam/Services/AkismetApiSpamFilter.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.CustomForms/Rules/CustomFormEvents.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.DynamicForms/Validators/ReCaptchaValidator.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.ImageEditor/Controllers/AdminController.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.MediaLibrary.WebSearch/Controllers/WebSearchController.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.OpenId/Controllers/AccountController.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.Users/Controllers/AccountController.cs"
+     ]
+    },
+    "links": null
+   }
+  },
+  {
+   "id": "orchard-webforms-types",
+   "project": "orchard",
+   "tags": [
+    "real"
+   ],
+   "question": "Where does the Orchard framework project use the Web Forms type System.Web.UI.TemplateControl?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "missing fact /FileRegistrationContext/",
+    "missing fact /ResourceRegister/",
+    "no citation of orchard/src/Orchard/Mvc/Html/FileRegistrationContext.cs",
+    "no citation of orchard/src/Orchard/UI/Resources/ResourceRegister.cs"
+   ],
+   "attempts": 2,
+   "citations": {
+    "total": 7,
+    "valid": 7,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v7"
+   },
+   "seconds": 19.7,
+   "tokens": 79066,
+   "tool_calls": 4,
+   "cost_usd": 0.2597,
+   "cost_usd_api_equivalent": 0.2597,
+   "models": [
+    "claude_sdk:claude-sonnet-5-5"
+   ],
+   "answer": "**orchard (core framework, `src/Orchard`)**\n- `FileRegistrationContext` casts its view data container with `as TemplateControl`. [orchard/src/Orchard/Mvc/Html/FileRegistrationContext.cs:L25-L25]\n- The same class declares a public property `TemplateControl Container { get; set; }`. [orchard/src/Orchard/Mvc/Html/FileRegistrationContext.cs:L44-L44]\n- `ResourceRegister` casts its `container` with `as TemplateControl`. [orchard/src/Orchard/UI/Resources/ResourceRegister.cs:L14-L14]\n- `ResourceRegister` then null-checks the cast result. [orchard/src/Orchard/UI/Resources/ResourceRegister.cs:L15-L15]\n- Inside that check, `ResourceRegister` reads `templateControl.AppRelativeVirtualPath` into `_viewVirtualPath`. [orchard/src/Orchard/UI/Resources/ResourceRegister.cs:L17-L17]\n\n**Not usages of the type:**\n- `Orchard.Layouts.Controllers.TemplateController` matched only because its name contains \"Template\". It is declared as an MVC `Controller`. [orchard/src/Orchard.Web/Modules/Orchard.Layouts/Controllers/TemplateController.cs:L10-L10]\n- The search for the full name `System.Web.UI.TemplateControl` returned only unrelated hits, such as `System.Type` usage in NHibernate.Linq. [orchard/src/Libraries/NHibernate/NHibernate.Linq/Expressions/NHibernateExpression.cs:L9-L9]\n\nUnknown / unresolved: no `using System.Web.UI;` line was found for these two files, so the graph doesn't confirm where `TemplateControl` is imported from. The `TemplateControl` search returned only these matches, but it may be capped by its result limit. I can't rule out other usages.",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 2,
+     "total": 4,
+     "off_list": [
+      "orchard/src/Libraries/NHibernate/NHibernate.Linq/Expressions/NHibernateExpression.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.Layouts/Controllers/TemplateController.cs"
+     ]
+    },
+    "links": null
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "missing fact /FileRegistrationContext/",
+     "missing fact /ResourceRegister/",
+     "no citation of orchard/src/Orchard/Mvc/Html/FileRegistrationContext.cs",
+     "no citation of orchard/src/Orchard/UI/Resources/ResourceRegister.cs"
+    ],
+    "precision": {
+     "hit": 0,
+     "total": 11,
+     "off_list": [
+      "orchard/src/Orchard.Profile/Tests/HttpClient.cs",
+      "orchard/src/Orchard.Web/Core/Settings/Drivers/SiteSettingsPartDriver.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.AntiSpam/Drivers/ReCaptchaPartDriver.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.AntiSpam/Services/AkismetApiSpamFilter.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.DynamicForms/Validators/ReCaptchaValidator.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.ImageEditor/Controllers/AdminController.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.MediaLibrary.WebSearch/Controllers/WebSearchController.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.OpenId/Controllers/AccountController.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.Projections/FilterEditors/Forms/NumericFilterFormValidation.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.Projections/Providers/Filters/ContentTypesFilter.cs",
+      "orchard/src/Orchard.Web/Modules/Orchard.Users/Controllers/AccountController.cs"
+     ]
+    },
+    "links": null
+   }
+  },
+  {
+   "id": "orchard-payments",
+   "project": "orchard",
+   "tags": [
+    "real",
+    "negative"
+   ],
+   "question": "Where does Orchard process credit-card payments?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "does not say it is unknown / not statically determinable"
+   ],
+   "attempts": 1,
+   "citations": {
+    "total": 5,
+    "valid": 5,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v7"
+   },
+   "seconds": 12.0,
+   "tokens": 39360,
+   "tool_calls": 9,
+   "cost_usd": 0.074,
+   "cost_usd_api_equivalent": 0.074,
+   "models": [
+    "claude_sdk:claude-sonnet-5-5"
+   ],
+   "answer": "- Credit-card payment processing: not found in the graph. I searched for \"credit card payment\", \"payment\", \"Stripe\", \"CreditCard\", \"PayPal\", \"Braintree\", \"billing\", \"Commerce\" and \"checkout\". None returned a payment-related function, endpoint, table or source line.\n- The \"credit card\" and \"checkout\" searches returned only unrelated matches. Those were \"Card\" UI shapes in orchard [orchard/src/Orchard.Web/Core/Shapes/CoreShapes.cs:L959-L993], and a build-task `CheckOutputPath` that matched on \"checkout\" [orchard/src/Tools/MSBuild.Orchard.Tasks/ValidateExtensionProjectFiles.cs:L167-L188].\n- The only external-host call in the briefing is Google reCAPTCHA verification, which is spam protection and not payment [orchard/src/Orchard.Web/Modules/Orchard.AntiSpam/Drivers/ReCaptchaPartDriver.cs:L151-L151].\n- The other unresolved URLs in the briefing are built at runtime, so static analysis cannot determine their targets. Examples are the Akismet spam filter [orchard/src/Orchard.Web/Modules/Orchard.AntiSpam/Services/AkismetApiSpamFilter.cs:L79-L79] and the image-editor proxy [orchard/src/Orchard.Web/Modules/Orchard.ImageEditor/Controllers/AdminController.cs:L150-L150]. I can't tell whether any of them reach a payment provider. I did not open the 2 unlisted unresolved links.\n\nUnknown / unresolved: the graph shows no credit-card payment code in Orchard. A payment integration could still exist under names I didn't search, or behind the runtime-built URLs, and I can't confirm either way.",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": null,
+    "links": null
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "does not say it is unknown / not statically determinable"
+    ],
+    "precision": null,
+    "links": null
+   }
+  }
+ ]
+}

@@ -8,7 +8,8 @@ lma ask     -p <project> "question"  orchestrator answer with checked citations
 lma mcp     -p <project>             MCP server over stdio
 lma demo [dir]                       ingest demo-targets/, then ask the 3 demo questions
 lma doctor                           pre-demo checks (Neo4j, project, Claude login)
-lma eval                             golden set: code-based pass/fail, agent vs no-agent baseline
+lma eval [--cases ...week3.yaml]     golden set: code-based pass/fail, agent vs no-agent baseline
+lma eval-report <run.json>...        Markdown tables from eval results (per model, per tag)
 lma ui                               demo web page on http://127.0.0.1:8420 (live runs + evidence)
 lma fetch <dir> [--packages]         clone the manifest's git repos (+ NuGet packages)
 lma triage <dir> --solution <sln>    .NET triage: reuse/refactor/rewrite per project + hotspots
@@ -22,7 +23,7 @@ import json
 import os
 import sys
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
 from pathlib import Path
 from typing import Annotated, Any, TypeVar
 
@@ -40,7 +41,15 @@ from lma.agents.trace import RunTrace
 from lma.agents.workers import WorkerUnavailable
 from lma.agents.workflow.session import QuestionOutcome, SessionOptions, run_session
 from lma.config import get_settings
-from lma.evals.golden import Case, CaseScore, load_cases, score, summarise
+from lma.evals.golden import Case, CaseScore, load_cases, summarise
+from lma.evals.metrics import (
+    case_metrics,
+    common_subset,
+    failure_table,
+    markdown_tables,
+    merge_runs,
+    summarise_run,
+)
 from lma.gateway.base import GatewayError
 from lma.gateway.claude_code import AuthError, claude_login_status
 from lma.gateway.gateway import ModelGateway
@@ -505,53 +514,86 @@ def _eval_printer(rec: dict[str, Any]) -> None:
         console.print(f"  [yellow]citation check rejected attempt {rec['attempt']}; retrying[/]")
 
 
-def _run_eval_cases(
-    cases: list[Case], opts: SessionOptions, trace: RunTrace
-) -> list[dict[str, Any]]:
-    s = get_settings()
-    rows: list[dict[str, Any]] = []
-    for project in dict.fromkeys(c.project for c in cases):
-        group = [c for c in cases if c.project == project]
+class EvalBudgetExceeded(Exception):
+    """`lma eval --max-cost`: the run stopped after the case that crossed the cap."""
 
-        qs = [c.question for c in group]
-        outcomes = asyncio.run(run_session(s, project, qs, trace, opts))
-        for case, o in zip(group, outcomes, strict=True):
+
+def _run_eval_cases(
+    cases: list[Case], opts: SessionOptions, trace: RunTrace, rows: list[dict[str, Any]],
+    max_cost: float | None = None,
+) -> None:  # fmt: skip
+    """Run the cases (one workflow session per project), scoring each answer into `rows`
+    as it arrives. With `max_cost`, raise EvalBudgetExceeded after the case that takes the
+    run's API-equivalent cost over the cap; the rows scored so far stay in `rows`."""
+    s = get_settings()
+    spent = 0.0
+    for project in dict.fromkeys(c.project for c in cases):
+        group = iter([c for c in cases if c.project == project])
+
+        def on_outcome(o: QuestionOutcome, group: Iterator[Case] = group) -> None:
+            nonlocal spent
+            case = next(group)
             st = o.state
             briefing = "\n".join(ln for b in st.get("briefing", []) for ln in b["lines"])
-            agent = score(case, st.get("answer") or "", bool(st.get("accepted")))
-            base = score(case, briefing)
+            answer = st.get("answer") or ""
+            agent = case_metrics(case, answer, bool(st.get("accepted")))
+            base = case_metrics(case, briefing, None)
+            cost = float(o.totals.get("cost_usd") or 0.0)
             rows.append({
                 "id": case.id, "project": case.project, "tags": list(case.tags),
-                "question": case.question, "agent_pass": agent.passed,
-                "agent_failures": agent.failures, "baseline_pass": base.passed,
-                "baseline_failures": base.failures, "attempts": st.get("attempts"),
+                "question": case.question, "agent_pass": agent["pass"],
+                "agent_failures": agent["failures"], "baseline_pass": base["pass"],
+                "baseline_failures": base["failures"], "attempts": st.get("attempts"),
                 "citations": st.get("citations", {}), "seconds": round(o.seconds, 1),
                 "tokens": o.totals.get("total_tokens"), "tool_calls": o.totals.get("tool_calls"),
-                "cost_usd_api_equivalent": o.totals.get("cost_usd"),
-                "models": o.totals.get("models"), "answer": st.get("answer"),
+                "cost_usd": cost, "cost_usd_api_equivalent": cost,
+                "models": o.totals.get("models"), "answer": answer,
+                "agent": agent, "baseline": base,
             })  # fmt: skip
-            mark = "[green]PASS[/]" if agent.passed else "[red]FAIL[/]"
-            console.print(f"  {mark} {case.id} ({o.seconds:.1f}s)"
-                          + (f" [red]{escape('; '.join(agent.failures))}[/]" if agent.failures
-                             else ""))  # fmt: skip
-    return rows
+            spent += cost
+            mark = "[green]PASS[/]" if agent["pass"] else "[red]FAIL[/]"
+            console.print(f"  {mark} {case.id} ({o.seconds:.1f}s, ${cost:.3f}, run ${spent:.2f})"
+                          + (f" [red]{escape('; '.join(agent['failures']))}[/]"
+                             if agent["failures"] else ""))  # fmt: skip
+            if max_cost is not None and spent > max_cost:
+                raise EvalBudgetExceeded(f"spent ${spent:.2f} > --max-cost ${max_cost:.2f}")
+
+        qs = [c.question for c in cases if c.project == project]
+        asyncio.run(run_session(s, project, qs, trace, opts, on_outcome=on_outcome))
 
 
 @app.command("eval")
 def eval_golden(
-    cases_file: Annotated[Path, typer.Option("--cases", exists=True, dir_okay=False)] = GOLDEN,
+    cases_file: Annotated[
+        Path,
+        typer.Option(
+            "--cases",
+            exists=True,
+            dir_okay=False,
+            help="golden.yaml (13 cases, Week 1) or week3.yaml (Week 3 set)",
+        ),
+    ] = GOLDEN,
     only: Annotated[
         list[str] | None, typer.Option("--only", help="case id, project or tag (repeatable)")
     ] = None,
     worker: WorkerOpt = None,
     model: ModelOpt = None,
     checkpointer: CheckpointOpt = None,
+    max_cost: Annotated[
+        float | None,
+        typer.Option(
+            "--max-cost",
+            help="stop once the run's API-equivalent cost passes this "
+            "many USD (partial results are written)",
+        ),
+    ] = None,
     out: Annotated[
         Path | None, typer.Option(help="results JSON (default runs/eval-<ts>.json)")
     ] = None,
 ) -> None:
     """Golden set: each case runs through the workflow; code-based checks score the answer
-    and, as a no-agent baseline, the deterministic graph briefing alone."""
+    and, as a no-agent baseline, the deterministic graph briefing alone. Also reports
+    citation precision, cross-repo link recall, cost and latency (lma/evals/metrics.py)."""
     cases = load_cases(cases_file)
     if only:
         cases = [c for c in cases if c.id in only or c.project in only or set(c.tags) & set(only)]
@@ -561,8 +603,13 @@ def eval_golden(
     trace = RunTrace(RUNS_DIR, _eval_printer)
     opts = SessionOptions(worker=worker, model=model, checkpointer=checkpointer, cwd=RUNS_DIR)
     t0 = time.monotonic()
+    rows: list[dict[str, Any]] = []
+    stopped = None
     try:
-        rows = _run_eval_cases(cases, opts, trace)
+        _run_eval_cases(cases, opts, trace, rows, max_cost)
+    except EvalBudgetExceeded as e:
+        stopped = str(e)
+        console.print(f"[yellow]stopped: {escape(stopped)}; writing partial results[/]")
     except WorkerUnavailable as e:
         console.print(f"[yellow]skipped: {escape(str(e))}[/]")
         raise typer.Exit(0) from e
@@ -582,16 +629,23 @@ def eval_golden(
                   "baseline": sum(r["baseline_pass"] for r in rows if t in r["tags"]),
                   "total": sum(t in r["tags"] for r in rows)} for t in tags}  # fmt: skip
     table = Table(title=f"golden set ({len(rows)} cases, {wall}s)")
-    for col in ("case", "tags", "agent", "baseline (no agent)", "tries", "s", "tokens"):
+    for col in ("case", "tags", "agent", "baseline (no agent)", "tries", "s", "tokens", "USD"):
         table.add_column(col)
     for r in rows:
         table.add_row(r["id"], ",".join(r["tags"]), "PASS" if r["agent_pass"] else "FAIL",
                       "pass" if r["baseline_pass"] else "fail", str(r["attempts"]),
-                      f"{r['seconds']:.1f}", f"{r['tokens'] or 0:,}")  # fmt: skip
+                      f"{r['seconds']:.1f}", f"{r['tokens'] or 0:,}",
+                      f"{r['cost_usd']:.3f}")  # fmt: skip
     console.print(table)
     agent, base = _summary("agent_pass"), _summary("baseline_pass")
+    metrics = summarise_run(rows)
+    m = metrics["overall"]["agent"]
+    models = sorted({x for r in rows for x in (r.get("models") or [])})
     console.print(f"[bold]agent {agent['passed']}/{agent['total']}[/] · no-agent baseline "
-                  f"{base['passed']}/{base['total']} · by tag: "
+                  f"{base['passed']}/{base['total']} · citation precision "
+                  f"{m['citation_precision']['rate']} · link recall {m['link_recall']['rate']} · "
+                  f"${m['cost_usd']:.2f} API-equivalent · median {m['latency_s']['median']}s · "
+                  f"{', '.join(models)} · by tag: "
                   + ", ".join(f"{t} {v['agent']}/{v['total']} (base {v['baseline']})"
                               for t, v in by_tag.items()))  # fmt: skip
     stamp = time.strftime("%Y%m%dT%H%M%S")
@@ -603,10 +657,44 @@ def eval_golden(
     dest.write_text(json.dumps({
         "cases_file": str(cases_file.relative_to(REPO_ROOT) if cases_file.is_relative_to(REPO_ROOT)
                           else cases_file),
+        "model": model or get_settings().lma_default_model, "models": models,
+        "selected": len(cases), "stopped": stopped,
         "trace": str(trace_rel), "seconds": wall, "agent": agent, "baseline": base,
-        "by_tag": by_tag, "cases": rows,
+        "by_tag": by_tag, "metrics": metrics, "cases": rows,
     }, indent=1, default=str))  # fmt: skip
     console.print(f"[dim]results {dest} · trace {trace_rel}[/]")
+
+
+@app.command("eval-report")
+def eval_report(
+    results: Annotated[
+        list[Path], typer.Argument(exists=True, dir_okay=False, help="`lma eval` result JSONs")
+    ],
+    out: Annotated[Path | None, typer.Option(help="write the Markdown here")] = None,
+) -> None:
+    """Markdown tables (overall, per tag, per project; one column group per model) from
+    `lma eval` results. Files of the same model are merged (a run split by --max-cost).
+    With several models, the tables are repeated on the cases every model ran. No model call."""
+    parts = []
+    for f in results:
+        data = json.loads(f.read_text(encoding="utf-8"))
+        if "metrics" not in data:
+            console.print(f"[red]{f}: no metrics (a run from before Week 3?)[/]")
+            raise typer.Exit(1)
+        parts.append({**data, "label": data.get("model") or f.stem, "source": f.name})
+    runs = merge_runs(parts)
+    text = "## All cases each model ran\n\n" + markdown_tables(runs)
+    if len(runs) > 1:
+        common = common_subset(runs)
+        n = len(common[0]["cases"])
+        text += f"\n## Like for like: the {n} cases every model ran\n\n" + markdown_tables(common)
+    for r in runs:
+        text += f"\n### Failed cases: {r['label']}\n\n{failure_table(r)}\n"
+    if out:
+        out.write_text(text + "\n", encoding="utf-8")
+        console.print(f"[dim]wrote {out}[/]")
+    else:
+        console.print(text, markup=False, highlight=False)
 
 
 @app.command()

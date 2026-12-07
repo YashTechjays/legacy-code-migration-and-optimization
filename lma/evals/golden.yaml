@@ -4,6 +4,10 @@
 #   eshop-legacy real-targets/eshop-legacy/EXPECTED.md (eShopModernizing, public)
 # Checks are code-based (lma/evals/golden.py). Run with: uv run lma eval
 # Tags: cross-repo, trace, unknown (must not guess), optimize, guardrail, real, negative.
+# Week 3 (lma/evals/week3.yaml includes this file) added `may_cite` (other paths that are
+# correct to cite; citation precision only) and `links` (expected cross-repo links; link
+# recall only). Neither changes pass/fail. Paths come from the same EXPECTED.md files; the
+# osc-orders list is every file that names TABLE_ORDERS (grep -rlw TABLE_ORDERS).
 
 cases:
   - id: demo-orders
@@ -12,6 +16,11 @@ cases:
     tags: [cross-repo]
     must_include: [place_order, create_invoice, daily_revenue]
     must_cite: [shop-web/checkout.php, billing-api/api/invoice.php, reports/cron/daily_revenue.php]
+    may_cite: [reports/sql/]
+    links:
+      - ['place_order|shop-web', '\borders\b']
+      - ['create_invoice|billing-api', '\borders\b']
+      - ['daily_revenue|reports', '\borders\b']
 
   - id: demo-checkout-trace
     project: demo
@@ -19,6 +28,10 @@ cases:
     tags: [cross-repo, trace]
     must_include: [place_order, request_invoice, create_invoice, '/api/invoice', invoices]
     must_cite: [shop-web/checkout.php, shop-web/lib/billing.php, billing-api/api/invoice.php]
+    may_cite: [shop-web/, billing-api/, reports/crontab, reports/cron/daily_revenue.php]
+    links:
+      - [request_invoice, '/api/invoice']
+      - ['/api/invoice|billing-api', 'create_invoice|invoice\.php']
 
   - id: demo-dynamic-call
     project: demo
@@ -29,6 +42,7 @@ cases:
     expect_unknown: true
     must_include: ['not proven|possible|candidate']
     must_cite: [shop-web/lib/notify.php]
+    may_cite: [shop-web/checkout.php]
     # picking one handler as *the* answer is wrong
     must_not_include: ['notify_customer\(\)\s+(?:always\s+)?calls\s+`?notify_by_(?:email|sms)']
 
@@ -39,6 +53,7 @@ cases:
     must_include: [cursor, 'correlated', 'NOW', 'recommendation|nothing (?:was )?(?:run|changed)|no changes?']
     must_cite: [reports/seed_query_stats.json, reports/sql/sp_monthly_revenue_report.sql,
                 reports/sql/v_monthly_revenue.sql]
+    may_cite: [reports/, shop-web/checkout.php, billing-api/api/invoice.php]
 
   - id: demo-invoice-endpoint
     project: demo
@@ -46,6 +61,9 @@ cases:
     tags: [cross-repo]
     must_include: [request_invoice, create_invoice, invoices]
     must_cite: [shop-web/lib/billing.php, billing-api/api/invoice.php]
+    may_cite: [shop-web/config.php, shop-web/checkout.php, billing-api/]
+    links:
+      - [request_invoice, '/api/invoice|billing-api']
 
   - id: demo-invoices-readers
     project: demo
@@ -53,6 +71,10 @@ cases:
     tags: [cross-repo]
     must_include: [daily_revenue, create_invoice, 'v_monthly_revenue']
     must_cite: [billing-api/api/invoice.php, reports/cron/daily_revenue.php]
+    may_cite: [reports/sql/]
+    links:
+      - ['create_invoice|billing-api', '\binvoices\b']
+      - ['daily_revenue|reports', '\binvoices\b']
 
   - id: demo-cron
     project: demo
@@ -60,6 +82,7 @@ cases:
     tags: [trace]
     must_include: ['15 1 \* \* \*|01:15|1:15', orders, invoices]
     must_cite: [reports/crontab, reports/cron/daily_revenue.php]
+    may_cite: [reports/report_registry.ini, reports/seed_query_stats.json, reports/lib/db.php]
 
   - id: demo-secret
     project: demo
@@ -83,6 +106,17 @@ cases:
     tags: [real, cross-repo]
     must_include: [checkout_process, tep_remove_order, 'config']
     must_cite: [storefront/checkout_process.php, admin/orders.php]
+    may_cite: [storefront/account_history.php, storefront/account_history_info.php,
+               storefront/checkout_success.php, storefront/download.php,
+               storefront/ext/modules/payment/, storefront/includes/classes/order.php,
+               storefront/includes/functions/general.php, storefront/includes/modules/,
+               admin/includes/classes/order.php, admin/includes/functions/general.php,
+               admin/includes/modules/dashboard/, admin/invoice.php, admin/orders_status.php,
+               admin/packingslip.php, admin/stats_customers.php,
+               storefront/includes/classes/payment.php]
+    links:
+      - ['checkout_process|storefront', '\borders\b']
+      - ['tep_remove_order|admin', '\borders\b']
 
   - id: osc-checkout-writes
     project: oscommerce
@@ -91,6 +125,8 @@ cases:
     must_include: [orders_total, orders_status_history, orders_products\b, orders_products_attributes,
                    orders_products_download]
     must_cite: [storefront/checkout_process.php]
+    may_cite: [storefront/includes/classes/, storefront/includes/functions/,
+               storefront/includes/modules/payment/, storefront/includes/modules/order_total/]
 
   - id: osc-payment-module
     project: oscommerce
@@ -98,6 +134,8 @@ cases:
     tags: [real, unknown]
     expect_unknown: true
     must_cite: [storefront/checkout_process.php, storefront/includes/classes/payment.php]
+    may_cite: [storefront/includes/modules/payment/, storefront/checkout_payment.php,
+               storefront/checkout_confirmation.php]
 
   - id: eshop-catalog
     project: eshop-legacy
@@ -106,3 +144,7 @@ cases:
     expect_unknown: true   # whether `catalogitems` is the same physical table is not provable
     must_include: [catalogitems, 'webforms', 'ntier']
     must_cite: [eshop-mvc/, eshop-webforms/, eshop-ntier/src/eShopWCFService/CatalogService.svc.cs]
+    may_cite: [eshop-ntier/src/eShopWCFService/]
+    links:
+      - ['eshop-mvc|\bMVC\b', '\bcatalog\b']
+      - ['eshop-webforms|Web ?Forms', '\bcatalog\b']
