@@ -42,7 +42,14 @@ from lma.agents.workers import WorkerUnavailable
 from lma.agents.workflow.session import QuestionOutcome, SessionOptions, run_session
 from lma.config import get_settings
 from lma.evals.golden import Case, CaseScore, load_cases, summarise
-from lma.evals.metrics import case_metrics, markdown_tables, summarise_run
+from lma.evals.metrics import (
+    case_metrics,
+    common_subset,
+    failure_table,
+    markdown_tables,
+    merge_runs,
+    summarise_run,
+)
 from lma.gateway.base import GatewayError
 from lma.gateway.claude_code import AuthError, claude_login_status
 from lma.gateway.gateway import ModelGateway
@@ -665,16 +672,24 @@ def eval_report(
     ],
     out: Annotated[Path | None, typer.Option(help="write the Markdown here")] = None,
 ) -> None:
-    """Markdown tables (overall, per tag, per project; one column group per run) from
-    `lma eval` results. No model call."""
-    runs = []
+    """Markdown tables (overall, per tag, per project; one column group per model) from
+    `lma eval` results. Files of the same model are merged (a run split by --max-cost).
+    With several models, the tables are repeated on the cases every model ran. No model call."""
+    parts = []
     for f in results:
         data = json.loads(f.read_text(encoding="utf-8"))
         if "metrics" not in data:
             console.print(f"[red]{f}: no metrics (a run from before Week 3?)[/]")
             raise typer.Exit(1)
-        runs.append({**data, "label": data.get("model") or f.stem})
-    text = markdown_tables(runs)
+        parts.append({**data, "label": data.get("model") or f.stem, "source": f.name})
+    runs = merge_runs(parts)
+    text = "## All cases each model ran\n\n" + markdown_tables(runs)
+    if len(runs) > 1:
+        common = common_subset(runs)
+        n = len(common[0]["cases"])
+        text += f"\n## Like for like: the {n} cases every model ran\n\n" + markdown_tables(common)
+    for r in runs:
+        text += f"\n### Failed cases: {r['label']}\n\n{failure_table(r)}\n"
     if out:
         out.write_text(text + "\n", encoding="utf-8")
         console.print(f"[dim]wrote {out}[/]")

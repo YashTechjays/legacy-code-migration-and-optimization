@@ -9,7 +9,14 @@ from pathlib import Path
 import pytest
 
 from lma.evals.golden import Case, citation_precision, link_found, link_recall, load_cases
-from lma.evals.metrics import aggregate, case_metrics, markdown_tables, summarise_run
+from lma.evals.metrics import (
+    aggregate,
+    case_metrics,
+    common_subset,
+    markdown_tables,
+    merge_runs,
+    summarise_run,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 WEEK3 = ROOT / "lma" / "evals" / "week3.yaml"
@@ -120,3 +127,18 @@ def test_aggregate_and_markdown() -> None:
     md = markdown_tables([{"label": "claude-x", "metrics": m}])
     assert "| claude-x | 1/2 (50%) | 100% (3/3) | 100% (1/1) | 0.40 |" in md
     assert "no-agent baseline" in md and "### By tag" in md
+
+
+def test_merge_runs_and_common_subset() -> None:
+    inv, cron = CASES["demo-invoice-endpoint"], CASES["demo-cron"]
+    a1 = {"label": "m1", "cases": [_row(inv, "", True, 0.1, 1.0)]}
+    a2 = {"label": "m1", "cases": [_row(cron, "", True, 0.2, 2.0)]}
+    b = {"label": "m2", "cases": [_row(cron, "", True, 0.5, 5.0)]}
+    runs = merge_runs([a1, b, a2])
+    assert [r["label"] for r in runs] == ["m1", "m2"]
+    assert runs[0]["metrics"]["overall"]["agent"]["cases"] == 2
+    common = common_subset(runs)
+    assert [len(r["cases"]) for r in common] == [1, 1]
+    assert common[0]["metrics"]["overall"]["agent"]["cost_usd"] == 0.2
+    with pytest.raises(ValueError, match="more than one file"):
+        merge_runs([a1, a1])

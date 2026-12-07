@@ -1,4 +1,4 @@
-# Golden set, Week 3: the 13 Week 1 cases (golden.yaml) + 47 new ones = 60 cases, 4 projects.
+# Golden set, Week 3: the 13 Week 1 cases (golden.yaml) + 49 new ones = 62 cases, 4 projects.
 # Run: uv run lma eval --cases lma/evals/week3.yaml [--model claude-sonnet-5-5] [--max-cost 12]
 #
 # Ground truth is written from the source code, never from agent output. Each case says

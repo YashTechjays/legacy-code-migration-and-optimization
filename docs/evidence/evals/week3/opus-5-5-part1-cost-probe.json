@@ -1,0 +1,729 @@
+{
+ "cases_file": "lma/evals/week3.yaml",
+ "model": "claude-opus-5-5",
+ "models": [
+  "claude_sdk:claude-opus-5-5"
+ ],
+ "selected": 3,
+ "stopped": null,
+ "trace": "runs/20261207T065922432700Z.jsonl",
+ "seconds": 94.9,
+ "agent": {
+  "passed": 3,
+  "total": 3,
+  "rate": 1.0
+ },
+ "baseline": {
+  "passed": 0,
+  "total": 3,
+  "rate": 0.0
+ },
+ "by_tag": {
+  "cross-repo": {
+   "agent": 3,
+   "baseline": 0,
+   "total": 3
+  },
+  "real": {
+   "agent": 2,
+   "baseline": 0,
+   "total": 2
+  },
+  "trace": {
+   "agent": 2,
+   "baseline": 0,
+   "total": 2
+  }
+ },
+ "metrics": {
+  "overall": {
+   "agent": {
+    "cases": 3,
+    "passed": 3,
+    "accuracy": 1.0,
+    "citation_precision": {
+     "hit": 25,
+     "total": 32,
+     "rate": 0.781
+    },
+    "link_recall": {
+     "hit": 3,
+     "total": 3,
+     "rate": 1.0
+    },
+    "cost_usd": 1.1633,
+    "cost_usd_per_case": 0.3878,
+    "latency_s": {
+     "mean": 31.4,
+     "median": 18.0,
+     "max": 64.7
+    },
+    "tokens": 401368
+   },
+   "baseline": {
+    "cases": 3,
+    "passed": 0,
+    "accuracy": 0.0,
+    "citation_precision": {
+     "hit": 20,
+     "total": 223,
+     "rate": 0.09
+    },
+    "link_recall": {
+     "hit": 2,
+     "total": 3,
+     "rate": 0.667
+    }
+   }
+  },
+  "by_tag": {
+   "cross-repo": {
+    "agent": {
+     "cases": 3,
+     "passed": 3,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 25,
+      "total": 32,
+      "rate": 0.781
+     },
+     "link_recall": {
+      "hit": 3,
+      "total": 3,
+      "rate": 1.0
+     },
+     "cost_usd": 1.1633,
+     "cost_usd_per_case": 0.3878,
+     "latency_s": {
+      "mean": 31.4,
+      "median": 18.0,
+      "max": 64.7
+     },
+     "tokens": 401368
+    },
+    "baseline": {
+     "cases": 3,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 20,
+      "total": 223,
+      "rate": 0.09
+     },
+     "link_recall": {
+      "hit": 2,
+      "total": 3,
+      "rate": 0.667
+     }
+    }
+   },
+   "real": {
+    "agent": {
+     "cases": 2,
+     "passed": 2,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 20,
+      "total": 24,
+      "rate": 0.833
+     },
+     "link_recall": {
+      "hit": 2,
+      "total": 2,
+      "rate": 1.0
+     },
+     "cost_usd": 1.0692,
+     "cost_usd_per_case": 0.5346,
+     "latency_s": {
+      "mean": 38.1,
+      "median": 38.1,
+      "max": 64.7
+     },
+     "tokens": 381132
+    },
+    "baseline": {
+     "cases": 2,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 18,
+      "total": 221,
+      "rate": 0.081
+     },
+     "link_recall": {
+      "hit": 2,
+      "total": 2,
+      "rate": 1.0
+     }
+    }
+   },
+   "trace": {
+    "agent": {
+     "cases": 2,
+     "passed": 2,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 19,
+      "total": 26,
+      "rate": 0.731
+     },
+     "link_recall": {
+      "hit": 1,
+      "total": 1,
+      "rate": 1.0
+     },
+     "cost_usd": 0.9408,
+     "cost_usd_per_case": 0.4704,
+     "latency_s": {
+      "mean": 41.4,
+      "median": 41.4,
+      "max": 64.7
+     },
+     "tokens": 329857
+    },
+    "baseline": {
+     "cases": 2,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 15,
+      "total": 20,
+      "rate": 0.75
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 1,
+      "rate": 0.0
+     }
+    }
+   }
+  },
+  "by_project": {
+   "demo": {
+    "agent": {
+     "cases": 1,
+     "passed": 1,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 5,
+      "total": 8,
+      "rate": 0.625
+     },
+     "link_recall": {
+      "hit": 1,
+      "total": 1,
+      "rate": 1.0
+     },
+     "cost_usd": 0.0941,
+     "cost_usd_per_case": 0.0941,
+     "latency_s": {
+      "mean": 18.0,
+      "median": 18.0,
+      "max": 18.0
+     },
+     "tokens": 20236
+    },
+    "baseline": {
+     "cases": 1,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 2,
+      "total": 2,
+      "rate": 1.0
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 1,
+      "rate": 0.0
+     }
+    }
+   },
+   "oscommerce": {
+    "agent": {
+     "cases": 1,
+     "passed": 1,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 6,
+      "total": 6,
+      "rate": 1.0
+     },
+     "link_recall": {
+      "hit": 2,
+      "total": 2,
+      "rate": 1.0
+     },
+     "cost_usd": 0.2225,
+     "cost_usd_per_case": 0.2225,
+     "latency_s": {
+      "mean": 11.6,
+      "median": 11.6,
+      "max": 11.6
+     },
+     "tokens": 71511
+    },
+    "baseline": {
+     "cases": 1,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 5,
+      "total": 203,
+      "rate": 0.025
+     },
+     "link_recall": {
+      "hit": 2,
+      "total": 2,
+      "rate": 1.0
+     }
+    }
+   },
+   "eshop-legacy": {
+    "agent": {
+     "cases": 1,
+     "passed": 1,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 14,
+      "total": 18,
+      "rate": 0.778
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "cost_usd": 0.8467,
+     "cost_usd_per_case": 0.8467,
+     "latency_s": {
+      "mean": 64.7,
+      "median": 64.7,
+      "max": 64.7
+     },
+     "tokens": 309621
+    },
+    "baseline": {
+     "cases": 1,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 13,
+      "total": 18,
+      "rate": 0.722
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     }
+    }
+   }
+  }
+ },
+ "cases": [
+  {
+   "id": "demo-place-order",
+   "project": "demo",
+   "tags": [
+    "trace",
+    "cross-repo"
+   ],
+   "question": "What does place_order() do, step by step, and what does it call?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "missing fact /db_connect/",
+    "missing fact /request_invoice/",
+    "missing fact /\\borders\\b/"
+   ],
+   "attempts": 1,
+   "citations": {
+    "total": 18,
+    "valid": 18,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v7"
+   },
+   "seconds": 18.0,
+   "tokens": 20236,
+   "tool_calls": 3,
+   "cost_usd": 0.0941,
+   "cost_usd_api_equivalent": 0.0941,
+   "models": [
+    "claude_sdk:claude-opus-5-5"
+   ],
+   "answer": "`place_order()` lives in `shop-web/checkout.php`. It connects to the database, writes a row to the `orders` table, requests an invoice from billing-api over HTTP, then notifies the customer. The graph can't tell which notification function finally runs [shop-web/checkout.php:L10-L17].\n\n**shop-web: how it's reached**\n- It is declared as `function place_order($user_id, $total)` [shop-web/checkout.php:L10-L10].\n- The entry point is `ANY /checkout.php`, handled by `checkout.php#main` [shop-web/checkout.php:L1-L29].\n- `#main` calls it as `$order_id = place_order($_SESSION['user_id'], $_POST['total']);` [shop-web/checkout.php:L20-L20].\n\n**shop-web: steps, in line order**\n1. It calls `db_connect()`, which is in `lib/db.php` [shop-web/checkout.php:L11-L11].\n2. It writes to the `orders` table [shop-web/checkout.php:L12-L12]. The graph lists `mysql_query` and `mysql_insert_id` as external calls inside the function, so it presumably reads back the new order's id. That last part is inferred, not confirmed [shop-web/checkout.php:L10-L17].\n3. It calls `request_invoice()` in `lib/billing.php` [shop-web/checkout.php:L14-L14]. That function makes an HTTP call to `billing-api`'s `ANY /api/invoice` [shop-web/lib/billing.php:L3-L3].\n4. It calls `notify_customer()` in `lib/notify.php`, using the session config key `notify_channel` [shop-web/checkout.php:L15-L15].\n\n**billing-api (reached through step 3)**\n- The endpoint `ANY /api/invoice` is handled by `api/invoice.php#main` [billing-api/.htaccess:L2-L2].\n- `create_invoice` in billing-api also reads the `orders` table [billing-api/api/invoice.php:L6-L6].\n\n**reports (other readers of the table it writes)**\n- The `orders` table is also read by `cron/daily_revenue.php` [reports/cron/daily_revenue.php:L5-L6], by the view `v_monthly_revenue` [reports/sql/v_monthly_revenue.sql:L10-L10], and by the stored procedure `sp_monthly_revenue_report` [reports/sql/sp_monthly_revenue_report.sql:L27-L27].\n\nUnknown / unresolved:\n- `notify_customer` makes a dynamic call through `$handler`. Static analysis can't resolve its target, so it isn't proven which function handles the notification [shop-web/lib/notify.php:L5-L5].\n- Exactly what `place_order` returns and does on lines 13, 16 and 17 is unknown, because the graph has no edges for those lines [shop-web/checkout.php:L10-L17].\n- The SQL text and columns of the `orders` insert are unknown, because the graph records only that the table is written [shop-web/checkout.php:L12-L12].",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 5,
+     "total": 8,
+     "off_list": [
+      "reports/cron/daily_revenue.php",
+      "reports/sql/sp_monthly_revenue_report.sql",
+      "reports/sql/v_monthly_revenue.sql"
+     ]
+    },
+    "links": {
+     "hit": 1,
+     "total": 1,
+     "missed": []
+    }
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "missing fact /db_connect/",
+     "missing fact /request_invoice/",
+     "missing fact /\\borders\\b/"
+    ],
+    "precision": {
+     "hit": 2,
+     "total": 2,
+     "off_list": []
+    },
+    "links": {
+     "hit": 0,
+     "total": 1,
+     "missed": [
+      0
+     ]
+    }
+   }
+  },
+  {
+   "id": "osc-whos-online",
+   "project": "oscommerce",
+   "tags": [
+    "real",
+    "cross-repo"
+   ],
+   "question": "What reads and writes the whos_online table, in the storefront and in the admin?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "missing fact /tep_update_whos_online/"
+   ],
+   "attempts": 1,
+   "citations": {
+    "total": 12,
+    "valid": 12,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v7"
+   },
+   "seconds": 11.6,
+   "tokens": 71511,
+   "tool_calls": 3,
+   "cost_usd": 0.2225,
+   "cost_usd_api_equivalent": 0.2225,
+   "models": [
+    "claude_sdk:claude-opus-5-5"
+   ],
+   "answer": "The `whos_online` table is read and written in both the storefront and the admin. The storefront updates it on page requests and when a session is recreated. The admin reads it on its Who's Online page and writes it from three pages. [storefront/includes/functions/whos_online.php:L36-L36] [admin/whos_online.php:L49-L49]\n\n**storefront**\n- **Writes:** `tep_update_whos_online` writes the table at line 36. [storefront/includes/functions/whos_online.php:L36-L36]\n- **Reads:** the same function reads the table at line 38. [storefront/includes/functions/whos_online.php:L38-L38]\n- **Also reads `customers`:** it reads that table at line 19. [storefront/includes/functions/whos_online.php:L19-L19]\n- **Where it's called:** `includes/application_top.php` calls `tep_update_whos_online` at line 412. [storefront/includes/application_top.php:L412-L412]\n- **Session ID update:** `tep_whos_online_update_session_id` writes the table at line 48. [storefront/includes/functions/whos_online.php:L48-L48]\n- **Where that's called:** `tep_session_recreate` in `sessions.php` calls it. [storefront/includes/functions/sessions.php:L191-L191]\n\n**admin**\n- **`whos_online.php`:** reads the table at line 49. [admin/whos_online.php:L49-L49]\n- **`whos_online.php`:** also writes the table at line 21. [admin/whos_online.php:L21-L21]\n- **`customers.php`:** writes the table at line 219. [admin/customers.php:L219-L219]\n- **`backup.php`:** writes the table at line 269. [admin/backup.php:L269-L269]\n\nUnknown / unresolved: every one of these links was found by static analysis, and none are unresolved. The graph only labels each access as read or write, so it doesn't say whether a write is an insert, update or delete. It also can't rule out access through the dynamic includes listed in the briefing.",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 6,
+     "total": 6,
+     "off_list": []
+    },
+    "links": {
+     "hit": 2,
+     "total": 2,
+     "missed": []
+    }
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "missing fact /tep_update_whos_online/"
+    ],
+    "precision": {
+     "hit": 5,
+     "total": 203,
+     "off_list": [
+      "admin/action_recorder.php",
+      "admin/administrators.php",
+      "admin/banner_manager.php",
+      "admin/banner_statistics.php",
+      "admin/cache.php",
+      "admin/categories.php",
+      "admin/configuration.php",
+      "admin/countries.php",
+      "admin/currencies.php",
+      "admin/database_tables.php",
+      "admin/ext/modules/payment/moneybookers/activation.php",
+      "admin/ext/modules/payment/sofortueberweisung/install.php",
+      "admin/geo_zones.php",
+      "admin/includes/application_top.php",
+      "admin/includes/classes/currencies.php",
+      "admin/includes/classes/payment_module_info.php",
+      "admin/includes/classes/shopping_cart.php",
+      "admin/includes/functions/general.php",
+      "admin/includes/functions/html_graphs.php",
+      "admin/includes/graphs/banner_daily.php",
+      "admin/includes/graphs/banner_infobox.php",
+      "admin/includes/graphs/banner_monthly.php",
+      "admin/includes/graphs/banner_yearly.php",
+      "admin/includes/modules/dashboard/d_admin_logins.php",
+      "admin/includes/modules/dashboard/d_customers.php",
+      "admin/includes/modules/dashboard/d_latest_addons.php",
+      "admin/includes/modules/dashboard/d_latest_news.php",
+      "admin/includes/modules/dashboard/d_orders.php",
+      "admin/includes/modules/dashboard/d_partner_news.php",
+      "admin/includes/modules/dashboard/d_reviews.php",
+      "admin/includes/modules/dashboard/d_security_checks.php",
+      "admin/includes/modules/dashboard/d_total_customers.php",
+      "admin/includes/modules/dashboard/d_total_revenue.php",
+      "admin/includes/modules/dashboard/d_version_check.php",
+      "admin/includes/modules/newsletters/newsletter.php",
+      "admin/includes/modules/newsletters/product_notification.php",
+      "admin/includes/modules/security_check/extended_last_run.php",
+      "admin/languages.php",
+      "admin/mail.php",
+      "admin/modules.php",
+      "admin/modules_content.php",
+      "admin/orders_status.php",
+      "admin/popup_image.php",
+      "admin/stats_customers.php",
+      "admin/zones.php",
+      "install/includes/functions/general.php",
+      "install/rpc.php",
+      "install/templates/main_page.php",
+      "install/templates/pages/index.php",
+      "install/templates/pages/install.php",
+      "install/templates/pages/install_2.php",
+      "install/templates/pages/install_3.php",
+      "install/templates/pages/install_4.php",
+      "storefront/account.php",
+      "storefront/account_edit.php",
+      "storefront/account_history.php",
+      "storefront/account_history_info.php",
+      "storefront/account_newsletters.php",
+      "storefront/account_notifications.php",
+      "storefront/account_password.php",
+      "storefront/address_book.php",
+      "storefront/address_book_process.php",
+      "storefront/advanced_search.php",
+      "storefront/advanced_search_result.php",
+      "storefront/checkout_confirmation.php",
+      "storefront/checkout_payment.php",
+      "storefront/checkout_payment_address.php",
+      "storefront/checkout_shipping.php",
+      "storefront/checkout_shipping_address.php",
+      "storefront/create_account.php",
+      "storefront/ext/modules/content/account/set_password.php",
+      "storefront/ext/modules/payment/paypal/express.php",
+      "storefront/ext/modules/payment/paypal/express_payflow.php",
+      "storefront/includes/classes/action_recorder.php",
+      "storefront/includes/classes/currencies.php",
+      "storefront/includes/classes/order.php",
+      "storefront/includes/classes/shopping_cart.php",
+      "storefront/includes/functions/banner.php",
+      "storefront/includes/functions/general.php",
+      "storefront/includes/modules/action_recorder/ar_admin_login.php",
+      "storefront/includes/modules/action_recorder/ar_contact_us.php",
+      "storefront/includes/modules/action_recorder/ar_reset_password.php",
+      "storefront/includes/modules/action_recorder/ar_tell_a_friend.php",
+      "storefront/includes/modules/boxes/bm_best_sellers.php",
+      "storefront/includes/modules/boxes/bm_card_acceptance.php",
+      "storefront/includes/modules/boxes/bm_categories.php",
+      "storefront/includes/modules/boxes/bm_currencies.php",
+      "storefront/includes/modules/boxes/bm_information.php",
+      "storefront/includes/modules/boxes/bm_languages.php",
+      "storefront/includes/modules/boxes/bm_manufacturer_info.php",
+      "storefront/includes/modules/boxes/bm_manufacturers.php",
+      "storefront/includes/modules/boxes/bm_order_history.php",
+      "storefront/includes/modules/boxes/bm_product_notifications.php",
+      "storefront/includes/modules/boxes/bm_product_social_bookmarks.php",
+      "storefront/includes/modules/boxes/bm_reviews.php",
+      "storefront/includes/modules/boxes/bm_search.php",
+      "storefront/includes/modules/boxes/bm_shopping_cart.php",
+      "storefront/includes/modules/boxes/bm_specials.php",
+      "storefront/includes/modules/boxes/bm_whats_new.php",
+      "storefront/includes/modules/content/account/cm_account_braintree_cards.php",
+      "storefront/includes/modules/content/account/cm_account_sage_pay_cards.php",
+      "storefront/includes/modules/content/account/cm_account_set_password.php",
+      "storefront/includes/modules/content/account/cm_account_stripe_cards.php",
+      "storefront/includes/modules/content/checkout_success/cm_cs_downloads.php",
+      "storefront/includes/modules/content/checkout_success/cm_cs_product_notifications.php",
+      "storefront/includes/modules/content/checkout_success/cm_cs_redirect_old_order.php",
+      "storefront/includes/modules/content/checkout_success/cm_cs_thank_you.php",
+      "storefront/includes/modules/content/login/cm_create_account_link.php",
+      "storefront/includes/modules/content/login/cm_login_form.php",
+      "storefront/includes/modules/content/login/cm_paypal_login.php",
+      "storefront/includes/modules/header_tags/ht_canonical.php",
+      "storefront/includes/modules/header_tags/ht_category_title.php",
+      "storefront/includes/modules/header_tags/ht_google_adwords_conversion.php",
+      "storefront/includes/modules/header_tags/ht_google_analytics.php",
+      "storefront/includes/modules/header_tags/ht_mailchimp_360.php",
+      "storefront/includes/modules/header_tags/ht_mailchimp_360/mc360.php",
+      "storefront/includes/modules/header_tags/ht_manufacturer_title.php",
+      "storefront/includes/modules/header_tags/ht_opensearch.php",
+      "storefront/includes/modules/header_tags/ht_product_title.php",
+      "storefront/includes/modules/header_tags/ht_robot_noindex.php",
+      "storefront/includes/modules/header_tags/ht_twitter_product_card.php",
+      "storefront/includes/modules/new_products.php",
+      "storefront/includes/modules/order_total/ot_loworderfee.php",
+      "storefront/includes/modules/order_total/ot_shipping.php",
+      "storefront/includes/modules/order_total/ot_subtotal.php",
+      "storefront/includes/modules/order_total/ot_tax.php",
+      "storefront/includes/modules/order_total/ot_total.php",
+      "storefront/includes/modules/payment/authorizenet_cc_aim.php",
+      "storefront/includes/modules/payment/authorizenet_cc_dpm.php",
+      "storefront/includes/modules/payment/authorizenet_cc_sim.php",
+      "storefront/includes/modules/payment/braintree_cc.php",
+      "storefront/includes/modules/payment/chronopay.php",
+      "storefront/includes/modules/payment/cod.php",
+      "storefront/includes/modules/payment/inpay.php",
+      "storefront/includes/modules/payment/ipayment_cc.php",
+      "storefront/includes/modules/payment/ipayment_elv.php",
+      "storefront/includes/modules/payment/ipayment_pp.php",
+      "storefront/includes/modules/payment/moneybookers.php",
+      "storefront/includes/modules/payment/moneybookers_acc.php",
+      "storefront/includes/modules/payment/moneybookers_bwi.php",
+      "storefront/includes/modules/payment/moneybookers_csi.php",
+      "storefront/includes/modules/payment/moneybookers_did.php",
+      "storefront/includes/modules/payment/moneybookers_dnk.php",
+      "storefront/includes/modules/payment/moneybookers_ebt.php",
+      "storefront/includes/modules/payment/moneybookers_ent.php",
+      "storefront/includes/modules/payment/moneybookers_gcb.php",
+      "storefront/includes/modules/payment/moneybookers_gir.php",
+      "storefront/includes/modules/payment/moneybookers_idl.php",
+      "storefront/includes/modules/payment/moneybookers_lsr.php",
+      "storefront/includes/modules/payment/moneybookers_mae.php",
+      "storefront/includes/modules/payment/moneybookers_msc.php",
+      "storefront/includes/modules/payment/moneybookers_ngp.php",
+      "storefront/includes/modules/payment/moneybookers_npy.php",
+      "storefront/includes/modules/payment/moneybookers_pli.php",
+      "storefront/includes/modules/payment/moneybookers_psp.php",
+      "storefront/includes/modules/payment/moneybookers_pwy.php",
+      "storefront/includes/modules/payment/moneybookers_sft.php",
+      "storefront/includes/modules/payment/moneybookers_slo.php",
+      "storefront/includes/modules/payment/moneybookers_so2.php",
+      "storefront/includes/modules/payment/moneybookers_vsa.php",
+      "storefront/includes/modules/payment/moneyorder.php",
+      "storefront/includes/modules/payment/nochex.php",
+      "storefront/includes/modules/payment/paypal_express.php",
+      "storefront/includes/modules/payment/paypal_pro_dp.php",
+      "storefront/includes/modules/payment/paypal_pro_hs.php",
+      "storefront/includes/modules/payment/paypal_pro_payflow_dp.php",
+      "storefront/includes/modules/payment/paypal_pro_payflow_ec.php",
+      "storefront/includes/modules/payment/paypal_standard.php",
+      "storefront/includes/modules/payment/paypoint_secpay.php",
+      "storefront/includes/modules/payment/pm2checkout.php",
+      "storefront/includes/modules/payment/psigate.php",
+      "storefront/includes/modules/payment/rbsworldpay_hosted.php",
+      "storefront/includes/modules/payment/sage_pay_direct.php",
+      "storefront/includes/modules/payment/sage_pay_form.php",
+      "storefront/includes/modules/payment/sage_pay_server.php",
+      "storefront/includes/modules/payment/sofortueberweisung_direct.php",
+      "storefront/includes/modules/payment/stripe.php",
+      "storefront/includes/modules/shipping/flat.php",
+      "storefront/includes/modules/shipping/item.php",
+      "storefront/includes/modules/shipping/table.php",
+      "storefront/includes/modules/shipping/usps.php",
+      "storefront/includes/modules/shipping/zones.php",
+      "storefront/includes/modules/social_bookmarks/sb_digg.php",
+      "storefront/includes/modules/social_bookmarks/sb_email.php",
+      "storefront/includes/modules/social_bookmarks/sb_facebook.php",
+      "storefront/includes/modules/social_bookmarks/sb_facebook_like.php",
+      "storefront/includes/modules/social_bookmarks/sb_google_plus_one.php",
+      "storefront/includes/modules/social_bookmarks/sb_google_plus_share.php",
+      "storefront/includes/modules/social_bookmarks/sb_pinterest.php",
+      "storefront/includes/modules/social_bookmarks/sb_twitter.php",
+      "storefront/includes/modules/social_bookmarks/sb_twitter_button.php",
+      "storefront/index.php",
+      "storefront/login.php",
+      "storefront/password_forgotten.php",
+      "storefront/password_reset.php",
+      "storefront/product_reviews_write.php",
+      "storefront/redirect.php",
+      "storefront/tell_a_friend.php"
+     ]
+    },
+    "links": {
+     "hit": 2,
+     "total": 2,
+     "missed": []
+    }
+   }
+  },
+  {
+   "id": "eshop-ids",
+   "project": "eshop-legacy",
+   "tags": [
+    "real",
+    "cross-repo",
+    "trace"
+   ],
+   "question": "How does each of the three apps assign the id of a new catalog item?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "missing fact /HiLo|GetNextSequenceValue/",
+    "missing fact /catalog_hilo|NEXT VALUE FOR/",
+    "missing fact /\\bMax\\b|max\\s*\\+|\\+\\+maxId|maximum/"
+   ],
+   "attempts": 2,
+   "citations": {
+    "total": 27,
+    "valid": 27,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v7"
+   },
+   "seconds": 64.7,
+   "tokens": 309621,
+   "tool_calls": 13,
+   "cost_usd": 0.8467,
+   "cost_usd_api_equivalent": 0.8467,
+   "models": [
+    "claude_sdk:claude-opus-5-5"
+   ],
+   "answer": "The three apps assign the id in two different ways. The legacy MVC app and WebForms set it in code from a `catalog_hilo` database sequence through a HiLo generator. The WCF service in eshop-ntier calls `Max` while creating the item, and the ported MVC app (eShopPorted) doesn't set the id in its create code at all [eshop-mvc/src/eShopLegacyMVC/Services/CatalogService.cs:L53-L53] [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogService.cs:L54-L54] [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L65-L71] [eshop-mvc/eShopPorted/Services/CatalogService.cs:L51-L55].\n\neshop-webforms:\n- The Create page calls `CatalogService.CreateCatalogItem(catalogItem)` [eshop-webforms/src/eShopLegacyWebForms/Catalog/Create.aspx.cs:L46-L46].\n- That method sets the id itself with `catalogItem.Id = indexGenerator.GetNextSequenceValue(db);` [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogService.cs:L54-L54].\n- The generator runs `SELECT NEXT VALUE FOR catalog_hilo;` [eshop-webforms/src/eShopLegacyWebForms/Models/CatalogItemHiLoGenerator.cs:L22-L22].\n- It hands out a block of ids for each sequence call (`HiLoIncrement = 10`, `remainningLoIds = HiLoIncrement - 1`) [eshop-webforms/src/eShopLegacyWebForms/Models/CatalogItemHiLoGenerator.cs:L11-L11] [eshop-webforms/src/eShopLegacyWebForms/Models/CatalogItemHiLoGenerator.cs:L24-L24].\n- The database doesn't generate the key: `HasDatabaseGeneratedOption(DatabaseGeneratedOption.None)` [eshop-webforms/src/eShopLegacyWebForms/Models/CatalogDBContext.cs:L64-L64].\n- A SQL script creates the `catalog_hilo` sequence [eshop-webforms/src/eShopLegacyWebForms/Models/Infrastructure/dbo.catalog_hilo.Sequence.sql:L4-L4].\n\neshop-mvc, legacy app (eShopLegacyMVC):\n- It works the same way as WebForms: `catalogItem.Id = indexGenerator.GetNextSequenceValue(db);` [eshop-mvc/src/eShopLegacyMVC/Services/CatalogService.cs:L53-L53].\n- Its generator uses the same `catalog_hilo` sequence and the same increment of 10 [eshop-mvc/src/eShopLegacyMVC/Models/CatalogItemHiLoGenerator.cs:L22-L22] [eshop-mvc/src/eShopLegacyMVC/Models/CatalogItemHiLoGenerator.cs:L11-L11].\n- The key is also set to `DatabaseGeneratedOption.None` [eshop-mvc/src/eShopLegacyMVC/Models/CatalogDBContext.cs:L64-L64].\n- The code that seeds the database uses the same generator [eshop-mvc/src/eShopLegacyMVC/Models/Infrastructure/CatalogDBInitializer.cs:L87-L87].\n\neshop-mvc, ported app (eShopPorted):\n- `CreateCatalogItem` only calls `Add` and `SaveChanges`, and the graph shows no call to the HiLo generator [eshop-mvc/eShopPorted/Services/CatalogService.cs:L51-L55].\n- The POST `Create` action takes `Id` from the submitted form [eshop-mvc/eShopPorted/Controllers/CatalogController.cs:L63-L63].\n- The database model has a `.ValueGeneratedOnAdd()` entry, so the database may generate the id (possible, not proven) [eshop-mvc/eShopPorted/Migrations/CatalogDBContextModelSnapshot.cs:L66-L66].\n\neshop-ntier (WCF service):\n- `CreateCatalogItem` calls `Max`, `Add` and `SaveChanges` [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L65-L71].\n- It reads `catalogitems` on line 67 and writes to it on line 69, but the graph rates both links as low confidence. So the id may come from the current highest id (possible, not proven) [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L67-L67] [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L69-L69].\n- Each repo also has a mock (test stand-in) service whose `CreateCatalogItem` calls `Max` [eshop-ntier/src/eShopWCFService/CatalogServiceMock.cs:L50-L55] [eshop-mvc/src/eShopLegacyMVC/Services/CatalogServiceMock.cs:L48-L53] [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogServiceMock.cs:L48-L53].\n\nUnknown / unresolved: three points need the source files read directly. The exact id line in eshop-ntier is unknown because the graph only shows that `Max` is called; searches for `.Max(`, `Max() + 1` and `catalogItem.Id =` didn't find it. In eShopPorted, whether the id comes from the database or the form is unknown because the graph didn't return the key settings in `CatalogItemConfig` [eshop-mvc/eShopPorted/Models/Config/CatalogItemConfig.cs:L7-L39]. Whether all requests share the HiLo generator's in-memory counter is also unknown: it is registered here, but the graph doesn't show for how long one instance is kept [eshop-mvc/src/eShopLegacyMVC/Modules/ApplicationModule.cs:L37-L37].",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 14,
+     "total": 18,
+     "off_list": [
+      "eshop-mvc/eShopPorted/Controllers/CatalogController.cs",
+      "eshop-mvc/eShopPorted/Migrations/CatalogDBContextModelSnapshot.cs",
+      "eshop-mvc/eShopPorted/Models/Config/CatalogItemConfig.cs",
+      "eshop-mvc/eShopPorted/Services/CatalogService.cs"
+     ]
+    },
+    "links": null
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "missing fact /HiLo|GetNextSequenceValue/",
+     "missing fact /catalog_hilo|NEXT VALUE FOR/",
+     "missing fact /\\bMax\\b|max\\s*\\+|\\+\\+maxId|maximum/"
+    ],
+    "precision": {
+     "hit": 13,
+     "total": 18,
+     "off_list": [
+      "eshop-mvc/eShopPorted/Controllers/Api/BrandsController.cs",
+      "eshop-mvc/eShopPorted/Controllers/Api/FilesController.cs",
+      "eshop-mvc/eShopPorted/Controllers/CatalogController.cs",
+      "eshop-mvc/eShopPorted/Controllers/PicController.cs",
+      "eshop-mvc/eShopPorted/Services/CatalogService.cs"
+     ]
+    },
+    "links": null
+   }
+  }
+ ]
+}

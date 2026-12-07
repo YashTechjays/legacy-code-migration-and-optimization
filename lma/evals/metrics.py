@@ -81,6 +81,34 @@ def summarise_run(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }  # fmt: skip
 
 
+def merge_runs(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Combine result files that share a label (one model run split over several
+    invocations, e.g. after a --max-cost stop). Cases are concatenated (a case id seen
+    twice for one label is an error) and the metrics recomputed. Order of first label kept."""
+    merged: dict[str, dict[str, Any]] = {}
+    for run in runs:
+        m = merged.setdefault(run["label"], {"label": run["label"], "cases": [], "parts": []})
+        seen = {c["id"] for c in m["cases"]}
+        dup = seen & {c["id"] for c in run["cases"]}
+        if dup:
+            raise ValueError(f"{run['label']}: cases in more than one file: {sorted(dup)}")
+        m["cases"] += run["cases"]
+        m["parts"].append({k: run.get(k) for k in ("source", "seconds", "stopped", "trace")})
+    for m in merged.values():
+        m["metrics"] = summarise_run(m["cases"])
+    return list(merged.values())
+
+
+def common_subset(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The same runs restricted to the case ids every run has (a like-for-like comparison)."""
+    ids = set.intersection(*({c["id"] for c in r["cases"]} for r in runs)) if runs else set()
+    out = []
+    for r in runs:
+        cases = [c for c in r["cases"] if c["id"] in ids]
+        out.append({**r, "cases": cases, "metrics": summarise_run(cases)})
+    return out
+
+
 # ---- Markdown ------------------------------------------------------------------------------
 
 
