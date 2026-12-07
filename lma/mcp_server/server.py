@@ -10,10 +10,11 @@ from __future__ import annotations
 import functools
 from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import asynccontextmanager
-from typing import Any, TypeVar
+from typing import Annotated, Any, TypeVar
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
+from pydantic import Field
 
 from lma.config import get_settings
 from lma.gateway.redact import redact_obj
@@ -24,7 +25,7 @@ F = TypeVar("F", bound=Callable[..., Any])
 ALL_TOOLS = (
     "search_code", "get_symbol", "get_callers", "get_callees", "get_neighbourhood",
     "trace_feature", "find_db_usage", "find_cross_repo_links", "list_endpoints", "read_source",
-    "analyze_report",
+    "analyze_report", "get_summary", "list_features",
 )  # fmt: skip
 READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
 
@@ -141,5 +142,27 @@ def build_server(
         (rewrite, index, summary table, cache, pre-generate to blob, async job), each with
         evidence and an estimated gain. Recommendations only: it never touches a database."""
         return await tools.analyze_report(report_name)
+
+    @tool
+    async def get_summary(
+        node_id: Annotated[str, Field(min_length=1, max_length=400, pattern=r"^[^\n]+$")],
+    ) -> dict[str, Any]:
+        """Cached plain-language summary of a function, file, module or repo, built
+        bottom-up by `lma summarise`, with cited claims and unknowns. node_id: a node id
+        ('Function:<repo>:<name>', 'File:<repo>:<path>', 'Dir:<repo>:<top dir>',
+        'Repo:<repo>', 'Feature:<repo>:<slug>'), 'repo/path', or a symbol name."""
+        return await tools.get_summary(node_id)
+
+    @tool
+    async def list_features(
+        repo: Annotated[str | None, Field(max_length=200)] = None,
+        query: Annotated[str | None, Field(max_length=200)] = None,
+        include_members: bool = False,
+        limit: Annotated[int, Field(ge=1, le=200)] = 50,
+    ) -> dict[str, Any]:
+        """Business features found by `lma features`: entry points, tables, links to other
+        features, and plain-language business rules (each with a citation). Filter by repo
+        or by words in the name/entries/tables; include_members lists the member nodes."""
+        return await tools.list_features(repo, query, include_members, limit)
 
     return server

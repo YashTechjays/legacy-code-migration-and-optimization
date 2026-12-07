@@ -924,6 +924,9 @@ def demo_acme(
 from lma.cli_migrate import register as _register_migrate  # noqa: E402
 
 _register_migrate(app)
+from lma.cli_summarise import register as _register_summarise  # noqa: E402
+
+_register_summarise(app)
 
 if __name__ == "__main__":
     app()
