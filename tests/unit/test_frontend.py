@@ -258,6 +258,18 @@ def test_render_task_and_evidence_section() -> None:
     assert "links differ / x" in md
 
 
+def test_write_guard_ignores_sql_in_docstrings_and_comments(tmp_path: Path) -> None:
+    from lma.frontend.run import code_strings
+    from lma.frontend.spec import ScreenSpec
+
+    src = '"""Legacy Page_Load: INSERT INTO orders (id) ..."""\n# DELETE FROM x\nq = "SELECT 1"\n'
+    assert "INSERT" not in code_strings(src) and "SELECT 1" in code_strings(src)
+    out = init_output_repo(tmp_path / "o", "t")
+    (out / "server/routes/c.py").write_text(src)
+    s = ScreenSpec("p", "r", "/p.php", "p.php", "^p$", "php")
+    assert not any("writes" in f for f in guards(s, out, {}, ""))
+
+
 def test_spec_and_replay_results_are_redacted_and_carry_notices(tmp_path: Path) -> None:
     from lma.frontend.tools import guard_json
 

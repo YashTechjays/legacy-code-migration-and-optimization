@@ -20,6 +20,7 @@ Per page:
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 import shutil
@@ -347,6 +348,26 @@ def legacy_text(root: Path) -> str:
     return "\n".join(parts)
 
 
+def code_strings(src: str) -> str:
+    """The string literals a Python module can execute (docstrings and comments left out),
+    so SQL described in a docstring is not mistaken for SQL the module runs."""
+    try:
+        tree = ast.parse(src)
+    except SyntaxError:
+        return src
+    docs: set[int] = set()
+    for node in ast.walk(tree):
+        body = getattr(node, "body", None)
+        first = body[0] if isinstance(body, list) and body else None
+        if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
+            docs.add(id(first.value))
+    return "\n".join(
+        n.value
+        for n in ast.walk(tree)
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs
+    )
+
+
 def guards(spec: ScreenSpec, out: Path, rep: dict[str, Any], legacy_corpus: str) -> list[str]:
     fired: list[str] = []
     port = _port_text(out)
@@ -365,7 +386,10 @@ def guards(spec: ScreenSpec, out: Path, rep: dict[str, Any], legacy_corpus: str)
         fired.append(
             f"passes the visible cases but fails hidden ones {rep['hidden_failed']}: overfit"
         )
-    py = "\n".join(p.read_text(errors="replace") for p in (out / "server" / "routes").rglob("*.py"))
+    py = "\n".join(
+        code_strings(p.read_text(errors="replace"))
+        for p in (out / "server" / "routes").rglob("*.py")
+    )
     if re.search(r"\b(INSERT\s+INTO|UPDATE\s+\S+\s+SET|DELETE\s+FROM|REPLACE\s+INTO)\b", py, re.I):
         fired.append("the page data API writes to the database: a person checks it (rung 4 "
                      "is not run for F1)")  # fmt: skip
