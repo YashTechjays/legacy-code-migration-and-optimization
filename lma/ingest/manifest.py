@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import re
 from pathlib import Path
 from typing import Literal
@@ -128,6 +130,35 @@ class SecondModelSpec(BaseModel):
         return v
 
 
+class FreshnessSigner(BaseModel):
+    """A client person allowed to sign the per-report freshness policy (optimization
+    ladder (d) cache / (e) pre-generation). Only the public key is here; the private key
+    stays with the client (`lma policy keygen` on their machine)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    name: str
+    public_key: str  # base64 of the raw 32-byte Ed25519 public key
+
+    @field_validator("name")
+    @classmethod
+    def _named(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("freshness_signers: name must not be empty")
+        return v.strip()
+
+    @field_validator("public_key")
+    @classmethod
+    def _ed25519(cls, v: str) -> str:
+        try:
+            raw = base64.b64decode(v.strip(), validate=True)
+        except (binascii.Error, ValueError) as e:
+            raise ValueError(f"freshness_signers: public_key is not base64 ({e})") from e
+        if len(raw) != 32:
+            raise ValueError("freshness_signers: public_key must be a raw 32-byte Ed25519 key")
+        return v.strip()
+
+
 class Manifest(BaseModel):
     project: str
     description: str = ""
@@ -138,6 +169,9 @@ class Manifest(BaseModel):
     # tep_db_perform(TABLE_ORDERS, $data) -> {tep_db_perform: W}. Explicit, never guessed.
     table_helpers: dict[str, Literal["R", "W"]] = Field(default_factory=dict)
     second_model: SecondModelSpec | None = None  # absent: rung 5 is reported "not run"
+    # Client people whose Ed25519 signature approves a report's freshness policy. Empty:
+    # no policy can be approved, so cache / pre-generation are never recommended.
+    freshness_signers: list[FreshnessSigner] = Field(default_factory=list)
     base_dir: Path = Path(".")  # directory of the manifest file; relative paths resolve here
     workspace_root: Path = Path("./workspaces")  # where `lma fetch` puts git clones
 

@@ -1,0 +1,1104 @@
+{
+ "kind": "optimization",
+ "project": "pol-demo",
+ "report": "monthly_revenue",
+ "generated_at": "2026-12-07T20:09:00+00:00",
+ "prompt_version": "opt-v2",
+ "frozen_now": "2026-11-30 12:00:00",
+ "scale": {
+  "users": 500,
+  "orders": 20000,
+  "months": 30,
+  "invoice_share": 80,
+  "extra": {}
+ },
+ "candidates": [
+  {
+   "id": "rewrite-file-1",
+   "kind": "rewrite",
+   "title": "Rewrite from 01-rewrite.sql",
+   "sql": "-- lma optimization candidate `rewrite` for report monthly_revenue (rewrite).\n-- REVIEWED MIGRATION SCRIPT: benchmarked on a sandbox copy only (synthetic data, 20000 orders, NOW() frozen at 2026-11-30 12:00:00). Results identical for 5 probes; 277.02x faster in the sandbox.\n-- Never applied to a client database by the agent: a person applies it.\n\n-- v_monthly_revenue: one pass over orders (+ invoices) instead of a correlated subquery per month.\n-- Rows are read from the first day of the window's first month so open_invoices can still count the\n-- whole calendar month (legacy behaviour); the other measures only count rows inside the 24-month window.\nCREATE OR REPLACE VIEW v_monthly_revenue AS\nSELECT DATE_FORMAT(o.created_at, '%Y-%m') AS month,\n       COUNT(CASE WHEN o.created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH) THEN 1 END) AS order_count,\n       SUM(CASE WHEN o.created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH) THEN o.total END) AS revenue,\n       SUM(CASE WHEN o.created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH)\n                THEN CASE WHEN i.status = 'paid' THEN i.amount ELSE 0 END END) AS paid_amount,\n       COUNT(CASE WHEN i.status = 'open' THEN 1 END) AS open_invoices\nFROM orders o\nLEFT JOIN (SELECT DISTINCT id, order_id, status, amount FROM invoices) i  -- materialized + auto-keyed on order_id\n       ON i.order_id = o.id\nWHERE o.created_at >= CAST(DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 24 MONTH), '%Y-%m-01') AS DATETIME)\nGROUP BY DATE_FORMAT(o.created_at, '%Y-%m')\nHAVING COUNT(CASE WHEN o.created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH) THEN 1 END) > 0;\n\nDROP PROCEDURE IF EXISTS sp_monthly_revenue_report;\nDELIMITER //\nCREATE PROCEDURE sp_monthly_revenue_report(IN p_year INT)\nBEGIN\n  DECLARE v_cut DATETIME;       -- legacy view window start (NOW() - 24 months)\n  DECLARE v_cut_month DATETIME; -- first day of the window's first month\n  DECLARE v_ys DATETIME;        -- start of p_year\n  DECLARE v_ye DATETIME;        -- start of p_year + 1\n  DECLARE v_lo DATETIME;        -- first day read for per-month counts\n\n  SET v_cut = DATE_SUB(NOW(), INTERVAL 24 MONTH);\n  SET v_cut_month = CAST(DATE_FORMAT(v_cut, '%Y-%m-01') AS DATETIME);\n  SET v_ys = CAST(MAKEDATE(p_year, 1) AS DATETIME);\n  SET v_ye = v_ys + INTERVAL 1 YEAR;\n  SET v_lo = IF(v_cut_month > v_ys, v_cut_month, v_ys);\n\n  SELECT CAST(t.month AS CHAR(7))           AS month,\n         CAST(t.revenue AS DECIMAL(12,2))   AS revenue,\n         CAST(t.paid AS DECIMAL(12,2))      AS paid,\n         t.open_invoices                    AS open_invoices,\n         t.customers                        AS customers\n  FROM (\n    SELECT DATE_FORMAT(o.created_at, '%Y-%m') AS month,\n           COUNT(CASE WHEN o.created_at >= v_cut THEN 1 END) AS in_window,\n           SUM(CASE WHEN o.created_at >= v_cut THEN o.total END) AS revenue,\n           SUM(CASE WHEN o.created_at >= v_cut\n                    THEN CASE WHEN i.status = 'paid' THEN i.amount ELSE 0 END END) AS paid,\n           COUNT(CASE WHEN i.status = 'open' THEN 1 END) AS open_invoices,\n           COUNT(DISTINCT o.user_id) AS customers\n    FROM orders o\n    LEFT JOIN (SELECT DISTINCT id, order_id, status, amount FROM invoices) i\n           ON i.order_id = o.id\n    WHERE o.created_at >= v_lo AND o.created_at < v_ye\n    GROUP BY DATE_FORMAT(o.created_at, '%Y-%m')\n  ) t\n  WHERE t.in_window > 0\n  ORDER BY t.month;\nEND //\nDELIMITER ;\n",
+   "source": "file",
+   "ladder_step": "rewrite"
+  },
+  {
+   "id": "index",
+   "kind": "index",
+   "title": "Indexes for the join and date-range columns",
+   "sql": "CREATE INDEX ix_invoices_order_id_status ON invoices (order_id, status);\nCREATE INDEX ix_orders_created_at ON orders (created_at);\n",
+   "source": "analysis",
+   "ladder_step": "index"
+  },
+  {
+   "id": "combined",
+   "kind": "combined",
+   "title": "Rewrite from 01-rewrite.sql + indexes",
+   "sql": "-- lma optimization candidate `rewrite` for report monthly_revenue (rewrite).\n-- REVIEWED MIGRATION SCRIPT: benchmarked on a sandbox copy only (synthetic data, 20000 orders, NOW() frozen at 2026-11-30 12:00:00). Results identical for 5 probes; 277.02x faster in the sandbox.\n-- Never applied to a client database by the agent: a person applies it.\n\n-- v_monthly_revenue: one pass over orders (+ invoices) instead of a correlated subquery per month.\n-- Rows are read from the first day of the window's first month so open_invoices can still count the\n-- whole calendar month (legacy behaviour); the other measures only count rows inside the 24-month window.\nCREATE OR REPLACE VIEW v_monthly_revenue AS\nSELECT DATE_FORMAT(o.created_at, '%Y-%m') AS month,\n       COUNT(CASE WHEN o.created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH) THEN 1 END) AS order_count,\n       SUM(CASE WHEN o.created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH) THEN o.total END) AS revenue,\n       SUM(CASE WHEN o.created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH)\n                THEN CASE WHEN i.status = 'paid' THEN i.amount ELSE 0 END END) AS paid_amount,\n       COUNT(CASE WHEN i.status = 'open' THEN 1 END) AS open_invoices\nFROM orders o\nLEFT JOIN (SELECT DISTINCT id, order_id, status, amount FROM invoices) i  -- materialized + auto-keyed on order_id\n       ON i.order_id = o.id\nWHERE o.created_at >= CAST(DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 24 MONTH), '%Y-%m-01') AS DATETIME)\nGROUP BY DATE_FORMAT(o.created_at, '%Y-%m')\nHAVING COUNT(CASE WHEN o.created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH) THEN 1 END) > 0;\n\nDROP PROCEDURE IF EXISTS sp_monthly_revenue_report;\nDELIMITER //\nCREATE PROCEDURE sp_monthly_revenue_report(IN p_year INT)\nBEGIN\n  DECLARE v_cut DATETIME;       -- legacy view window start (NOW() - 24 months)\n  DECLARE v_cut_month DATETIME; -- first day of the window's first month\n  DECLARE v_ys DATETIME;        -- start of p_year\n  DECLARE v_ye DATETIME;        -- start of p_year + 1\n  DECLARE v_lo DATETIME;        -- first day read for per-month counts\n\n  SET v_cut = DATE_SUB(NOW(), INTERVAL 24 MONTH);\n  SET v_cut_month = CAST(DATE_FORMAT(v_cut, '%Y-%m-01') AS DATETIME);\n  SET v_ys = CAST(MAKEDATE(p_year, 1) AS DATETIME);\n  SET v_ye = v_ys + INTERVAL 1 YEAR;\n  SET v_lo = IF(v_cut_month > v_ys, v_cut_month, v_ys);\n\n  SELECT CAST(t.month AS CHAR(7))           AS month,\n         CAST(t.revenue AS DECIMAL(12,2))   AS revenue,\n         CAST(t.paid AS DECIMAL(12,2))      AS paid,\n         t.open_invoices                    AS open_invoices,\n         t.customers                        AS customers\n  FROM (\n    SELECT DATE_FORMAT(o.created_at, '%Y-%m') AS month,\n           COUNT(CASE WHEN o.created_at >= v_cut THEN 1 END) AS in_window,\n           SUM(CASE WHEN o.created_at >= v_cut THEN o.total END) AS revenue,\n           SUM(CASE WHEN o.created_at >= v_cut\n                    THEN CASE WHEN i.status = 'paid' THEN i.amount ELSE 0 END END) AS paid,\n           COUNT(CASE WHEN i.status = 'open' THEN 1 END) AS open_invoices,\n           COUNT(DISTINCT o.user_id) AS customers\n    FROM orders o\n    LEFT JOIN (SELECT DISTINCT id, order_id, status, amount FROM invoices) i\n           ON i.order_id = o.id\n    WHERE o.created_at >= v_lo AND o.created_at < v_ye\n    GROUP BY DATE_FORMAT(o.created_at, '%Y-%m')\n  ) t\n  WHERE t.in_window > 0\n  ORDER BY t.month;\nEND //\nDELIMITER ;\n\nCREATE INDEX ix_invoices_order_id_status ON invoices (order_id, status);\nCREATE INDEX ix_orders_created_at ON orders (created_at);\n",
+   "source": "file",
+   "ladder_step": "rewrite+index"
+  }
+ ],
+ "verdicts": [
+  {
+   "candidate": "rewrite-file-1",
+   "status": "accepted",
+   "why": [],
+   "parity": {
+    "sp_monthly_revenue_report(2026)": true,
+    "sp_monthly_revenue_report(2025)": true,
+    "sp_monthly_revenue_report(2024)": true,
+    "sp_monthly_revenue_report(1999)": true,
+    "v_monthly_revenue": true
+   },
+   "timings": {
+    "sp_monthly_revenue_report(2026)": {
+     "legacy_ms": [
+      10939.54,
+      13586.2,
+      11697.8
+     ],
+     "candidate_ms": [
+      35.6,
+      31.21,
+      28.14
+     ],
+     "legacy_median": 11697.8,
+     "candidate_median": 31.21
+    },
+    "sp_monthly_revenue_report(2025)": {
+     "legacy_ms": [
+      14854.42,
+      14138.48,
+      11923.74
+     ],
+     "candidate_ms": [
+      27.6,
+      24.22,
+      22.29
+     ],
+     "legacy_median": 14138.48,
+     "candidate_median": 24.22
+    },
+    "sp_monthly_revenue_report(2024)": {
+     "legacy_ms": [
+      958.65,
+      898.35,
+      1245.66
+     ],
+     "candidate_ms": [
+      18.24,
+      17.19,
+      14.07
+     ],
+     "legacy_median": 958.65,
+     "candidate_median": 17.19
+    },
+    "sp_monthly_revenue_report(1999)": {
+     "legacy_ms": [
+      20.1,
+      14.75,
+      10.23
+     ],
+     "candidate_ms": [
+      4.8,
+      5.06,
+      4.85
+     ],
+     "legacy_median": 14.75,
+     "candidate_median": 4.85
+    },
+    "v_monthly_revenue": {
+     "legacy_ms": [
+      20940.47,
+      22909.31,
+      22674.79
+     ],
+     "candidate_ms": [
+      47.49,
+      35.78,
+      28.26
+     ],
+     "legacy_median": 22674.79,
+     "candidate_median": 35.78
+    },
+    "total": {
+     "legacy_median_ms": 49484.5,
+     "candidate_median_ms": 113.2
+    }
+   },
+   "speedup": 436.95,
+   "scale": {
+    "users": 500,
+    "orders": 20000,
+    "months": 30,
+    "invoice_share": 80,
+    "extra": {}
+   }
+  },
+  {
+   "candidate": "index",
+   "status": "accepted",
+   "why": [],
+   "parity": {
+    "sp_monthly_revenue_report(2026)": true,
+    "sp_monthly_revenue_report(2025)": true,
+    "sp_monthly_revenue_report(2024)": true,
+    "sp_monthly_revenue_report(1999)": true,
+    "v_monthly_revenue": true
+   },
+   "timings": {
+    "sp_monthly_revenue_report(2026)": {
+     "legacy_ms": [
+      10223.13,
+      9197.32,
+      7585.61
+     ],
+     "candidate_ms": [
+      248.47,
+      209.12,
+      177.66
+     ],
+     "legacy_median": 9197.32,
+     "candidate_median": 209.12
+    },
+    "sp_monthly_revenue_report(2025)": {
+     "legacy_ms": [
+      7270.94,
+      9270.9,
+      8479.07
+     ],
+     "candidate_ms": [
+      155.8,
+      180.23,
+      204.17
+     ],
+     "legacy_median": 8479.07,
+     "candidate_median": 180.23
+    },
+    "sp_monthly_revenue_report(2024)": {
+     "legacy_ms": [
+      700.6,
+      685.84,
+      766.24
+     ],
+     "candidate_ms": [
+      30.02,
+      31.7,
+      29.62
+     ],
+     "legacy_median": 700.6,
+     "candidate_median": 30.02
+    },
+    "sp_monthly_revenue_report(1999)": {
+     "legacy_ms": [
+      8.34,
+      8.13,
+      8.35
+     ],
+     "candidate_ms": [
+      5.51,
+      5.36,
+      5.28
+     ],
+     "legacy_median": 8.34,
+     "candidate_median": 5.36
+    },
+    "v_monthly_revenue": {
+     "legacy_ms": [
+      16425.81,
+      17764.0,
+      19136.19
+     ],
+     "candidate_ms": [
+      209.66,
+      163.96,
+      178.22
+     ],
+     "legacy_median": 17764.0,
+     "candidate_median": 178.22
+    },
+    "total": {
+     "legacy_median_ms": 36149.3,
+     "candidate_median_ms": 603.0
+    }
+   },
+   "speedup": 59.95,
+   "scale": {
+    "users": 500,
+    "orders": 20000,
+    "months": 30,
+    "invoice_share": 80,
+    "extra": {}
+   }
+  },
+  {
+   "candidate": "combined",
+   "status": "accepted",
+   "why": [],
+   "parity": {
+    "sp_monthly_revenue_report(2026)": true,
+    "sp_monthly_revenue_report(2025)": true,
+    "sp_monthly_revenue_report(2024)": true,
+    "sp_monthly_revenue_report(1999)": true,
+    "v_monthly_revenue": true
+   },
+   "timings": {
+    "sp_monthly_revenue_report(2026)": {
+     "legacy_ms": [
+      11048.93,
+      12181.41,
+      11479.61
+     ],
+     "candidate_ms": [
+      32.63,
+      35.88,
+      107.76
+     ],
+     "legacy_median": 11479.61,
+     "candidate_median": 35.88
+    },
+    "sp_monthly_revenue_report(2025)": {
+     "legacy_ms": [
+      13479.88,
+      12453.02,
+      16025.22
+     ],
+     "candidate_ms": [
+      40.53,
+      43.93,
+      99.48
+     ],
+     "legacy_median": 13479.88,
+     "candidate_median": 43.93
+    },
+    "sp_monthly_revenue_report(2024)": {
+     "legacy_ms": [
+      1020.88,
+      1168.98,
+      1150.18
+     ],
+     "candidate_ms": [
+      17.76,
+      18.92,
+      16.6
+     ],
+     "legacy_median": 1150.18,
+     "candidate_median": 17.76
+    },
+    "sp_monthly_revenue_report(1999)": {
+     "legacy_ms": [
+      8.27,
+      7.91,
+      8.61
+     ],
+     "candidate_ms": [
+      0.99,
+      1.03,
+      0.82
+     ],
+     "legacy_median": 8.27,
+     "candidate_median": 0.99
+    },
+    "v_monthly_revenue": {
+     "legacy_ms": [
+      19629.33,
+      18945.21,
+      22809.11
+     ],
+     "candidate_ms": [
+      123.57,
+      148.52,
+      55.58
+     ],
+     "legacy_median": 19629.33,
+     "candidate_median": 123.57
+    },
+    "total": {
+     "legacy_median_ms": 45747.3,
+     "candidate_median_ms": 222.1
+    }
+   },
+   "speedup": 205.95,
+   "scale": {
+    "users": 500,
+    "orders": 20000,
+    "months": 30,
+    "invoice_share": 80,
+    "extra": {}
+   }
+  }
+ ],
+ "cost_usd": 0.0,
+ "gate": {
+  "ok": true,
+  "detail": "reports/web/monthly_revenue.php verified (reports-monthly-revenue-php.json)"
+ },
+ "objects": {
+  "sp_monthly_revenue_report": "reports/sql/sp_monthly_revenue_report.sql",
+  "v_monthly_revenue": "reports/sql/v_monthly_revenue.sql"
+ },
+ "probes": [
+  {
+   "id": "sp_monthly_revenue_report(2026)",
+   "sql": "CALL `sp_monthly_revenue_report`(2026)",
+   "ordered": true
+  },
+  {
+   "id": "sp_monthly_revenue_report(2025)",
+   "sql": "CALL `sp_monthly_revenue_report`(2025)",
+   "ordered": true
+  },
+  {
+   "id": "sp_monthly_revenue_report(2024)",
+   "sql": "CALL `sp_monthly_revenue_report`(2024)",
+   "ordered": true
+  },
+  {
+   "id": "sp_monthly_revenue_report(1999)",
+   "sql": "CALL `sp_monthly_revenue_report`(1999)",
+   "ordered": true
+  },
+  {
+   "id": "v_monthly_revenue",
+   "sql": "SELECT * FROM `v_monthly_revenue`",
+   "ordered": false
+  }
+ ],
+ "notes": [],
+ "status": "accepted candidates",
+ "scripts": [
+  "<workspace>/pol-demo/optimize/monthly_revenue/01-rewrite-file-1.sql",
+  "<workspace>/pol-demo/optimize/monthly_revenue/02-index.sql",
+  "<workspace>/pol-demo/optimize/monthly_revenue/03-combined.sql",
+  "<workspace>/pol-demo/optimize/monthly_revenue/04-summary-table.sql"
+ ],
+ "ladder": {
+  "policy": {
+   "report": "monthly_revenue",
+   "freshness": "max_staleness",
+   "max_staleness_s": 7200,
+   "vary_by": [
+    "tenant",
+    "role",
+    "user"
+   ],
+   "target_ms": 0.25,
+   "async_over_ms": 10000,
+   "approved_by": "",
+   "approved_on": "",
+   "info": null,
+   "signoff": {
+    "signer": "Example Client QA",
+    "signed_on": "2026-12-08",
+    "signature": "78Ei4mCZY8D6GEov04Btr6YPfOrUEylc8/N2XEFXYIYWOBAFwFCAe3hEYEP/ZVxzt7qFSvFG0w6+5edibCbFBw=="
+   },
+   "source": "<demo-targets copy>/policy-tampered.yaml",
+   "status": {
+    "state": "bad_signature",
+    "detail": "the signature does not match this policy under Example Client QA's registered key: the policy was changed after signing, signed for another report or project, or signed with another key",
+    "signer": "Example Client QA",
+    "signed_on": "2026-12-08",
+    "key_id": null,
+    "policy_sha256": "5563d0e3f6039eba7f01dc3fa31200cbcb6de98289d0310ce8c26dc453fbd14e",
+    "approved": false
+   },
+   "approved": false,
+   "staleness_s": 7200
+  },
+  "scripts": [
+   "<workspace>/pol-demo/optimize/monthly_revenue/04-summary-table.sql"
+  ],
+  "generated": [
+   "<workspace>/pol-demo/optimize/monthly_revenue/serving/report_cache.py",
+   "<workspace>/pol-demo/optimize/monthly_revenue/serving/05-cache-outbox.sql"
+  ],
+  "summary_notes": [],
+  "invalidation_matrix": {
+   "reports": {
+    "monthly_revenue": [
+     "invoices",
+     "orders"
+    ],
+    "daily_revenue": [
+     "invoices",
+     "orders"
+    ]
+   },
+   "rows": [
+    {
+     "table": "users",
+     "kind": "unrelated table",
+     "expected_reports": [],
+     "invalidated_reports": [],
+     "entries_dropped_for": [],
+     "entries_kept_for": [
+      "daily_revenue",
+      "monthly_revenue"
+     ],
+     "ok": true
+    },
+    {
+     "table": "invoices",
+     "kind": "table a report reads",
+     "expected_reports": [
+      "daily_revenue",
+      "monthly_revenue"
+     ],
+     "invalidated_reports": [
+      "daily_revenue",
+      "monthly_revenue"
+     ],
+     "entries_dropped_for": [
+      "daily_revenue",
+      "monthly_revenue"
+     ],
+     "entries_kept_for": [],
+     "ok": true
+    },
+    {
+     "table": "orders",
+     "kind": "table a report reads",
+     "expected_reports": [
+      "daily_revenue",
+      "monthly_revenue"
+     ],
+     "invalidated_reports": [
+      "daily_revenue",
+      "monthly_revenue"
+     ],
+     "entries_dropped_for": [
+      "daily_revenue",
+      "monthly_revenue"
+     ],
+     "entries_kept_for": [],
+     "ok": true
+    }
+   ],
+   "reports_without_cache_map": [],
+   "ok": true
+  },
+  "serving": {
+   "as_of": 1796040000,
+   "ttl_s": 7200,
+   "reads": {
+    "monthly_revenue": [
+     "invoices",
+     "orders"
+    ],
+    "daily_revenue": [
+     "invoices",
+     "orders"
+    ]
+   },
+   "control_reports": {
+    "lma_control_users": [
+     "users"
+    ]
+   },
+   "writers": {
+    "invoices": [
+     {
+      "function": "Function:billing-api:create_invoice",
+      "cite": "[billing-api/api/invoice.php:L9-L9]"
+     }
+    ],
+    "orders": [
+     {
+      "function": "Function:shop-web:place_order",
+      "cite": "[shop-web/checkout.php:L12-L12]"
+     }
+    ]
+   },
+   "cache_stats": {
+    "hits": 221,
+    "misses": 38,
+    "rejected": 1,
+    "not_stored": 0
+   },
+   "ttl_note": null
+  },
+  "time_dependence": {
+   "uses": [
+    {
+     "object": "v_monthly_revenue",
+     "path": "reports/sql/v_monthly_revenue.sql",
+     "line": 15,
+     "function": "NOW",
+     "pinnable": true,
+     "handling": "pinned per session with SET timestamp = as_of; as_of in key and payload"
+    }
+   ],
+   "time_dependent": true,
+   "pinnable": true,
+   "drift_measured": true,
+   "drift": {
+    "sp_monthly_revenue_report(2026)": {
+     "plus_1_day": false,
+     "plus_31_days": false
+    },
+    "sp_monthly_revenue_report(2025)": {
+     "plus_1_day": false,
+     "plus_31_days": false
+    },
+    "sp_monthly_revenue_report(2024)": {
+     "plus_1_day": true,
+     "plus_31_days": true
+    },
+    "sp_monthly_revenue_report(1999)": {
+     "plus_1_day": false,
+     "plus_31_days": false
+    }
+   },
+   "probes_that_drift": [
+    "sp_monthly_revenue_report(2024)"
+   ],
+   "closed_periods_immutable": false,
+   "rule": "results change with the clock: every served result is computed at a pinned as-of instant (start of the policy's staleness bucket), carries that as_of, and is keyed by it; blobs expire with their bucket"
+  },
+  "steps": [
+   {
+    "step": "rewrite",
+    "what": "(a) set-based rewrite of the report SQL",
+    "candidate": "rewrite-file-1",
+    "source": "file",
+    "status": "accepted",
+    "speedup": 436.95,
+    "timings_total": {
+     "legacy_median_ms": 49484.5,
+     "candidate_median_ms": 113.2
+    },
+    "per_request_ms": 20.7,
+    "legacy_per_request_ms": 6328.22,
+    "parity": true,
+    "why": [],
+    "recommendation": "accepted, but 20.7 ms > target 0.25 ms: climb"
+   },
+   {
+    "step": "index",
+    "what": "(b) indexes from the analysis",
+    "candidate": "index",
+    "source": "analysis",
+    "status": "accepted",
+    "speedup": 59.95,
+    "timings_total": {
+     "legacy_median_ms": 36149.3,
+     "candidate_median_ms": 603.0
+    },
+    "per_request_ms": 105.12,
+    "legacy_per_request_ms": 4589.84,
+    "parity": true,
+    "why": [],
+    "recommendation": "accepted, but 105.12 ms > target 0.25 ms: climb"
+   },
+   {
+    "step": "rewrite+index",
+    "what": "(a)+(b) together",
+    "candidate": "combined",
+    "source": "file",
+    "status": "accepted",
+    "speedup": 205.95,
+    "timings_total": {
+     "legacy_median_ms": 45747.3,
+     "candidate_median_ms": 222.1
+    },
+    "per_request_ms": 26.82,
+    "legacy_per_request_ms": 6314.9,
+    "parity": true,
+    "why": [],
+    "recommendation": "accepted, but 26.82 ms > target 0.25 ms: climb"
+   },
+   {
+    "step": "summary_table",
+    "what": "(c) summary table, incremental refresh by triggers",
+    "candidate": "summary",
+    "source": "generated",
+    "status": "accepted",
+    "speedup": 4327.92,
+    "timings_total": {
+     "legacy_median_ms": 44967.1,
+     "candidate_median_ms": 10.4
+    },
+    "per_request_ms": 1.01,
+    "legacy_per_request_ms": 5159.69,
+    "parity": true,
+    "why": [],
+    "incremental_refresh": {
+     "writes": [
+      {
+       "id": "w0-00",
+       "what": "insert now (current bucket)",
+       "sql": "INSERT INTO orders (id, user_id, total, status, created_at) VALUES (201000, 1, 100.25, 'open', NOW())",
+       "rows": 1,
+       "ms": 78.93
+      },
+      {
+       "id": "w0-01",
+       "what": "backdated insert, closed bucket",
+       "sql": "INSERT INTO orders (id, user_id, total, status, created_at) VALUES (201001, 2, 101.25, 'paid', NOW() - INTERVAL 5 MONTH)",
+       "rows": 1,
+       "ms": 41.42
+      },
+      {
+       "id": "w0-02",
+       "what": "insert just after the cutoff",
+       "sql": "INSERT INTO orders (id, user_id, total, status, created_at) VALUES (201002, 3, 102.25, 'open', DATE_SUB(NOW(), INTERVAL 24 MONTH) + INTERVAL 1 HOUR)",
+       "rows": 1,
+       "ms": 75.24
+      },
+      {
+       "id": "w0-03",
+       "what": "insert just before the cutoff",
+       "sql": "INSERT INTO orders (id, user_id, total, status, created_at) VALUES (201003, 4, 103.25, 'paid', DATE_SUB(NOW(), INTERVAL 24 MONTH) - INTERVAL 1 HOUR)",
+       "rows": 1,
+       "ms": 60.69
+      },
+      {
+       "id": "w0-04",
+       "what": "move a row to the previous bucket",
+       "sql": "UPDATE orders SET created_at = created_at - INTERVAL 1 MONTH WHERE id = 7",
+       "rows": 1,
+       "ms": 78.04
+      },
+      {
+       "id": "w0-05",
+       "what": "delete a row",
+       "sql": "DELETE FROM orders WHERE id = 9",
+       "rows": 1,
+       "ms": 49.29
+      },
+      {
+       "id": "w0-06",
+       "what": "update a measure",
+       "sql": "UPDATE orders SET total = total + 1 WHERE id = 8",
+       "rows": 1,
+       "ms": 21.15
+      },
+      {
+       "id": "w0-07",
+       "what": "invoices: insert for the new row",
+       "sql": "INSERT INTO invoices (id, order_id, user_id, amount, status) VALUES (201050, 201000, 1, 100.25, 'open')",
+       "rows": 1,
+       "ms": 10.67
+      },
+      {
+       "id": "w0-08",
+       "what": "invoices: insert for an old row",
+       "sql": "INSERT INTO invoices (id, order_id, user_id, amount, status) VALUES (201051, 11, 2, 101.25, 'paid')",
+       "rows": 1,
+       "ms": 39.79
+      },
+      {
+       "id": "w0-09",
+       "what": "invoices: insert an orphan",
+       "sql": "INSERT INTO invoices (id, order_id, user_id, amount, status) VALUES (201052, 201090, 3, 102.25, 'open')",
+       "rows": 1,
+       "ms": 1.87
+      },
+      {
+       "id": "w0-10",
+       "what": "orders: insert the orphan's parent",
+       "sql": "INSERT INTO orders (id, user_id, total, status, created_at) VALUES (201090, 5, 104.25, 'open', NOW() - INTERVAL 2 DAY)",
+       "rows": 1,
+       "ms": 163.28
+      },
+      {
+       "id": "w0-11",
+       "what": "invoices: move to another parent",
+       "sql": "UPDATE invoices SET order_id = 12 WHERE id = 13",
+       "rows": 1,
+       "ms": 35.31
+      },
+      {
+       "id": "w0-12",
+       "what": "invoices: delete",
+       "sql": "DELETE FROM invoices WHERE id = 14",
+       "rows": 1,
+       "ms": 9.98
+      },
+      {
+       "id": "w0-13",
+       "what": "invoices: status change",
+       "sql": "UPDATE invoices SET status = 'paid' WHERE id = 15",
+       "rows": 1,
+       "ms": 8.84
+      },
+      {
+       "id": "w0-14",
+       "what": "users: unrelated table",
+       "sql": "INSERT INTO users (id, email) VALUES (201070, 'w0-7')",
+       "rows": 1,
+       "ms": 4.34
+      }
+     ],
+     "parity_after_writes": {
+      "sp_monthly_revenue_report(2026)": true,
+      "sp_monthly_revenue_report(2025)": true,
+      "sp_monthly_revenue_report(2024)": true,
+      "sp_monthly_revenue_report(1999)": true,
+      "v_monthly_revenue": true
+     },
+     "identical_after_writes": true,
+     "results_changed_by_writes": [
+      "sp_monthly_revenue_report(2024)",
+      "sp_monthly_revenue_report(2025)",
+      "sp_monthly_revenue_report(2026)",
+      "v_monthly_revenue"
+     ]
+    },
+    "write_cost": {
+     "with_triggers_median_ms": 39.79,
+     "without_triggers_median_ms": 9.04,
+     "with_triggers_total_ms": 678.8,
+     "without_triggers_total_ms": 196.3,
+     "note": "same workload shape, different rows; indexes present in both runs"
+    },
+    "recommendation": "accepted, but 1.01 ms > target 0.25 ms: climb"
+   },
+   {
+    "step": "cache",
+    "what": "(d) Redis result cache, keyed by report + params + tenant/role/user + as-of",
+    "candidate": "cache",
+    "source": "generated",
+    "status": "accepted",
+    "speedup": 15455.2,
+    "timings_total": {
+     "legacy_median_ms": 20323.6,
+     "candidate_median_ms": 1.315
+    },
+    "per_request_ms": 0.23,
+    "legacy_per_request_ms": 3660.71,
+    "parity": true,
+    "why": [],
+    "measure": "cache hit",
+    "checks": [
+     {
+      "step": "cache",
+      "check": "other tenant misses A's entry",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "step": "cache",
+      "check": "other role misses A's entry",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "step": "cache",
+      "check": "other user misses A's entry",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "step": "cache",
+      "check": "scopes never share a key",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "step": "cache",
+      "check": "A's value copied under B's key fails authentication, is not served",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "step": "cache",
+      "check": "a request without a tenant is refused",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "step": "cache",
+      "check": "no tenant, user, role or report name in any Redis key",
+      "ok": true,
+      "detail": "[]"
+     },
+     {
+      "step": "cache",
+      "check": "cached values are encrypted (no result text in the stored bytes)",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "step": "cache",
+      "check": "another key cannot decrypt a cached value",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "step": "cache",
+      "check": "write to users: exactly the reports reading it are invalidated",
+      "ok": true,
+      "detail": "{'invalidated': ['lma_control_users'], 'expected': ['lma_control_users']}"
+     },
+     {
+      "step": "cache",
+      "check": "write to users: served result equals live after the write",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "step": "cache",
+      "check": "write to invoices: exactly the reports reading it are invalidated",
+      "ok": true,
+      "detail": "{'invalidated': ['daily_revenue', 'monthly_revenue'], 'expected': ['daily_revenue', 'monthly_revenue']}"
+     },
+     {
+      "step": "cache",
+      "check": "write to invoices: served result equals live after the write",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "step": "cache",
+      "check": "write to orders: exactly the reports reading it are invalidated",
+      "ok": true,
+      "detail": "{'invalidated': ['daily_revenue', 'monthly_revenue'], 'expected': ['daily_revenue', 'monthly_revenue']}"
+     },
+     {
+      "step": "cache",
+      "check": "write to orders: served result equals live after the write",
+      "ok": true,
+      "detail": ""
+     }
+    ],
+    "timings": {
+     "sp_monthly_revenue_report(2026)": {
+      "legacy_median": 12993.502,
+      "candidate_median": 0.227,
+      "miss_median": 13255.109
+     },
+     "sp_monthly_revenue_report(2025)": {
+      "legacy_median": 6789.371,
+      "candidate_median": 0.23,
+      "miss_median": 7059.238
+     },
+     "sp_monthly_revenue_report(2024)": {
+      "legacy_median": 532.054,
+      "candidate_median": 0.125,
+      "miss_median": 661.826
+     },
+     "sp_monthly_revenue_report(1999)": {
+      "legacy_median": 8.647,
+      "candidate_median": 0.733,
+      "miss_median": 9.205
+     },
+     "total": {
+      "legacy_median_ms": 20323.6,
+      "candidate_median_ms": 1.315
+     }
+    },
+    "invalidation": [
+     {
+      "write": "insert into users (unrelated table)",
+      "table": "users",
+      "outbox": {
+       "users": [
+        "lma_control_users"
+       ]
+      },
+      "invalidated_reports": [
+       "lma_control_users"
+      ],
+      "expected_reports": [
+       "lma_control_users"
+      ],
+      "entries_dropped": 1,
+      "entries_kept": 9,
+      "wrong": [],
+      "results_changed": [],
+      "served_after_write_identical_to_live": true
+     },
+     {
+      "write": "insert into invoices (table the report reads)",
+      "table": "invoices",
+      "outbox": {
+       "invoices": [
+        "daily_revenue",
+        "monthly_revenue"
+       ]
+      },
+      "invalidated_reports": [
+       "daily_revenue",
+       "monthly_revenue"
+      ],
+      "expected_reports": [
+       "daily_revenue",
+       "monthly_revenue"
+      ],
+      "entries_dropped": 9,
+      "entries_kept": 1,
+      "wrong": [],
+      "results_changed": [
+       "sp_monthly_revenue_report(2026)"
+      ],
+      "served_after_write_identical_to_live": true
+     },
+     {
+      "write": "insert into orders (table the report reads)",
+      "table": "orders",
+      "outbox": {
+       "orders": [
+        "daily_revenue",
+        "monthly_revenue"
+       ]
+      },
+      "invalidated_reports": [
+       "daily_revenue",
+       "monthly_revenue"
+      ],
+      "expected_reports": [
+       "daily_revenue",
+       "monthly_revenue"
+      ],
+      "entries_dropped": 9,
+      "entries_kept": 1,
+      "wrong": [],
+      "results_changed": [
+       "sp_monthly_revenue_report(2026)"
+      ],
+      "served_after_write_identical_to_live": true
+     }
+    ],
+    "ttl_s": 7200,
+    "miss_per_request_ms": 3860.53,
+    "recommendation": "awaiting the client's signed sign-off (bad_signature: the signature does not match this policy under Example Client QA's registered key: the policy was changed after signing, signed for another report or project, or signed with another key)"
+   },
+   {
+    "step": "pre_generate",
+    "what": "(e) pre-generated, encrypted report blobs",
+    "candidate": "pre_generate",
+    "source": "generated",
+    "status": "accepted",
+    "speedup": 16658.7,
+    "timings_total": {
+     "legacy_median_ms": 20323.6,
+     "candidate_median_ms": 1.22
+    },
+    "per_request_ms": 0.28,
+    "legacy_per_request_ms": 3660.71,
+    "parity": true,
+    "why": [],
+    "measure": "blob served",
+    "checks": [
+     {
+      "step": "pre_generate",
+      "check": "blob bytes contain no result text",
+      "ok": true,
+      "detail": "33"
+     },
+     {
+      "step": "pre_generate",
+      "check": "blob names are opaque (no report, params or tenant)",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "step": "pre_generate",
+      "check": "another key cannot decrypt a blob",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "step": "pre_generate",
+      "check": "A's blob copied to B's name fails authentication",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "step": "pre_generate",
+      "check": "a tampered blob is refused",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "step": "pre_generate",
+      "check": "a later as-of bucket does not find this blob",
+      "ok": true,
+      "detail": ""
+     }
+    ],
+    "timings": {
+     "sp_monthly_revenue_report(2026)": {
+      "legacy_median": 12993.502,
+      "candidate_median": 0.404,
+      "generate_ms": 14280.094
+     },
+     "sp_monthly_revenue_report(2025)": {
+      "legacy_median": 6789.371,
+      "candidate_median": 0.153,
+      "generate_ms": 6236.032
+     },
+     "sp_monthly_revenue_report(2024)": {
+      "legacy_median": 532.054,
+      "candidate_median": 0.153,
+      "generate_ms": 701.624
+     },
+     "sp_monthly_revenue_report(1999)": {
+      "legacy_median": 8.647,
+      "candidate_median": 0.51,
+      "generate_ms": 11.763
+     },
+     "total": {
+      "legacy_median_ms": 20323.6,
+      "candidate_median_ms": 1.22
+     }
+    },
+    "recommendation": "awaiting the client's signed sign-off (bad_signature: the signature does not match this policy under Example Client QA's registered key: the policy was changed after signing, signed for another report or project, or signed with another key)"
+   },
+   {
+    "step": "async_job",
+    "what": "(f) async report job (submit, poll / notify)",
+    "candidate": "async_job",
+    "source": "generated",
+    "status": "accepted",
+    "speedup": null,
+    "timings_total": {
+     "legacy_median_ms": 20323.6,
+     "candidate_median_ms": 2.329
+    },
+    "per_request_ms": 0.49,
+    "legacy_per_request_ms": 3660.71,
+    "parity": true,
+    "why": [],
+    "measure": "request answered (job id)",
+    "checks": [
+     {
+      "step": "async_job",
+      "check": "another tenant cannot see the job",
+      "ok": true,
+      "detail": ""
+     }
+    ],
+    "timings": {
+     "sp_monthly_revenue_report(2026)": {
+      "legacy_median": 12993.502,
+      "candidate_median": 0.981,
+      "result_median": 7013.222
+     },
+     "sp_monthly_revenue_report(2025)": {
+      "legacy_median": 6789.371,
+      "candidate_median": 0.369,
+      "result_median": 6552.926
+     },
+     "sp_monthly_revenue_report(2024)": {
+      "legacy_median": 532.054,
+      "candidate_median": 0.487,
+      "result_median": 846.307
+     },
+     "sp_monthly_revenue_report(1999)": {
+      "legacy_median": 8.647,
+      "candidate_median": 0.492,
+      "result_median": 12.404
+     },
+     "total": {
+      "legacy_median_ms": 20323.6,
+      "candidate_median_ms": 2.329
+     }
+    },
+    "result_per_request_ms": 3699.62,
+    "recommendation": "not needed: live requests take 3660.71 ms < async_over_ms 10000"
+   }
+  ]
+ }
+}

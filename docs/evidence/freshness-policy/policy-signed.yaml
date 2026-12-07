@@ -1,0 +1,17 @@
+# Signed by Example Client QA on 2026-12-08 with `lma policy sign` (report monthly_revenue).
+reports:
+  monthly_revenue:
+    freshness: max_staleness
+    max_staleness_s: 3600
+    vary_by:
+    - tenant
+    - role
+    - user
+    target_ms: 0.25
+    async_over_ms: 10000
+    approved_by: ''
+    approved_on: ''
+    signoff:
+      signer: Example Client QA
+      signed_on: '2026-12-08'
+      signature: 78Ei4mCZY8D6GEov04Btr6YPfOrUEylc8/N2XEFXYIYWOBAFwFCAe3hEYEP/ZVxzt7qFSvFG0w6+5edibCbFBw==

@@ -369,7 +369,9 @@ async def optimize_report(
             probes=probes,
             earlier=[(c, verdicts[c.id]) for c in cands],
             index_sql=ic.sql if ic is not None and verdicts[ic.id].status == "accepted" else "",
-            policy=load_policy(cfg.policy_path, report),
+            policy=load_policy(
+                cfg.policy_path, report, project=m.project, signers=m.freshness_signers
+            ),
             database=database,
             work=work,
             out_dir=out_dir,

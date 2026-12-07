@@ -1140,6 +1140,9 @@ _register_checks(app)
 from lma.cli_ui import register as _register_ui  # noqa: E402
 
 _register_ui(app)  # F2 `lma ui-port`
+from lma.cli_policy import register as _register_policy  # noqa: E402
+
+_register_policy(app)  # `lma policy draft | keygen | sign | verify`
 
 from lma.cli_winhost import register as _register_winhost  # noqa: E402
 

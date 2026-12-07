@@ -81,13 +81,19 @@ per report:
 - `freshness`: `real_time`, `max_staleness` or `daily`;
 - `vary_by`: the cache scope;
 - `target_ms` and `async_over_ms`;
-- `approved_by` and `approved_on`.
+- `signoff`: the client's Ed25519 signature (added 2026-12-08, see
+  [freshness-policy evidence](evidence/freshness-policy/README.md)).
 
 Rules:
 
-- Until a person fills in `approved_by` and `approved_on`, cache and pre-generation are
-  measured but marked "awaiting the client's sign-off". The agent never fills these in.
-- Narrowing `vary_by` below tenant + role + user is refused without a sign-off.
+- A report is signed off only when its `signoff` signature verifies against a signer
+  registered in the manifest (`freshness_signers`) over exactly the policy in use. Until
+  then cache and pre-generation are measured but marked "awaiting the client's signed
+  sign-off". The agent has no private key and never signs.
+- `approved_by` and `approved_on` are free text: informational only, they approve nothing.
+- Narrowing `vary_by` below tenant + role + user is refused without a verified signature.
+- `lma policy draft` writes a draft and a plain-language sign-off sheet; `lma policy
+  keygen` / `lma policy sign` run on the client side; `lma policy verify` shows the state.
 - The demo values are examples and are unsigned.
 
 ### Time-dependent SQL
@@ -184,9 +190,9 @@ Clock reads are found with their line numbers. The demo has `NOW()` at
   loads would fire one recompute per row. It must be measured on staging before anyone
   applies the script.
 - **Two reports, same tables.** Both demo reports read the same two tables, so the live
-  run cannot show "report A invalidated, report B kept". That case is proven by unit
-  tests on a synthetic map. The live run shows that an unrelated table (`users`)
-  invalidates nothing.
+  reports cannot show "report A invalidated, report B kept". Since 2026-12-08 the live run
+  adds a synthetic control entry that reads only `users`, which shows that case. The graph
+  check covers every report. See [freshness-policy](evidence/freshness-policy/README.md).
 - **Blob store stand-in.** Blobs are stored on a file system in place of S3 / Azure Blob
   (the same opaque put / get).
 - **Keys.** Keys are random per run. In production they come from the key vault
