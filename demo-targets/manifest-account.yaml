@@ -1,0 +1,13 @@
+project: demo-account
+description: >-
+  The demo slice plus account-web (a login flow and an HTTPS payout provider) for Mode B.
+  Synthetic, our code. A separate manifest so the base demo (manifest.yaml) and its
+  ground truth (EXPECTED.md, golden set, Week 3 evals) stay unchanged.
+migration_path: {backend: B3, frontend: F1}
+repos:
+  - {name: shop-web, source: {type: local, path: shop-web}, language: php}
+  - {name: billing-api, source: {type: local, path: billing-api}, language: php}
+  - {name: reports, source: {type: local, path: reports}, language: php}
+  - {name: account-web, source: {type: local, path: account-web}, language: php}
+databases:
+  - {name: default, dialect: mysql, schema_files: [db/schema.sql, db/accounts.sql]}

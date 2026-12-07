@@ -19,6 +19,8 @@ from sqlglot import exp
 
 from lma.adapters.php.phpstan import JUGGLING
 from lma.ir import IRGraph
+from lma.modeb.login import credential_cases, password_hash, sequence_cases, text_value
+from lma.modeb.outbound import find_outbound
 
 _INPUT = re.compile(r"\$_(GET|POST|REQUEST|COOKIE|SESSION|SERVER)\[\s*['\"](\w+)['\"]\s*\]")
 _HEADER = re.compile(r"header\(\s*['\"]([^'\"]+)['\"]")
@@ -31,10 +33,8 @@ _BOUNDARY = re.compile(
 )
 MAX_BOUNDARIES = 4
 _COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*|#[^\n]*", re.S)
-_URL_CONST = re.compile(
-    r"define\(\s*['\"](\w+)['\"]\s*,\s*['\"](https?://[^'\"/]+)[^'\"]*['\"]", re.I
-)
-_URL_LITERAL = re.compile(r"['\"](https?://[A-Za-z0-9.\-]+(?::\d+)?)(?:/[^'\"]*)?['\"]")
+# `$_SESSION['k'] = ...` (a write; `==` is a read)
+_SESSION_WRITE = re.compile(r"\$_SESSION\[\s*['\"](\w+)['\"]\s*\]\s*=(?!=)")
 _OUTBOUND = re.compile(r"\bcurl_init\b|\bfsockopen\s*\(|file_get_contents\(\s*['\"]?https?:", re.I)
 # `'notify_by_' . $channel`: a function name built from a variable (dynamic dispatch)
 _DYN_PREFIX = re.compile(r"['\"]([A-Za-z_]\w*_)['\"]\s*\.\s*\$\w+")
@@ -56,6 +56,9 @@ class Case:
     # raw request body sent as application/json (None: no JSON body). Raw text, so malformed
     # JSON can be a case too.
     json_body: str | None = None
+    # requests sent first, sharing one cookie jar with this one (a login flow): each is
+    # {method, path, query, form, why}; every step's response and side effects are compared
+    steps: list[dict[str, Any]] | None = None
 
 
 @dataclass
@@ -92,6 +95,12 @@ class EndpointSpec:
     body_model: dict[str, Any] | None = None  # JSON body schema from the request DTO
     rules: list[dict[str, str]] = field(default_factory=list)  # rule pack guidance that applies
     input_bounds: list[str] = field(default_factory=list)  # `qty <= 0`: inputs vs literals
+    session_writes: list[str] = field(default_factory=list)  # $_SESSION keys the code sets
+    # a login endpoint: how it checks credentials and the synthetic users (lma.modeb.login)
+    credentials: dict[str, Any] | None = None
+    # an endpoint behind a login: the login endpoint's credentials + the session keys
+    login: dict[str, Any] | None = None
+    login_note: str = ""  # why no login flow was derived ("" = none needed / derived)
 
     @property
     def name(self) -> str:
@@ -153,7 +162,11 @@ def build_spec(
     files = [f for f in dict.fromkeys(_normal(f) for f in files) if (root / f).is_file()]
     text = "\n".join((root / f).read_text(encoding="utf-8", errors="replace") for f in files)
     spec = EndpointSpec(project, repo, route, script, pattern, "ANY", files=files)
-    for kind, name in _INPUT.findall(text):
+    spec.session_writes = list(dict.fromkeys(_SESSION_WRITE.findall(text)))
+    for m in _INPUT.finditer(text):
+        kind, name = m.group(1), m.group(2)
+        if kind == "SESSION" and _SESSION_WRITE.match(text, m.start()):
+            continue  # written here, not read: nothing to prime
         spec.inputs.setdefault(kind, [])
         if name not in spec.inputs[kind]:
             spec.inputs[kind].append(name)
@@ -166,9 +179,9 @@ def build_spec(
     spec.response = (
         "json" if "json_encode" in text or any("json" in h for h in spec.headers) else "html"
     )
-    m = _DBNAME.search(text)
-    if m:
-        spec.database = m.group(1) or m.group(2)
+    dbm = _DBNAME.search(text)
+    if dbm:
+        spec.database = dbm.group(1) or dbm.group(2)
     spec.session = "session_start" in text or "SESSION" in spec.inputs
     if spec.session:
         spec.session_values = session_values(spec.inputs.get("SESSION", []), code)
@@ -185,7 +198,8 @@ def build_spec(
             calls_http.append(e)
     if _OUTBOUND.search(code):
         spec.externals.append("HTTP")
-        spec.stubs, problem = http_stubs(code, calls_http)
+        # the raw text: outbound.py strips comments without cutting `//` inside URLs
+        spec.stubs, problem = http_stubs(text, calls_http)
         if problem:
             spec.unsupported.append(problem)
     spec.reads = sorted(set(spec.reads))
@@ -230,39 +244,46 @@ def session_values(keys: list[str], code: str) -> dict[str, list[str]]:
     return out
 
 
+def _base_text(scheme: str, host: str, port: int) -> str:
+    default = 443 if scheme == "https" else 80
+    return f"{scheme}://{host}" + ("" if port == default else f":{port}")
+
+
 def http_stubs(code: str, edges: list[Any]) -> tuple[list[dict[str, Any]], str]:
     """The services the endpoint calls, as stub targets: (stubs, problem or "").
-    Addresses come from string constants and literals in the code, and from the graph's
-    CALLS_HTTP edges (which also name the endpoint called, for its recorded responses)."""
-    bases = {m.group(2) for m in _URL_CONST.finditer(code)} | {
-        m.group(1) for m in _URL_LITERAL.finditer(code)
-    }
+    Addresses come from the call sites' address expressions, evaluated from literals and
+    constants (lma.modeb.outbound), and from the graph's CALLS_HTTP edges (which also name
+    the endpoint called, for its recorded responses). HTTPS is served by a TLS stub with
+    a throwaway CA; client certificates, pinning, own CA bundles and addresses built at
+    runtime stay with a person."""
+    found = find_outbound(code)
+    bases = set(found.stubs)
     calls = [
         {"url": str(e.props.get("url") or ""), "method": str(e.props.get("method") or "ANY"),
          "endpoint": e.dst}
         for e in edges
     ]  # fmt: skip
     for c in calls:
-        m = re.match(r"https?://[^/]+", c["url"])
+        m = re.match(r"(https?)://([A-Za-z0-9.\-]+)(?::(\d+))?(?:[/?#]|$)", c["url"], re.I)
         if m:
-            bases.add(m.group(0))
-    if not bases:
-        return [], "calls another service at an address that is not a static string: needs a person"
-    stubs, problems = [], []
-    for b in sorted(bases):
-        scheme, _, hostport = b.partition("://")
-        if scheme.lower() == "https":
-            problems.append(f"calls {b} over HTTPS: a TLS stub is not built yet")
-            continue
-        host, _, port = hostport.partition(":")
+            scheme = m.group(1).lower()
+            bases.add((scheme, m.group(2).lower(),
+                       int(m.group(3) or (443 if scheme == "https" else 80))))  # fmt: skip
+    problems = list(found.problems)
+    if not bases and not problems:
+        problems.append("calls another service at an address the spec cannot read: needs a person")
+    stubs = []
+    for scheme, host, port in sorted(bases):
+        b = _base_text(scheme, host, port)
         if host in ("localhost", "127.0.0.1"):
             problems.append(f"calls {b} on the app's own host: needs a person")
             continue
         stubs.append(
-            {"base": b, "host": host, "port": int(port or 80),
-             "calls": [c for c in calls if c["url"].startswith(b)]}
+            {"base": b, "scheme": scheme, "host": host, "port": port,
+             "calls": [c for c in calls if c["url"].startswith(b)],
+             "legacy_verifies_tls": found.verifies_tls}
         )  # fmt: skip
-    return stubs, "; ".join(problems)
+    return stubs, "; ".join(dict.fromkeys(problems))
 
 
 SEED_N = 3  # base rows per table
@@ -350,6 +371,10 @@ def make_cases(spec: EndpointSpec) -> list[Case]:
             Case("no-session", base.method, path, dict(base.query), dict(base.form),
                  why="no session cookie (not logged in)", session=None)
         )  # fmt: skip
+    if spec.credentials:  # the login endpoint itself: good and failed logins
+        cases += credential_cases(spec)
+    if spec.login and cases:  # behind a login: log in first (one cookie jar), then the request
+        cases += sequence_cases(spec, cases[0])
     for i, c in enumerate(cases):
         c.hidden = i % 3 == 2
     return cases
@@ -379,10 +404,13 @@ def seed_rows(
     n: int = 3,
     today: date | None = None,
     boundaries: list[str] | None = None,
+    credentials: dict[str, Any] | None = None,
 ) -> list[str]:
     """Synthetic rows (never client data): ids 1..n, *_id columns point at existing rows,
     dates in the last weeks, statuses cycling through common values. For every boundary
-    the endpoint compares with, two more rows: numbers at the boundary and just above."""
+    the endpoint compares with, two more rows: numbers at the boundary and just above.
+    With `credentials` (a login endpoint, lma.modeb.login), row i of the credential table
+    stores the synthetic password `lma-pass-<i>` the way the code hashes it."""
     today = today or date.today()
     extra: list[tuple[float, bool]] = [
         (float(b), above) for b in (boundaries or []) for above in (False, True)
@@ -394,7 +422,9 @@ def seed_rows(
             vals = []
             for name, typ in cols:
                 ty, low = typ.upper(), name.lower()
-                if low == "id":
+                if credentials and t == credentials["table"] and name == credentials["pass_col"]:
+                    vals.append(f"'{password_hash(credentials, i)}'")
+                elif low == "id":
                     vals.append(str(i))
                 elif low.endswith("_id"):
                     vals.append(str((i - 1) % n + 1))
@@ -407,12 +437,8 @@ def seed_rows(
                     vals.append(f"'{(today - timedelta(days=7 * i)).isoformat()} 10:0{i}:00'")
                 elif ty.startswith("DATE"):
                     vals.append(f"'{(today - timedelta(days=7 * i)).isoformat()}'")
-                elif "status" in low:
-                    vals.append("'" + ["open", "paid", "pending"][(i - 1) % 3] + "'")
-                elif "email" in low:
-                    vals.append(f"'user{i}@example.test'")
                 else:
-                    vals.append(f"'{low}-{i}'")
+                    vals.append(f"'{text_value(name, i)}'")
             names = ", ".join(f"`{c}`" for c, _ in cols)
             # synthetic literals generated above from the schema, never from user input
             stmts.append(f"INSERT INTO `{t}` ({names}) VALUES ({', '.join(vals)})")  # noqa: S608

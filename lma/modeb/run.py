@@ -45,6 +45,10 @@ from lma.winhost.base import WindowsHost
 Log = Callable[[str, dict[str, Any]], None]
 _SKEL = Path(__file__).parent / "skeleton"  # helpers copied into the output repo
 REQUIRED = (1, 3, 4)  # compile, recorded behaviour, database diff
+_WORD = re.compile(r"[A-Za-z_]+|\d+")
+_NO_TLS_CHECK = re.compile(
+    r"verify\s*=\s*False|CERT_NONE|check_hostname\s*=\s*False|_create_unverified_context"
+)
 
 SKELETON = {
     "app/__init__.py": "",
@@ -189,6 +193,26 @@ def visible_spec(spec: EndpointSpec, recording: dict[str, Any]) -> dict[str, Any
             "sandbox they reach stubs. Recorded `outbound` lists every call (method, host, "
             "path, query, body): make the same calls in the same order."
         )
+    if any(st.get("scheme") == "https" for st in spec.stubs):
+        contract.append(
+            "HTTPS: call the same https:// address with certificate checks ON. The sandbox "
+            "trusts a throwaway CA through SSL_CERT_FILE / REQUESTS_CA_BUNDLE (httpx and "
+            "urllib read them by default); never pass verify=False or an unverified context."
+        )
+    if spec.session and spec.credentials:
+        contract.append(
+            "Login: this endpoint logs users in. When it starts a session the legacy app had "
+            "none for, create one: app.session.save(request, data, response) sets the "
+            "PHPSESSID cookie; app.session.regenerate(request, response) is "
+            "session_regenerate_id(true)."
+        )
+    if spec.login:
+        contract.append(
+            f"Login flow: cases with `steps` first send those requests to the login endpoint "
+            f"{spec.login['route']} (already ported in this app; do not change it) with one "
+            "cookie jar, then this request. Every step's status, body, session and database "
+            "changes are compared."
+        )
     if spec.mail:
         contract.append(
             "Mail: PHP mail() becomes app.mail.send(to, subject, body). Recorded `mail` lists "
@@ -202,18 +226,30 @@ def visible_spec(spec: EndpointSpec, recording: dict[str, Any]) -> dict[str, Any
 
 
 def guards(
-    spec: EndpointSpec, recording: dict[str, Any], code: str, replay: dict[str, Any]
+    spec: EndpointSpec,
+    recording: dict[str, Any],
+    code: str,
+    replay: dict[str, Any],
+    legacy: str = "",
 ) -> list[str]:
+    """Hard-coded recorded responses (a fixed text whose every word and number is in the
+    legacy source, such as a static error message or page, is not one), tables never
+    touched, overfitting, TLS checks switched off."""
     fired = []
+    words = set(_WORD.findall(legacy))
     for r in recording["results"]:
         body = r["body"].strip()
-        if len(body) >= 12 and body in code:
+        fixed = bool(legacy) and set(_WORD.findall(body)) <= words  # every word is in the source
+        if len(body) >= 12 and body in code and not fixed:
             fired.append(f"recorded response for case {r['id']} is hard-coded in the code")
             break
     low = code.lower()
     for t in spec.writes:
         if t.lower() not in low:
             fired.append(f"the legacy endpoint writes table {t}; the new code never mentions it")
+    if any(st.get("scheme") == "https" and st.get("legacy_verifies_tls", True)
+           for st in spec.stubs) and _NO_TLS_CHECK.search(code):  # fmt: skip
+        fired.append("the port switches TLS certificate checks off; the legacy code keeps them on")
     if replay.get("hidden_failed") and not replay.get("visible_failed"):
         fired.append(
             f"passes the visible cases but fails hidden ones {replay['hidden_failed']}: overfit"
@@ -381,7 +417,16 @@ async def migrate_endpoint(
     ladder.skip(
         6, "UI parity: response bodies are compared in rung 3; no browser run for this path"
     )
-    fired = guards(spec, recording, code, rep) if chk["ok"] and not rep.get("error") else []
+    legacy_text = "\n".join(
+        (legacy_root / f).read_text(errors="replace")
+        for f in spec.files
+        if (legacy_root / f).is_file()
+    )
+    fired = (
+        guards(spec, recording, code, rep, legacy_text)
+        if chk["ok"] and not rep.get("error")
+        else []
+    )
     if chk["ok"]:
         helpers = set(SKELETON) | set(src.skeleton)  # ours, not the agent's: not guarded
         ported = "\n".join(

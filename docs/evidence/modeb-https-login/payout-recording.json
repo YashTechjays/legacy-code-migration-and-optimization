@@ -1,0 +1,1242 @@
+{
+ "endpoint": "/payout.php",
+ "stubs": [
+  {
+   "host": "payouts.example.test",
+   "port": 443,
+   "scheme": "https",
+   "responses": []
+  }
+ ],
+ "image": "lma-php:5.6",
+ "results": [
+  {
+   "id": "post-0",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"payout_id\":10,\"status\":\"queued\",\"amount\":1}",
+   "db_diff": {
+    "payouts": {
+     "added": [
+      {
+       "amount": "1.00",
+       "created_at": "2026-12-07 20:06:31",
+       "id": 10,
+       "provider_ref": null,
+       "status": "queued",
+       "user_id": 1
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 22.3,
+   "upstream": null,
+   "at": 1796673991.6,
+   "session_after": {
+    "user_id": "1"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "scheme": "https",
+     "host": "payouts.example.test",
+     "path": "/v1/payouts",
+     "query": {},
+     "body": {
+      "account": "acct-1",
+      "amount": "1.00"
+     }
+    }
+   ],
+   "hidden": false
+  },
+  {
+   "id": "post-1",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"payout_id\":10,\"status\":\"queued\",\"amount\":2}",
+   "db_diff": {
+    "payouts": {
+     "added": [
+      {
+       "amount": "2.00",
+       "created_at": "2026-12-07 20:06:31",
+       "id": 10,
+       "provider_ref": null,
+       "status": "queued",
+       "user_id": 1
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 11.3,
+   "upstream": null,
+   "at": 1796673991.729,
+   "session_after": {
+    "user_id": "1"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "scheme": "https",
+     "host": "payouts.example.test",
+     "path": "/v1/payouts",
+     "query": {},
+     "body": {
+      "account": "acct-1",
+      "amount": "2.00"
+     }
+    }
+   ],
+   "hidden": false
+  },
+  {
+   "id": "post-2",
+   "status": 400,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"error\":\"amount must be more than 0 and at most 500\"}",
+   "db_diff": {},
+   "ms": 4.3,
+   "upstream": null,
+   "at": 1796673991.852,
+   "session_after": {
+    "user_id": "1"
+   },
+   "outbound": [],
+   "hidden": true
+  },
+  {
+   "id": "post-3",
+   "status": 400,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"error\":\"amount must be more than 0 and at most 500\"}",
+   "db_diff": {},
+   "ms": 4.2,
+   "upstream": null,
+   "at": 1796673991.959,
+   "session_after": {
+    "user_id": "1"
+   },
+   "outbound": [],
+   "hidden": false
+  },
+  {
+   "id": "post-4",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"payout_id\":10,\"status\":\"queued\",\"amount\":2}",
+   "db_diff": {
+    "payouts": {
+     "added": [
+      {
+       "amount": "2.00",
+       "created_at": "2026-12-07 20:06:32",
+       "id": 10,
+       "provider_ref": null,
+       "status": "queued",
+       "user_id": 1
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 11.7,
+   "upstream": null,
+   "at": 1796673992.063,
+   "session_after": {
+    "user_id": "1"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "scheme": "https",
+     "host": "payouts.example.test",
+     "path": "/v1/payouts",
+     "query": {},
+     "body": {
+      "account": "acct-1",
+      "amount": "2.00"
+     }
+    }
+   ],
+   "hidden": false
+  },
+  {
+   "id": "post-5",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"payout_id\":10,\"status\":\"queued\",\"amount\":3}",
+   "db_diff": {
+    "payouts": {
+     "added": [
+      {
+       "amount": "3.00",
+       "created_at": "2026-12-07 20:06:32",
+       "id": 10,
+       "provider_ref": null,
+       "status": "queued",
+       "user_id": 1
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 13.3,
+   "upstream": null,
+   "at": 1796673992.175,
+   "session_after": {
+    "user_id": "1"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "scheme": "https",
+     "host": "payouts.example.test",
+     "path": "/v1/payouts",
+     "query": {},
+     "body": {
+      "account": "acct-1",
+      "amount": "3.00"
+     }
+    }
+   ],
+   "hidden": true
+  },
+  {
+   "id": "post-6",
+   "status": 400,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"error\":\"amount must be more than 0 and at most 500\"}",
+   "db_diff": {},
+   "ms": 2.9,
+   "upstream": null,
+   "at": 1796673992.289,
+   "session_after": {
+    "user_id": "1"
+   },
+   "outbound": [],
+   "hidden": false
+  },
+  {
+   "id": "post-missing",
+   "status": 400,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"error\":\"amount must be more than 0 and at most 500\"}",
+   "db_diff": {},
+   "ms": 2.0,
+   "upstream": null,
+   "at": 1796673992.384,
+   "session_after": {
+    "user_id": "1"
+   },
+   "outbound": [],
+   "hidden": false
+  },
+  {
+   "id": "get-no-input",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"error\":\"use POST\"}",
+   "db_diff": {},
+   "ms": 21.2,
+   "upstream": null,
+   "at": 1796673992.568,
+   "session_after": {
+    "user_id": "1"
+   },
+   "outbound": [],
+   "hidden": true
+  },
+  {
+   "id": "post-b0a",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"payout_id\":10,\"status\":\"queued\",\"amount\":4}",
+   "db_diff": {
+    "payouts": {
+     "added": [
+      {
+       "amount": "4.00",
+       "created_at": "2026-12-07 20:06:32",
+       "id": 10,
+       "provider_ref": null,
+       "status": "queued",
+       "user_id": 1
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 23.5,
+   "upstream": null,
+   "at": 1796673992.697,
+   "session_after": {
+    "user_id": "1"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "scheme": "https",
+     "host": "payouts.example.test",
+     "path": "/v1/payouts",
+     "query": {},
+     "body": {
+      "account": "acct-1",
+      "amount": "4.00"
+     }
+    }
+   ],
+   "hidden": false
+  },
+  {
+   "id": "post-b0b",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"payout_id\":10,\"status\":\"queued\",\"amount\":5}",
+   "db_diff": {
+    "payouts": {
+     "added": [
+      {
+       "amount": "5.00",
+       "created_at": "2026-12-07 20:06:32",
+       "id": 10,
+       "provider_ref": null,
+       "status": "queued",
+       "user_id": 1
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 16.9,
+   "upstream": null,
+   "at": 1796673992.835,
+   "session_after": {
+    "user_id": "1"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "scheme": "https",
+     "host": "payouts.example.test",
+     "path": "/v1/payouts",
+     "query": {},
+     "body": {
+      "account": "acct-1",
+      "amount": "5.00"
+     }
+    }
+   ],
+   "hidden": false
+  },
+  {
+   "id": "post-b1a",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"payout_id\":10,\"status\":\"queued\",\"amount\":6}",
+   "db_diff": {
+    "payouts": {
+     "added": [
+      {
+       "amount": "6.00",
+       "created_at": "2026-12-07 20:06:32",
+       "id": 10,
+       "provider_ref": null,
+       "status": "queued",
+       "user_id": 1
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 11.2,
+   "upstream": null,
+   "at": 1796673992.964,
+   "session_after": {
+    "user_id": "1"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "scheme": "https",
+     "host": "payouts.example.test",
+     "path": "/v1/payouts",
+     "query": {},
+     "body": {
+      "account": "acct-1",
+      "amount": "6.00"
+     }
+    }
+   ],
+   "hidden": true
+  },
+  {
+   "id": "post-b1b",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"payout_id\":10,\"status\":\"queued\",\"amount\":7}",
+   "db_diff": {
+    "payouts": {
+     "added": [
+      {
+       "amount": "7.00",
+       "created_at": "2026-12-07 20:06:33",
+       "id": 10,
+       "provider_ref": null,
+       "status": "queued",
+       "user_id": 1
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 18.0,
+   "upstream": null,
+   "at": 1796673993.093,
+   "session_after": {
+    "user_id": "1"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "scheme": "https",
+     "host": "payouts.example.test",
+     "path": "/v1/payouts",
+     "query": {},
+     "body": {
+      "account": "acct-1",
+      "amount": "7.00"
+     }
+    }
+   ],
+   "hidden": false
+  },
+  {
+   "id": "post-b2a",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"payout_id\":10,\"status\":\"queued\",\"amount\":8}",
+   "db_diff": {
+    "payouts": {
+     "added": [
+      {
+       "amount": "8.00",
+       "created_at": "2026-12-07 20:06:33",
+       "id": 10,
+       "provider_ref": null,
+       "status": "queued",
+       "user_id": 1
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 9.3,
+   "upstream": null,
+   "at": 1796673993.205,
+   "session_after": {
+    "user_id": "1"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "scheme": "https",
+     "host": "payouts.example.test",
+     "path": "/v1/payouts",
+     "query": {},
+     "body": {
+      "account": "acct-1",
+      "amount": "8.00"
+     }
+    }
+   ],
+   "hidden": false
+  },
+  {
+   "id": "post-b2b",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"payout_id\":10,\"status\":\"queued\",\"amount\":9}",
+   "db_diff": {
+    "payouts": {
+     "added": [
+      {
+       "amount": "9.00",
+       "created_at": "2026-12-07 20:06:33",
+       "id": 10,
+       "provider_ref": null,
+       "status": "queued",
+       "user_id": 1
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 7.4,
+   "upstream": null,
+   "at": 1796673993.298,
+   "session_after": {
+    "user_id": "1"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "scheme": "https",
+     "host": "payouts.example.test",
+     "path": "/v1/payouts",
+     "query": {},
+     "body": {
+      "account": "acct-1",
+      "amount": "9.00"
+     }
+    }
+   ],
+   "hidden": true
+  },
+  {
+   "id": "session-1",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"payout_id\":10,\"status\":\"queued\",\"amount\":1}",
+   "db_diff": {
+    "payouts": {
+     "added": [
+      {
+       "amount": "1.00",
+       "created_at": "2026-12-07 20:06:33",
+       "id": 10,
+       "provider_ref": null,
+       "status": "queued",
+       "user_id": 2
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 6.3,
+   "upstream": null,
+   "at": 1796673993.385,
+   "session_after": {
+    "user_id": "2"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "scheme": "https",
+     "host": "payouts.example.test",
+     "path": "/v1/payouts",
+     "query": {},
+     "body": {
+      "account": "acct-2",
+      "amount": "1.00"
+     }
+    }
+   ],
+   "hidden": false
+  },
+  {
+   "id": "no-session",
+   "status": 302,
+   "content_type": "text/html",
+   "location": "login.php",
+   "body": "",
+   "db_diff": {},
+   "ms": 2.5,
+   "upstream": null,
+   "at": 1796673993.468,
+   "session_after": {},
+   "outbound": [],
+   "hidden": false
+  },
+  {
+   "id": "login-seq-1",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"payout_id\":10,\"status\":\"queued\",\"amount\":1}",
+   "db_diff": {
+    "payouts": {
+     "added": [
+      {
+       "amount": "1.00",
+       "created_at": "2026-12-07 20:06:33",
+       "id": 10,
+       "provider_ref": null,
+       "status": "queued",
+       "user_id": 1
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 7.0,
+   "upstream": null,
+   "at": 1796673993.615,
+   "session_after": {
+    "user_id": "1"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "scheme": "https",
+     "host": "payouts.example.test",
+     "path": "/v1/payouts",
+     "query": {},
+     "body": {
+      "account": "acct-1",
+      "amount": "1.00"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "method": "POST",
+     "path": "/login.php",
+     "status": 302,
+     "content_type": "text/html",
+     "location": "payout.php",
+     "body": "",
+     "db_diff": {
+      "user_logins": {
+       "added": [
+        {
+         "failed_logins": 0,
+         "id": 1,
+         "password_md5": "857e029a7469bdf13195229fa54a1832",
+         "user_id": 1,
+         "username": "username-1"
+        }
+       ],
+       "removed": [
+        {
+         "failed_logins": 10,
+         "id": 1,
+         "password_md5": "857e029a7469bdf13195229fa54a1832",
+         "user_id": 1,
+         "username": "username-1"
+        }
+       ]
+      }
+     },
+     "ms": 4.1,
+     "upstream": null,
+     "at": 1796673993.553,
+     "session_after": {
+      "user_id": "1"
+     },
+     "outbound": []
+    }
+   ],
+   "hidden": true
+  },
+  {
+   "id": "login-seq-2",
+   "status": 200,
+   "content_type": "application/json",
+   "location": null,
+   "body": "{\"payout_id\":10,\"status\":\"queued\",\"amount\":1}",
+   "db_diff": {
+    "payouts": {
+     "added": [
+      {
+       "amount": "1.00",
+       "created_at": "2026-12-07 20:06:33",
+       "id": 10,
+       "provider_ref": null,
+       "status": "queued",
+       "user_id": 2
+      }
+     ],
+     "removed": []
+    }
+   },
+   "ms": 6.2,
+   "upstream": null,
+   "at": 1796673993.769,
+   "session_after": {
+    "user_id": "2"
+   },
+   "outbound": [
+    {
+     "method": "POST",
+     "scheme": "https",
+     "host": "payouts.example.test",
+     "path": "/v1/payouts",
+     "query": {},
+     "body": {
+      "account": "acct-2",
+      "amount": "1.00"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "method": "POST",
+     "path": "/login.php",
+     "status": 302,
+     "content_type": "text/html",
+     "location": "payout.php",
+     "body": "",
+     "db_diff": {
+      "user_logins": {
+       "added": [
+        {
+         "failed_logins": 0,
+         "id": 2,
+         "password_md5": "ace1b12a70017fc710f475e335eebe13",
+         "user_id": 2,
+         "username": "username-2"
+        }
+       ],
+       "removed": [
+        {
+         "failed_logins": 20,
+         "id": 2,
+         "password_md5": "ace1b12a70017fc710f475e335eebe13",
+         "user_id": 2,
+         "username": "username-2"
+        }
+       ]
+      }
+     },
+     "ms": 4.2,
+     "upstream": null,
+     "at": 1796673993.704,
+     "session_after": {
+      "user_id": "2"
+     },
+     "outbound": []
+    }
+   ],
+   "hidden": false
+  },
+  {
+   "id": "login-seq-bad-password",
+   "status": 302,
+   "content_type": "text/html",
+   "location": "login.php",
+   "body": "",
+   "db_diff": {},
+   "ms": 2.2,
+   "upstream": null,
+   "at": 1796673993.917,
+   "session_after": {},
+   "outbound": [],
+   "steps": [
+    {
+     "method": "POST",
+     "path": "/login.php",
+     "status": 401,
+     "content_type": "text/html",
+     "location": null,
+     "body": "Invalid user name or password",
+     "db_diff": {
+      "user_logins": {
+       "added": [
+        {
+         "failed_logins": 11,
+         "id": 1,
+         "password_md5": "857e029a7469bdf13195229fa54a1832",
+         "user_id": 1,
+         "username": "username-1"
+        }
+       ],
+       "removed": [
+        {
+         "failed_logins": 10,
+         "id": 1,
+         "password_md5": "857e029a7469bdf13195229fa54a1832",
+         "user_id": 1,
+         "username": "username-1"
+        }
+       ]
+      }
+     },
+     "ms": 3.0,
+     "upstream": null,
+     "at": 1796673993.857,
+     "session_after": {},
+     "outbound": []
+    }
+   ],
+   "hidden": false
+  },
+  {
+   "id": "login-seq-unknown-user",
+   "status": 302,
+   "content_type": "text/html",
+   "location": "login.php",
+   "body": "",
+   "db_diff": {},
+   "ms": 2.2,
+   "upstream": null,
+   "at": 1796673994.068,
+   "session_after": {},
+   "outbound": [],
+   "steps": [
+    {
+     "method": "POST",
+     "path": "/login.php",
+     "status": 401,
+     "content_type": "text/html",
+     "location": null,
+     "body": "Invalid user name or password",
+     "db_diff": {},
+     "ms": 2.5,
+     "upstream": null,
+     "at": 1796673994.009,
+     "session_after": {},
+     "outbound": []
+    }
+   ],
+   "hidden": true
+  }
+ ],
+ "php_errors": "",
+ "seed": [
+  "INSERT INTO `users` (`id`, `email`) VALUES (1, 'user1@example.test')",
+  "INSERT INTO `users` (`id`, `email`) VALUES (2, 'user2@example.test')",
+  "INSERT INTO `users` (`id`, `email`) VALUES (3, 'user3@example.test')",
+  "INSERT INTO `users` (`id`, `email`) VALUES (4, 'user4@example.test')",
+  "INSERT INTO `users` (`id`, `email`) VALUES (5, 'user5@example.test')",
+  "INSERT INTO `users` (`id`, `email`) VALUES (6, 'user6@example.test')",
+  "INSERT INTO `users` (`id`, `email`) VALUES (7, 'user7@example.test')",
+  "INSERT INTO `users` (`id`, `email`) VALUES (8, 'user8@example.test')",
+  "INSERT INTO `users` (`id`, `email`) VALUES (9, 'user9@example.test')",
+  "INSERT INTO `orders` (`id`, `user_id`, `total`, `status`, `created_at`) VALUES (1, 1, 12.75, 'open', '2026-12-01 10:01:00')",
+  "INSERT INTO `orders` (`id`, `user_id`, `total`, `status`, `created_at`) VALUES (2, 2, 25.25, 'paid', '2026-11-24 10:02:00')",
+  "INSERT INTO `orders` (`id`, `user_id`, `total`, `status`, `created_at`) VALUES (3, 3, 37.75, 'pending', '2026-11-17 10:03:00')",
+  "INSERT INTO `orders` (`id`, `user_id`, `total`, `status`, `created_at`) VALUES (4, 1, 0.00, 'open', '2026-11-10 10:04:00')",
+  "INSERT INTO `orders` (`id`, `user_id`, `total`, `status`, `created_at`) VALUES (5, 2, 0.01, 'paid', '2026-11-03 10:05:00')",
+  "INSERT INTO `orders` (`id`, `user_id`, `total`, `status`, `created_at`) VALUES (6, 3, 500.00, 'pending', '2026-10-27 10:06:00')",
+  "INSERT INTO `orders` (`id`, `user_id`, `total`, `status`, `created_at`) VALUES (7, 1, 500.01, 'open', '2026-10-20 10:07:00')",
+  "INSERT INTO `orders` (`id`, `user_id`, `total`, `status`, `created_at`) VALUES (8, 2, 200.00, 'paid', '2026-10-13 10:08:00')",
+  "INSERT INTO `orders` (`id`, `user_id`, `total`, `status`, `created_at`) VALUES (9, 3, 200.01, 'pending', '2026-10-06 10:09:00')",
+  "INSERT INTO `invoices` (`id`, `order_id`, `user_id`, `amount`, `status`) VALUES (1, 1, 1, 12.75, 'open')",
+  "INSERT INTO `invoices` (`id`, `order_id`, `user_id`, `amount`, `status`) VALUES (2, 2, 2, 25.25, 'paid')",
+  "INSERT INTO `invoices` (`id`, `order_id`, `user_id`, `amount`, `status`) VALUES (3, 3, 3, 37.75, 'pending')",
+  "INSERT INTO `invoices` (`id`, `order_id`, `user_id`, `amount`, `status`) VALUES (4, 1, 1, 0.00, 'open')",
+  "INSERT INTO `invoices` (`id`, `order_id`, `user_id`, `amount`, `status`) VALUES (5, 2, 2, 0.01, 'paid')",
+  "INSERT INTO `invoices` (`id`, `order_id`, `user_id`, `amount`, `status`) VALUES (6, 3, 3, 500.00, 'pending')",
+  "INSERT INTO `invoices` (`id`, `order_id`, `user_id`, `amount`, `status`) VALUES (7, 1, 1, 500.01, 'open')",
+  "INSERT INTO `invoices` (`id`, `order_id`, `user_id`, `amount`, `status`) VALUES (8, 2, 2, 200.00, 'paid')",
+  "INSERT INTO `invoices` (`id`, `order_id`, `user_id`, `amount`, `status`) VALUES (9, 3, 3, 200.01, 'pending')",
+  "INSERT INTO `user_logins` (`id`, `user_id`, `username`, `password_md5`, `failed_logins`) VALUES (1, 1, 'username-1', '857e029a7469bdf13195229fa54a1832', 10)",
+  "INSERT INTO `user_logins` (`id`, `user_id`, `username`, `password_md5`, `failed_logins`) VALUES (2, 2, 'username-2', 'ace1b12a70017fc710f475e335eebe13', 20)",
+  "INSERT INTO `user_logins` (`id`, `user_id`, `username`, `password_md5`, `failed_logins`) VALUES (3, 3, 'username-3', 'c6def4afc1fa089d26b6ddfb79b52ca1', 30)",
+  "INSERT INTO `user_logins` (`id`, `user_id`, `username`, `password_md5`, `failed_logins`) VALUES (4, 1, 'username-4', '6743c11842f92b65999e70bbbcc94832', 0)",
+  "INSERT INTO `user_logins` (`id`, `user_id`, `username`, `password_md5`, `failed_logins`) VALUES (5, 2, 'username-5', '5bf4e180a8f7666e622773e94a51ccbe', 1)",
+  "INSERT INTO `user_logins` (`id`, `user_id`, `username`, `password_md5`, `failed_logins`) VALUES (6, 3, 'username-6', '178cf11b1ffcc74c993146922b28abaa', 500)",
+  "INSERT INTO `user_logins` (`id`, `user_id`, `username`, `password_md5`, `failed_logins`) VALUES (7, 1, 'username-7', '006984da8ad9d620d41a9a9b7a7e321b', 501)",
+  "INSERT INTO `user_logins` (`id`, `user_id`, `username`, `password_md5`, `failed_logins`) VALUES (8, 2, 'username-8', '03eeda0d6666dec37876f1d93e62bd5a', 200)",
+  "INSERT INTO `user_logins` (`id`, `user_id`, `username`, `password_md5`, `failed_logins`) VALUES (9, 3, 'username-9', '28af49967ea82cb931c3d7fd6f94cedf', 201)",
+  "INSERT INTO `payouts` (`id`, `user_id`, `amount`, `provider_ref`, `status`, `created_at`) VALUES (1, 1, 12.75, 'provider_ref-1', 'open', '2026-12-01 10:01:00')",
+  "INSERT INTO `payouts` (`id`, `user_id`, `amount`, `provider_ref`, `status`, `created_at`) VALUES (2, 2, 25.25, 'provider_ref-2', 'paid', '2026-11-24 10:02:00')",
+  "INSERT INTO `payouts` (`id`, `user_id`, `amount`, `provider_ref`, `status`, `created_at`) VALUES (3, 3, 37.75, 'provider_ref-3', 'pending', '2026-11-17 10:03:00')",
+  "INSERT INTO `payouts` (`id`, `user_id`, `amount`, `provider_ref`, `status`, `created_at`) VALUES (4, 1, 0.00, 'provider_ref-4', 'open', '2026-11-10 10:04:00')",
+  "INSERT INTO `payouts` (`id`, `user_id`, `amount`, `provider_ref`, `status`, `created_at`) VALUES (5, 2, 0.01, 'provider_ref-5', 'paid', '2026-11-03 10:05:00')",
+  "INSERT INTO `payouts` (`id`, `user_id`, `amount`, `provider_ref`, `status`, `created_at`) VALUES (6, 3, 500.00, 'provider_ref-6', 'pending', '2026-10-27 10:06:00')",
+  "INSERT INTO `payouts` (`id`, `user_id`, `amount`, `provider_ref`, `status`, `created_at`) VALUES (7, 1, 500.01, 'provider_ref-7', 'open', '2026-10-20 10:07:00')",
+  "INSERT INTO `payouts` (`id`, `user_id`, `amount`, `provider_ref`, `status`, `created_at`) VALUES (8, 2, 200.00, 'provider_ref-8', 'paid', '2026-10-13 10:08:00')",
+  "INSERT INTO `payouts` (`id`, `user_id`, `amount`, `provider_ref`, `status`, `created_at`) VALUES (9, 3, 200.01, 'provider_ref-9', 'pending', '2026-10-06 10:09:00')"
+ ],
+ "cases": [
+  {
+   "id": "post-0",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {
+    "amount": "1"
+   },
+   "hidden": false,
+   "why": "existing row",
+   "session": {
+    "user_id": "1"
+   },
+   "json_body": null,
+   "steps": null
+  },
+  {
+   "id": "post-1",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {
+    "amount": "2"
+   },
+   "hidden": false,
+   "why": "another existing row",
+   "session": {
+    "user_id": "1"
+   },
+   "json_body": null,
+   "steps": null
+  },
+  {
+   "id": "post-2",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {
+    "amount": "999"
+   },
+   "hidden": true,
+   "why": "no such row",
+   "session": {
+    "user_id": "1"
+   },
+   "json_body": null,
+   "steps": null
+  },
+  {
+   "id": "post-3",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {
+    "amount": "abc"
+   },
+   "hidden": false,
+   "why": "not a number",
+   "session": {
+    "user_id": "1"
+   },
+   "json_body": null,
+   "steps": null
+  },
+  {
+   "id": "post-4",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {
+    "amount": "2x"
+   },
+   "hidden": false,
+   "why": "numeric prefix (PHP juggling)",
+   "session": {
+    "user_id": "1"
+   },
+   "json_body": null,
+   "steps": null
+  },
+  {
+   "id": "post-5",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {
+    "amount": "3"
+   },
+   "hidden": true,
+   "why": "third row",
+   "session": {
+    "user_id": "1"
+   },
+   "json_body": null,
+   "steps": null
+  },
+  {
+   "id": "post-6",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {
+    "amount": "-1"
+   },
+   "hidden": false,
+   "why": "negative",
+   "session": {
+    "user_id": "1"
+   },
+   "json_body": null,
+   "steps": null
+  },
+  {
+   "id": "post-missing",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "input missing",
+   "session": {
+    "user_id": "1"
+   },
+   "json_body": null,
+   "steps": null
+  },
+  {
+   "id": "get-no-input",
+   "method": "GET",
+   "path": "/payout.php",
+   "query": {},
+   "form": {},
+   "hidden": true,
+   "why": "GET without POST data",
+   "session": {
+    "user_id": "1"
+   },
+   "json_body": null,
+   "steps": null
+  },
+  {
+   "id": "post-b0a",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {
+    "amount": "4"
+   },
+   "hidden": false,
+   "why": "row at 0",
+   "session": {
+    "user_id": "1"
+   },
+   "json_body": null,
+   "steps": null
+  },
+  {
+   "id": "post-b0b",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {
+    "amount": "5"
+   },
+   "hidden": false,
+   "why": "row just above 0",
+   "session": {
+    "user_id": "1"
+   },
+   "json_body": null,
+   "steps": null
+  },
+  {
+   "id": "post-b1a",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {
+    "amount": "6"
+   },
+   "hidden": true,
+   "why": "row at 500",
+   "session": {
+    "user_id": "1"
+   },
+   "json_body": null,
+   "steps": null
+  },
+  {
+   "id": "post-b1b",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {
+    "amount": "7"
+   },
+   "hidden": false,
+   "why": "row just above 500",
+   "session": {
+    "user_id": "1"
+   },
+   "json_body": null,
+   "steps": null
+  },
+  {
+   "id": "post-b2a",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {
+    "amount": "8"
+   },
+   "hidden": false,
+   "why": "row at 200",
+   "session": {
+    "user_id": "1"
+   },
+   "json_body": null,
+   "steps": null
+  },
+  {
+   "id": "post-b2b",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {
+    "amount": "9"
+   },
+   "hidden": true,
+   "why": "row just above 200",
+   "session": {
+    "user_id": "1"
+   },
+   "json_body": null,
+   "steps": null
+  },
+  {
+   "id": "session-1",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {
+    "amount": "1"
+   },
+   "hidden": false,
+   "why": "session {'user_id': '2'}",
+   "session": {
+    "user_id": "2"
+   },
+   "json_body": null,
+   "steps": null
+  },
+  {
+   "id": "no-session",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {
+    "amount": "1"
+   },
+   "hidden": false,
+   "why": "no session cookie (not logged in)",
+   "session": null,
+   "json_body": null,
+   "steps": null
+  },
+  {
+   "id": "login-seq-1",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {
+    "amount": "1"
+   },
+   "hidden": true,
+   "why": "logged in through the login endpoint",
+   "session": null,
+   "json_body": null,
+   "steps": [
+    {
+     "method": "POST",
+     "path": "/login.php",
+     "query": {},
+     "form": {
+      "username": "username-1",
+      "password": "lma-pass-1"
+     },
+     "why": "login as 'username-1'"
+    }
+   ]
+  },
+  {
+   "id": "login-seq-2",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {
+    "amount": "1"
+   },
+   "hidden": false,
+   "why": "logged in as another user",
+   "session": null,
+   "json_body": null,
+   "steps": [
+    {
+     "method": "POST",
+     "path": "/login.php",
+     "query": {},
+     "form": {
+      "username": "username-2",
+      "password": "lma-pass-2"
+     },
+     "why": "login as 'username-2'"
+    }
+   ]
+  },
+  {
+   "id": "login-seq-bad-password",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {
+    "amount": "1"
+   },
+   "hidden": false,
+   "why": "login failed: wrong password",
+   "session": null,
+   "json_body": null,
+   "steps": [
+    {
+     "method": "POST",
+     "path": "/login.php",
+     "query": {},
+     "form": {
+      "username": "username-1",
+      "password": "wrong-pass"
+     },
+     "why": "login as 'username-1'"
+    }
+   ]
+  },
+  {
+   "id": "login-seq-unknown-user",
+   "method": "POST",
+   "path": "/payout.php",
+   "query": {},
+   "form": {
+    "amount": "1"
+   },
+   "hidden": true,
+   "why": "login failed: unknown user",
+   "session": null,
+   "json_body": null,
+   "steps": [
+    {
+     "method": "POST",
+     "path": "/login.php",
+     "query": {},
+     "form": {
+      "username": "nobody",
+      "password": "lma-pass-1"
+     },
+     "why": "login as 'nobody'"
+    }
+   ]
+  }
+ ],
+ "tables": [
+  "users",
+  "orders",
+  "invoices",
+  "user_logins",
+  "payouts"
+ ],
+ "sql_sources": [
+  "db/schema.sql",
+  "db/accounts.sql",
+  "reports/sql/sp_monthly_revenue_report.sql",
+  "reports/sql/v_monthly_revenue.sql"
+ ]
+}

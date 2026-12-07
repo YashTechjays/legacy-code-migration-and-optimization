@@ -24,6 +24,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from lma.modeb.tls import CA_FILE, php_trust_flags, python_trust_env
+
 DB_IMAGE = "mariadb:11.4"
 PY_IMAGE = "lma-python:3.12"
 PROXY_IMAGE = "nginx:1.27-alpine"
@@ -31,6 +33,8 @@ SOCKET_DIR = "/run/mysqld"
 SMTP_PORT = 2525  # the driver's mail catcher, on the app's loopback
 # Shared with the driver at /lma: PHP session files (session.save_path) and captured mail.
 SENDMAIL_SH = '#!/bin/sh\ncat > "$(mktemp /lma/mail/m.XXXXXXXX)"\n'
+TLS_DIR = "/lma/tls"  # the run's throwaway CA + host certs (lma.modeb.tls), in the work dir
+CA_IN_CONTAINER = f"{TLS_DIR}/{CA_FILE}"
 
 
 def prepare_work(work: Path) -> None:
@@ -183,7 +187,10 @@ class Stack:
         work: Path,
         port: int = 8000,
         hosts: list[str] | None = None,
+        tls: bool = False,
     ) -> str:
+        """`tls`: the work dir holds this run's CA; curl and the stream wrappers trust it
+        (ini flags), so HTTPS calls reach the TLS stubs."""
         work.mkdir(parents=True, exist_ok=True)
         prepare_work(work)
         (work / "routes.json").write_text(json.dumps(routes))
@@ -221,6 +228,7 @@ class Stack:
                 "session.save_path=/lma/sessions",
                 "-d",
                 "sendmail_path=/lma/sendmail.sh",
+                *(php_trust_flags(CA_IN_CONTAINER) if tls else []),
                 "-S",
                 f"127.0.0.1:{port}",
                 "-t",
@@ -276,11 +284,13 @@ class Stack:
         network: str = "none",
         work: Path | None = None,
         hosts: list[str] | None = None,
+        tls: bool = False,
     ) -> str:
         """The migrated app. `network` = container:<name> shares that container's loopback
         (the strangler check runs legacy, new app and proxy side by side, still offline).
         `work` shares the session store and mail catcher with the driver (SESSION_DIR,
-        MAIL_HOST/MAIL_PORT), as legacy and new share them during a strangler cut-over."""
+        MAIL_HOST/MAIL_PORT), as legacy and new share them during a strangler cut-over.
+        `tls`: Python's HTTP clients trust this run's CA (SSL_CERT_FILE, ...)."""
         name = self._name("target")
         mounts: list[str] = []
         if work is not None:
@@ -288,6 +298,8 @@ class Stack:
             mounts = ["-v", f"{work.resolve()}:/lma"]
             env = {"SESSION_DIR": "/lma/sessions", "MAIL_HOST": "127.0.0.1",
                    "MAIL_PORT": str(SMTP_PORT), **env}  # fmt: skip
+            if tls:
+                env = {**python_trust_env(CA_IN_CONTAINER), **env}
         envs = [x for k, v in env.items() for x in ("-e", f"{k}={v}")]
         docker(
             [
@@ -406,10 +418,99 @@ foreach ($routes as $pattern => $target) {
 return false;
 """
 
+STUBS_PY = r"""
+# ---- stubs for the services the endpoint calls (http and https); every call is recorded
+import json, ssl, threading, urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+calls = []
+
+def norm_body(body, ctype):
+    text = body.decode("utf-8", "replace")
+    if "json" in ctype:
+        try: return json.loads(text)
+        except ValueError: return text
+    if "form" in ctype or ("=" in text and " " not in text.strip()):
+        return {k: v if len(v) > 1 else v[0]
+                for k, v in sorted(urllib.parse.parse_qs(text, keep_blank_values=True).items())}
+    return text
+
+class Stub(BaseHTTPRequestHandler):
+    def _any(self):
+        n = int(self.headers.get("content-length") or 0)
+        body = self.rfile.read(n) if n else b""
+        u = urllib.parse.urlsplit(self.path)
+        ctype = (self.headers.get("content-type") or "").split(";")[0].strip()
+        host = (self.headers.get("host") or "").split(":")[0].lower()
+        calls.append({"method": self.command, "scheme": self.server.scheme, "host": host,
+                      "path": u.path, "query": dict(urllib.parse.parse_qsl(u.query)),
+                      "body": norm_body(body, ctype)})
+        resp = {"status": 200, "content_type": "application/json", "body": "{}"}
+        for r in self.server.responses:
+            if (r.get("host") in (None, host) and r["path"] == u.path
+                    and r.get("method", "ANY") in ("ANY", self.command)):
+                resp = r
+                break
+        out = resp["body"].encode()
+        self.send_response(resp["status"])
+        self.send_header("Content-Type", resp["content_type"])
+        self.send_header("Content-Length", str(len(out)))
+        self.end_headers()
+        self.wfile.write(out)
+    do_GET = do_POST = do_PUT = do_DELETE = do_PATCH = _any
+    def log_message(self, *a): pass
+
+class PlainStub(ThreadingHTTPServer):
+    scheme = "http"
+
+class TlsStub(ThreadingHTTPServer):
+    # the handshake runs in the request's thread: a client that does not trust the CA is
+    # recorded as a call that failed, the stub keeps serving
+    scheme = "https"
+    ctx = None
+    def finish_request(self, request, client_address):
+        try:
+            request = self.ctx.wrap_socket(request, server_side=True)
+        except (ssl.SSLError, OSError) as e:
+            calls.append({"tls_error": str(getattr(e, "reason", None) or e)[:160],
+                          "port": self.server_address[1]})
+            return
+        super().finish_request(request, client_address)
+
+def start_stubs(stubs, tls_dir="/lma/tls", bind="127.0.0.1"):
+    # one server per port; an HTTPS port picks each host's certificate by SNI
+    groups = {}
+    for st in stubs:
+        groups.setdefault((st["port"], st.get("scheme", "http")), []).append(st)
+    servers = []
+    for (port, scheme), group in sorted(groups.items()):
+        responses = [dict(r, host=st["host"]) for st in group for r in st.get("responses") or []]
+        if scheme == "https":
+            ctxs = {}
+            for st in group:
+                c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+                c.load_cert_chain(f"{tls_dir}/{st['host']}.pem", f"{tls_dir}/{st['host']}.key.pem")
+                ctxs[st["host"]] = c
+            def pick(sock, name, _ctx, ctxs=ctxs):
+                if name in ctxs: sock.context = ctxs[name]
+            first = ctxs[group[0]["host"]]
+            first.sni_callback = pick
+            srv = TlsStub((bind, port), Stub)
+            srv.ctx = first
+        else:
+            srv = PlainStub((bind, port), Stub)
+        srv.responses = responses
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        servers.append(srv)
+    return servers
+"""
+
 DRIVER_PY = r'''
 """lma case driver: reset + seed the database, prime the session, send each case, then
 snapshot and diff the database, read the session back, and collect the calls the app made
-to other services (stubbed here, on the app's loopback) and the mail it sent."""
+to other services (stubbed here, on the app's loopback, over http or https) and the
+mail it sent. A case with `steps` sends them first, sharing one cookie jar (a login
+flow); each step is recorded like the case itself."""
 import email, glob, json, os, socketserver, sys, threading, time, decimal, datetime
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -493,47 +594,8 @@ def clear(d):
     for f in glob.glob(d + "/*"):
         os.remove(f)
 
-# ---- stubs for the services the endpoint calls; every call is recorded
-calls = []
-
-def norm_body(body, ctype):
-    text = body.decode("utf-8", "replace")
-    if "json" in ctype:
-        try: return json.loads(text)
-        except ValueError: return text
-    if "form" in ctype or ("=" in text and " " not in text.strip()):
-        return {k: v if len(v) > 1 else v[0]
-                for k, v in sorted(urllib.parse.parse_qs(text, keep_blank_values=True).items())}
-    return text
-
-class Stub(BaseHTTPRequestHandler):
-    def _any(self):
-        n = int(self.headers.get("content-length") or 0)
-        body = self.rfile.read(n) if n else b""
-        u = urllib.parse.urlsplit(self.path)
-        ctype = (self.headers.get("content-type") or "").split(";")[0].strip()
-        host = (self.headers.get("host") or "").split(":")[0]
-        calls.append({"method": self.command, "host": host,
-                      "path": u.path, "query": dict(urllib.parse.parse_qsl(u.query)),
-                      "body": norm_body(body, ctype)})
-        resp = {"status": 200, "content_type": "application/json", "body": "{}"}
-        for r in self.server.responses:
-            if r["path"] == u.path and r.get("method", "ANY") in ("ANY", self.command):
-                resp = r
-                break
-        out = resp["body"].encode()
-        self.send_response(resp["status"])
-        self.send_header("Content-Type", resp["content_type"])
-        self.send_header("Content-Length", str(len(out)))
-        self.end_headers()
-        self.wfile.write(out)
-    do_GET = do_POST = do_PUT = do_DELETE = do_PATCH = _any
-    def log_message(self, *a): pass
-
-for st in p.get("stubs") or []:
-    srv = ThreadingHTTPServer(("127.0.0.1", st["port"]), Stub)
-    srv.responses = st.get("responses") or []
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
+# @@STUBS@@
+start_stubs(p.get("stubs") or [])
 
 # ---- mail: legacy mail() drops files via sendmail_path; the new app sends over SMTP here
 smtp_msgs = []
@@ -581,6 +643,55 @@ while True:
         time.sleep(0.5)
 
 session_on = bool(p.get("session")) and os.path.isdir(SESS)
+
+def jar_sid(cl):
+    for c in cl.cookies.jar:
+        if c.name == "PHPSESSID":
+            return c.value
+    return None
+
+def send(cl, req, cookies=None, sid=None):
+    """One request: database diff, session after, outbound calls and mail of this request."""
+    if os.path.isdir(MAIL): clear(MAIL)
+    calls.clear(); smtp_msgs.clear()
+    before = snapshot()
+    t0 = time.perf_counter()
+    if req.get("json_body") is not None:  # raw JSON text (may be malformed on purpose)
+        body = {"content": req["json_body"].encode(),
+                "headers": {"content-type": "application/json"}}
+    else:
+        body = {"data": req.get("form") or None}
+    at = time.time()
+    r = cl.request(req["method"], req["path"], params=req.get("query") or None,
+                   cookies=cookies or None, **body)
+    ms = round((time.perf_counter() - t0) * 1000, 1)
+    after = snapshot()
+    diff = {}
+    for t in p["tables"]:
+        b = [json.dumps(x, sort_keys=True) for x in before[t]]
+        a = [json.dumps(x, sort_keys=True) for x in after[t]]
+        added = [json.loads(x) for x in a if x not in b]
+        removed = [json.loads(x) for x in b if x not in a]
+        if added or removed:
+            diff[t] = {"added": added, "removed": removed}
+    res = {"status": r.status_code,
+           "content_type": r.headers.get("content-type", "").split(";")[0].strip(),
+           "location": r.headers.get("location"), "body": r.text[:20000],
+           "db_diff": diff, "ms": ms, "upstream": r.headers.get("x-lma-upstream"),
+           "at": round(at, 3)}
+    if session_on:
+        time.sleep(0.05)  # PHP writes the session at request shutdown
+        cur = jar_sid(cl) or sid  # a cookie the app set (login, regenerated id) wins
+        files = [f"{SESS}/sess_{cur}"] if cur else sorted(glob.glob(SESS + "/sess_*"))
+        res["session_after"] = read_session(files[0]) if files else {}
+    if p.get("stubs"):
+        res["outbound"] = list(calls)
+    if p.get("mail"):
+        dropped = sorted(glob.glob(MAIL + "/*"), key=os.path.getmtime)
+        res["mail"] = ([parse_mail(open(f, "rb").read()) for f in dropped]
+                       + [parse_mail(m) for m in smtp_msgs])
+    return res
+
 results = []
 with httpx.Client(base_url=base, timeout=30, follow_redirects=False) as cl:
     for n, case in enumerate(p["cases"]):
@@ -592,44 +703,15 @@ with httpx.Client(base_url=base, timeout=30, follow_redirects=False) as cl:
                 sid = f"lmacase{n:04d}"
                 write_session(sid, case["session"])
                 cookies = {"PHPSESSID": sid}
-        if os.path.isdir(MAIL): clear(MAIL)
-        calls.clear(); smtp_msgs.clear()
-        before = snapshot()
-        t0 = time.perf_counter()
         cl.cookies.clear()
-        if case.get("json_body") is not None:  # raw JSON text (may be malformed on purpose)
-            body = {"content": case["json_body"].encode(),
-                    "headers": {"content-type": "application/json"}}
-        else:
-            body = {"data": case.get("form") or None}
-        at = time.time()
-        r = cl.request(case["method"], case["path"], params=case.get("query") or None,
-                       cookies=cookies or None, **body)
-        ms = round((time.perf_counter() - t0) * 1000, 1)
-        after = snapshot()
-        diff = {}
-        for t in p["tables"]:
-            b = [json.dumps(x, sort_keys=True) for x in before[t]]
-            a = [json.dumps(x, sort_keys=True) for x in after[t]]
-            added = [json.loads(x) for x in a if x not in b]
-            removed = [json.loads(x) for x in b if x not in a]
-            if added or removed:
-                diff[t] = {"added": added, "removed": removed}
-        res = {"id": case["id"], "status": r.status_code,
-               "content_type": r.headers.get("content-type", "").split(";")[0].strip(),
-               "location": r.headers.get("location"), "body": r.text[:20000],
-               "db_diff": diff, "ms": ms, "upstream": r.headers.get("x-lma-upstream"),
-               "at": round(at, 3)}
-        if session_on:
-            time.sleep(0.05)  # PHP writes the session at request shutdown
-            files = [f"{SESS}/sess_{sid}"] if sid else sorted(glob.glob(SESS + "/sess_*"))
-            res["session_after"] = read_session(files[0]) if files else {}
-        if p.get("stubs"):
-            res["outbound"] = list(calls)
-        if p.get("mail"):
-            dropped = sorted(glob.glob(MAIL + "/*"), key=os.path.getmtime)
-            res["mail"] = ([parse_mail(open(f, "rb").read()) for f in dropped]
-                           + [parse_mail(m) for m in smtp_msgs])
+        steps = []
+        for st in case.get("steps") or []:  # one cookie jar: what a step sets, the next sends
+            one = send(cl, st)
+            steps.append({"method": st["method"], "path": st["path"], **one})
+        res = {"id": case["id"], **send(cl, case, cookies, sid)}
+        if case.get("steps"):
+            res["steps"] = steps
         results.append(res)
 print(json.dumps({"results": results}))
 '''
+DRIVER_PY = DRIVER_PY.replace("# @@STUBS@@\n", STUBS_PY)  # one script, stubs inside

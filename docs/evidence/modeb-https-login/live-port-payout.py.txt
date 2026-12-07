@@ -1,0 +1,207 @@
+"""Migration of legacy account-web/payout.php (any method).
+
+- session_start(); no (or empty) $_SESSION['user_id'] -> 302 Location: login.php
+- non-POST -> 200 {"error":"use POST"}
+- amount = round((float) $_POST['amount'], 2); must be > 0 and <= 500, else 400
+- POST https://payouts.example.test/v1/payouts (form: account=acct-<uid>, amount=%.2f);
+  when the provider answers 200 with a JSON "id", the payout is 'sent' with that ref,
+  otherwise 'queued' with provider_ref NULL.
+- INSERT INTO payouts ... NOW(); echo {"payout_id":..,"status":..,"amount":..}
+"""
+
+import json
+import math
+import os
+import re
+import urllib.error
+import urllib.parse
+import urllib.request
+from decimal import ROUND_HALF_UP, Decimal
+
+from fastapi import APIRouter, Request, Response
+from starlette.concurrency import run_in_threadpool
+from sqlalchemy import text
+
+from app import session as php_session
+from app.db import engine
+
+router = APIRouter()
+
+PAYOUT_HOST = os.environ.get("PAYOUT_HOST", "payouts.example.test")
+PAYOUT_URL = os.environ.get("PAYOUT_URL", "https://" + PAYOUT_HOST + "/v1")
+
+_FLOAT_RE = re.compile(r"[ \t\n\r\v\f]*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)")
+_INT_RE = re.compile(r"[ \t\n\r\v\f]*([+-]?\d+)")
+
+
+def _php_float(v) -> float:
+    """(float) cast of a $_POST value."""
+    if v is None:
+        return 0.0
+    if isinstance(v, list):
+        return 1.0 if v else 0.0
+    m = _FLOAT_RE.match(str(v))
+    if not m:
+        return 0.0
+    try:
+        return float(m.group(1))
+    except (ValueError, OverflowError):
+        return 0.0
+
+
+def _php_int(v) -> int:
+    if v is None or v is False:
+        return 0
+    if v is True:
+        return 1
+    if isinstance(v, int):
+        return v
+    if isinstance(v, float):
+        return int(v) if math.isfinite(v) else 0
+    if isinstance(v, dict):
+        return 1 if v else 0
+    m = _INT_RE.match(str(v))
+    return int(m.group(1)) if m else 0
+
+
+def _php_empty(v) -> bool:
+    return v is None or v is False or v == 0 and not isinstance(v, str) or v in ("", "0") or v == {}
+
+
+def _php_round2(x: float) -> float:
+    if not math.isfinite(x):
+        return x
+    return float(Decimal(repr(x)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
+def _php_float_str(x: float) -> str:
+    """PHP 5 float -> string / json_encode (precision = 14)."""
+    if math.isinf(x):
+        return "INF" if x > 0 else "-INF"
+    if math.isnan(x):
+        return "NAN"
+    s = format(x, ".14G")
+    if "E" in s:
+        mant, exp = s.split("E")
+        sign = exp[0]
+        exp = exp[1:].lstrip("0") or "0"
+        s = f"{mant}.0E{sign}{exp}" if "." not in mant else f"{mant}E{sign}{exp}"
+    return s
+
+
+def _php_scalar_str(v) -> str:
+    if v is True:
+        return "1"
+    if v is False or v is None:
+        return ""
+    if isinstance(v, float):
+        return _php_float_str(v)
+    if isinstance(v, (dict, list)):
+        return ""  # mysql_real_escape_string(array) -> warning, null
+    return str(v)
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_opener = urllib.request.build_opener(_NoRedirect)
+
+
+def _payout_api(path: str, fields: dict):
+    data = urllib.parse.urlencode(fields).encode()
+    req = urllib.request.Request(
+        PAYOUT_URL + path,
+        data=data,
+        method="POST",
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    try:
+        with _opener.open(req, timeout=5) as resp:
+            if resp.status != 200:
+                return None
+            body = resp.read()
+    except Exception:
+        return None
+    try:
+        def _bad(_c):
+            raise ValueError
+        return json.loads(body.decode("utf-8"), parse_constant=_bad)
+    except Exception:
+        return None
+
+
+def _request_payout(user_id: int, amount: float):
+    resp = _payout_api(
+        "/payouts",
+        {"account": "acct-" + str(user_id), "amount": "%.2f" % Decimal(repr(amount))},
+    )
+    if isinstance(resp, dict) and resp.get("id") is not None:
+        return resp["id"]
+    return None
+
+
+def _json_response(body: str, status: int, response: Response) -> Response:
+    out = Response(content=body, status_code=status, media_type="application/json")
+    for k, v in response.headers.items():
+        if k.lower() == "set-cookie":
+            out.headers.append(k, v)
+    return out
+
+
+@router.api_route(
+    "/payout.php",
+    methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"],
+)
+async def payout(request: Request) -> Response:
+    response = Response(media_type="text/html")
+    data = php_session.load(request)
+    if php_session._file(php_session._sid(request)) is None:
+        php_session.save(request, data, response)
+
+    if _php_empty(data.get("user_id")):
+        response.status_code = 302
+        response.headers["location"] = "login.php"
+        response.body = b""
+        response.headers["content-length"] = "0"
+        return response
+
+    if request.method != "POST":
+        return _json_response('{"error":"use POST"}', 200, response)
+
+    form = await request.form()
+    if "amount" in form:
+        raw = form.getlist("amount")[-1]
+    elif any(k.startswith("amount[") for k in form.keys()):
+        raw = ["x"]
+    else:
+        raw = None
+    amount = _php_round2(_php_float(raw))
+    if amount <= 0 or amount > 500:
+        return _json_response(
+            '{"error":"amount must be more than 0 and at most 500"}', 400, response
+        )
+
+    user_id = _php_int(data.get("user_id"))
+    ref = await run_in_threadpool(_request_payout, user_id, amount)
+    status = "queued" if ref is None else "sent"
+    ref_val = None if ref is None else _php_scalar_str(ref)
+
+    with engine.connect() as conn:
+        res = conn.execute(
+            text(
+                "INSERT INTO payouts (user_id, amount, provider_ref, status, created_at) "
+                "VALUES (:uid, " + _php_float_str(amount) + ", :ref, :status, NOW())"
+            ),
+            {"uid": user_id, "ref": ref_val, "status": status},
+        )
+        conn.commit()
+        payout_id = res.lastrowid or 0
+
+    body = (
+        '{"payout_id":' + str(int(payout_id))
+        + ',"status":' + json.dumps(status)
+        + ',"amount":' + _php_float_str(amount) + "}"
+    )
+    return _json_response(body, 200, response)

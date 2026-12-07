@@ -40,10 +40,11 @@ def test_http_stubs_and_what_stays_with_a_person() -> None:
     assert problem == ""
     assert stubs[0]["host"] == "billing.internal" and stubs[0]["port"] == 80
     assert stubs[0]["calls"][0]["endpoint"].endswith("/api/invoice")
-    _, problem = http_stubs("$u = 'https://pay.example.com/charge';", [])
-    assert "HTTPS" in problem
+    # HTTPS is stubbed now (TLS stub, throwaway CA); see test_modeb_https_login.py
+    stubs, problem = http_stubs("$ch = curl_init('https://pay.example.com/charge');", [])
+    assert problem == "" and stubs[0]["scheme"] == "https" and stubs[0]["port"] == 443
     _, problem = http_stubs("$ch = curl_init($url);", [])
-    assert "not a static string" in problem
+    assert "built from $url" in problem and "needs a person" in problem
 
 
 def test_session_cases_include_alternatives_and_no_session() -> None:

@@ -13,6 +13,7 @@ from lma.ingest.manifest import Manifest
 from lma.modeb.compare import compare_all
 from lma.modeb.spec import SEED_N, EndpointSpec, seed_rows, table_columns
 from lma.modeb.stack import PY_IMAGE, SMTP_PORT, SOCKET_DIR, Stack, StackError
+from lma.modeb.tls import make_tls
 
 _SQL_OBJECT = re.compile(
     r"CREATE\s+(?:OR\s+REPLACE\s+)?(?:DEFINER\s*=\s*\S+\s+)?"
@@ -67,8 +68,22 @@ def stub_responses(spec: EndpointSpec, recordings: Path | None) -> list[dict[str
                  "body": r["body"] if r else "{}",
                  "source": f"recorded response of {c['endpoint']}" if r else "default stub"}
             )  # fmt: skip
-        out.append({"host": st["host"], "port": st["port"], "responses": responses})
+        out.append({"host": st["host"], "port": st["port"],
+                    "scheme": st.get("scheme", "http"), "responses": responses})  # fmt: skip
     return out
+
+
+def https_hosts(spec: EndpointSpec) -> list[str]:
+    return sorted({st["host"] for st in spec.stubs if st.get("scheme") == "https"})
+
+
+def prepare_tls(spec: EndpointSpec, work: Path) -> bool:
+    """A fresh CA + host certs in `work/tls` when the endpoint calls HTTPS (never reused:
+    every recording and every replay makes its own)."""
+    hosts = https_hosts(spec)
+    if hosts:
+        make_tls(work / "tls", hosts)
+    return bool(hosts)
 
 
 class LegacyRuntime(Protocol):
@@ -92,10 +107,12 @@ class PhpRuntime:
     port: int = 8000
 
     def start(self, stack: Stack, spec: EndpointSpec, work: Path) -> str:
-        hosts = [st["host"] for st in spec.stubs]
+        hosts = sorted({st["host"] for st in spec.stubs})
+        tls = prepare_tls(spec, work)
         return stack.start_php(
-            self.image, self.src, {spec.pattern: spec.script}, self.env, work, self.port, hosts
-        )
+            self.image, self.src, {spec.pattern: spec.script}, self.env, work, self.port, hosts,
+            tls=tls,
+        )  # fmt: skip
 
     def errors(self, stack: Stack, app: str, work: Path) -> str:
         log = work / "php-errors.log"
@@ -129,7 +146,8 @@ class Harness:
         self.stack.start_db(database, self.work / "init.sql")
 
     def seed_for(self, spec: EndpointSpec) -> list[str]:
-        return seed_rows(self.cols or {}, SEED_N, boundaries=spec.boundaries)
+        cred = spec.credentials or spec.login  # synthetic users for a login flow
+        return seed_rows(self.cols or {}, SEED_N, boundaries=spec.boundaries, credentials=cred)
 
     def _payload(
         self, spec: EndpointSpec, port: int, hidden: bool, seed: list[str]
@@ -175,6 +193,7 @@ class Harness:
                 {
                     "host": st["host"],
                     "port": st["port"],
+                    "scheme": st["scheme"],
                     "responses": [
                         {k: r[k] for k in ("method", "path", "status", "source")}
                         for r in st["responses"]
@@ -201,8 +220,9 @@ class Harness:
             "DATABASE_URL": f"mysql+pymysql://root@localhost/{self.database}"
             f"?unix_socket={SOCKET_DIR}/mysqld.sock&charset=utf8mb4"
         }
+        tls = prepare_tls(spec, work)
         app = self.stack.start_python(
-            app_dir, env, work=work, hosts=[st["host"] for st in spec.stubs]
+            app_dir, env, work=work, hosts=sorted({st["host"] for st in spec.stubs}), tls=tls
         )
         try:
             out = self.stack.drive(
