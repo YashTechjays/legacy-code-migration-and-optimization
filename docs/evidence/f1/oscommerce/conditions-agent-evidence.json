@@ -1,0 +1,483 @@
+{
+ "kind": "unit-evidence",
+ "project": "oscommerce",
+ "path": "F1 PHP templates / jQuery -> React + TypeScript",
+ "unit": {
+  "name": "/conditions.php",
+  "repo": "storefront",
+  "path": "conditions.php",
+  "kind": "page"
+ },
+ "cutoff": "",
+ "branch": "main (output repo)",
+ "commit": "96f7d3fa5785d576346cd8044168b293a1cdf5e4",
+ "generated_at": "2026-12-07T07:47:02+00:00",
+ "status": "needs-review",
+ "prompt_version": "f1-v1",
+ "ladder": [
+  {
+   "n": 1,
+   "name": "compile",
+   "what": "builds on .NET 10 in the sandbox",
+   "ran": true,
+   "passed": true,
+   "detail": "tsc --noEmit (strict) and vite build pass",
+   "reason": ""
+  },
+  {
+   "n": 2,
+   "name": "tests",
+   "what": "existing tests covering the unit pass, unchanged",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "the legacy page has no UI tests"
+  },
+  {
+   "n": 3,
+   "name": "recorded",
+   "what": "characterization tests from recorded traffic",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "F1 compares rendered screens (rung 6); backend responses are Mode B's rung 3"
+  },
+  {
+   "n": 4,
+   "name": "db-diff",
+   "what": "database diff",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "F1 changes no database code path; form posts go to the legacy actions"
+  },
+  {
+   "n": 5,
+   "name": "second-model",
+   "what": "second-model review",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "no second model approved by the client for this project (D25)"
+  },
+  {
+   "n": 6,
+   "name": "ui-parity",
+   "what": "UI parity",
+   "ran": true,
+   "passed": true,
+   "detail": "8/8 screens identical (incl. 5 hidden): text 8, forms 8, links 8, interactions 8, screenshot 8 (worst 0.00%, threshold 1.00%)",
+   "reason": ""
+  },
+  {
+   "n": 7,
+   "name": "performance",
+   "what": "performance baseline",
+   "ran": false,
+   "passed": null,
+   "detail": "",
+   "reason": "no frontend performance baseline"
+  }
+ ],
+ "guards": {
+  "fired": [
+   "the port still references jQuery"
+  ],
+  "methods_legacy": 0,
+  "methods_migrated": 0
+ },
+ "review": {
+  "ran": false,
+  "reason": "no second model approved by the client for this project (D25)",
+  "verdict": "",
+  "findings": [],
+  "notes": "",
+  "model": "",
+  "partial": false,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "cost_usd": null,
+  "seconds": 0.0,
+  "redactions": 0,
+  "prompt_version": "review-v1"
+ },
+ "untrusted_text": [],
+ "deterministic": {
+  "changes": [],
+  "notes": [
+   "source php; files ['conditions.php', 'includes/application_top.php', 'includes/classes/action_recorder.php', 'includes/configure.php']; reads ['categories_description', 'configuration', 'manufacturers', 'products', 'products_notifications']; writes ['action_recorder', 'products_notifications']; inputs {}",
+   "markup from source: 0 form(s), 0 link(s), 0 behaviour(s) (jQuery / inline handlers)",
+   "fixture pin-random-boxes.sql sha256 20dfc52a326c3a84",
+   "stand-in includes/configure.php (sha256 5ed18a8ac25d416f)",
+   "base data: the schema files' own rows (installer sample data) + fixture pin-random-boxes.sql",
+   "determinism: two identical legacy visits matched (screenshot 0.00%)",
+   "the page starts a session: recorded as a first-time visitor (empty session); signed-in views need session priming"
+  ],
+  "missing": []
+ },
+ "attempts": [
+  {
+   "n": 1,
+   "errors_before": 8,
+   "errors_after": 0,
+   "turns": 60,
+   "tool_calls": 59,
+   "cost_usd": 1.6480226999999998,
+   "seconds": 239.6,
+   "model": "claude-opus-5-5",
+   "error": null,
+   "summary": "I've migrated `/conditions.php` to React, and all 3 visible cases pass replay: text, forms, links, interactions and screenshot (pixel difference about 1e-6, threshold 0.01). The 5 hidden cases haven't been run.\n\n**What the page does:** it's the static \"Conditions of Use\" page with a Continue button, inside the standard osCommerce layout. That means a header with three buttons, the breadcrumb (Top \u00bb Catalog \u00bb Conditions of Use), a left and right column of boxes, a footer and a footer banner.\n- **Boxes:** Categories, Manufacturers, Quick Find, What's New, Information, We Accept, Shopping Cart, Bestsellers, Specials, Reviews, Languages and Currencies.\n- **Data:** everything in the boxes comes from `/api/f1/conditions` (`server/routes/conditions.py`), using the legacy SQL. That includes which boxes are switched on, their column and order, product counts, name shortening, the price format for the chosen currency, specials, the review snippet and the banner.\n- **Edge cases:** a box with nothing to show is left out, as in legacy. Bestsellers, Languages and Currencies only appear when the data calls for it, and an empty column makes the content area wider.\n- **Forms:** they still submit to `index.php`, `advanced_search_result.php` and `conditions.php` with GET and the same field names. The two dropdowns submit as soon as you change them, now through React handlers.\n- **jQuery:** I wrote out the button markup that jQuery UI used to generate, and dropped the colorbox and photoset scripts.\n\n**Legacy quirks kept on purpose:**\n- Category names that have subcategories end in a literal \"->\", e.g. \"Hardware->\".\n- The review snippet is cut at 60 characters, has \"-<br />\" inserted into any word longer than 15 characters, and ends in \" ..\".\n- Quick Find has no client-side validation, so an empty search still goes to `advanced_search_result.php?keywords=&\u2026`. The recording shows the same.\n- The page text is still the placeholder \"Put here your Conditions of Use information.\"\n- The Languages box links and the Currencies box's hidden fields copy the current query string, as the legacy page did.\n\n**Worth a reviewer's look:**\n- **Session id:** I removed the `osCsid` parameter and hidden fields, as instructed.\n- **Shopping cart:** the Shopping Cart box always says \"0 items\" and the header always shows \"Cart Contents\", because the page is recorded as a first-time visitor with no session.\n- **Boxes I didn't build:** Manufacturer Info, Order History, Notifications and Share Product. They only appear on product pages or for signed-in customers, and render nothing here.\n- **Random picks:** What's New, Specials, Reviews and the banner each pick a random row from a limited list, as legacy did. The database setting limits each list to one row, so the result is predictable now.\n- **Writes skipped:** the legacy banner code also added to a view counter in the database. That's a write, so the read-only endpoint doesn't do it.\n- **Images:** the logo, card logos, stars and banner have no width or height attributes; they display at their natural size, which is what legacy measured from the files. Product images use the 100\u00d780 size from the database settings.\n- **Year:** the copyright year comes from the browser's clock.\n- **Query parameters:** the endpoint ignores `cPath`, `manufacturers_id`, `products_id` and `currency`. Legacy would expand categories, add breadcrumb entries and switch currency for those. The spec lists no inputs for this page, so I left that out.\n- **Assets:** I copied the stylesheets, the whole `images/` folder, the Quick Find button and the language icon to their original paths.\n\nI found no `[LMA notice]` lines and no secrets in the files I read."
+  }
+ ],
+ "stop_reason": "",
+ "build": {
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "log": ""
+ },
+ "tests": null,
+ "changed_files": [
+  "index.html",
+  "server/routes/__init__.py",
+  "server/routes/conditions.py",
+  "src/api/conditions.ts",
+  "src/components/Boxes.tsx",
+  "src/components/Layout.tsx",
+  "src/main.tsx",
+  "src/pages/Conditions.tsx",
+  "src/pages/index.ts"
+ ],
+ "ui_parity": {
+  "cases": [
+   {
+    "id": "base",
+    "hidden": false,
+    "ok": true,
+    "checks": {
+     "text": true,
+     "forms": true,
+     "links": true,
+     "interactions": true,
+     "screenshot": true
+    },
+    "problems": [],
+    "shot_ratio": 8.680555555555556e-07
+   },
+   {
+    "id": "manufacturers-manufacturers_id-change",
+    "hidden": false,
+    "ok": true,
+    "checks": {
+     "text": true,
+     "forms": true,
+     "links": true,
+     "interactions": true,
+     "screenshot": true
+    },
+    "problems": [],
+    "shot_ratio": 8.680555555555556e-07
+   },
+   {
+    "id": "quick_find-fill-submit",
+    "hidden": true,
+    "ok": true,
+    "checks": {
+     "text": true,
+     "forms": true,
+     "links": true,
+     "interactions": true,
+     "screenshot": true
+    },
+    "problems": [],
+    "shot_ratio": 8.680555555555556e-07
+   },
+   {
+    "id": "quick_find-empty-submit",
+    "hidden": false,
+    "ok": true,
+    "checks": {
+     "text": true,
+     "forms": true,
+     "links": true,
+     "interactions": true,
+     "screenshot": true
+    },
+    "problems": [],
+    "shot_ratio": 8.680555555555556e-07
+   },
+   {
+    "id": "currencies-currency-change",
+    "hidden": true,
+    "ok": true,
+    "checks": {
+     "text": true,
+     "forms": true,
+     "links": true,
+     "interactions": true,
+     "screenshot": true
+    },
+    "problems": [],
+    "shot_ratio": 8.680555555555556e-07
+   },
+   {
+    "id": "data-rename",
+    "hidden": true,
+    "ok": true,
+    "checks": {
+     "text": true,
+     "forms": true,
+     "links": true,
+     "interactions": true,
+     "screenshot": true
+    },
+    "problems": [],
+    "shot_ratio": 8.680555555555556e-07
+   },
+   {
+    "id": "data-drop",
+    "hidden": true,
+    "ok": true,
+    "checks": {
+     "text": true,
+     "forms": true,
+     "links": true,
+     "interactions": true,
+     "screenshot": true
+    },
+    "problems": [],
+    "shot_ratio": 8.680555555555556e-07
+   },
+   {
+    "id": "data-bump",
+    "hidden": true,
+    "ok": true,
+    "checks": {
+     "text": true,
+     "forms": true,
+     "links": true,
+     "interactions": true,
+     "screenshot": true
+    },
+    "problems": [],
+    "shot_ratio": 8.680555555555556e-07
+   }
+  ],
+  "total": 8,
+  "passed": 8,
+  "per_check": {
+   "text": 8,
+   "forms": 8,
+   "links": 8,
+   "interactions": 8,
+   "screenshot": 8
+  },
+  "shot_threshold": 0.01,
+  "hidden_failed": [],
+  "visible_failed": [],
+  "console_errors": {}
+ },
+ "screens": {
+  "legacy": "workspaces/oscommerce/f1/evidence/screens/storefront-conditions-php-legacy.png",
+  "port": "workspaces/oscommerce/f1/evidence/screens/storefront-conditions-php-port.png",
+  "diff": "workspaces/oscommerce/f1/evidence/screens/storefront-conditions-php-diff.png"
+ },
+ "cases": [
+  {
+   "id": "base",
+   "variant": "base",
+   "path": "/conditions.php",
+   "query": {},
+   "steps": [],
+   "hidden": false,
+   "why": "the page as a first-time visitor sees it"
+  },
+  {
+   "id": "manufacturers-manufacturers_id-change",
+   "variant": "base",
+   "path": "/conditions.php",
+   "query": {},
+   "steps": [
+    {
+     "kind": "select",
+     "selector": "[name=\"manufacturers_id\"]",
+     "index": 1,
+     "form": "form[name=\"manufacturers\"]"
+    }
+   ],
+   "hidden": false,
+   "why": "a select that submits its form on change"
+  },
+  {
+   "id": "quick_find-fill-submit",
+   "variant": "base",
+   "path": "/conditions.php",
+   "query": {},
+   "steps": [
+    {
+     "kind": "fill",
+     "selector": "[name=\"keywords\"]",
+     "value": "lma keywords",
+     "form": "form[name=\"quick_find\"]"
+    },
+    {
+     "kind": "submit",
+     "form": "form[name=\"quick_find\"]"
+    }
+   ],
+   "hidden": true,
+   "why": "fill every field and submit"
+  },
+  {
+   "id": "quick_find-empty-submit",
+   "variant": "base",
+   "path": "/conditions.php",
+   "query": {},
+   "steps": [
+    {
+     "kind": "submit",
+     "form": "form[name=\"quick_find\"]"
+    }
+   ],
+   "hidden": false,
+   "why": "submit without filling (client-side validation)"
+  },
+  {
+   "id": "currencies-currency-change",
+   "variant": "base",
+   "path": "/conditions.php",
+   "query": {},
+   "steps": [
+    {
+     "kind": "select",
+     "selector": "[name=\"currency\"]",
+     "index": 1,
+     "form": "form[name=\"currencies\"]"
+    }
+   ],
+   "hidden": true,
+   "why": "a select that submits its form on change"
+  },
+  {
+   "id": "data-rename",
+   "variant": "data-rename",
+   "path": "/conditions.php",
+   "query": {},
+   "steps": [],
+   "hidden": true,
+   "why": "database text shown on the page changes"
+  },
+  {
+   "id": "data-drop",
+   "variant": "data-drop",
+   "path": "/conditions.php",
+   "query": {},
+   "steps": [],
+   "hidden": true,
+   "why": "one products_description row shown on the page is gone"
+  },
+  {
+   "id": "data-bump",
+   "variant": "data-bump",
+   "path": "/conditions.php",
+   "query": {},
+   "steps": [],
+   "hidden": true,
+   "why": "numbers the page reads change"
+  }
+ ],
+ "variants": [
+  {
+   "name": "data-rename",
+   "sql": [
+    "UPDATE `reviews_description` SET `reviews_text` = CONCAT(`reviews_text`, ' Zq&\u00fc') WHERE `reviews_text` IN ('This has to be one of the funniest movies released for 1999!')",
+    "UPDATE `products_description` SET `products_name` = CONCAT(`products_name`, ' Zq&\u00fc') WHERE `products_name` IN ('Microsoft IntelliMouse Pro', 'Samsung Galaxy Tab')",
+    "UPDATE `manufacturers` SET `manufacturers_name` = CONCAT(`manufacturers_name`, ' Zq&\u00fc') WHERE `manufacturers_name` IN ('Hewlett Packard', 'GT Interactive', 'Microsoft', 'Logitech')"
+   ],
+   "why": "database text shown on the page changes"
+  },
+  {
+   "name": "data-drop",
+   "sql": [
+    "DELETE FROM `products_description` WHERE `products_name` = 'Samsung Galaxy Tab' LIMIT 1"
+   ],
+   "why": "one products_description row shown on the page is gone"
+  },
+  {
+   "name": "data-bump",
+   "sql": [
+    "UPDATE `products` SET `products_price` = `products_price` + 7",
+    "UPDATE `products` SET `products_weight` = `products_weight` + 7"
+   ],
+   "why": "numbers the page reads change"
+  }
+ ],
+ "data_values": [
+  {
+   "table": "reviews_description",
+   "column": "reviews_text",
+   "value": "This has to be one of the funniest movies released for 1999!"
+  },
+  {
+   "table": "products_description",
+   "column": "products_name",
+   "value": "Microsoft IntelliMouse Pro"
+  },
+  {
+   "table": "products_description",
+   "column": "products_name",
+   "value": "Samsung Galaxy Tab"
+  },
+  {
+   "table": "manufacturers",
+   "column": "manufacturers_name",
+   "value": "Hewlett Packard"
+  },
+  {
+   "table": "manufacturers",
+   "column": "manufacturers_name",
+   "value": "GT Interactive"
+  },
+  {
+   "table": "currencies",
+   "column": "title",
+   "value": "U.S. Dollar"
+  },
+  {
+   "table": "banners",
+   "column": "banners_title",
+   "value": "osCommerce"
+  },
+  {
+   "table": "categories_description",
+   "column": "categories_name",
+   "value": "DVD Movies"
+  },
+  {
+   "table": "manufacturers",
+   "column": "manufacturers_name",
+   "value": "Microsoft"
+  },
+  {
+   "table": "categories_description",
+   "column": "categories_name",
+   "value": "Hardware"
+  },
+  {
+   "table": "categories_description",
+   "column": "categories_name",
+   "value": "Software"
+  },
+  {
+   "table": "manufacturers",
+   "column": "manufacturers_name",
+   "value": "Logitech"
+  }
+ ],
+ "form_targets": [],
+ "recording": {
+  "image": "lma-php:5.6",
+  "cases": 8,
+  "php_errors": ""
+ }
+}

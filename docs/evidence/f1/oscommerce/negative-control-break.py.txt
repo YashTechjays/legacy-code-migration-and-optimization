@@ -1,0 +1,21 @@
+from pathlib import Path
+
+p = Path("osc-neg/src/components/Boxes.tsx")
+t = p.read_text()
+old = """                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>"""
+new = """                    <option key={m.id} value={m.id}>
+                      {MANUFACTURERS[m.id] ?? m.name}
+                    </option>"""
+if t.count(old) != 1:
+    raise SystemExit("anchor not found")
+t = t.replace(old, new)
+snap = {6: "Canon", 4: "Fox", 8: "GT Interactive", 9: "Hewlett Packard", 5: "Logitech",
+        1: "Matrox", 2: "Microsoft", 10: "Samsung", 7: "Sierra", 3: "Warner"}
+decl = ("\n// NEGATIVE CONTROL: manufacturer names frozen from the base recording.\n"
+        "const MANUFACTURERS: Record<number, string> = {"
+        + ", ".join(f'{k}: "{v}"' for k, v in snap.items()) + "};\n")
+i = t.index("\nfunction BoxView")
+p.write_text(t[:i] + decl + t[i:])
+print("ok")
