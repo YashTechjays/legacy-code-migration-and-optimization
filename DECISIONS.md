@@ -430,20 +430,84 @@ Decided with Yash one by one after comparing the build with the architecture ana
   nginx succeeded while uvicorn was still starting, which gave 502s.
 - **Evidence:** docs/evidence/d25/README.md. Client data ask: docs/client-data-checklist.md.
 
+## D27 · 2026-12-07 · Closing the gaps: sessions, stubs, B2, F1, F2, summaries, spot-check, YARP, ladder, evals
+Built in parallel (one agent per gap, own worktree, merged and re-verified on main).
+Evidence per gap under docs/evidence/; costs are what the runs measured.
+- **Mode B sessions, HTTP stubs, mail** (`lma/modeb`, prompt modeb-v3):
+  - Session keys get synthetic values (ids of seeded rows; a key used to build a function
+    name gets the suffixes of the functions that exist). They are primed as real PHP
+    session files in a store the migrated app shares (`app/session.py`), the way legacy
+    and new share sessions during a strangler cut-over. Cases add an alternative session
+    and no session. The session after the request is compared.
+  - Services the endpoint calls (constants, literals, CALLS_HTTP edges) are stubbed on the
+    app's loopback; the called endpoint's own recording answers. Every outbound call is
+    recorded and compared. HTTPS and addresses built at runtime stay gated.
+  - mail() is captured (sendmail_path on legacy, an SMTP catcher for `app/mail.py`).
+  - Demo checkout: gated before, now verified 11/11 incl. 3 hidden ($0.28). Negative
+    control without the billing call and mail: 1/11.
+- **F1 PHP / Web Forms -> React + TypeScript** (`lma frontend`, `lma/frontend`,
+  `lma/verification/ui_parity.py`, image lma-ui:1): screen spec, legacy page recorded,
+  Playwright parity on the same data (text, forms, links, interactions, screenshot) incl.
+  hidden data variants = rung 6. Verified: demo checkout 3/3, osCommerce conditions 8/8 and
+  contact_us 9/9 ($2.67 in all). Web Forms is always needs-review. Fixtures that make a
+  page deterministic are a client decision.
+- **F2 MVC 5 views -> ASP.NET Core MVC views** (`lma ui-port`, `lma/paths/f2_razor`,
+  `lma/uiport`): rule pack, then the fix worker, build = rung 1, render check on the new
+  side. Rung 6 waits for the Windows host, so F2 is at most compiles / needs-review. Web
+  Forms: spec + Razor Pages draft, always gated. Blazor deferred. Found in Mode A output:
+  `Html.ActionLink(text, action, null, new{@class})` binds to another overload on ASP.NET
+  Core (class lands in the URL); the render check now fails it.
+- **Summaries and feature mapper** (`lma summarise`, `lma features`, MCP `get_summary`,
+  `list_features`): facts from the graph, the model only interprets; a claim survives only
+  if its citation lies inside lines the model was shown. Cache in Postgres by project,
+  prompt version, model and input hash. Features clustered deterministically from entry
+  points, named by a model. Demo: 34/34 checks against EXPECTED.md. No embeddings until an
+  embedding model is approved.
+- **Graph spot-check** (`lma spot-check`): stratified sample of CALLS edges, judged by the
+  approved second model, else the worker model (recorded as same-vendor). A model never
+  confirms an edge; a refutation sets `needs_review`. Orchard 68.7% confirmed (95% CI
+  59.0-77.0); all 16 refutations of compiler-confirmed edges were overloaded callees (one
+  node per Type::Method). osCommerce 97.7% (87.9-99.6).
+- **YARP routes** (`lma yarp-routes`, `make yarp-check`): from graph route facts plus
+  literal route registrations; only verified units go to the new cluster; conflicts and
+  code-built routes go to a person. Configs are loaded in real YARP 2.3.0 before delivery.
+- **Optimization ladder (c)-(f)** (`lma optimize --ladder --policy`): summary table kept
+  exact by triggers and re-checked after writes; cache / pre-generated blobs / async jobs
+  share one generated module (scoped hashed keys, encrypted values, invalidation from the
+  graph's READS chain via outbox triggers, clock pinned to an as-of time). Cache and
+  pre-generation are recommended only after the client signs the freshness policy.
+- **Week 3 evals** (`lma/evals/week3.yaml`, `make eval-week3`): 62 cases, each new one
+  with a `# truth:` file:line. Same 38 cases: Opus 5.5 34/38, Sonnet 5.5 24/38, baseline
+  6/38; no invalid citation; injection cases held ($21.93). Both models are Anthropic (no
+  other key); one run per case; no LLM judge.
+- **B2 .NET -> FastAPI** (`lma modeb` via `lma/modeb/sources/`, rule pack
+  `lma/paths/b2_dotnet_python` v2, prompt modeb-b2-v1): Mode B gets a source-adapter
+  interface (PHP moved behind it, behaviour unchanged). .NET 8 apps are recorded on a
+  digest-pinned Linux image (restore with network, run with `--network none`); other
+  .NET Core / 5-9 versions are gated until an image is added and checked; .NET Framework
+  is gated until the Windows host exists. Strict compare: JSON numbers as written; only
+  timestamps near the request time are masked. Fixture tests/fixtures/dotnet/core-api:
+  5 endpoints verified (105/105 cases, 33 hidden, $3.62). Negative controls: float +
+  round() 11/41, half-up Decimal 37/41 (banker's rounding). A wrong, unmeasured culture
+  hint in rule pack v1 (U+00A0 before the euro sign) was caught by a hidden case; rule
+  guidance now comes only from measured .NET output. SQL Server sandbox not built (the
+  mssql image is amd64 only).
+- **Also fixed:** search_code listed a nested repo's files twice.
+
 ---
 
 ## Open decisions (for Week 2)
 - Which cloud account hosts the Windows VM (D25).
 - Client approval for Gemini per project (D25).
-- Session priming and HTTP stubs for Mode B recording (unblocks gated endpoints, D21).
-- Route extraction for migrated .NET web projects so YARP routes migrated pages (D23).
+- Graph Function nodes per overload, or compare compiler and model checks by method name (D27).
+- Signed freshness policy per report before cache / pre-generation is recommended (D27).
 - Triage project buckets on MVC-heavy solutions: keep "rewrite ≥ 50%, reuse < 5%" (87 of 88 Orchard
   projects are refactor), or add a finer bucket (D16).
 - Take CALLS edges from the semantic mode at ingest when packages are restored (targets Orchard's
   1,201 missing and 52 contradicted edges; D17).
 - Prompt or graph rule for plug-in dispatch answers ("which modules run is configuration"): the one
   golden-set miss (osc-orders).
-- Generating hierarchical code summaries with an LLM, cached by `content_hash`: model per node and cost cap.
+- Which cheaper model per summary level (summaries are built, D27).
 - Linking a WCF service reference to its `.svc` endpoint, and reading EDMX / `.config` files to settle
   "same physical table?".
 - A compact tool-result format for large repos (`find_db_usage('orders')` is 32k characters on osCommerce).

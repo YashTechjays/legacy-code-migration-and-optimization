@@ -145,8 +145,23 @@ for a person to review and apply. The agent never connects to a client database.
   was listening (502). It now waits for the app itself.
 - **Client data:** [what we ask for](client-data-checklist.md).
 
+## Gaps closed on 7 Dec (D27)
+Each gap has its own write-up with measured results and limits:
+
+| Gap | Doc | Measured |
+|---|---|---|
+| Mode B sessions, HTTP stubs, mail | DECISIONS D27, `evidence/modeb-session-stubs/` | demo checkout gated -> verified 11/11 (3 hidden), $0.28; negative control 1/11 |
+| B2 .NET -> FastAPI | [backend-b2.md](backend-b2.md) | 5 fixture endpoints verified, 105/105 cases (33 hidden), $3.62; float/half-up negative controls fail |
+| F1 PHP / Web Forms -> React + TS | [frontend-f1.md](frontend-f1.md) | 3 pages verified in Playwright parity incl. hidden data variants; Web Forms needs-review; $2.67 |
+| F2 MVC views -> ASP.NET Core | [frontend-f2.md](frontend-f2.md) | eShop compiles (13 pages render); fixture needs-review; Web Forms gated; $0.47 |
+| Summaries + feature mapper | [summaries-and-features.md](summaries-and-features.md) | demo 34/34 checks vs EXPECTED.md; re-run 44/44 cache hits; $2.18 |
+| Graph spot-check | [graph-spot-check-and-yarp.md](graph-spot-check-and-yarp.md) | Orchard 68.7% confirmed (overloads), osCommerce 97.7%; $3.88 |
+| YARP routes for .NET web units | same | configs load in real YARP; 750/750 probes routed as asserted |
+| Optimization ladder (c)-(f) | [optimization-ladder.md](optimization-ladder.md) | all identical; summary table 0.47 ms, cache hit 0.08 ms; trigger-less negative control rejected |
+| Week 3 evals | [evals-week3.md](evals-week3.md) | 62 cases; same 38: Opus 34, Sonnet 24, baseline 6; $21.93 |
+
 ## Tests
-- `make verify`: ruff, mypy --strict, 288 unit tests (no Docker, no model).
+- `make verify`: ruff, mypy --strict, 418 unit tests (no Docker, no model).
 - `make test-int` (Docker):
   - the .NET 10 sandbox;
   - the Mode B stack: a naive port and an overfitted port are both rejected;
@@ -155,24 +170,20 @@ for a person to review and apply. The agent never connects to a client database.
   - optimization: indexes accepted; an equivalent cursor removal keeps parity but is
     rejected as not faster; a rewrite without the quirk is rejected on results;
   - PHPStan sidecar: loose comparison and removed API found, an unparsable PHP 5 file is
-    excluded and listed (27 integration tests in all).
+    excluded and listed. On 7 Dec (D27): 35 integration tests in all, incl. F1, B2, optimization ladder and summaries.
 
 ## What does not work yet (stated, not hidden)
-- **.NET runtime behaviour:**
-  - No recorded-traffic or UI parity (rungs 3 and 6): legacy .NET Framework apps need a
-    Windows host, which is an open decision.
-  - eShop therefore only compiles.
-  - The YARP config is generated with a legacy fallback only; route extraction for
-    migrated .NET web projects is not built.
-- **Mode B:**
-  - Endpoints that use the session or call other services are gated: no session priming
-    or HTTP stubs yet.
-  - Only the B3 path (PHP -> FastAPI) is built. B2 (.NET -> FastAPI), F1 and F2 are not.
-- **Not run:** the second-model review (rung 5) is built, but no project has an approved
-  model or a Gemini key yet (D25).
-- **Optimization:**
-  - Executes only the rewrite and index steps of the ladder. Summary tables, cache,
-    pre-generation and async jobs stay recommendations.
-  - Probe values exist only for year and integer parameters.
+- **Windows host (account open):** no recorded-traffic or UI parity for .NET Framework
+  apps (rungs 3 and 6). eShop only compiles; F2 is at most compiles / needs-review.
+- **Gemini:** the rung 5 review and the independent graph spot-check are built but have
+  not run with a second vendor (no key, no client approval). The spot-check used Claude.
+- **Mode B:** HTTPS stubs, addresses built at runtime and login flows beyond session
+  priming still go to a person. SQL Server sandbox not built (MariaDB only; mssql image is
+  amd64 only). B2 records .NET 8 only; outbound HTTP, mail, session and auth are gated for .NET.
+- **Frontend:** pages recorded as an anonymous visitor; Blazor not built; Web Forms always
+  goes to a person.
+- **Graph:** one Function node per Type::Method, so overloads share a node (spot-check).
+- **Optimization:** the summary table covers one SQL shape; blobs on a file system, no key
+  rotation; freshness policies unsigned.
+- **Evals:** one run per case, regex checks, no LLM judge; both models are Anthropic.
 - **Data dry runs:** MySQL / MariaDB only. SQL Server scripts go to a person.
-- **Bootcamp eval scale:** the Week 3 eval scale (50+ cases, two models) is not done.

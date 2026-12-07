@@ -13,7 +13,7 @@ database is kept at first.
 The agent is a verification machine, not a translator. No migrated unit is accepted on
 the model's say-so. Build the checks before the worker that they check.
 
-## Current state (as of 6 Dec 2026, build-order items 1-6 built; verify against the code)
+## Current state (as of 7 Dec 2026, build-order items 1-6 + D27 gaps built; verify against the code)
 Built:
 - PHP adapter (tree-sitter-php), SQL parsing (sqlglot), crontab / htaccess / report
   adapters, all emitting the common IR.
@@ -77,11 +77,18 @@ Built:
   server WCF, PHPStan sidecar (lma/adapters/php/phpstan.py, `lma phpstan`, feeds Mode B
   spec + juggling cases), prompt-injection scanner and notices (lma/gateway/injection.py).
   Evidence: docs/evidence/d25/.
-Not built: summarise, targets (B2, F1, F2), Mode B session priming / HTTP stubs, YARP route
-extraction for .NET web units, Windows host runs (rungs 3/6 for Mode A; cloud VM decided,
-account open), graph spot-check by the second model, Week 3 eval scale (50+ cases,
-two-model runs), optimization steps after index (summary table, cache, pre-generation,
-async job: recommendations).
+- D27 (7 Dec): Mode B session priming + HTTP stubs + mail capture (lma/modeb), B2 .NET 8 ->
+  FastAPI via source adapters (lma/modeb/sources, lma/paths/b2_dotnet_python), F1 React
+  (lma/frontend, `lma frontend`, rung 6 via lma/verification/ui_parity.py), F2 MVC views
+  (lma/uiport, lma/paths/f2_razor, `lma ui-port`), summaries + feature mapper
+  (lma/summarise, `lma summarise` / `lma features`, MCP get_summary / list_features),
+  graph spot-check (`lma spot-check`), YARP routes (`lma yarp-routes`), optimization
+  ladder (c)-(f) (`lma optimize --ladder`), Week 3 evals (lma/evals/week3.yaml, 62 cases,
+  two models). Evidence: docs/evidence/{modeb-session-stubs,f1,f2,summaries,
+  graph-spot-check,optimization,evals/week3,b2}.
+Not built: Windows host runs (rungs 3/6 for .NET Framework, F2 parity; cloud VM decided,
+account open), Gemini runs (code ready; no key / client approval), Blazor, SQL Server
+sandbox, HTTPS stubs, Mode B login flows beyond session priming, embeddings.
 
 ## Commands
 - First run: `cp .env.example .env` (fill in locally), `make install`, `make up`.
@@ -104,6 +111,10 @@ async job: recommendations).
   <target> --repo R [--changed-only] [--no-phpstan]` | `lma deliver <target> --repo R [--mode A]` |
   `lma data-dryrun <target> script.sql --database DB` | `lma optimize <target> --report R
   [--candidate f.sql] [--worker none]`. All write reports to runs/ and workspaces/.
+- `lma frontend <target> --repo R` (F1) | `lma ui-port <target> --solution S --project P` (F2) |
+  `lma summarise <target>` | `lma features -p <project>` | `lma spot-check <target>` |
+  `lma yarp-routes <target> --repo R` | `lma optimize ... --ladder [--policy f.yaml]` |
+  `make eval-week3` | images: `make ui-sidecar`, `make opt-image`, `make yarp-check`.
 - `make demo` and `make ui` unset ANTHROPIC_API_KEY / ANTHROPIC_AUTH_TOKEN.
 - Auth: ClaudeSDKWorker uses the local Claude Code login for development (no
   ANTHROPIC_API_KEY in .env or shell). Client work needs commercial API access.
@@ -270,7 +281,7 @@ Built (lma/mcp_server): search_code, get_symbol, get_callers, get_callees,
 get_neighbourhood, trace_feature, find_db_usage, find_cross_repo_links, list_endpoints,
 read_source, analyze_report. Workflow workers get only DEMO_TOOLS (search_code,
 get_neighbourhood, find_db_usage, find_cross_repo_links, analyze_report).
-Planned: get_summary, list_features.
+Also built: get_summary, list_features (13 tools).
 All tools are read-only and return evidence (repo/path/lines) with every result.
 
 ## Harness rules

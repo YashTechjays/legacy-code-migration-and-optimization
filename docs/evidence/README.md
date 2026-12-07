@@ -23,3 +23,13 @@ jq -c 'select(.event=="tool_call") | {tool, ms: .latency_ms}' docs/evidence/make
 bundles, strangler check, data dry runs) and optimization. Local paths were stripped.
 Summary and limits: [`../end-to-end.md`](../end-to-end.md).
 - [d25/](d25/README.md): second-model review gate, .NET SDK analyzer guard, PHPStan feeding Mode B (with a negative control), prompt-injection live runs (6 Dec 2026).
+
+## Gaps closed (2026-12-07, D27)
+- [modeb-session-stubs/](modeb-session-stubs/): checkout recording with session, outbound calls and mail; agent run; evidence.
+- [b2/](b2/): .NET 8 fixture endpoints ported to FastAPI, negative controls (rounding).
+- [f1/](f1/): React + TS ports with Playwright parity, negative controls.
+- [f2/](f2/): MVC view conversion, render checks, Web Forms drafts.
+- [summaries/](summaries/): summaries, features, cache re-runs.
+- [graph-spot-check/](graph-spot-check/): spot-check reports (Orchard, osCommerce) and YARP configs.
+- [optimization/](optimization/): ladder (c)-(f) runs and checks.
+- [evals/week3/](evals/week3/): 62-case results per model.

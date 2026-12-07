@@ -474,7 +474,7 @@
  "kind": "yarp-routes",
  "project": "eshop-legacy",
  "generated_at": "2026-12-07T07:24:35+00:00",
- "evidence_dir": "/Users/mainadmin/Desktop/Legacy code migration/workspaces/eshop-legacy/migration/eshop-mvc/evidence",
+ "evidence_dir": "workspaces/eshop-legacy/migration/eshop-mvc/evidence",
  "preview": true,
  "check": null
 }

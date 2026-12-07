@@ -7780,7 +7780,7 @@
  "kind": "yarp-routes",
  "project": "orchard",
  "generated_at": "2026-12-07T07:24:14+00:00",
- "evidence_dir": "/Users/mainadmin/Desktop/Legacy code migration/workspaces/orchard/migration/orchard/evidence",
+ "evidence_dir": "workspaces/orchard/migration/orchard/evidence",
  "preview": false,
  "check": {
   "image": "lma-yarp-check:1",
