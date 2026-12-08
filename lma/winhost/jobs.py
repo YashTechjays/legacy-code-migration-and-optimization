@@ -221,6 +221,7 @@ class ServedApp:
     build: NetfxBuild
     session: Session
     status: str = ""
+    machine: str = ""  # the VM's computer name, as the app prints it
 
 
 @contextmanager
@@ -232,20 +233,25 @@ def served_legacy_app(
     settings: dict[str, str],
     local_port: int,
     purpose: str = "serve",
+    site_port: int = SITE_PORT,
 ) -> Iterator[ServedApp]:
     """The legacy web project built and served under IIS on the VM, reachable on this
-    machine at 127.0.0.1:<local_port> for the duration of the block."""
+    machine at 127.0.0.1:<local_port> for the duration of the block.
+
+    site_port is the IIS port on the VM. ASP.NET builds absolute links from the server
+    port, not the Host header (measured 8 Dec: eShop picture links pointed at the IIS
+    port), so a caller that browses the app must use the same port on its side."""
     with host_session(host, purpose) as s:
         b = build(host, s, repo_root, solution)
         if not b.ok:
             raise HostError(f"the legacy solution did not build on the Windows host: {b.why}")
-        r = host.run(s, serve_job(project_dir, settings), name="serve")
+        r = host.run(s, serve_job(project_dir, settings, site_port), name="serve")
         out = host.pull(s, REMOTE_OUT, s.work / "out")
         status = _read(out / "serve.status").strip()
         if not r.ok:
             raise HostError(f"the legacy app did not serve under IIS (status {status or '?'})")
-        t = host.tunnel(s, SITE_PORT, local_port)
+        t = host.tunnel(s, site_port, local_port)
         try:
-            yield ServedApp(local_port, b, s, status)
+            yield ServedApp(local_port, b, s, status, _read(out / "serve.host").strip())
         finally:
             t.close()

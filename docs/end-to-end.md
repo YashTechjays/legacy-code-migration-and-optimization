@@ -177,7 +177,7 @@ controls and limits are in `evidence/<folder>/README.md`.
 | F2 Blazor (static SSR) | `evidence/f2-blazor/` | fixture 5/5, eShop 13/13 pages identical to the Razor-views build; dropped field / moved route fail; $0.70 |
 | Rector dry-run reviewer | `evidence/php-rector-tracing/` | osCommerce storefront 9,253 findings (397 of 702 files); PHP 5 fixture found, clean PHP 8 file 0 |
 | Runtime tracing (Xdebug) | same | demo dispatch settled (notify_by_email / _sms); osCommerce contact_us 202/530 static edges confirmed, 74 missing calls reported |
-| Windows host on GCP | `evidence/windows-host/` | built, fake-host and dry-run tested only: no VM created, $0 |
+| Windows host on GCP | `evidence/windows-host/` | run live 8 Dec: image baked, eShop MVC built and served under IIS, F2 rung 6 13/13 identical (`live-runs.md`) |
 
 ## Tests
 - `make verify`: ruff, mypy --strict, 589 unit tests (no Docker, no model).
@@ -195,10 +195,11 @@ controls and limits are in `evidence/<folder>/README.md`.
     forwarder / parity (fake host).
 
 ## What does not work yet (stated, not hidden)
-- **Windows host (built, not run):** the GCP project is not named yet, so no real VM has
-  run. Until then no recorded-traffic or UI parity for .NET Framework apps (rungs 3 and 6);
-  eShop only compiles; F2 is at most compiles / needs-review. No seeded SQL Server on the
-  host yet, so B2 recording of .NET Framework apps with a database stays gated.
+- **Windows host (run live 8 Dec, partly):** bake, MSBuild, IIS serve and F2 rung 6 ran on
+  eShop MVC (13/13 screens identical, `evidence/windows-host/live-runs.md`). Not run yet:
+  vstest on the host, Mode A rung 2 against a legacy baseline, recorded traffic (rung 3).
+  No seeded SQL Server on the host, so B2 recording of .NET Framework apps with a database
+  stays gated; eShop ran with its own mock-data switch.
 - **Gemini:** the key is on Google's free tier, which allows 0 requests to the pinned
   gemini-4-neon; billing must be enabled before any Gemini run. The rung 5 review also needs
   client approval. The spot-checks so far used Claude (same vendor).

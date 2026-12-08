@@ -331,6 +331,7 @@ for ($i = 0; $i -lt 30 -and $code -eq 0; $i++) {{
   catch {{ if ($_.Exception.Response) {{ $code = [int]$_.Exception.Response.StatusCode }} else {{ Start-Sleep 5 }} }}
 }}
 Set-Content "$out\\serve.status" $code
+Set-Content "$out\\serve.host" $env:COMPUTERNAME
 if ($code -ge 500 -or $code -eq 0) {{ exit 1 }}
 exit 0
 """

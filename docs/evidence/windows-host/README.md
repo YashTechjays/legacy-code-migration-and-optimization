@@ -1,9 +1,10 @@
 # Windows host for .NET Framework runs (D25), on GCP
 
-Status: **built and tested without a cloud. No VM has been created, and no money was
-spent.** The GCP project is not chosen yet. Every gcloud command was checked as a dry run
-or against a recording runner. The local parts were run for real in Docker: the loopback
-forwarder, and the Playwright parity through it.
+Status: **built, and run live on 8 Dec 2026** in the GCP project `lma-windows-host`:
+golden image baked, eShop legacy MVC built with MSBuild and served under IIS, and F2 rung 6
+compared 13/13 screens identical against it. Results, the bugs the live runs found, and the
+cost are in [`live-runs.md`](live-runs.md). The sections below describe the build and the
+earlier no-cloud tests; where they say "not verified", `live-runs.md` is the newer record.
 
 ## What was built
 
@@ -81,15 +82,10 @@ exit 0, and the output says so.
 
 ## Not done, not verified
 
-- **No live run.** These are unverified until the first real run:
-  - Windows boot time and bake time.
-  - The Google SSH agent creating the `lma` user from `ssh-keys` metadata. The GCP
-    Windows-SSH page documents `enable-windows-ssh` and the specialize command, but not
-    the user creation.
-  - MSBuild of eShop on Build Tools 2022, IIS serving it, and vstest discovery.
-  - The cost of a real run.
-- **Machine price** for e2-standard-4: not read (the pricing page needs JavaScript). The
-  operator enters it.
+- **Live runs so far** cover bake, build, IIS serve and F2 rung 6 (`live-runs.md`). Not run
+  live: vstest on the host, Mode A rung 2 against a legacy baseline, B2 recording.
+- **Machine price** for e2-standard-4: $0.134023/h, read from the Billing Catalog on 8 Dec
+  and set in `.env`. The Windows licence and disk are on top (`live-runs.md`).
 - **B2 with a database** (every eShop app uses SQL Server): still gated. It needs SQL
   Server on the host, seeded with the sandbox rows, and a SQL Server table diff.
 - **The VM can reach the internet** (needed for NuGet). The forwarder container uses the

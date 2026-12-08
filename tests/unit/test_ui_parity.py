@@ -134,3 +134,31 @@ def test_compare_all_counts_hidden_failures_and_detail() -> None:
     assert rung6_detail(rep).startswith("1/2 screens identical (incl. 1 hidden)")
     missing = compare_all([legacy], [])
     assert missing["passed"] == 0 and "no capture" in missing["cases"][0]["problems"][0]
+
+
+def test_volatile_values_do_not_hide_real_differences() -> None:
+    from lma.verification.ui_parity import mask_machine, norm_field, norm_text
+
+    assert norm_text("LMA, 12/8/2026 10:43:07 AM") == norm_text("LMA, 12/8/2026 9:01:59 PM")
+    assert norm_text("due 12/8/2026") != norm_text("due 12/9/2026")  # a plain date is kept
+    tok = {"tag": "input", "type": "hidden", "name": "__RequestVerificationToken"}
+    assert norm_field({**tok, "value": "abc"}) == norm_field({**tok, "value": "xyz"})
+    other = {"tag": "input", "type": "hidden", "name": "Id"}
+    assert norm_field({**other, "value": "1"}) != norm_field({**other, "value": "2"})
+    a = mask_machine({"text": ["LMA-BAKE-202612, hi"]}, ["LMA-BAKE-202612", "lma-render"])
+    b = mask_machine({"text": ["lma-render, hi"]}, ["LMA-BAKE-202612", "lma-render"])
+    assert a == b and mask_machine({"text": ["other-box, hi"]}, ["lma-render"]) != b
+    assert mask_machine({"t": "a b"}, ["", "ab"]) == {"t": "a b"}  # short / empty: no mask
+
+
+def test_generated_token_position_is_ignored_but_field_order_is_not() -> None:
+    from lma.verification.ui_parity import norm_form
+
+    tok = {"tag": "input", "type": "hidden", "name": "__RequestVerificationToken", "value": "x"}
+    a = {"tag": "input", "type": "text", "name": "Name"}
+    b = {"tag": "input", "type": "text", "name": "Price"}
+    assert norm_form({"fields": [tok, a, b]}) == norm_form(
+        {"fields": [a, b, {**tok, "value": "y"}]}
+    )
+    assert norm_form({"fields": [tok, a, b]}) != norm_form({"fields": [tok, b, a]})
+    assert norm_form({"fields": [tok, a, b]}) != norm_form({"fields": [a, b]})  # token missing

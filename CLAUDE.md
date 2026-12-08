@@ -97,9 +97,10 @@ Built:
   `lma winhost`, `--windows-host`); B1 ActionLink overload fix. Evidence:
   docs/evidence/{graph-overloads,modeb-https-login,freshness-policy,features-v2,
   evals/week3-repeats,f2-blazor,php-rector-tracing,windows-host,b1-view-overloads}.
-Not built / not run: Windows host live runs (built and dry-run tested; GCP project not named
-yet), seeded SQL Server on the host, Gemini live runs (key on the free tier, 0 quota for the
-pinned model; billing needed), Blazor interactivity (static SSR only), SQL Server sandbox on
+Windows host run live 8 Dec (project `lma-windows-host`: image baked, eShop MVC built + served
+under IIS, F2 rung 6 13/13; docs/evidence/windows-host/live-runs.md).
+Not built / not run: vstest and Mode A rung 2 on the Windows host, seeded SQL Server on the
+host, Gemini live runs (key on the free tier, 0 quota for the pinned model; billing needed), Blazor interactivity (static SSR only), SQL Server sandbox on
 this Mac, HTTPS stubs for .NET (B2), bcrypt / salted login seeding, CSRF tokens in login forms.
 
 ## Commands
@@ -372,7 +373,7 @@ run on two models).
 ## Decisions (D25, 6 Dec 2026)
 - Graph store: stay on Neo4j until the one-month deadline; revisit when hosted for several clients.
 - Windows host: cloud Windows Server VM (Windows containers, .NET Framework 4.8 SDK + IIS images),
-  per run, over SSH. Account: GCP (D28); which GCP project: still open, ask Yash. Never use the
+  per run, over SSH. Account: GCP (D28), project `lma-windows-host` (created 8 Dec). Never use the
   gcloud default project.
 - Second model: Gemini, reviewer only (fails or flags, never passes alone), only where the client
   approves; otherwise rung 5 = not run. Key goes in .env, added by Yash.
@@ -383,7 +384,7 @@ run on two models).
   reviewer only (D28).
 
 ## Open decisions (ask Yash, do not assume)
-- GCP project for the Windows VM; Gemini billing (free tier = 0 quota); per-client approval
+- Gemini billing (free tier = 0 quota); per-client approval
   for Gemini, for client data and for sending client code to the VM.
 
 ## Rules for Claude Code

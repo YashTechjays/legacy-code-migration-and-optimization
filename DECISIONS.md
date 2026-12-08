@@ -597,3 +597,17 @@ on main. Evidence per item in docs/evidence/<folder>/ (README + DECISION-NOTE).
 - Linking a WCF service reference to its `.svc` endpoint, and reading EDMX / `.config` files to settle
   "same physical table?".
 - A compact tool-result format for large repos (`find_db_usage('orders')` is 32k characters on osCommerce).
+
+### D28 addendum · 2026-12-08 · Windows host, first live runs
+- GCP project `lma-windows-host` (created for this, budget alert on it). Golden image baked;
+  eShop legacy MVC built with MSBuild and served under IIS; F2 rung 6 **13/13 screens
+  identical** against it. Details, bugs found and cost: docs/evidence/windows-host/live-runs.md.
+- **A build counts only with proof:** MSBuild exit 0, restore exit 0 and assemblies written by
+  the run. The first live "pass" was a stale exit code; MSBuild had not run.
+- **Build plan from the checkout, not from the model:** legacy projects with PackageReference
+  items get an MSBuild restore; SDK-style projects in a Framework solution are skipped and
+  reported.
+- **Rung 6 normalisation, narrow on purpose:** en-US timestamps, the two machines' own names,
+  and the anti-forgery token (presence only). For rung 6 IIS serves on the browser's port.
+- LocalDB is not in the image (SQL Server 2025 LocalDB fails to install there).
+- Not run yet: vstest on the host, Mode A rung 2 baseline, B2 recording (needs SQL Server).

@@ -27,7 +27,14 @@ SESSION_PARAMS = frozenset(
 LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost"})
 DEFAULT_SHOT_THRESHOLD = 0.01  # share of pixels that may differ (pixelmatch threshold 0.1)
 
-_TS = re.compile(r"\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?")
+_TS = re.compile(
+    r"\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?"
+    # .NET's default en-US DateTime.ToString(): 12/8/2026 10:43:07 AM
+    r"|\b\d{1,2}/\d{1,2}/\d{4} \d{1,2}:\d{2}(?::\d{2})?(?:\s?[AP]M)?"
+)
+# Hidden fields whose value is generated per response: compared by presence, not by value.
+GENERATED_FIELDS = frozenset({"__requestverificationtoken"})
+MACHINE = "<machine>"
 _HEX = re.compile(r"\b[0-9a-f]{32,}\b", re.I)
 _WS = re.compile(r"\s+")
 CHECKS = ("text", "forms", "links", "interactions", "screenshot")
@@ -36,6 +43,27 @@ CHECKS = ("text", "forms", "links", "interactions", "screenshot")
 def norm_text(s: str) -> str:
     s = s.replace("\xa0", " ")
     return _WS.sub(" ", _HEX.sub("<id>", _TS.sub("<ts>", s))).strip()
+
+
+def mask_machine(obj: Any, names: list[str]) -> Any:
+    """A copy of a capture with each side's own machine name replaced by one placeholder.
+    Only the exact names given (read from the two machines) are masked, nothing else."""
+    pats = [re.compile(re.escape(n), re.I) for n in names if len(n) >= 4]
+    if not pats:
+        return obj
+
+    def walk(o: Any) -> Any:
+        if isinstance(o, str):
+            for p in pats:
+                o = p.sub(MACHINE, o)
+            return o
+        if isinstance(o, list):
+            return [walk(x) for x in o]
+        if isinstance(o, dict):
+            return {k: walk(v) for k, v in o.items()}
+        return o
+
+    return walk(obj)
 
 
 def norm_lines(text: str | list[str]) -> list[str]:
@@ -72,7 +100,8 @@ def norm_field(f: dict[str, Any]) -> dict[str, Any] | None:
         "required": bool(f.get("required")),
     }
     if typ in ("hidden", "submit", "checkbox", "radio") and f.get("value") is not None:
-        out["value"] = norm_text(str(f["value"]))
+        generated = name.lower() in GENERATED_FIELDS
+        out["value"] = "<generated>" if generated else norm_text(str(f["value"]))
     if f.get("options") is not None:
         out["options"] = [
             (norm_text(str(o.get("value", ""))), norm_text(str(o.get("label", ""))))
@@ -83,6 +112,10 @@ def norm_field(f: dict[str, Any]) -> dict[str, Any] | None:
 
 def norm_form(f: dict[str, Any]) -> dict[str, Any]:
     fields = [x for x in (norm_field(fl) for fl in f.get("fields", [])) if x is not None]
+    # a generated token is compared by presence only: MVC 5 renders it where the view
+    # calls AntiForgeryToken(), ASP.NET Core at the end of the form (measured on eShop).
+    # Every other field keeps its position.
+    fields.sort(key=lambda x: x["name"].lower() not in GENERATED_FIELDS)
     return {
         "name": f.get("name") or "",
         "action": norm_url(f.get("action")),

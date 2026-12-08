@@ -1,0 +1,5 @@
+﻿C:\lma\src\eShopLegacy.Utilities\bin\Release\eShopLegacy.Utilities.dll
+C:\lma\src\eShopLegacy.Utilities\obj\Release\eShopLegacy.Utilities.dll
+C:\lma\src\src\eShopLegacyMVC\bin\eShopLegacy.Utilities.dll
+C:\lma\src\src\eShopLegacyMVC\bin\eShopLegacyMVC.dll
+C:\lma\src\src\eShopLegacyMVC\obj\Release\eShopLegacyMVC.dll

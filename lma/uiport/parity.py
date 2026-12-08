@@ -21,8 +21,8 @@ from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
 from lma.modeb.stack import docker
-from lma.uiport.render import PORT, RenderResult
-from lma.verification.ui_parity import compare_all, rung6_detail
+from lma.uiport.render import HOSTNAME, PORT, RenderResult
+from lma.verification.ui_parity import compare_all, mask_machine, rung6_detail
 from lma.winhost.base import HostError, WindowsHost
 from lma.winhost.forward import start_forwarder
 from lma.winhost.jobs import served_legacy_app
@@ -73,6 +73,7 @@ class LegacyUi:
     browse: Browse = default_browse
     forwarder: Callable[[int, int], str] = start_forwarder
     remove: Callable[[str], None] = remove_container
+    machine: str = ""  # the VM's computer name, known after capture()
 
     def capture(self, cases: list[dict[str, Any]], work: Path) -> list[dict[str, Any]]:
         with served_legacy_app(
@@ -83,7 +84,9 @@ class LegacyUi:
             self.settings,
             self.tunnel_port,
             purpose="f2-rung6",
+            site_port=PORT,  # IIS on the port the browser uses: absolute links stay valid
         ) as app:
+            self.machine = app.machine
             fwd = self.forwarder(PORT, app.local_port)
             try:
                 return self.browse(fwd, work, f"http://127.0.0.1:{PORT}", cases, None)
@@ -117,7 +120,10 @@ def run_rung6(
     if not new:
         return {"ran": False, "reason": "the migrated app was not captured: "
                 + "; ".join(r.failures()[:2])}  # fmt: skip
-    rep = compare_all(old, new)
+    # a page that prints its machine name differs by construction; mask those two names only
+    names = [legacy.machine, HOSTNAME]
+    rep = compare_all(mask_machine(old, names), mask_machine(new, names))
     return {"ran": True, "ok": rep["total"] > 0 and rep["passed"] == rep["total"],
             "detail": rung6_detail(rep) + f"; legacy on the Windows host ({legacy.host.label})",
-            "report": rep, "cases": cases}  # fmt: skip
+            "report": rep, "cases": rep["cases"], "pages": cases,
+            "masked_machine_names": [n for n in names if n]}  # fmt: skip
