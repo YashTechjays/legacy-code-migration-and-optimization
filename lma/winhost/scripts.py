@@ -15,6 +15,8 @@ import re
 READY = "LMA-READY"
 BAKE_DONE = "LMA-BAKE-DONE"
 BAKE_FAILED = "LMA-BAKE-FAILED"
+# what the GCE Windows agent prints on the serial port when the startup script has ended
+SCRIPT_ENDED = "Finished running startup script"
 SITE_PORT = 8080  # IIS site on the VM, bound to 127.0.0.1 only (reached through SSH -L)
 SSH_USER = "lma"
 
@@ -24,7 +26,6 @@ URLS = {
     "nuget": "https://dist.nuget.org/win-x86-commandline/latest/nuget.exe",
     "urlrewrite": "https://download.microsoft.com/download/1/2/8/"
     "128E2E22-C1B9-44A4-BE2A-5859ED1D4592/rewrite_amd64_en-US.msi",
-    "sqlexpress": "https://go.microsoft.com/fwlink/p/?linkid=2216019",  # SSEI bootstrapper
 }
 # Build Tools 2022 workloads / components: MSBuild for web projects, .NET Framework 4.8 SDK
 # and targeting packs 4.6.2-4.8.1, the test platform (vstest.console).
@@ -81,14 +82,16 @@ def install_tools() -> str:
         f"  Install-RefAssemblies {ps_quote(v)} {ps_quote(n)}" for v, n in REF_ASSEMBLIES.items()
     )
     return f"""
-function Step($m) {{ Write-Host "LMA-STEP: $m" }}
+function Step($m) {{ $global:LmaStep = $m; Write-Host "LMA-STEP: $m" }}
 function Get-File($url, $dest) {{
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
   Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing
 }}
 function Run-Installer($exe, $argList) {{
   $p = Start-Process -FilePath $exe -ArgumentList $argList -Wait -PassThru
-  if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) {{ throw "$exe exited $($p.ExitCode)" }}
+  if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) {{
+    throw "step $($global:LmaStep): $exe exited $($p.ExitCode)"
+  }}
 }}
 function Install-RefAssemblies($ver, $pkg) {{
   $dest = "${{env:ProgramFiles(x86)}}\\Reference Assemblies\\Microsoft\\Framework\\.NETFramework\\$ver"
@@ -120,15 +123,15 @@ Step 'reference-assemblies'
 Step 'urlrewrite'
 Get-File {ps_quote(URLS["urlrewrite"])} C:\\lma\\tools\\rewrite.msi
 Run-Installer msiexec.exe '/i C:\\lma\\tools\\rewrite.msi /qn /norestart'
-Step 'localdb'
-Get-File {ps_quote(URLS["sqlexpress"])} C:\\lma\\tools\\sql-ssei.exe
-Run-Installer C:\\lma\\tools\\sql-ssei.exe '/ACTION=Download /MEDIAPATH=C:\\lma\\tools\\sql /MEDIATYPE=LocalDB /QUIET'
-Run-Installer msiexec.exe '/i C:\\lma\\tools\\sql\\SqlLocalDB.msi /qn IACCEPTSQLLOCALDBLICENSETERMS=YES'
+# LocalDB is not baked in: the current download is SQL Server 2025 LocalDB, whose MSI fails
+# during the bake (error 1920, the SQLWriter service does not start), and nothing that runs
+# today needs it (no seeded SQL Server yet). Measured 8 Dec, see docs/evidence/windows-host.
+$lmaLocalDb = 'not installed'
 Step 'manifest'
 $msb = & "${{env:ProgramFiles(x86)}}\\Microsoft Visual Studio\\Installer\\vswhere.exe" -latest -products * `
   -requires Microsoft.Component.MSBuild -find MSBuild\\**\\Bin\\MSBuild.exe | Select-Object -First 1
 @{{ msbuild = (& $msb -version -nologo | Select-Object -Last 1); built = (Get-Date -Format o);
-   nuget = (Get-Item C:\\lma\\tools\\nuget.exe).VersionInfo.FileVersion }} |
+   nuget = (Get-Item C:\\lma\\tools\\nuget.exe).VersionInfo.FileVersion; localdb = $lmaLocalDb }} |
   ConvertTo-Json | Set-Content C:\\lma\\golden.json
 """
 

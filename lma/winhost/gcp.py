@@ -25,11 +25,19 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from lma.winhost.base import CleanupReport, HostError, RemoteResult, Session
+from lma.winhost.base import CleanupReport, HostError, RemoteResult, Session, sigterm_raises
 from lma.winhost.config import WinHostConfig
 from lma.winhost.cost import estimate
 from lma.winhost.runner import Background, Completed, Runner, show
-from lma.winhost.scripts import BAKE_DONE, BAKE_FAILED, READY, SSH_USER, bake_script, startup_script
+from lma.winhost.scripts import (
+    BAKE_DONE,
+    BAKE_FAILED,
+    READY,
+    SCRIPT_ENDED,
+    SSH_USER,
+    bake_script,
+    startup_script,
+)
 
 IP_SERVICE = "https://checkip.amazonaws.com"
 SSH_SPECIALIZE = "googet -noconfirm=true install google-compute-engine-ssh"  # GCP Windows SSH doc
@@ -353,6 +361,10 @@ class GcpHost:
         s.work.mkdir(parents=True, exist_ok=True)
         family = self.cfg.golden_family or GOLDEN_PREFIX
         image = f"{family}-{s.run_id}"
+        with sigterm_raises():
+            return self._bake(s, family, image)
+
+    def _bake(self, s: Session, family: str, image: str) -> str:
         try:
             f_bake = s.work / "bake.ps1"
             f_bake.write_text(bake_script(), encoding="utf-8")
@@ -366,7 +378,8 @@ class GcpHost:
             self._run(s, self.create_cmd(
                 s, {"windows-startup-script-ps1": f_bake, "sysprep-specialize-script-cmd": f_spec},
                 golden=False, minutes=max(self.cfg.max_minutes, 240)), timeout=900)  # fmt: skip
-            self._wait_serial(s, BAKE_DONE, fail=BAKE_FAILED, timeout=self.bake_timeout_s)
+            self._wait_serial(s, BAKE_DONE, fail=BAKE_FAILED, timeout=self.bake_timeout_s,
+                              ended=SCRIPT_ENDED)  # fmt: skip
             self._wait_status(s, "TERMINATED", timeout=1800)
             self._run(s, self.gcloud(
                 "compute", "images", "create", image, f"--source-disk={s.vm}",
@@ -404,7 +417,12 @@ class GcpHost:
             files[k] = p
         return files
 
-    def _wait_serial(self, s: Session, marker: str, *, fail: str, timeout: int) -> None:
+    def _wait_serial(
+        self, s: Session, marker: str, *, fail: str, timeout: int, ended: str | None = None
+    ) -> None:
+        """Until `marker` is on the serial port. `fail` raises at once; so does `ended` (the
+        agent's "startup script finished" line) when it shows up without the marker, so a
+        script that stops silently does not hold the VM until the timeout."""
         deadline = time.monotonic() + timeout
         while True:
             out = self._run(s, self.gcloud("compute", "instances", "get-serial-port-output",
@@ -414,6 +432,11 @@ class GcpHost:
                 raise HostError(f"the VM reported a failure: {line[-300:]}")
             if marker in out.stdout:
                 return
+            if ended and ended in out.stdout:
+                steps = [ln.split("LMA-STEP:")[-1].strip() for ln in out.stdout.splitlines()
+                         if "LMA-STEP:" in ln]  # fmt: skip
+                last = steps[-1] if steps else "none"
+                raise HostError(f"the startup script ended without {marker} (last step: {last})")
             if time.monotonic() > deadline:
                 raise HostError(f"no {marker} on the serial port after {timeout}s")
             self.sleep(20.0)

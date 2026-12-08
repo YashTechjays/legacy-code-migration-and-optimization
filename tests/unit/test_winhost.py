@@ -6,6 +6,8 @@ FakeHost."""
 from __future__ import annotations
 
 import json
+import os
+import signal
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -283,6 +285,42 @@ def test_failed_bake_deletes_builder_and_makes_no_image(tmp_path: Path) -> None:
     cmds = gcloud_cmds(h)
     assert not any(c[1:4] == ["compute", "images", "create"] for c in cmds)
     assert any(c[1:4] == ["compute", "instances", "delete"] for c in cmds)
+
+
+def test_bake_whose_script_ends_silently_fails_fast_and_deletes_builder(tmp_path: Path) -> None:
+    """Measured 8 Dec: the startup script ended after a step with neither marker; the bake
+    then waited for the timeout with the builder running. Now the agent's "finished" line
+    without BAKE_DONE ends the wait at once and names the last step."""
+
+    def silent(a: list[str]) -> Completed | None:
+        if "get-serial-port-output" in a:
+            return Completed(a, 0, "LMA-STEP: localdb\n[INFO]: Finished running startup scripts.\n")
+        return None
+
+    h = host(tmp_path, silent)
+    with pytest.raises(HostError, match=r"ended without LMA-BAKE-DONE \(last step: localdb\)"):
+        h.bake_image()
+    cmds = gcloud_cmds(h)
+    assert sum("get-serial-port-output" in c for c in cmds) == 1  # no waiting
+    assert not any(c[1:4] == ["compute", "images", "create"] for c in cmds)
+    assert any(c[1:4] == ["compute", "instances", "delete"] for c in cmds)
+
+
+def test_sigterm_during_bake_deletes_builder(tmp_path: Path) -> None:
+    """Measured 8 Dec: SIGTERM killed a bake without teardown (the VM was left running)."""
+
+    def term(a: list[str]) -> Completed | None:
+        if "get-serial-port-output" in a:
+            os.kill(os.getpid(), signal.SIGTERM)
+        return None
+
+    h = host(tmp_path, term)
+    with pytest.raises(SystemExit, match="terminated"):
+        h.bake_image()
+    cmds = gcloud_cmds(h)
+    assert any(c[1:4] == ["compute", "instances", "delete"] for c in cmds)
+    assert any(c[1:4] == ["compute", "firewall-rules", "delete"] for c in cmds)
+    assert signal.getsignal(signal.SIGTERM) is signal.SIG_DFL  # handler restored
 
 
 # ------------------------------------------------------------------ cost

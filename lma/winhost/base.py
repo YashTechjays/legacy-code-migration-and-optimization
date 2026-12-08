@@ -106,8 +106,9 @@ class WindowsHost(Protocol):
 
 
 @contextmanager
-def host_session(host: WindowsHost, purpose: str) -> Iterator[Session]:
-    """A VM for the duration of the block, deleted afterwards whatever happens."""
+def sigterm_raises() -> Iterator[None]:
+    """SIGTERM becomes SystemExit inside the block, so `finally` teardown runs (a plain
+    SIGTERM would kill the process and leave the VM to the server-side deadline)."""
     previous: Any = None
     installed = False
 
@@ -117,23 +118,30 @@ def host_session(host: WindowsHost, purpose: str) -> Iterator[Session]:
     try:
         previous = signal.signal(signal.SIGTERM, _term)
         installed = True
-    except ValueError:  # not the main thread: the finally below still runs
+    except ValueError:  # not the main thread: the caller's finally still runs
         pass
-    s: Session | None = None
-    failed = False
     try:
-        s = host.up(purpose)
-        yield s
-    except BaseException:
-        failed = True
-        raise
+        yield
     finally:
+        if installed:
+            signal.signal(signal.SIGTERM, previous)
+
+
+@contextmanager
+def host_session(host: WindowsHost, purpose: str) -> Iterator[Session]:
+    """A VM for the duration of the block, deleted afterwards whatever happens."""
+    with sigterm_raises():
+        s: Session | None = None
+        failed = False
         try:
+            s = host.up(purpose)
+            yield s
+        except BaseException:
+            failed = True
+            raise
+        finally:
             problems = host.down(s) if s is not None else []
             if s is not None:
                 s.log.append({"event": "down", "problems": problems})
             if problems and not failed:  # never hide the original error
                 raise HostError("teardown incomplete: " + "; ".join(problems))
-        finally:
-            if installed:
-                signal.signal(signal.SIGTERM, previous)
