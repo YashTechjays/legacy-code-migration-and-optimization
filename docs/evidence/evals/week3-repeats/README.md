@@ -137,7 +137,44 @@ Sonnet 24/38) sit inside today's spread.
   with known mean, per-pass min/max, pass^k, pass@k, flaky list, precision, cost), and
   the same seed gives the same bootstrap interval.
 
-## Gemini readiness (not run live)
+## Gemini live run (8 Dec 2026)
+
+The key in `.env` is now on a paid tier (a test call to `gemini-4-neon` returned HTTP 200).
+Command: `make eval-gemini REPEATS=1 MAX_COST=10 ARGS="--same-cases
+docs/evidence/evals/week3/opus-5-5-part2-subset.json --same-cases
+docs/evidence/evals/week3/opus-5-5-part1-cost-probe.json"`. Result file:
+`gemini-4-neon-1x25-of-38.json` (smoke: `smoke-gemini-4-neon-1x2.json`).
+
+The $10 cap stopped the run after 25 of the 38 cases (15 demo, 10 osCommerce). The 13 cases
+not run: osc-loyalty, osc-injection, all 8 eShop cases, all 3 Orchard cases. So there is no
+Gemini number for the .NET targets.
+
+On the same 25 cases, one run each (Opus numbers from the D27 files named above):
+
+| | Gemini 4 Neon (generic worker) | Opus 5.5 (Claude SDK worker) |
+|---|---|---|
+| passed | 24 / 25 | 22 / 25 |
+| failed | osc-orders | demo-payments-endpoint, osc-orders, osc-shipping-quote |
+| cost | $10.05 (charged to the key, from our price table) | $6.28 (API-equivalent, not charged) |
+| tokens | 11,892,925 | 1,957,510 |
+| median seconds per case | 57.0 | 18.0 |
+
+Gemini's own figures for the 25: citation precision 177 / 222 = 0.797, link recall 14 / 14,
+no-agent baseline 4 / 25.
+
+Limits: k = 1, 25 cases, so 24 vs 22 is not a measured difference between the models. The
+two runs also use different workers (LangGraph ReAct vs Claude Agent SDK), so cost, tokens
+and time compare the worker + model pair, not the models alone. The 10 osCommerce cases cost
+$9.05 of the $10.05; why the generic worker uses about 6 times the tokens there was not
+investigated. The cost is our price table ($3 / $15 per 1M tokens) times reported tokens,
+not a Google bill.
+
+A first attempt crashed on an HTTP 503 from Google after 7 cases (all passed, $0.48) and
+lost those results. Fixed: the generic worker's client retries 6 times (was 2), and
+`lma eval` writes the finished cases when a run dies (`stopped` says why). Total Gemini
+spend today by our counter: $0.75 smoke + $0.48 + $10.05 = $11.28.
+
+## Gemini readiness (written before the live run)
 
 - Path: `lma eval ... --worker generic --model gemini` (or `make eval-gemini`). The
   route (`lma/gateway/routes.py`) sends it to Google's OpenAI-compatible endpoint with
@@ -180,6 +217,6 @@ Sonnet 24/38) sit inside today's spread.
   which they are not (pass^k < mean shows they are correlated).
 - No paired test of Opus minus Sonnet was run; the claim above rests on the two
   intervals.
-- Gemini: code and mocked tests only. The `.env` in the main checkout now holds a
+- Gemini (written before the live run above): code and mocked tests only. The `.env` in the main checkout now holds a
   non-empty `GEMINI_API_KEY` value; per the brief it was not used and no live Gemini call
   was made, so the real endpoint, the pinned id and the price are not verified by a run.

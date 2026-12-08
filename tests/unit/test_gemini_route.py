@@ -207,3 +207,12 @@ def test_unknown_model_costs_zero_with_a_warning() -> None:
                                                  "total_tokens": 15})], res, "mystery")  # fmt: skip
     assert res.cost_usd == 0.0 and res.text == "hi" and res.input_tokens == 10
     assert logs[0]["event"] == "no_price" and logs[0]["model"] == "mystery"
+
+
+def test_provider_errors_are_retried_and_reported_by_their_root(gemini_key: None) -> None:
+    from lma.agents.workers.generic import MODEL_RETRIES
+    from lma.cli import _root_error
+
+    assert build_chat_model(routes.resolve_route("gemini")).max_retries == MODEL_RETRIES > 2  # type: ignore[attr-defined]
+    nested = ExceptionGroup("tg", [ExceptionGroup("tg", [RuntimeError("Error code: 503\nbody")])])
+    assert _root_error(nested) == "RuntimeError: Error code: 503"

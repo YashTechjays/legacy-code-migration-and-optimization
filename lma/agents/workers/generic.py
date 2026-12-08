@@ -39,6 +39,9 @@ SERVER = "lma"
 log = get_logger(__name__)
 
 
+MODEL_RETRIES = 6
+
+
 def build_chat_model(route: ModelRoute, **client: Any) -> BaseChatModel:
     """LangChain chat model for a gateway route (the only place provider classes appear).
     `client` goes to the OpenAI-style class (tests pass a mocked `http_async_client`)."""
@@ -54,6 +57,8 @@ def build_chat_model(route: ModelRoute, **client: Any) -> BaseChatModel:
         from lma.agents.workers.gemini_compat import GeminiChatOpenAI
 
         cls = GeminiChatOpenAI  # keeps thought signatures on tool calls
+    # the provider's 429 / 5xx are retried with backoff by the client (default is only 2 tries)
+    client.setdefault("max_retries", MODEL_RETRIES)
     return cls(model=route.model, api_key=key, base_url=route.base_url, timeout=120, **client)  # type: ignore[arg-type]
 
 

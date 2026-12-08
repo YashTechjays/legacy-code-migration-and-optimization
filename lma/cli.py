@@ -579,6 +579,13 @@ def _run_eval_cases(
         asyncio.run(run_session(s, project, qs, trace, tagged, on_outcome=on_outcome))
 
 
+def _root_error(e: BaseException) -> str:
+    """Innermost error of nested exception groups, as `Type: message` (first line)."""
+    while isinstance(e, BaseExceptionGroup) and e.exceptions:
+        e = e.exceptions[0]
+    return f"{type(e).__name__}: {str(e).splitlines()[0] if str(e) else ''}"[:300]
+
+
 @app.command("eval")
 def eval_golden(
     cases_file: Annotated[
@@ -669,6 +676,13 @@ def eval_golden(
     except (GatewayError, ServiceUnavailable, OperationalError) as e:
         console.print(f"[red]{type(e).__name__}: {escape(str(e))}; run `make up` / `lma doctor`[/]")
         raise typer.Exit(2) from e
+    except Exception as e:
+        # e.g. the provider answers 503 after the retries: the finished cases are paid for,
+        # so they are written out; the case that failed is not scored and its cost is unknown
+        if not rows:
+            raise
+        stopped = f"error after {len(rows)} cases: {_root_error(e)}"
+        console.print(f"[red]stopped: {escape(stopped)}; writing partial results[/]")
     wall = round(time.monotonic() - t0, 1)
 
     def _summary(key: str) -> dict[str, Any]:

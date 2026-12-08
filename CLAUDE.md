@@ -99,8 +99,10 @@ Built:
   evals/week3-repeats,f2-blazor,php-rector-tracing,windows-host,b1-view-overloads}.
 Windows host run live 8 Dec (project `lma-windows-host`: image baked, eShop MVC built + served
 under IIS, F2 rung 6 13/13; docs/evidence/windows-host/live-runs.md).
+Gemini eval run live 8 Dec (paid-tier key): 24/25 on the cases the $10 cap allowed, 13 of 38 not run
+(all eShop + Orchard); docs/evidence/evals/week3-repeats/README.md.
 Not built / not run: vstest and Mode A rung 2 on the Windows host, seeded SQL Server on the
-host, Gemini live runs (key on the free tier, 0 quota for the pinned model; billing needed), Blazor interactivity (static SSR only), SQL Server sandbox on
+host, Blazor interactivity (static SSR only), SQL Server sandbox on
 this Mac, HTTPS stubs for .NET (B2), bcrypt / salted login seeding, CSRF tokens in login forms.
 
 ## Commands
@@ -384,7 +386,7 @@ run on two models).
   reviewer only (D28).
 
 ## Open decisions (ask Yash, do not assume)
-- Gemini billing (free tier = 0 quota); per-client approval
+- Per-client approval
   for Gemini, for client data and for sending client code to the VM.
 
 ## Rules for Claude Code

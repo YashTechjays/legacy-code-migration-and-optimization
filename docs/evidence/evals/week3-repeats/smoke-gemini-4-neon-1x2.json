@@ -1,0 +1,572 @@
+{
+ "cases_file": "lma/evals/week3.yaml",
+ "model": "gemini",
+ "models": [
+  "generic:gemini:gemini-4-neon"
+ ],
+ "selected": 2,
+ "repeats": 1,
+ "stopped": null,
+ "trace": "runs/20261208T141633733229Z.jsonl",
+ "seconds": 145.9,
+ "agent": {
+  "passed": 2,
+  "total": 2,
+  "rate": 1.0
+ },
+ "baseline": {
+  "passed": 1,
+  "total": 2,
+  "rate": 0.5
+ },
+ "by_tag": {
+  "real": {
+   "agent": 1,
+   "baseline": 0,
+   "total": 1
+  },
+  "trace": {
+   "agent": 2,
+   "baseline": 1,
+   "total": 2
+  }
+ },
+ "metrics": {
+  "overall": {
+   "agent": {
+    "cases": 2,
+    "passed": 2,
+    "accuracy": 1.0,
+    "citation_precision": {
+     "hit": 4,
+     "total": 6,
+     "rate": 0.667
+    },
+    "link_recall": {
+     "hit": 0,
+     "total": 0,
+     "rate": null
+    },
+    "cost_usd": 0.7535,
+    "cost_usd_per_case": 0.3767,
+    "latency_s": {
+     "mean": 72.5,
+     "median": 72.5,
+     "max": 109.3
+    },
+    "tokens": 968445
+   },
+   "baseline": {
+    "cases": 2,
+    "passed": 1,
+    "accuracy": 0.5,
+    "citation_precision": {
+     "hit": 4,
+     "total": 214,
+     "rate": 0.019
+    },
+    "link_recall": {
+     "hit": 0,
+     "total": 0,
+     "rate": null
+    }
+   }
+  },
+  "by_tag": {
+   "real": {
+    "agent": {
+     "cases": 1,
+     "passed": 1,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 2,
+      "total": 4,
+      "rate": 0.5
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "cost_usd": 0.6856,
+     "cost_usd_per_case": 0.6856,
+     "latency_s": {
+      "mean": 109.3,
+      "median": 109.3,
+      "max": 109.3
+     },
+     "tokens": 936546
+    },
+    "baseline": {
+     "cases": 1,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 1,
+      "total": 205,
+      "rate": 0.005
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     }
+    }
+   },
+   "trace": {
+    "agent": {
+     "cases": 2,
+     "passed": 2,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 4,
+      "total": 6,
+      "rate": 0.667
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "cost_usd": 0.7535,
+     "cost_usd_per_case": 0.3767,
+     "latency_s": {
+      "mean": 72.5,
+      "median": 72.5,
+      "max": 109.3
+     },
+     "tokens": 968445
+    },
+    "baseline": {
+     "cases": 2,
+     "passed": 1,
+     "accuracy": 0.5,
+     "citation_precision": {
+      "hit": 4,
+      "total": 214,
+      "rate": 0.019
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     }
+    }
+   }
+  },
+  "by_project": {
+   "demo": {
+    "agent": {
+     "cases": 1,
+     "passed": 1,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 2,
+      "total": 2,
+      "rate": 1.0
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "cost_usd": 0.0679,
+     "cost_usd_per_case": 0.0679,
+     "latency_s": {
+      "mean": 35.8,
+      "median": 35.8,
+      "max": 35.8
+     },
+     "tokens": 31899
+    },
+    "baseline": {
+     "cases": 1,
+     "passed": 1,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 3,
+      "total": 9,
+      "rate": 0.333
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     }
+    }
+   },
+   "oscommerce": {
+    "agent": {
+     "cases": 1,
+     "passed": 1,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 2,
+      "total": 4,
+      "rate": 0.5
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "cost_usd": 0.6856,
+     "cost_usd_per_case": 0.6856,
+     "latency_s": {
+      "mean": 109.3,
+      "median": 109.3,
+      "max": 109.3
+     },
+     "tokens": 936546
+    },
+    "baseline": {
+     "cases": 1,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 1,
+      "total": 205,
+      "rate": 0.005
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     }
+    }
+   }
+  }
+ },
+ "cases": [
+  {
+   "id": "demo-billing-db",
+   "repeat": 1,
+   "project": "demo",
+   "tags": [
+    "trace"
+   ],
+   "question": "In billing-api, which function opens the database connection, and which functions use it?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": true,
+   "baseline_failures": [],
+   "attempts": 1,
+   "citations": {
+    "total": 10,
+    "valid": 10,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v7"
+   },
+   "seconds": 35.8,
+   "tokens": 31899,
+   "tool_calls": 7,
+   "cost_usd": 0.0679,
+   "cost_usd_api_equivalent": 0.0679,
+   "models": [
+    "generic:gemini:gemini-4-neon"
+   ],
+   "answer": "In `billing-api`, `billing_db` opens the database connection [billing-api/inc/db.php:L2-L8] and `create_invoice` is the only function that calls it directly [billing-api/api/invoice.php:L5-L5]\n\nbilling-api:\n- `billing_db` opens a `PDO` connection to `mysql:host=localhost;dbname=shop` as user `billing` using `getenv('BILLING_DB_PASS')` [billing-api/inc/db.php:L5-L5], storing it in a static `$pdo` variable within the function [billing-api/inc/db.php:L3-L3] [billing-api/inc/db.php:L2-L8]\n- `create_invoice` directly calls `billing_db()` [billing-api/api/invoice.php:L5-L5] and uses the connection to read `orders` [billing-api/api/invoice.php:L6-L6] and write `invoices` [billing-api/api/invoice.php:L9-L9]\n- `api/invoice.php#main` includes `inc/db.php` [billing-api/api/invoice.php:L2-L2] and indirectly uses the connection by calling `create_invoice` [billing-api/api/invoice.php:L15-L15]\n\nUnknown / unresolved: none in `billing-api`.",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 2,
+     "total": 2,
+     "off_list": []
+    },
+    "links": null
+   },
+   "baseline": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 3,
+     "total": 9,
+     "off_list": [
+      "reports/cron/daily_revenue.php",
+      "reports/crontab",
+      "reports/web/monthly_revenue.php",
+      "shop-web/checkout.php",
+      "shop-web/lib/billing.php",
+      "shop-web/lib/notify.php"
+     ]
+    },
+    "links": null
+   }
+  },
+  {
+   "id": "osc-remove-order",
+   "repeat": 1,
+   "project": "oscommerce",
+   "tags": [
+    "real",
+    "trace"
+   ],
+   "question": "What does tep_remove_order() in the admin delete or update?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "missing fact /\\borders\\b/",
+    "missing fact /orders_products\\b/",
+    "missing fact /orders_products_attributes/",
+    "missing fact /orders_status_history/",
+    "missing fact /orders_total/",
+    "missing fact /restock|products_quantity/"
+   ],
+   "attempts": 1,
+   "citations": {
+    "total": 23,
+    "valid": 23,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v7"
+   },
+   "seconds": 109.3,
+   "tokens": 936546,
+   "tool_calls": 27,
+   "cost_usd": 0.6856,
+   "cost_usd_api_equivalent": 0.6856,
+   "models": [
+    "generic:gemini:gemini-4-neon"
+   ],
+   "answer": "`tep_remove_order($order_id, $restock = false)` writes to six database tables (`products`, `orders`, `orders_products`, `orders_products_attributes`, `orders_status_history`, and `orders_total`) and reads from `orders_products` [admin/includes/functions/general.php:L1006-L1019].\n\nadmin:\n- `orders.php` calls `tep_remove_order($oID, $HTTP_POST_VARS['restock'])` in the `deleteconfirm` handler, where the UI provides a `restock` checkbox labeled `Restock product quantity` [admin/orders.php:L70-L70] [admin/orders.php:L73-L73] [admin/orders.php:L380-L380] [admin/includes/languages/english/orders.php:L60-L60].\n- Under `if ($restock == 'on')`, `tep_remove_order()` queries `orders_products`, iterates with `tep_db_fetch_array`, and writes to `products` [admin/includes/functions/general.php:L1007-L1007] [admin/includes/functions/general.php:L1008-L1008] [admin/includes/functions/general.php:L1009-L1009] [admin/includes/functions/general.php:L1010-L1010].\n- It then writes to `orders` [admin/includes/functions/general.php:L1014-L1014], `orders_products` [admin/includes/functions/general.php:L1015-L1015], `orders_products_attributes` [admin/includes/functions/general.php:L1016-L1016], `orders_status_history` [admin/includes/functions/general.php:L1017-L1017], and `orders_total` [admin/includes/functions/general.php:L1018-L1018].\n\nstorefront:\n- All six tables written by `tep_remove_order()` are shared with `storefront`, which reads and writes them during checkout (e.g., `orders`, `orders_total`, `orders_status_history`, `products`, `orders_products`, `orders_products_attributes`) [storefront/checkout_process.php:L122-L122] [storefront/checkout_process.php:L131-L131] [storefront/checkout_process.php:L140-L140] [storefront/checkout_process.php:L174-L174] [storefront/checkout_process.php:L192-L192] [storefront/checkout_process.php:L225-L225].\n- `orders_products_download` is read and written only in `storefront` (e.g., during checkout) and has no `WRITES` edge from `tep_remove_order()` in `admin` [storefront/checkout_process.php:L233-L233] [admin/includes/functions/general.php:L1006-L1019].\n\nUnknown / unresolved: `tep_remove_order()` has no UNRESOLVED graph edges, but the exact SQL verb (`DELETE` vs. `UPDATE`) and columns/conditions on lines 1010 and 1014\u20131018 are unknown from the tools because the graph records all table mutations generically as `WRITES` and `search_code` caps source matches at 25 (filled by `storefront` matches for those common table tokens) [admin/includes/functions/general.php:L1006-L1019].",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 2,
+     "total": 4,
+     "off_list": [
+      "admin/includes/languages/english/orders.php",
+      "storefront/checkout_process.php"
+     ]
+    },
+    "links": null
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "missing fact /\\borders\\b/",
+     "missing fact /orders_products\\b/",
+     "missing fact /orders_products_attributes/",
+     "missing fact /orders_status_history/",
+     "missing fact /orders_total/",
+     "missing fact /restock|products_quantity/"
+    ],
+    "precision": {
+     "hit": 1,
+     "total": 205,
+     "off_list": [
+      "admin/action_recorder.php",
+      "admin/administrators.php",
+      "admin/backup.php",
+      "admin/banner_manager.php",
+      "admin/banner_statistics.php",
+      "admin/cache.php",
+      "admin/categories.php",
+      "admin/configuration.php",
+      "admin/countries.php",
+      "admin/currencies.php",
+      "admin/customers.php",
+      "admin/database_tables.php",
+      "admin/ext/modules/payment/moneybookers/activation.php",
+      "admin/ext/modules/payment/sofortueberweisung/install.php",
+      "admin/geo_zones.php",
+      "admin/includes/application_top.php",
+      "admin/includes/classes/currencies.php",
+      "admin/includes/classes/payment_module_info.php",
+      "admin/includes/classes/shopping_cart.php",
+      "admin/includes/functions/html_graphs.php",
+      "admin/includes/graphs/banner_daily.php",
+      "admin/includes/graphs/banner_infobox.php",
+      "admin/includes/graphs/banner_monthly.php",
+      "admin/includes/graphs/banner_yearly.php",
+      "admin/includes/modules/dashboard/d_admin_logins.php",
+      "admin/includes/modules/dashboard/d_customers.php",
+      "admin/includes/modules/dashboard/d_latest_addons.php",
+      "admin/includes/modules/dashboard/d_latest_news.php",
+      "admin/includes/modules/dashboard/d_orders.php",
+      "admin/includes/modules/dashboard/d_partner_news.php",
+      "admin/includes/modules/dashboard/d_reviews.php",
+      "admin/includes/modules/dashboard/d_security_checks.php",
+      "admin/includes/modules/dashboard/d_total_customers.php",
+      "admin/includes/modules/dashboard/d_total_revenue.php",
+      "admin/includes/modules/dashboard/d_version_check.php",
+      "admin/includes/modules/newsletters/newsletter.php",
+      "admin/includes/modules/newsletters/product_notification.php",
+      "admin/includes/modules/security_check/extended_last_run.php",
+      "admin/languages.php",
+      "admin/mail.php",
+      "admin/modules.php",
+      "admin/modules_content.php",
+      "admin/orders_status.php",
+      "admin/popup_image.php",
+      "admin/stats_customers.php",
+      "admin/whos_online.php",
+      "admin/zones.php",
+      "install/includes/functions/general.php",
+      "install/rpc.php",
+      "install/templates/main_page.php",
+      "install/templates/pages/index.php",
+      "install/templates/pages/install.php",
+      "install/templates/pages/install_2.php",
+      "install/templates/pages/install_3.php",
+      "install/templates/pages/install_4.php",
+      "storefront/account.php",
+      "storefront/account_edit.php",
+      "storefront/account_history.php",
+      "storefront/account_history_info.php",
+      "storefront/account_newsletters.php",
+      "storefront/account_notifications.php",
+      "storefront/account_password.php",
+      "storefront/address_book.php",
+      "storefront/address_book_process.php",
+      "storefront/advanced_search.php",
+      "storefront/advanced_search_result.php",
+      "storefront/checkout_confirmation.php",
+      "storefront/checkout_payment.php",
+      "storefront/checkout_payment_address.php",
+      "storefront/checkout_shipping.php",
+      "storefront/checkout_shipping_address.php",
+      "storefront/create_account.php",
+      "storefront/ext/modules/content/account/set_password.php",
+      "storefront/ext/modules/payment/paypal/express.php",
+      "storefront/ext/modules/payment/paypal/express_payflow.php",
+      "storefront/includes/application_top.php",
+      "storefront/includes/classes/action_recorder.php",
+      "storefront/includes/classes/currencies.php",
+      "storefront/includes/classes/order.php",
+      "storefront/includes/classes/shopping_cart.php",
+      "storefront/includes/functions/banner.php",
+      "storefront/includes/functions/general.php",
+      "storefront/includes/functions/whos_online.php",
+      "storefront/includes/modules/action_recorder/ar_admin_login.php",
+      "storefront/includes/modules/action_recorder/ar_contact_us.php",
+      "storefront/includes/modules/action_recorder/ar_reset_password.php",
+      "storefront/includes/modules/action_recorder/ar_tell_a_friend.php",
+      "storefront/includes/modules/boxes/bm_best_sellers.php",
+      "storefront/includes/modules/boxes/bm_card_acceptance.php",
+      "storefront/includes/modules/boxes/bm_categories.php",
+      "storefront/includes/modules/boxes/bm_currencies.php",
+      "storefront/includes/modules/boxes/bm_information.php",
+      "storefront/includes/modules/boxes/bm_languages.php",
+      "storefront/includes/modules/boxes/bm_manufacturer_info.php",
+      "storefront/includes/modules/boxes/bm_manufacturers.php",
+      "storefront/includes/modules/boxes/bm_order_history.php",
+      "storefront/includes/modules/boxes/bm_product_notifications.php",
+      "storefront/includes/modules/boxes/bm_product_social_bookmarks.php",
+      "storefront/includes/modules/boxes/bm_reviews.php",
+      "storefront/includes/modules/boxes/bm_search.php",
+      "storefront/includes/modules/boxes/bm_shopping_cart.php",
+      "storefront/includes/modules/boxes/bm_specials.php",
+      "storefront/includes/modules/boxes/bm_whats_new.php",
+      "storefront/includes/modules/content/account/cm_account_braintree_cards.php",
+      "storefront/includes/modules/content/account/cm_account_sage_pay_cards.php",
+      "storefront/includes/modules/content/account/cm_account_set_password.php",
+      "storefront/includes/modules/content/account/cm_account_stripe_cards.php",
+      "storefront/includes/modules/content/checkout_success/cm_cs_downloads.php",
+      "storefront/includes/modules/content/checkout_success/cm_cs_product_notifications.php",
+      "storefront/includes/modules/content/checkout_success/cm_cs_redirect_old_order.php",
+      "storefront/includes/modules/content/checkout_success/cm_cs_thank_you.php",
+      "storefront/includes/modules/content/login/cm_create_account_link.php",
+      "storefront/includes/modules/content/login/cm_login_form.php",
+      "storefront/includes/modules/content/login/cm_paypal_login.php",
+      "storefront/includes/modules/header_tags/ht_canonical.php",
+      "storefront/includes/modules/header_tags/ht_category_title.php",
+      "storefront/includes/modules/header_tags/ht_google_adwords_conversion.php",
+      "storefront/includes/modules/header_tags/ht_google_analytics.php",
+      "storefront/includes/modules/header_tags/ht_mailchimp_360.php",
+      "storefront/includes/modules/header_tags/ht_mailchimp_360/mc360.php",
+      "storefront/includes/modules/header_tags/ht_manufacturer_title.php",
+      "storefront/includes/modules/header_tags/ht_opensearch.php",
+      "storefront/includes/modules/header_tags/ht_product_title.php",
+      "storefront/includes/modules/header_tags/ht_robot_noindex.php",
+      "storefront/includes/modules/header_tags/ht_twitter_product_card.php",
+      "storefront/includes/modules/new_products.php",
+      "storefront/includes/modules/order_total/ot_loworderfee.php",
+      "storefront/includes/modules/order_total/ot_shipping.php",
+      "storefront/includes/modules/order_total/ot_subtotal.php",
+      "storefront/includes/modules/order_total/ot_tax.php",
+      "storefront/includes/modules/order_total/ot_total.php",
+      "storefront/includes/modules/payment/authorizenet_cc_aim.php",
+      "storefront/includes/modules/payment/authorizenet_cc_dpm.php",
+      "storefront/includes/modules/payment/authorizenet_cc_sim.php",
+      "storefront/includes/modules/payment/braintree_cc.php",
+      "storefront/includes/modules/payment/braintree_cc/Braintree/CreditCard.php",
+      "storefront/includes/modules/payment/braintree_cc/Braintree/Customer.php",
+      "storefront/includes/modules/payment/chronopay.php",
+      "storefront/includes/modules/payment/cod.php",
+      "storefront/includes/modules/payment/inpay.php",
+      "storefront/includes/modules/payment/ipayment_cc.php",
+      "storefront/includes/modules/payment/ipayment_elv.php",
+      "storefront/includes/modules/payment/ipayment_pp.php",
+      "storefront/includes/modules/payment/moneybookers.php",
+      "storefront/includes/modules/payment/moneybookers_acc.php",
+      "storefront/includes/modules/payment/moneybookers_bwi.php",
+      "storefront/includes/modules/payment/moneybookers_csi.php",
+      "storefront/includes/modules/payment/moneybookers_did.php",
+      "storefront/includes/modules/payment/moneybookers_dnk.php",
+      "storefront/includes/modules/payment/moneybookers_ebt.php",
+      "storefront/includes/modules/payment/moneybookers_ent.php",
+      "storefront/includes/modules/payment/moneybookers_gcb.php",
+      "storefront/includes/modules/payment/moneybookers_gir.php",
+      "storefront/includes/modules/payment/moneybookers_idl.php",
+      "storefront/includes/modules/payment/moneybookers_lsr.php",
+      "storefront/includes/modules/payment/moneybookers_mae.php",
+      "storefront/includes/modules/payment/moneybookers_msc.php",
+      "storefront/includes/modules/payment/moneybookers_ngp.php",
+      "storefront/includes/modules/payment/moneybookers_npy.php",
+      "storefront/includes/modules/payment/moneybookers_pli.php",
+      "storefront/includes/modules/payment/moneybookers_psp.php",
+      "storefront/includes/modules/payment/moneybookers_pwy.php",
+      "storefront/includes/modules/payment/moneybookers_sft.php",
+      "storefront/includes/modules/payment/moneybookers_slo.php",
+      "storefront/includes/modules/payment/moneybookers_so2.php",
+      "storefront/includes/modules/payment/moneybookers_vsa.php",
+      "storefront/includes/modules/payment/moneyorder.php",
+      "storefront/includes/modules/payment/nochex.php",
+      "storefront/includes/modules/payment/paypal_express.php",
+      "storefront/includes/modules/payment/paypal_pro_dp.php",
+      "storefront/includes/modules/payment/paypal_pro_hs.php",
+      "storefront/includes/modules/payment/paypal_pro_payflow_dp.php",
+      "storefront/includes/modules/payment/paypal_pro_payflow_ec.php",
+      "storefront/includes/modules/payment/paypal_standard.php",
+      "storefront/includes/modules/payment/paypoint_secpay.php",
+      "storefront/includes/modules/payment/pm2checkout.php",
+      "storefront/includes/modules/payment/psigate.php",
+      "storefront/includes/modules/payment/rbsworldpay_hosted.php",
+      "storefront/includes/modules/payment/sage_pay_direct.php",
+      "storefront/includes/modules/payment/sage_pay_form.php",
+      "storefront/includes/modules/payment/sage_pay_server.php",
+      "storefront/includes/modules/payment/sofortueberweisung_direct.php",
+      "storefront/includes/modules/payment/stripe.php",
+      "storefront/includes/modules/shipping/flat.php",
+      "storefront/includes/modules/shipping/item.php",
+      "storefront/includes/modules/shipping/table.php",
+      "storefront/includes/modules/shipping/usps.php",
+      "storefront/includes/modules/shipping/zones.php",
+      "storefront/includes/modules/social_bookmarks/sb_digg.php",
+      "storefront/includes/modules/social_bookmarks/sb_email.php",
+      "storefront/includes/modules/social_bookmarks/sb_facebook.php",
+      "storefront/includes/modules/social_bookmarks/sb_facebook_like.php",
+      "storefront/includes/modules/social_bookmarks/sb_google_plus_one.php",
+      "storefront/includes/modules/social_bookmarks/sb_google_plus_share.php",
+      "storefront/includes/modules/social_bookmarks/sb_pinterest.php",
+      "storefront/includes/modules/social_bookmarks/sb_twitter.php",
+      "storefront/includes/modules/social_bookmarks/sb_twitter_button.php",
+      "storefront/index.php",
+      "storefront/login.php",
+      "storefront/password_forgotten.php",
+      "storefront/password_reset.php",
+      "storefront/product_reviews_write.php",
+      "storefront/redirect.php",
+      "storefront/tell_a_friend.php"
+     ]
+    },
+    "links": null
+   }
+  }
+ ]
+}
