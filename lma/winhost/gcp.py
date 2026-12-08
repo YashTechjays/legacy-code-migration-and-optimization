@@ -355,7 +355,7 @@ class GcpHost:
     # ------------------------------------------------------------------ golden image
     def bake_image(self) -> str:
         """Build the golden image: a builder VM from the stock family runs the install
-        script, then GCESysprep shuts it down; its disk becomes an image in the
+        script, then shuts down; its disk becomes an image in the
         `<golden_family or lma-winhost>` family; the builder is deleted."""
         s = self.new_session("bake", prefix="lma-bake")
         s.work.mkdir(parents=True, exist_ok=True)

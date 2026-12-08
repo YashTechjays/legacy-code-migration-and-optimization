@@ -180,12 +180,15 @@ Write-Host '{READY}'
 
 
 def bake_script() -> str:
-    """Golden image: install everything, then GCESysprep (generalises and shuts down)."""
+    """Golden image: install everything, then shut down (no GCESysprep, see below)."""
     return f"""$ErrorActionPreference = 'Stop'
 try {{
 {install_tools()}
 Write-Host '{BAKE_DONE}'
-& "$env:ProgramFiles\\Google\\Compute Engine\\sysprep\\gcesysprep.bat"
+# Plain shutdown, no GCESysprep: measured 8 Dec, GCESysprep did not shut the builder down
+# within 30 min after these installs. Run VMs are single-use and never join a domain, and
+# the GCE agent sets the host name and SSH users from metadata on each boot.
+Stop-Computer -Force
 }} catch {{ Write-Host "{BAKE_FAILED}: $_" }}
 """
 
