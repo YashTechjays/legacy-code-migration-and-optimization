@@ -82,7 +82,7 @@ def install_tools() -> str:
         f"  Install-RefAssemblies {ps_quote(v)} {ps_quote(n)}" for v, n in REF_ASSEMBLIES.items()
     )
     return f"""
-function Step($m) {{ $global:LmaStep = $m; Write-Host "LMA-STEP: $m" }}
+function Step($m) {{ $global:LmaStep = $m; $global:lmaStepStart = Get-Date; Write-Host "LMA-STEP: $m" }}
 function Get-File($url, $dest) {{
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
   Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing
@@ -116,6 +116,7 @@ Run-Installer C:\\lma\\tools\\ndp48-devpack.exe '/install /quiet /norestart'
 Step 'buildtools'
 Get-File {ps_quote(URLS["buildtools"])} C:\\lma\\tools\\vs_buildtools.exe
 Run-Installer C:\\lma\\tools\\vs_buildtools.exe '--quiet --wait --norestart --nocache {add}'
+Write-Host "LMA-INFO: buildtools installer finished in $([int]((Get-Date) - $lmaStepStart).TotalSeconds)s"
 Step 'nuget'
 Get-File {ps_quote(URLS["nuget"])} C:\\lma\\tools\\nuget.exe
 Step 'reference-assemblies'
@@ -128,8 +129,30 @@ Run-Installer msiexec.exe '/i C:\\lma\\tools\\rewrite.msi /qn /norestart'
 # today needs it (no seeded SQL Server yet). Measured 8 Dec, see docs/evidence/windows-host.
 $lmaLocalDb = 'not installed'
 Step 'manifest'
-$msb = & "${{env:ProgramFiles(x86)}}\\Microsoft Visual Studio\\Installer\\vswhere.exe" -latest -products * `
-  -requires Microsoft.Component.MSBuild -find MSBuild\\**\\Bin\\MSBuild.exe | Select-Object -First 1
+$vswhere = "${{env:ProgramFiles(x86)}}\\Microsoft Visual Studio\\Installer\\vswhere.exe"
+$msb = $null
+if (Test-Path $vswhere) {{
+  $msb = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild `
+    -find MSBuild\\**\\Bin\\MSBuild.exe | Select-Object -First 1
+}}
+if (-not $msb) {{
+  $msb = Get-ChildItem "${{env:ProgramFiles(x86)}}\\Microsoft Visual Studio", "$env:ProgramFiles\\Microsoft Visual Studio" `
+    -Recurse -Filter MSBuild.exe -ErrorAction SilentlyContinue |
+    Where-Object {{ $_.FullName -like '*\\Bin\\MSBuild.exe' }} | Select-Object -First 1 -ExpandProperty FullName
+}}
+if (-not $msb) {{
+  # say why before failing: what the installer registered, and the end of its logs
+  if (Test-Path $vswhere) {{
+    & $vswhere -all -products * -format text | Select-String 'installationPath|isComplete|state|productId' |
+      ForEach-Object {{ Write-Host "LMA-DIAG: vswhere $($_.Line)" }}
+  }} else {{ Write-Host "LMA-DIAG: no vswhere.exe" }}
+  Get-ChildItem $env:TEMP -Filter 'dd_*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime |
+    Select-Object -Last 2 | ForEach-Object {{
+      $log = $_.Name
+      Get-Content $_.FullName -Tail 12 | ForEach-Object {{ Write-Host "LMA-DIAG: $log $_" }}
+    }}
+  throw "step manifest: MSBuild.exe not found after the Build Tools install"
+}}
 @{{ msbuild = (& $msb -version -nologo | Select-Object -Last 1); built = (Get-Date -Format o);
    nuget = (Get-Item C:\\lma\\tools\\nuget.exe).VersionInfo.FileVersion; localdb = $lmaLocalDb }} |
   ConvertTo-Json | Set-Content C:\\lma\\golden.json
