@@ -111,11 +111,13 @@ class GcpHost:
     def ssh(self, s: Session, remote_cmd: str) -> list[str]:
         return ["ssh", *self.ssh_base(s), f"{SSH_USER}@{s.ip}", remote_cmd]
 
+    # -O: the legacy scp protocol. The image's OpenSSH has no sftp-server.exe, so the
+    # default SFTP mode of a current scp client ends with "Connection closed".
     def scp_to(self, s: Session, local: Path, remote: str) -> list[str]:
-        return ["scp", *self.ssh_base(s), str(local), f"{SSH_USER}@{s.ip}:{remote}"]
+        return ["scp", "-O", *self.ssh_base(s), str(local), f"{SSH_USER}@{s.ip}:{remote}"]
 
     def scp_from(self, s: Session, remote: str, local: Path) -> list[str]:
-        return ["scp", *self.ssh_base(s), f"{SSH_USER}@{s.ip}:{remote}", str(local)]
+        return ["scp", "-O", *self.ssh_base(s), f"{SSH_USER}@{s.ip}:{remote}", str(local)]
 
     # ------------------------------------------------------------------ names
     def new_session(self, purpose: str, prefix: str = "lma-run") -> Session:

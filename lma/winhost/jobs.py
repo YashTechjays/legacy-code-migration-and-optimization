@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from lma.adapters.dotnet.projects import parse_project, parse_solution, repo_index
 from lma.migrate.sandbox import Diagnostic, TestCaseResult, parse_diagnostics, parse_trx
 from lma.winhost.base import HostError, Session, WindowsHost, host_session
 from lma.winhost.scripts import SITE_PORT, build_job, serve_job, tests_job, trx_name
@@ -39,12 +40,53 @@ def _rc(out: Path, name: str) -> int | None:
     p = out / f"{name}.rc"
     if not p.is_file():
         return None
-    txt = p.read_text(encoding="utf-8-sig", errors="replace").strip()
+    txt = _read(p).strip()
     return int(txt) if re.fullmatch(r"-?\d+", txt) else None
 
 
 def _read(p: Path) -> str:
-    return p.read_text(encoding="utf-8-sig", errors="replace") if p.is_file() else ""
+    """Text of a file written on the host. Windows PowerShell writes UTF-16 by default."""
+    if not p.is_file():
+        return ""
+    raw = p.read_bytes()
+    enc = "utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig"
+    return raw.decode(enc, errors="replace")
+
+
+@dataclass
+class BuildPlan:
+    """What the host builds, read from the checkout (no model, nothing guessed).
+
+    The host has .NET Framework tooling only. A solution that also lists SDK-style projects
+    cannot be built as a whole there, so its legacy projects are built one by one and the
+    SDK-style ones are reported as skipped. A legacy project with PackageReference items
+    needs an MSBuild restore on top of `nuget restore`."""
+
+    targets: list[str] = field(default_factory=list)  # empty = the solution itself
+    package_restore: dict[str, bool] = field(default_factory=dict)  # project -> force style
+    skipped: list[str] = field(default_factory=list)  # SDK-style projects, not built here
+
+
+def build_plan(repo_root: Path, solution: str) -> BuildPlan:
+    plan = BuildPlan()
+    try:
+        index = repo_index(repo_root)
+        paths = parse_solution(repo_root, solution, index)
+    except ValueError:
+        return plan  # no readable solution here: MSBuild reports that itself
+    legacy: list[str] = []
+    for path in paths:
+        info = parse_project(repo_root, path, index)
+        if info.sdk_style:
+            plan.skipped.append(path)
+            continue
+        legacy.append(path)
+        if any(p.via == "PackageReference" for p in info.packages):
+            beside = (repo_root / path).parent / "packages.config"
+            plan.package_restore[path] = beside.is_file()
+    if plan.skipped:
+        plan.targets = legacy
+    return plan
 
 
 @dataclass
@@ -57,26 +99,54 @@ class NetfxBuild:
     warnings: int = 0
     log_tail: str = ""
     seconds: float = 0.0
+    outputs: list[str] = field(default_factory=list)  # assemblies this build wrote
+    msbuild: str = ""
+    plan: BuildPlan = field(default_factory=BuildPlan)
+
+    @property
+    def why(self) -> str:
+        """One line on why the build does not count (empty when it does)."""
+        if self.ok:
+            return ""
+        if self.errors:
+            return "; ".join(str(e) for e in self.errors[:3])
+        if self.build_rc != 0:
+            return f"MSBuild exit code {self.build_rc}"
+        if self.restore_rc != 0:
+            return f"package restore exit code {self.restore_rc}"
+        return "MSBuild exit code 0 but the build wrote no assemblies"
 
     def as_dict(self) -> dict[str, Any]:
-        return {"ok": self.ok, "host": self.host, "restore_rc": self.restore_rc,
+        return {"ok": self.ok, "why": self.why, "host": self.host, "restore_rc": self.restore_rc,
                 "build_rc": self.build_rc, "errors": [str(e) for e in self.errors[:50]],
-                "warnings": self.warnings, "log_tail": self.log_tail[-3000:],
+                "warnings": self.warnings, "outputs": self.outputs[:200],
+                "msbuild": self.msbuild,
+                "built_projects": self.plan.targets or "solution",
+                "package_restore": self.plan.package_restore,
+                "skipped_sdk_projects": self.plan.skipped, "log_tail": self.log_tail[-3000:],
                 "seconds": self.seconds}  # fmt: skip
 
 
 def build(host: WindowsHost, s: Session, repo_root: Path, solution: str) -> NetfxBuild:
     """Push the legacy checkout, restore + build on the VM, read the results here."""
+    plan = build_plan(repo_root, solution)
     host.push(s, repo_root, REMOTE_SRC)
-    r = host.run(s, build_job(solution), name="build")
+    job = build_job(solution, targets=plan.targets, package_restore=plan.package_restore)
+    r = host.run(s, job, name="build")
     out = host.pull(s, REMOTE_OUT, s.work / "out")
     log = _SRC_PREFIX.sub("", _read(out / "build.log"))
     errors, warnings = parse_diagnostics(log, Path("/nonexistent"))
     restore_rc, build_rc = _rc(out, "restore"), _rc(out, "build")
-    ok = build_rc == 0 and not errors
+    outputs = [
+        _SRC_PREFIX.sub("", ln.strip()).replace("\\", "/")
+        for ln in _read(out / "build.outputs").splitlines()
+        if ln.strip()
+    ]
+    # exit code 0 alone is not a build: it only counts with assemblies written by this run
+    ok = build_rc == 0 and restore_rc == 0 and not errors and bool(outputs)
     tail = log[-3000:] or (r.stdout + r.stderr)[-3000:]
     return NetfxBuild(ok, host.label, restore_rc, build_rc, errors, len(warnings), tail,
-                      r.seconds)  # fmt: skip
+                      r.seconds, outputs, _read(out / "msbuild.version").strip(), plan)  # fmt: skip
 
 
 @dataclass
@@ -168,8 +238,7 @@ def served_legacy_app(
     with host_session(host, purpose) as s:
         b = build(host, s, repo_root, solution)
         if not b.ok:
-            raise HostError("the legacy solution did not build on the Windows host: "
-                            + "; ".join(str(e) for e in b.errors[:3]))  # fmt: skip
+            raise HostError(f"the legacy solution did not build on the Windows host: {b.why}")
         r = host.run(s, serve_job(project_dir, settings), name="serve")
         out = host.pull(s, REMOTE_OUT, s.work / "out")
         status = _read(out / "serve.status").strip()

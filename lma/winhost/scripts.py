@@ -196,24 +196,77 @@ Stop-Computer -Force
 _TOOLS_PS = r"""$ErrorActionPreference = 'Continue'
 $out = 'C:\lma\out'
 New-Item -ItemType Directory -Force -Path $out | Out-Null
-$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-$msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild `
-  -find MSBuild\**\Bin\MSBuild.exe | Select-Object -First 1
-$vstest = & $vswhere -latest -products * -find **\vstest.console.exe | Select-Object -First 1
+# vswhere first; on the golden image it lists no MSBuild (measured 8 Dec), so search the
+# install folders as well. A tool that is not found stays $null and the job records rc 127.
+function Find-Tool($pattern, $filter, $like) {
+  $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+  $hit = $null
+  if (Test-Path $vswhere) { $hit = & $vswhere -latest -products * -find $pattern | Select-Object -First 1 }
+  if (-not $hit) {
+    $hit = Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft Visual Studio", "$env:ProgramFiles\Microsoft Visual Studio" `
+      -Recurse -Filter $filter -ErrorAction SilentlyContinue |
+      Where-Object { $_.FullName -like $like } | Select-Object -First 1 -ExpandProperty FullName
+  }
+  return $hit
+}
+$msbuild = Find-Tool 'MSBuild\**\Bin\MSBuild.exe' 'MSBuild.exe' '*\Bin\MSBuild.exe'
+$vstest = Find-Tool '**\vstest.console.exe' 'vstest.console.exe' '*\vstest.console.exe'
 """
 
+TOOL_MISSING_RC = 127
 
-def build_job(solution: str, configuration: str = "Release") -> str:
-    """nuget restore + MSBuild of the solution; logs and exit codes land in C:\\lma\\out."""
+
+def build_job(
+    solution: str,
+    configuration: str = "Release",
+    *,
+    targets: list[str] | None = None,
+    package_restore: dict[str, bool] | None = None,
+) -> str:
+    """nuget restore + MSBuild; logs (UTF-8), exit codes and the list of assemblies the
+    build wrote land in C:\\lma\\out. No MSBuild = rc 127, never a stale 0.
+
+    targets: what MSBuild builds (default: the solution). package_restore: legacy projects
+    with PackageReference items -> MSBuild /t:Restore; True forces the PackageReference
+    style because a packages.config sits beside the project (measured on eShop, 8 Dec)."""
     sln = ps_quote(win_path(solution))
+    builds = ", ".join(ps_quote(win_path(x)) for x in (targets or [solution]))
+    restores = "\n".join(
+        f"& $msbuild {ps_quote(win_path(proj))} /t:Restore "
+        + ("/p:RestoreProjectStyle=PackageReference " if force else "")
+        + '/nologo /v:m /nr:false 2>&1 | Out-File -Append -Encoding utf8 "$out\\restore.log"\n'
+        "if ($LASTEXITCODE -ne 0) { $restoreRc = $LASTEXITCODE }"
+        for proj, force in sorted((package_restore or {}).items())
+    )
     return (
         _TOOLS_PS
         + f"""$sln = {sln}
-& C:\\lma\\tools\\nuget.exe restore $sln -NonInteractive *> "$out\\restore.log"
-Set-Content "$out\\restore.rc" $LASTEXITCODE
-& $msbuild $sln /p:Configuration={configuration} /m /nologo /v:m /nr:false *> "$out\\build.log"
-Set-Content "$out\\build.rc" $LASTEXITCODE
-exit $LASTEXITCODE
+$started = Get-Date
+& C:\\lma\\tools\\nuget.exe restore $sln -NonInteractive 2>&1 | Out-File -Encoding utf8 "$out\\restore.log"
+$restoreRc = $LASTEXITCODE
+if (-not $msbuild) {{
+  Set-Content "$out\\restore.rc" $restoreRc
+  Set-Content "$out\\build.rc" {TOOL_MISSING_RC}
+  'MSBuild.exe not found on the host' | Out-File -Encoding utf8 "$out\\build.log"
+  exit {TOOL_MISSING_RC}
+}}
+{restores}
+Set-Content "$out\\restore.rc" $restoreRc
+$rc = 0
+'' | Out-File -Encoding utf8 "$out\\build.log"
+foreach ($target in @({builds})) {{
+  $global:LASTEXITCODE = {TOOL_MISSING_RC}
+  & $msbuild $target /p:Configuration={configuration} /m /nologo /v:m /nr:false 2>&1 |
+    Out-File -Append -Encoding utf8 "$out\\build.log"
+  if ($LASTEXITCODE -ne 0 -and $rc -eq 0) {{ $rc = $LASTEXITCODE }}
+}}
+Set-Content "$out\\build.rc" $rc
+Get-ChildItem -Recurse -File -Path C:\\lma\\src -Include *.dll, *.exe -ErrorAction SilentlyContinue |
+  Where-Object {{ $_.LastWriteTime -ge $started -and $_.FullName -match '\\\\(bin|obj)\\\\' -and
+                 $_.FullName -notmatch '\\\\packages\\\\' }} |
+  ForEach-Object {{ $_.FullName }} | Sort-Object | Out-File -Encoding utf8 "$out\\build.outputs"
+& $msbuild -version -nologo 2>&1 | Select-Object -Last 1 | Out-File -Encoding utf8 "$out\\msbuild.version"
+exit $rc
 """
     )
 
@@ -235,9 +288,10 @@ def tests_job(tests: dict[str, tuple[str, str]]) -> str:
             f"$dll = Get-ChildItem -Recurse -File -Path {bin_dir} "
             f"-Filter {dll} -ErrorAction SilentlyContinue | Sort-Object "
             "{ $_.FullName -notmatch '\\\\Release\\\\' } | Select-Object -First 1\n"
-            f'if (-not $dll) {{ Set-Content "$out\\test-{safe}.rc" 404 }} else {{\n'
+            f'if (-not $dll) {{ Set-Content "$out\\test-{safe}.rc" 404 }}\n'
+            f'elseif (-not $vstest) {{ Set-Content "$out\\test-{safe}.rc" {TOOL_MISSING_RC} }} else {{\n'
             f"  & $vstest $dll.FullName /Logger:'trx;LogFileName={safe}.trx' "
-            f'/ResultsDirectory:"$out\\trx" *> "$out\\test-{safe}.log"\n'
+            f'/ResultsDirectory:"$out\\trx" 2>&1 | Out-File -Encoding utf8 "$out\\test-{safe}.log"\n'
             f'  Set-Content "$out\\test-{safe}.rc" $LASTEXITCODE }}'
         )
     return _TOOLS_PS + "\n".join(lines) + "\nexit 0\n"

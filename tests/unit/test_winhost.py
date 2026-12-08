@@ -27,6 +27,7 @@ from lma.winhost.scripts import (
     BAKE_FAILED,
     READY,
     SITE_PORT,
+    build_job,
     serve_job,
     startup_script,
     win_path,
@@ -358,10 +359,80 @@ TRX = """<?xml version="1.0" encoding="utf-8"?>
 </Results></TestRun>"""
 
 
-def fake_with_outputs(build_rc: str = "0", log: str = "") -> FakeHost:
+BUILT = "C:\\lma\\src\\Shop.Core\\bin\\Shop.Core.dll\r\n"
+
+
+def fake_with_outputs(build_rc: str = "0", log: str = "", built: str = BUILT) -> FakeHost:
     return FakeHost(files={"C:\\lma\\out": {
-        "restore.rc": "0", "build.rc": build_rc, "build.log": log,
+        "restore.rc": "0", "build.rc": build_rc, "build.log": log, "build.outputs": built,
         "test-Shop.Tests.rc": "0", "trx/Shop.Tests.trx": TRX, "serve.status": "200"}})  # fmt: skip
+
+
+def test_exit_code_zero_without_assemblies_is_not_a_build(tmp_path: Path) -> None:
+    """Measured 8 Dec: MSBuild was not found, the exit code left over from NuGet was 0."""
+    from lma.winhost.jobs import build
+
+    fake = fake_with_outputs("0", built="")
+    fake.work_root = tmp_path
+    with host_session(fake, "b") as s:
+        b = build(fake, s, tmp_path, "Shop.sln")
+    assert not b.ok and "no assemblies" in b.why
+    ok = fake_with_outputs("0")
+    ok.work_root = tmp_path
+    with host_session(ok, "b") as s:
+        b = build(ok, s, tmp_path, "Shop.sln")
+    assert b.ok and b.outputs == ["Shop.Core/bin/Shop.Core.dll"] and b.why == ""
+
+
+def test_host_files_in_utf16_are_read(tmp_path: Path) -> None:
+    from lma.winhost.jobs import _rc, _read
+
+    (tmp_path / "build.log").write_bytes("a.cs(1,1): error CS1: x\r\n".encode("utf-16"))
+    (tmp_path / "build.rc").write_bytes("1\r\n".encode("utf-16"))
+    assert _read(tmp_path / "build.log").startswith("a.cs(1,1)") and _rc(tmp_path, "build") == 1
+
+
+def test_build_job_never_reports_a_stale_exit_code() -> None:
+    ps = build_job("Shop.sln")
+    assert "if (-not $msbuild)" in ps and "$global:LASTEXITCODE = 127" in ps
+    assert "*>" not in ps and "build.outputs" in ps
+
+
+def test_build_plan_for_a_mixed_solution(tmp_path: Path) -> None:
+    """eShop MVC shape: packages.config + PackageReference in one project, and an SDK-style
+    project in the same solution."""
+    from lma.winhost.jobs import build_plan
+
+    (tmp_path / "Web").mkdir()
+    (tmp_path / "Ported").mkdir()
+    (tmp_path / "Lib").mkdir()
+    ns = 'xmlns="http://schemas.microsoft.com/developer/msbuild/2003"'
+    (tmp_path / "Web/Web.csproj").write_text(
+        f'<Project ToolsVersion="15.0" {ns}><ItemGroup><PackageReference Include="Autofac">'
+        "<Version>6.1.0</Version></PackageReference></ItemGroup></Project>"
+    )
+    (tmp_path / "Web/packages.config").write_text("<packages />")
+    (tmp_path / "Lib/Lib.csproj").write_text(f'<Project ToolsVersion="15.0" {ns} />')
+    (tmp_path / "Ported/Ported.csproj").write_text('<Project Sdk="Microsoft.NET.Sdk.Web" />')
+    guid = "{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}"
+    (tmp_path / "Shop.sln").write_text(
+        "".join(
+            f'Project("{guid}") = "{n}", "{n}\\{n}.csproj", '
+            f'"{{0000000{i}-0000-0000-0000-000000000000}}"\nEndProject\n'
+            for i, n in enumerate(("Web", "Lib", "Ported"))
+        )
+    )
+    plan = build_plan(tmp_path, "Shop.sln")
+    assert plan.skipped == ["Ported/Ported.csproj"]
+    assert plan.targets == ["Web/Web.csproj", "Lib/Lib.csproj"]
+    assert plan.package_restore == {"Web/Web.csproj": True}
+    ps = build_job("Shop.sln", targets=plan.targets, package_restore=plan.package_restore)
+    assert "/t:Restore /p:RestoreProjectStyle=PackageReference" in ps
+    assert "'C:\\lma\\src\\Web\\Web.csproj', 'C:\\lma\\src\\Lib\\Lib.csproj'" in ps
+    assert "Ported" not in ps
+    # an all-legacy solution is built as the solution, with no extra restore
+    plain = build_plan(tmp_path / "Lib", "missing.sln")
+    assert plain.targets == [] and plain.package_restore == {}
 
 
 def test_build_reads_results_locally(tmp_path: Path) -> None:
