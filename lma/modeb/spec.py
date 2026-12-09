@@ -59,6 +59,9 @@ class Case:
     # requests sent first, sharing one cookie jar with this one (a login flow): each is
     # {method, path, query, form, why}; every step's response and side effects are compared
     steps: list[dict[str, Any]] | None = None
+    # anti-forgery token of this request (None: the endpoint asks for none): "valid" (a
+    # token fetched just before, same cookie jar), "missing" (cookie only), "wrong"
+    antiforgery: str | None = None
 
 
 @dataclass
@@ -104,6 +107,9 @@ class EndpointSpec:
     # an endpoint behind a login: the login endpoint's credentials + the session keys
     login: dict[str, Any] | None = None
     login_note: str = ""  # why no login flow was derived ("" = none needed / derived)
+    # the action checks an anti-forgery token: {field, page: {path, query}} - the form
+    # field's name and the legacy page that issues the token (lma.modeb.antiforgery)
+    antiforgery: dict[str, Any] | None = None
 
     @property
     def name(self) -> str:

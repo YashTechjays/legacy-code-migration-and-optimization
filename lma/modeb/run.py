@@ -33,6 +33,7 @@ from lma.graph.build import build_project
 from lma.ingest.manifest import Manifest
 from lma.migrate.worker import FixResult, FixTask, FixWorker
 from lma.migrate.workspace import git
+from lma.modeb import antiforgery
 from lma.modeb.harness import Harness, check_python
 from lma.modeb.sources import SourceAdapter, source_for
 from lma.modeb.sources.php import PhpSource
@@ -81,7 +82,7 @@ for _m in pkgutil.iter_modules(routes.__path__):
     "app/session.py": (_SKEL / "session.py").read_text(),
     "app/mail.py": (_SKEL / "mail.py").read_text(),
     "requirements.txt": "fastapi==0.115.6\nuvicorn==0.34.0\nsqlalchemy==2.0.36\npymysql==1.1.1\n"
-    "pymssql==2.3.2\n"
+    "pymssql==2.3.2\nbcrypt==5.1.0\n"
     "python-multipart==0.0.20\n",
 }
 
@@ -226,6 +227,12 @@ def visible_spec(spec: EndpointSpec, recording: dict[str, Any]) -> dict[str, Any
             "PHPSESSID cookie; app.session.regenerate(request, response) is "
             "session_regenerate_id(true)."
         )
+        if spec.credentials.get("hash") == "bcrypt":
+            contract.append(
+                "Passwords: the legacy code checks them with password_verify (bcrypt, stored "
+                "as $2y$...). Use bcrypt.checkpw(password.encode(), stored.encode()); a "
+                "stored value that is not a bcrypt hash is a failed login, not an error."
+            )
     if spec.login:
         contract.append(
             f"Login flow: cases with `steps` first send those requests to the login endpoint "
@@ -237,6 +244,17 @@ def visible_spec(spec: EndpointSpec, recording: dict[str, Any]) -> dict[str, Any
         contract.append(
             "Mail: PHP mail() becomes app.mail.send(to, subject, body). Recorded `mail` lists "
             "the messages (to, subject, body) and must match."
+        )
+    if spec.antiforgery:
+        contract.append(antiforgery.CONTRACT)
+    if spec.language != "php" and spec.response == "html":
+        contract.append(
+            "This is an MVC action, not a JSON API: it answers with a redirect or HTML. "
+            "Reproduce the status, the Location header, the Content-Type and the body as "
+            "recorded. A recorded body starting with '[ASP.NET error page]' was the "
+            "runtime's own error page (an unhandled exception; the text after the marker "
+            "is its title): answer with the same status and Content-Type and change "
+            "nothing in the database; that body's text is not compared."
         )
     if spec.language != "php":  # the session wording above is PHP's; .NET has none yet
         contract = [c for c in contract if not c.startswith("Session:")]
@@ -420,8 +438,11 @@ async def migrate_endpoint(
             3,
             rep["responses_ok"],
             f"{sum(c['response_ok'] for c in rep['cases'])}/"
-            f"{rep['total']} responses identical (incl. {n_hidden} hidden)",
-        )
+            f"{rep['total']} responses identical (incl. {n_hidden} hidden)"
+            + (f"; {len(rep['error_pages'])} answered by the legacy runtime's own error page: "
+               "status and content type compared, not the page text"
+               if rep.get("error_pages") else ""),
+        )  # fmt: skip
         ladder.record(
             4,
             rep["db_ok"],
@@ -630,6 +651,10 @@ async def run_modeb(
                     "statuses": sorted({r["status"] for r in rec["results"]}),
                 },
             )
+            if rec.get("problems"):  # the recording is not the endpoint's behaviour
+                outcomes.append(EndpointOutcome(s.name, "gated", "; ".join(rec["problems"])))
+                log("unit_gated", {"unit": s.name, "reasons": rec["problems"]})
+                continue
             outcomes.append(
                 await migrate_endpoint(
                     s,

@@ -1,0 +1,675 @@
+{
+ "endpoint": "/Catalog/Delete",
+ "stubs": [],
+ "image": "windows-host gcp:lma-windows-host/us-central1-a e2-standard-4",
+ "results": [
+  {
+   "id": "typical",
+   "status": 302,
+   "content_type": "text/html",
+   "location": "/",
+   "body": "<html><head><title>Object moved</title></head><body>\r\n<h2>Object moved to <a href=\"/\">here</a>.</h2>\r\n</body></html>\r\n",
+   "db_diff": {
+    "Catalog": {
+     "added": [],
+     "removed": [
+      {
+       "AvailableStock": 100,
+       "CatalogBrandId": 2,
+       "CatalogTypeId": 2,
+       "Description": ".NET Bot Black Hoodie",
+       "Id": 1,
+       "MaxStockThreshold": 0,
+       "Name": ".NET Bot Black Hoodie",
+       "OnReorder": false,
+       "PictureFileName": "1.png",
+       "Price": "19.50",
+       "RestockThreshold": 0
+      }
+     ]
+    }
+   },
+   "ms": 755.9,
+   "upstream": null,
+   "at": 1796823296.623,
+   "antiforgery": "issued",
+   "hidden": false
+  },
+  {
+   "id": "c01",
+   "status": 302,
+   "content_type": "text/html",
+   "location": "/",
+   "body": "<html><head><title>Object moved</title></head><body>\r\n<h2>Object moved to <a href=\"/\">here</a>.</h2>\r\n</body></html>\r\n",
+   "db_diff": {
+    "Catalog": {
+     "added": [],
+     "removed": [
+      {
+       "AvailableStock": 100,
+       "CatalogBrandId": 2,
+       "CatalogTypeId": 1,
+       "Description": ".NET Black & White Mug",
+       "Id": 2,
+       "MaxStockThreshold": 0,
+       "Name": ".NET Black & White Mug",
+       "OnReorder": false,
+       "PictureFileName": "2.png",
+       "Price": "8.50",
+       "RestockThreshold": 0
+      }
+     ]
+    }
+   },
+   "ms": 309.9,
+   "upstream": null,
+   "at": 1796823312.898,
+   "antiforgery": "issued",
+   "hidden": false
+  },
+  {
+   "id": "c02",
+   "status": 500,
+   "content_type": "text/html",
+   "location": null,
+   "body": "[ASP.NET error page] Value cannot be null.<br>Parameter name: entity",
+   "db_diff": {},
+   "ms": 412.9,
+   "upstream": null,
+   "at": 1796823328.834,
+   "antiforgery": "issued",
+   "hidden": true,
+   "error_page": true
+  },
+  {
+   "id": "c03",
+   "status": 500,
+   "content_type": "text/html",
+   "location": null,
+   "body": "[ASP.NET error page] Value cannot be null.<br>Parameter name: entity",
+   "db_diff": {},
+   "ms": 286.7,
+   "upstream": null,
+   "at": 1796823345.28,
+   "antiforgery": "issued",
+   "hidden": false,
+   "error_page": true
+  },
+  {
+   "id": "c04",
+   "status": 500,
+   "content_type": "text/html",
+   "location": null,
+   "body": "[ASP.NET error page] Value cannot be null.<br>Parameter name: entity",
+   "db_diff": {},
+   "ms": 294.6,
+   "upstream": null,
+   "at": 1796823360.598,
+   "antiforgery": "issued",
+   "hidden": false,
+   "error_page": true
+  },
+  {
+   "id": "c05",
+   "status": 500,
+   "content_type": "text/html",
+   "location": null,
+   "body": "[ASP.NET error page] The parameters dictionary contains a null entry for parameter 'id' of non-nullable type 'System.Int32' for method 'System.Web.Mvc.ActionResult DeleteConfirmed(Int32)' in 'eShopLegacyMVC.Controllers.CatalogController'. An optional parameter must be a reference type, a nullable type, or be declared as an optional parameter.<br>Parameter name: parameters",
+   "db_diff": {},
+   "ms": 309.6,
+   "upstream": null,
+   "at": 1796823375.709,
+   "antiforgery": "issued",
+   "hidden": true,
+   "error_page": true
+  },
+  {
+   "id": "c06",
+   "status": 500,
+   "content_type": "text/html",
+   "location": null,
+   "body": "[ASP.NET error page] The parameters dictionary contains a null entry for parameter 'id' of non-nullable type 'System.Int32' for method 'System.Web.Mvc.ActionResult DeleteConfirmed(Int32)' in 'eShopLegacyMVC.Controllers.CatalogController'. An optional parameter must be a reference type, a nullable type, or be declared as an optional parameter.<br>Parameter name: parameters",
+   "db_diff": {},
+   "ms": 344.5,
+   "upstream": null,
+   "at": 1796823391.305,
+   "antiforgery": "issued",
+   "hidden": false,
+   "error_page": true
+  },
+  {
+   "id": "c07",
+   "status": 500,
+   "content_type": "text/html",
+   "location": null,
+   "body": "[ASP.NET error page] The parameters dictionary contains a null entry for parameter 'id' of non-nullable type 'System.Int32' for method 'System.Web.Mvc.ActionResult DeleteConfirmed(Int32)' in 'eShopLegacyMVC.Controllers.CatalogController'. An optional parameter must be a reference type, a nullable type, or be declared as an optional parameter.<br>Parameter name: parameters",
+   "db_diff": {},
+   "ms": 300.8,
+   "upstream": null,
+   "at": 1796823406.815,
+   "antiforgery": "issued",
+   "hidden": false,
+   "error_page": true
+  },
+  {
+   "id": "lower-path",
+   "status": 302,
+   "content_type": "text/html",
+   "location": "/",
+   "body": "<html><head><title>Object moved</title></head><body>\r\n<h2>Object moved to <a href=\"/\">here</a>.</h2>\r\n</body></html>\r\n",
+   "db_diff": {
+    "Catalog": {
+     "added": [],
+     "removed": [
+      {
+       "AvailableStock": 100,
+       "CatalogBrandId": 2,
+       "CatalogTypeId": 2,
+       "Description": ".NET Bot Black Hoodie",
+       "Id": 1,
+       "MaxStockThreshold": 0,
+       "Name": ".NET Bot Black Hoodie",
+       "OnReorder": false,
+       "PictureFileName": "1.png",
+       "Price": "19.50",
+       "RestockThreshold": 0
+      }
+     ]
+    }
+   },
+   "ms": 291.6,
+   "upstream": null,
+   "at": 1796823422.182,
+   "antiforgery": "issued",
+   "hidden": true
+  },
+  {
+   "id": "token-missing",
+   "status": 500,
+   "content_type": "text/html",
+   "location": null,
+   "body": "[ASP.NET error page] The required anti-forgery form field \"__RequestVerificationToken\" is not present.",
+   "db_diff": {},
+   "ms": 312.0,
+   "upstream": null,
+   "at": 1796823437.278,
+   "antiforgery": "missing",
+   "hidden": false,
+   "error_page": true
+  },
+  {
+   "id": "token-wrong",
+   "status": 500,
+   "content_type": "text/html",
+   "location": null,
+   "body": "[ASP.NET error page] The anti-forgery token could not be decrypted. If this application is hosted by a Web Farm or cluster, ensure that all machines are running the same version of ASP.NET Web Pages and that the <machineKey> configuration specifies explicit encryption and validation keys. AutoGenerate cannot be used in a cluster.",
+   "db_diff": {},
+   "ms": 310.2,
+   "upstream": null,
+   "at": 1796823452.495,
+   "antiforgery": "wrong",
+   "hidden": false,
+   "error_page": true
+  }
+ ],
+ "php_errors": "",
+ "seed": {
+  "tables": {
+   "Catalog": {
+    "schema": "dbo",
+    "table": "Catalog",
+    "cols": [
+     "Id",
+     "Name",
+     "Description",
+     "Price",
+     "PictureFileName",
+     "CatalogTypeId",
+     "CatalogBrandId",
+     "AvailableStock",
+     "RestockThreshold",
+     "MaxStockThreshold",
+     "OnReorder"
+    ],
+    "types": [
+     "int",
+     "nvarchar",
+     "nvarchar",
+     "decimal",
+     "nvarchar",
+     "int",
+     "int",
+     "int",
+     "int",
+     "int",
+     "bit"
+    ],
+    "left_out": [],
+    "identity": null,
+    "ident": null,
+    "rows": [
+     [
+      1,
+      ".NET Bot Black Hoodie",
+      ".NET Bot Black Hoodie",
+      "19.50",
+      "1.png",
+      2,
+      2,
+      100,
+      0,
+      0,
+      false
+     ],
+     [
+      2,
+      ".NET Black & White Mug",
+      ".NET Black & White Mug",
+      "8.50",
+      "2.png",
+      1,
+      2,
+      100,
+      0,
+      0,
+      false
+     ],
+     [
+      3,
+      "Prism White T-Shirt",
+      "Prism White T-Shirt",
+      "12.00",
+      "3.png",
+      2,
+      5,
+      100,
+      0,
+      0,
+      false
+     ],
+     [
+      4,
+      ".NET Foundation T-shirt",
+      ".NET Foundation T-shirt",
+      "12.00",
+      "4.png",
+      2,
+      2,
+      100,
+      0,
+      0,
+      false
+     ],
+     [
+      5,
+      "Roslyn Red Sheet",
+      "Roslyn Red Sheet",
+      "8.50",
+      "5.png",
+      3,
+      5,
+      100,
+      0,
+      0,
+      false
+     ],
+     [
+      6,
+      ".NET Blue Hoodie",
+      ".NET Blue Hoodie",
+      "12.00",
+      "6.png",
+      2,
+      2,
+      100,
+      0,
+      0,
+      false
+     ],
+     [
+      7,
+      "Roslyn Red T-Shirt",
+      "Roslyn Red T-Shirt",
+      "12.00",
+      "7.png",
+      2,
+      5,
+      100,
+      0,
+      0,
+      false
+     ],
+     [
+      8,
+      "Kudu Purple Hoodie",
+      "Kudu Purple Hoodie",
+      "8.50",
+      "8.png",
+      2,
+      5,
+      100,
+      0,
+      0,
+      false
+     ],
+     [
+      9,
+      "Cup<T> White Mug",
+      "Cup<T> White Mug",
+      "12.00",
+      "9.png",
+      1,
+      5,
+      100,
+      0,
+      0,
+      false
+     ],
+     [
+      10,
+      ".NET Foundation Sheet",
+      ".NET Foundation Sheet",
+      "12.00",
+      "10.png",
+      3,
+      2,
+      100,
+      0,
+      0,
+      false
+     ],
+     [
+      11,
+      "Cup<T> Sheet",
+      "Cup<T> Sheet",
+      "8.50",
+      "11.png",
+      3,
+      2,
+      100,
+      0,
+      0,
+      false
+     ],
+     [
+      12,
+      "Prism White TShirt",
+      "Prism White TShirt",
+      "12.00",
+      "12.png",
+      2,
+      5,
+      100,
+      0,
+      0,
+      false
+     ]
+    ]
+   },
+   "CatalogBrand": {
+    "schema": "dbo",
+    "table": "CatalogBrand",
+    "cols": [
+     "Id",
+     "Brand"
+    ],
+    "types": [
+     "int",
+     "nvarchar"
+    ],
+    "left_out": [],
+    "identity": "Id",
+    "ident": [
+     1,
+     1,
+     5
+    ],
+    "rows": [
+     [
+      1,
+      "Azure"
+     ],
+     [
+      2,
+      ".NET"
+     ],
+     [
+      3,
+      "Visual Studio"
+     ],
+     [
+      4,
+      "SQL Server"
+     ],
+     [
+      5,
+      "Other"
+     ]
+    ]
+   },
+   "CatalogType": {
+    "schema": "dbo",
+    "table": "CatalogType",
+    "cols": [
+     "Id",
+     "Type"
+    ],
+    "types": [
+     "int",
+     "nvarchar"
+    ],
+    "left_out": [],
+    "identity": "Id",
+    "ident": [
+     1,
+     1,
+     4
+    ],
+    "rows": [
+     [
+      1,
+      "Mug"
+     ],
+     [
+      2,
+      "T-Shirt"
+     ],
+     [
+      3,
+      "Sheet"
+     ],
+     [
+      4,
+      "USB Memory Stick"
+     ]
+    ]
+   }
+  },
+  "sequences": {
+   "[dbo].[catalog_brand_hilo]": 21,
+   "[dbo].[catalog_hilo]": 31,
+   "[dbo].[catalog_type_hilo]": 21
+  },
+  "skipped": [
+   "__MigrationHistory"
+  ]
+ },
+ "cases": [
+  {
+   "id": "typical",
+   "method": "POST",
+   "path": "/Catalog/Delete",
+   "query": {
+    "id": "1"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "typical request",
+   "session": null,
+   "json_body": null,
+   "steps": null,
+   "antiforgery": "valid"
+  },
+  {
+   "id": "c01",
+   "method": "POST",
+   "path": "/Catalog/Delete",
+   "query": {
+    "id": "2"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "id='2': another value",
+   "session": null,
+   "json_body": null,
+   "steps": null,
+   "antiforgery": "valid"
+  },
+  {
+   "id": "c02",
+   "method": "POST",
+   "path": "/Catalog/Delete",
+   "query": {
+    "id": "0"
+   },
+   "form": {},
+   "hidden": true,
+   "why": "id='0': zero",
+   "session": null,
+   "json_body": null,
+   "steps": null,
+   "antiforgery": "valid"
+  },
+  {
+   "id": "c03",
+   "method": "POST",
+   "path": "/Catalog/Delete",
+   "query": {
+    "id": "-1"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "id='-1': negative",
+   "session": null,
+   "json_body": null,
+   "steps": null,
+   "antiforgery": "valid"
+  },
+  {
+   "id": "c04",
+   "method": "POST",
+   "path": "/Catalog/Delete",
+   "query": {
+    "id": "999"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "id='999': no such row",
+   "session": null,
+   "json_body": null,
+   "steps": null,
+   "antiforgery": "valid"
+  },
+  {
+   "id": "c05",
+   "method": "POST",
+   "path": "/Catalog/Delete",
+   "query": {
+    "id": "abc"
+   },
+   "form": {},
+   "hidden": true,
+   "why": "id='abc': not a number (binding error)",
+   "session": null,
+   "json_body": null,
+   "steps": null,
+   "antiforgery": "valid"
+  },
+  {
+   "id": "c06",
+   "method": "POST",
+   "path": "/Catalog/Delete",
+   "query": {
+    "id": "2.5"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "id='2.5': decimal text for an int",
+   "session": null,
+   "json_body": null,
+   "steps": null,
+   "antiforgery": "valid"
+  },
+  {
+   "id": "c07",
+   "method": "POST",
+   "path": "/Catalog/Delete",
+   "query": {},
+   "form": {},
+   "hidden": false,
+   "why": "id missing (default None)",
+   "session": null,
+   "json_body": null,
+   "steps": null,
+   "antiforgery": "valid"
+  },
+  {
+   "id": "lower-path",
+   "method": "POST",
+   "path": "/catalog/delete",
+   "query": {
+    "id": "1"
+   },
+   "form": {},
+   "hidden": true,
+   "why": "route in lower case",
+   "session": null,
+   "json_body": null,
+   "steps": null,
+   "antiforgery": "valid"
+  },
+  {
+   "id": "token-missing",
+   "method": "POST",
+   "path": "/Catalog/Delete",
+   "query": {
+    "id": "1"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "anti-forgery cookie sent, form field missing",
+   "session": null,
+   "json_body": null,
+   "steps": null,
+   "antiforgery": "missing"
+  },
+  {
+   "id": "token-wrong",
+   "method": "POST",
+   "path": "/Catalog/Delete",
+   "query": {
+    "id": "1"
+   },
+   "form": {},
+   "hidden": false,
+   "why": "anti-forgery form field that was never issued",
+   "session": null,
+   "json_body": null,
+   "steps": null,
+   "antiforgery": "wrong"
+  }
+ ],
+ "tables": [
+  "Catalog",
+  "CatalogBrand",
+  "CatalogType"
+ ],
+ "sql_sources": [
+  "the legacy app's own database on SQL Server on the Windows host (gcp:lma-windows-host/us-central1-a e2-standard-4), as the app created and seeded it (baseline read before the first case)"
+ ],
+ "seed_source": "the legacy app's own database on SQL Server on the Windows host (gcp:lma-windows-host/us-central1-a e2-standard-4), as the app created and seeded it (baseline read before the first case)",
+ "db": "mssql",
+ "work": "workspaces/eshop-legacy/modeb/run-2cdfa91b/legacy-eshop-mvc-post-catalog-delete",
+ "traced": false,
+ "problems": []
+}

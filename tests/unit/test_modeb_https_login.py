@@ -19,6 +19,7 @@ from lma.modeb.compare import compare_all, compare_case
 from lma.modeb.login import (
     derive_credentials,
     link_logins,
+    login_scheme,
     password_hash,
     password_scheme,
 )
@@ -187,14 +188,82 @@ def test_client_certs_pinning_and_own_ca_bundles_stay_with_a_person() -> None:
 # ---------------------------------------------------------------- login
 def test_password_schemes_are_reproduced_or_named() -> None:
     p = "$pw = $_POST['password'];\n"
-    assert password_scheme(p + "if ($row['h'] === md5($pw))", "password") == ("md5", "")
+    assert password_scheme(p + "if ($row['h'] === md5($pw))", "password") == ("md5", "", None)
     assert password_scheme("sha1($_POST['password'])", "password")[0] == "sha1"
     assert password_scheme(p + "hash('sha256', $pw)", "password")[0] == "sha256"
     assert password_scheme(p + "if ($row['pw'] == $pw)", "password")[0] == "plain"
-    hashed, why = password_scheme(p + "md5(SALT . $pw)", "password")
-    assert hashed is None and "salted" in why
-    hashed, why = password_scheme(p + "password_verify($pw, $row['h'])", "password")
-    assert hashed is None and "bcrypt" in why
+    assert password_scheme(p + "password_verify($pw, $row['h'])", "password")[0] == "bcrypt"
+    hashed, why, _ = password_scheme(p + "crypt($pw, $row['h'])", "password")
+    assert hashed is None and "does not reproduce" in why
+
+
+def test_salted_schemes_literal_constant_variable_and_column() -> None:
+    p = "$pw = $_POST['password'];\n"
+    before = {"text": "s3:", "side": "before"}
+    assert password_scheme(p + "md5('s3:' . $pw)", "password") == ("md5", "", before)
+    assert password_scheme(p + "define('SALT', 's3:');\nsha1(SALT . $pw)", "password") == (
+        "sha1", "", before)  # fmt: skip
+    assert password_scheme(p + "$salt = \"s3:\";\nhash('sha256', $pw . $salt)", "password") == (
+        "sha256", "", {"text": "s3:", "side": "after"})  # fmt: skip
+    col = {"col": "salt", "side": "before"}
+    assert password_scheme(p + "md5($row['salt'] . $pw)", "password") == ("md5", "", col)
+    assert password_scheme(p + "$s = $row->salt;\nmd5($s . $pw)", "password") == ("md5", "", col)
+    # a salt that is not one fixed text, an unknown algorithm, a nested call: named, not guessed
+    for code, word in (
+        ("md5(SALT . $pw)", "SALT is not one fixed text"),
+        ("$s = make_salt();\nmd5($s . $pw)", "$s is not one fixed text"),
+        ("hash('whirlpool', 'x' . $pw)", "whirlpool"),
+        ("md5($a . $b . $pw)", "not reproduced"),
+    ):
+        hashed, why, salt = password_scheme(p + code, "password")
+        assert hashed is None and salt is None and word in why, (code, why)
+
+
+def test_seeded_hashes_match_what_the_code_computes() -> None:
+    import hashlib
+
+    import bcrypt
+
+    cred = {"hash": "md5", "salt": {"text": "s3:", "side": "before"}}
+    assert password_hash(cred, 2) == hashlib.md5(b"s3:lma-pass-2").hexdigest()  # noqa: S324
+    cred = {"hash": "sha1", "salt": {"col": "salt", "side": "after"}}
+    assert password_hash(cred, 1) == hashlib.sha1(b"lma-pass-1salt-1").hexdigest()  # noqa: S324
+    assert login_scheme(cred) == "sha1, salt column salt after the password"
+    stored = password_hash({"hash": "bcrypt"}, 1)
+    assert stored.startswith("$2y$04$") and len(stored) == 60
+    assert stored == password_hash({"hash": "bcrypt"}, 1)  # fixed salt: the same seed every run
+    assert bcrypt.checkpw(b"lma-pass-1", stored.encode())
+    assert not bcrypt.checkpw(b"lma-pass-2", stored.encode())
+
+
+def _login_spec() -> EndpointSpec:
+    return EndpointSpec("p", "r", "/login.php", "login.php", "", "ANY",
+                        inputs={"POST": ["username", "password"]}, reads=["users"],
+                        session_writes=["uid"])  # fmt: skip
+
+
+def test_bcrypt_and_salt_column_credentials_need_columns_that_fit() -> None:
+    code = ("$row = q(\"SELECT id, password_hash FROM users WHERE username = '$u'\");\n"
+            "if (password_verify($_POST['password'], $row['password_hash'])) "
+            "{ $_SESSION['uid'] = 1; }")  # fmt: skip
+    cols = {
+        "users": [("id", "INT"), ("username", "VARCHAR(64)"), ("password_hash", "VARCHAR(255)")]
+    }
+    cred, why = derive_credentials(_login_spec(), code, cols)
+    assert cred is not None and cred["hash"] == "bcrypt" and "salt" not in cred, why
+    cols["users"][2] = ("password_hash", "CHAR(32)")
+    cred, why = derive_credentials(_login_spec(), code, cols)
+    assert cred is None and "too short" in why
+    salted = ("$row = q(\"SELECT id, salt, password_hash FROM users WHERE username = '$u'\");\n"
+              "if ($row['password_hash'] === md5($row['salt'] . $_POST['password'])) "
+              "{ $_SESSION['uid'] = 1; }")  # fmt: skip
+    cols = {"users": [("id", "INT"), ("username", "VARCHAR(64)"), ("salt", "VARCHAR(16)"),
+                      ("password_hash", "CHAR(32)")]}  # fmt: skip
+    cred, why = derive_credentials(_login_spec(), salted, cols)
+    assert cred is not None and cred["salt"] == {"col": "salt", "side": "before"}, why
+    cols["users"][2] = ("salt", "INT")
+    cred, why = derive_credentials(_login_spec(), salted, cols)
+    assert cred is None and "salt column" in why
 
 
 @pytest.fixture(scope="module")

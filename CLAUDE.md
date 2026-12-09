@@ -108,9 +108,15 @@ B2 against SQL Server 9 Dec (lma/modeb/sqlserver.py): the app's own database on 
 sandbox (baseline, reset incl. identity + sequences, row diff, per-run SQL login over a tunnel, Python
 target via pymssql); `lma modeb ... --windows-host` on eShop MVC: GET + DELETE /api/Brands verified,
 9/9 cases each, twice on fresh VMs; docs/evidence/b2-sqlserver/.
+Anti-forgery + hashed logins 9 Dec (lma/modeb/antiforgery.py, login.py): MVC `[ValidateAntiForgeryToken]`
+actions are recorded with a real token (fetched from the form page; token-missing / token-wrong cases;
+app/antiforgery.py in the target); `[ActionName]` routes fixed; ASP.NET error pages kept as title only;
+PHP logins with bcrypt or one salt are seeded. Live: eShop `POST /Catalog/Delete` (a real write on the
+VM's SQL Server) verified 11/11, once; docs/evidence/b2-antiforgery/.
 Not built / not run: vstest and Mode A rung 2 on the Windows host, synthetic boundary seed rows for
-SQL Server, a live recorded write on SQL Server (integration-tested only), Blazor interactivity (static
-SSR only), HTTPS stubs for .NET (B2), bcrypt / salted login seeding, CSRF / anti-forgery tokens.
+SQL Server, MVC form-bound models and re-rendered views (eShop Create / Edit stay gated), reset of
+in-memory app state, legacy-issued tokens accepted by the migrated app, Blazor interactivity (static
+SSR only), HTTPS stubs for .NET (B2).
 
 ## Commands
 - First run: `cp .env.example .env` (fill in locally), `make install`, `make up`.

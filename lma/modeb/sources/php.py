@@ -13,7 +13,7 @@ from lma.envresolver.resolve import resolve_repo
 from lma.ingest.manifest import Manifest, RepoSpec
 from lma.ir import IRGraph
 from lma.modeb.harness import PhpRuntime
-from lma.modeb.login import derive_credentials, link_logins
+from lma.modeb.login import derive_credentials, link_logins, login_scheme
 from lma.modeb.prompts import MODEB_VERSION
 from lma.modeb.sources.base import Log, Prepared
 from lma.modeb.spec import EndpointSpec, build_spec, endpoints, make_cases, table_columns
@@ -122,7 +122,7 @@ class PhpSource:
             c = spec.credentials
             out.append(
                 f"login endpoint: checks {c['user_input']}/{c['pass_input']} against "
-                f"{c['table']}.{c['user_col']}/{c['pass_col']} ({c['hash']}), writes session "
+                f"{c['table']}.{c['user_col']}/{c['pass_col']} ({login_scheme(c)}), writes session "
                 f"{c['writes_session']}; synthetic users seeded with password lma-pass-<row>"
             )
         if spec.login:

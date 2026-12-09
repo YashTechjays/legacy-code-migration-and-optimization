@@ -1,0 +1,9 @@
+# Synthetic PHP logins with hashed passwords, for Mode B login seeding (our code):
+# password_verify (bcrypt) and md5 with a per-row salt column.
+project: login-hashes
+description: Synthetic PHP logins - bcrypt and a salted md5 (Mode B login seeding)
+migration_path: {backend: B3, frontend: F1}
+repos:
+  - {name: members-web, source: {type: local, path: members-web}, language: php}
+databases:
+  - {name: default, dialect: mysql, schema_files: [db/schema.sql]}

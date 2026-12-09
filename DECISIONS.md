@@ -644,3 +644,18 @@ on main. Evidence per item in docs/evidence/<folder>/ (README + DECISION-NOTE).
   and the legacy app does not, so the timings do not compare.
 - Image `lma-python:3.12` gains `pymssql` 2.3.2.
 
+## D28 addendum 3 · 2026-12-09 · Anti-forgery tokens, error pages, hashed logins
+- Anti-forgery (MVC `[ValidateAntiForgeryToken]`): the harness fetches a token from the legacy
+  form page before each case (GET action on the same route; none = gated) and from
+  `GET /antiforgery/token` on the migrated app. Token values are never recorded or compared;
+  the outcome word (issued / missing / wrong) is. Two extra cases prove the check.
+- The migrated app has its own pair (cookie + HMAC field, legacy names). It does not accept
+  tokens the legacy app issued: a form page and its POST cut over together. Accepting legacy
+  tokens would need the client's machine key; not built.
+- ASP.NET's own error page is kept in a recording as a marker and its title. For those cases
+  status, content type and database changes are compared, not the page text. The rung 3
+  detail states how many cases this applies to.
+- Graph: an MVC action with `[ActionName]` gets the attribute's name in its route (Endpoint
+  key changes, e.g. `POST /Catalog/Delete`). MVC 5 models bound from a form are gated.
+- Login seeding: bcrypt with a fixed synthetic salt (`$2y$`), and md5 / sha1 / sha256 with one
+  literal, constant or column salt. New dependency `bcrypt` (host and `lma-python:3.12`).

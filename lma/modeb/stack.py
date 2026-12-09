@@ -707,9 +707,40 @@ def jar_sid(cl):
             return c.value
     return None
 
+AF = p.get("antiforgery")
+_AF_INPUT = re.compile(r"<input\b[^>]*>", re.I)
+
+def af_token(cl):
+    """Fetch a token pair from the page that issues it (the cookie lands in the jar) and
+    return the form field value: JSON {"token": ...} or the hidden input of an HTML form."""
+    r = cl.request("GET", AF["page"]["path"], params=AF["page"].get("query") or None)
+    if "json" in r.headers.get("content-type", ""):
+        return r.json().get("token")
+    for tag in _AF_INPUT.findall(r.text):
+        if re.search(r"name\s*=\s*[\"']" + re.escape(AF["field"]) + r"[\"']", tag):
+            m = re.search(r"value\s*=\s*[\"']([^\"']*)[\"']", tag)
+            return m.group(1) if m else None
+    return None
+
+def with_token(cl, req):
+    """The request with its anti-forgery field, and what happened ("issued", "missing",
+    "wrong", or "no token on the page")."""
+    mode = req.get("antiforgery")
+    if not AF or not mode:
+        return req, None
+    tok = af_token(cl)
+    if tok is None:
+        return req, "no token on the page"
+    if mode == "missing":
+        return req, "missing"
+    form = dict(req.get("form") or {})
+    form[AF["field"]] = tok if mode == "valid" else "lma-not-a-token"
+    return {**req, "form": form}, "issued" if mode == "valid" else "wrong"
+
 def send(cl, req, cookies=None, sid=None, label=None):
     """One request: database diff, session after, outbound calls and mail of this request.
     `label`: the case (or case step) id a traced recording names its trace file after."""
+    req, token = with_token(cl, req)  # before the snapshot: not part of the request
     if os.path.isdir(MAIL): clear(MAIL)
     calls.clear(); smtp_msgs.clear()
     before = snapshot()
@@ -738,6 +769,8 @@ def send(cl, req, cookies=None, sid=None, label=None):
            "location": r.headers.get("location"), "body": r.text[:20000],
            "db_diff": diff, "ms": ms, "upstream": r.headers.get("x-lma-upstream"),
            "at": round(at, 3)}
+    if token:
+        res["antiforgery"] = token
     if session_on:
         time.sleep(0.05)  # PHP writes the session at request shutdown
         cur = jar_sid(cl) or sid  # a cookie the app set (login, regenerated id) wins

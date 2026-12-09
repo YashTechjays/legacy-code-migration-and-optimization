@@ -13,6 +13,7 @@ step with the same checks; a problem names the step it was found in."""
 
 from __future__ import annotations
 
+import html
 import json
 import re
 from datetime import UTC, datetime
@@ -26,6 +27,30 @@ _TS_FULL = re.compile(
     r"(\d{4})-(\d{2})-(\d{2})([ T])(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-]\d{2}:?\d{2})?"
 )
 NEAR_NOW_S = 2 * 3600  # a timestamp this close to the request time is "now": masked
+
+
+_ASPNET_ERROR = re.compile(r"Server Error in '[^']*' Application\.")
+_TITLE = re.compile(r"<title>(.*?)</title>", re.I | re.S)
+ERROR_PAGE = "[ASP.NET error page] "
+
+
+def error_page(status: int, content_type: str, body: str) -> str | None:
+    """The title of ASP.NET's own error page (an unhandled exception or an HTTP error the
+    framework answered), or None. Such a page is written by the runtime, not by the app:
+    stack traces, file paths and version lines. A recording keeps its title only."""
+    if status < 400 or "html" not in content_type or not _ASPNET_ERROR.search(body):
+        return None
+    m = _TITLE.search(body)
+    return html.unescape(_WS.sub(" ", m.group(1)).strip()) if m else ""
+
+
+def squash_error_pages(results: list[dict[str, Any]]) -> None:
+    """Replace recorded ASP.NET error pages by a marker + title (steps too)."""
+    for r in results:
+        squash_error_pages(r.get("steps") or [])
+        title = error_page(r["status"], r.get("content_type", ""), r.get("body", ""))
+        if title is not None:
+            r["body"], r["error_page"] = ERROR_PAGE + title, True
 
 
 def norm_text(s: str) -> str:
@@ -137,6 +162,11 @@ def compare_case(rec: dict[str, Any], got: dict[str, Any], strict: bool = False)
     ok, what = body_equal(
         rec["body"], got["body"], rec["content_type"], strict, rec.get("at"), got.get("at")
     )
+    if rec.get("error_page"):  # the runtime's error page: status and type count, not its text
+        ok = True
+    if rec.get("antiforgery") != got.get("antiforgery"):
+        out.append(f"anti-forgery token: {got.get('antiforgery')!r}, "
+                   f"recorded {rec.get('antiforgery')!r}")  # fmt: skip
     if not ok:
         out.append(f"{what} differs: got {got['body'][:300]!r}, recorded {rec['body'][:300]!r}")
     for key, what in (
@@ -194,4 +224,6 @@ def compare_all(
         "db_ok": all(c["db_ok"] for c in cases),
         "hidden_failed": [c["id"] for c in cases if c["hidden"] and not c["ok"]],
         "visible_failed": [c["id"] for c in cases if not c["hidden"] and not c["ok"]],
+        # cases the legacy runtime answered with its own error page: body not compared
+        "error_pages": [r["id"] for r in recorded if r.get("error_page")],
     }

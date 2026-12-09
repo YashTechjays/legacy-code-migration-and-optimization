@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from lma.ingest.manifest import Manifest
-from lma.modeb.compare import compare_all
+from lma.modeb import antiforgery
+from lma.modeb.compare import compare_all, squash_error_pages
 from lma.modeb.spec import SEED_N, EndpointSpec, seed_rows, table_columns
 from lma.modeb.sqlserver import MAX_BASELINE_ROWS, SKIP_TABLES, SqlSandbox
 from lma.modeb.stack import PY_IMAGE, SMTP_PORT, SOCKET_DIR, Stack, StackError
@@ -205,8 +206,9 @@ class Harness:
         return seed_rows(self.cols or {}, SEED_N, boundaries=spec.boundaries, credentials=cred)
 
     def _payload(
-        self, spec: EndpointSpec, port: int, hidden: bool, seed: Any, trace: bool = False
-    ) -> dict[str, Any]:
+        self, spec: EndpointSpec, port: int, hidden: bool, seed: Any, trace: bool = False,
+        target: bool = False,
+    ) -> dict[str, Any]:  # fmt: skip
         cases = [c.__dict__ for c in spec.cases if hidden or not c.hidden]
         return {
             **({"db": self.sql.payload()} if self.sql is not None else {}),
@@ -220,6 +222,7 @@ class Harness:
             "mail": spec.mail,
             "smtp_port": SMTP_PORT,
             "trace": trace,
+            "antiforgery": antiforgery.payload(spec, target),
         }
 
     def record(
@@ -247,6 +250,10 @@ class Harness:
         hidden = {c.id for c in spec.cases if c.hidden}
         for r in out["results"]:
             r["hidden"] = r["id"] in hidden
+        squash_error_pages(out["results"])
+        want = {c.id for c in spec.cases if getattr(c, "antiforgery", None) == "valid"}
+        no_token = sorted(r["id"] for r in out["results"]
+                          if r["id"] in want and r.get("antiforgery") != "issued")  # fmt: skip
         return {
             "endpoint": spec.route,
             "stubs": [
@@ -272,7 +279,11 @@ class Harness:
             "db": "mssql" if self.sql is not None else "mysql",
             "work": str(work),
             "traced": trace,
-        }
+            # cases that needed an anti-forgery token the legacy page did not issue: the
+            # recording does not show the behaviour behind the token check
+            "problems": [f"no anti-forgery token issued for case(s) {', '.join(no_token)} "
+                         "by the legacy form page"] if no_token else [],
+        }  # fmt: skip
 
     def _env(self) -> dict[str, str] | None:
         return self.sql.env() if self.sql is not None else None
@@ -307,7 +318,8 @@ class Harness:
         )  # fmt: skip
         try:
             out = self.stack.drive(
-                link or app, work, self._payload(spec, 8001, hidden, recording["seed"]),
+                link or app, work,
+                self._payload(spec, 8001, hidden, recording["seed"], target=True),
                 timeout=300, env=self._env(),
             )  # fmt: skip
         except StackError as e:

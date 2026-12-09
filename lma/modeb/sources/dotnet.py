@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from lma.envresolver.resolve import core_entry, resolve_repo
 from lma.ingest.manifest import Manifest, RepoSpec
 from lma.ir import IRGraph
+from lma.modeb import antiforgery
 from lma.modeb.prompts import B2_VERSION
 from lma.modeb.sources.base import Log, Prepared
 from lma.modeb.sources.dotnet_runtime import DotnetRuntime, build, tfm, web_project
@@ -75,7 +76,14 @@ class DotnetSource:
     prompt_version = B2_VERSION
     tests_note = "legacy tests exercise the C# code; they are not run against the Python port"
     strict = True  # decimal scale and DateTime shape are part of the JSON contract
-    skeleton: ClassVar[dict[str, str]] = {"app/netcompat.py": (_SKEL / "netcompat.py").read_text()}
+    skeleton: ClassVar[dict[str, str]] = {
+        "app/netcompat.py": (_SKEL / "netcompat.py").read_text(),
+        "app/antiforgery.py": (_SKEL / "antiforgery.py").read_text(),
+        "app/routes/antiforgery_token.py": (
+            '"""GET /antiforgery/token (see app/antiforgery.py)."""\n\n'
+            'from app.antiforgery import router\n\n__all__ = ["router"]\n'
+        ),
+    }
 
     sql_server = False  # this run's sandbox is the legacy app's SQL Server database
 
@@ -103,6 +111,20 @@ class DotnetSource:
         seeded = {c for cols in table_columns(schema).values() for c, _ in cols}
         for s in specs:
             s.cases = make_dotnet_cases(s, self.pack, seeded)
+            if s.antiforgery:  # the form page's typical request issues the token
+                page = build_dotnet_spec(
+                    m.project,
+                    repo.name,
+                    root,
+                    g,
+                    "GET",
+                    s.route,
+                    s.antiforgery.pop("page_action"),
+                    self.pack,
+                    database,
+                )
+                first = make_dotnet_cases(page, self.pack, seeded)[0]
+                s.antiforgery["page"] = {"path": first.path, "query": dict(first.query)}
         info: dict[str, Any] = {"image": res.image, "label": res.label, "rung": res.rung_name}
         report: dict[str, Any] = {"rule_pack": f"b2_dotnet_python v{self.pack.version}",
                                   "connection_strings": conns, "database": database}  # fmt: skip
@@ -194,6 +216,13 @@ class DotnetSource:
 
     def notes(self, spec: EndpointSpec) -> list[str]:
         out = [f"B2 rule pack v{self.pack.version}: " + ", ".join(r["id"] for r in spec.rules)]
+        if spec.antiforgery:
+            out.append(
+                f"anti-forgery: token from GET {spec.antiforgery['page']['path']} on the "
+                f"legacy app and from GET {antiforgery.ISSUER} on the migrated app; token "
+                "values are not compared; a legacy-issued token is not accepted by the "
+                "migrated app (the form page and its POST cut over together)"
+            )
         if spec.params:
             out.append("parameters: " + ", ".join(
                 f"{p['name']} ({p['type']}, {p['source']})" for p in spec.params))  # fmt: skip

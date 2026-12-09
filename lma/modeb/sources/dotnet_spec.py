@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from lma.ir import IRGraph
+from lma.modeb import antiforgery
 from lma.modeb.spec import Case, EndpointSpec
 from lma.paths.b2_dotnet_python import RulePack
 
@@ -320,8 +321,16 @@ def build_dotnet_spec(
     if params is None:
         spec.unsupported.append("could not read the action's parameters: needs a person")
         params = []
+    facts = next((e.props for e in g.edges.values() if e.kind.value == "EXPOSES"
+                  and e.src == action and e.dst in g.nodes
+                  and g.nodes[e.dst].name == f"{verb} {route}"), {})  # fmt: skip
+    mvc = facts.get("framework") == "aspnet" and facts.get("api") is False
+    if mvc:  # MVC 5 controller action: a view or a redirect, not a JSON API
+        spec.response = "html"
     for p in params:
         p.source = binding_source(p, route)
+        if mvc and p.source == "body":  # MVC 5 binds a model from the posted form
+            p.source = "form"
         if p.source == "services":
             continue
         spec.params.append(p.as_dict())
@@ -354,6 +363,16 @@ def build_dotnet_spec(
     for rx, why in UNSUPPORTED:
         if rx.search(full):
             spec.unsupported.append(why)
+    own = _source_lines(root, str(fn.path), fn.line_start or 1, fn.line_end or 10**6)
+    cls_src = (_source_lines(root, str(cls.path), cls.line_start or 1, cls.line_end or 10**6)
+               if cls is not None and cls.path else "")  # fmt: skip
+    if antiforgery.required(own, fn.name.rpartition("::")[2], cls_src):
+        page = antiforgery.form_page(g, repo, route, action)
+        if page is None:
+            spec.unsupported.append(antiforgery.NO_PAGE)
+        else:  # the page's typical request is filled in by the source adapter
+            spec.antiforgery = {"field": antiforgery.FIELD, "page_action": page,
+                                "page": {"path": route, "query": {}}}  # fmt: skip
     spec.externals = [why for rx, why in UNSUPPORTED if rx.search(full)]
     return spec
 
@@ -519,6 +538,8 @@ def make_dotnet_cases(spec: EndpointSpec, pack: RulePack, seeded: set[str],
         lower = Case("lower-path", spec.method, path.lower(), dict(typical_query),
                      why="route in lower case", json_body=typical_body_text)  # fmt: skip
         cases.append(lower)
+    if spec.antiforgery:
+        cases = antiforgery.add_cases(spec, cases)
     for i, c in enumerate(cases):
         c.hidden = i % 3 == 2
     return cases

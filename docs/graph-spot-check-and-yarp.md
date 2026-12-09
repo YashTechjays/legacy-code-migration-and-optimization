@@ -153,8 +153,8 @@ uv run lma yarp-routes <target> --repo R [--app UNIT ...] [--assume-migrated UNI
 
 - eshop-mvc: `{controller}/{action}/{id}` with defaults Catalog / Index gives `/`, `/Catalog`
   and `/Catalog/Index/{id?}`; `[HttpPost, ActionName("Delete")] DeleteConfirmed` merges into
-  `/Catalog/Delete/{id?}` (the graph's Endpoint name `POST /Catalog/DeleteConfirmed` is not
-  the URL legacy serves; Endpoint keys were left unchanged); the attribute route keeps its
+  `/Catalog/Delete/{id?}` (since 9 Dec the graph's Endpoint name follows
+  `[ActionName]` too: `POST /Catalog/Delete`); the attribute route keeps its
   constraint (`/items/{catalogItemId:int}/pic`); Web API gives `/api/Brands/{id?}` for GET
   and DELETE.
 - Routing both MVC apps in the eshop-mvc repo at once flags all 17 routes: 11 are defined

@@ -5,8 +5,10 @@ All deterministic, from the specs (session keys read and written, POST inputs, t
 read) and the schema:
   - a login endpoint takes a password-like POST input, writes a session key, reads a
     table with a password-like column the code names, and hashes the password in a way
-    the seed can reproduce (md5, sha1, sha256, or a plain compare). Salted or unknown
-    hashes are not guessed: the endpoint keeps its plain cases and a note says why.
+    the seed can reproduce: md5, sha1, sha256 or a plain compare, each also with one salt
+    put before or after the password (a string literal, a constant, or a column of the
+    same row), and password_verify (bcrypt, written with a fixed synthetic salt). Other
+    schemes are not guessed: the endpoint keeps its plain cases and a note says why.
   - the synthetic database gets credentials for that table (never client data): row i
     has the seeded user name and the password `lma-pass-<i>`, stored as the code hashes it.
   - an endpoint that reads a session key exactly one login endpoint writes gets sequence
@@ -30,11 +32,21 @@ PASSWORD = "lma-pass-{i}"  # noqa: S105 - synthetic password of seeded row i
 WRONG = "wrong-pass"
 LOGIN_USERS = 2  # seeded rows the login cases use
 
+BCRYPT_SALT = b"$2b$04$lmaSyntheticSeedSaltu."  # fixed: the seed is the same every run
+
+
+def _bcrypt(s: str) -> str:
+    import bcrypt  # only needed for password_verify logins
+
+    return "$2y$" + bcrypt.hashpw(s.encode(), BCRYPT_SALT).decode()[4:]  # PHP writes $2y$
+
+
 HASHES: dict[str, Callable[[str], str]] = {
     "md5": lambda s: hashlib.md5(s.encode()).hexdigest(),  # noqa: S324 - legacy scheme
     "sha1": lambda s: hashlib.sha1(s.encode()).hexdigest(),  # noqa: S324 - legacy scheme
     "sha256": lambda s: hashlib.sha256(s.encode()).hexdigest(),
     "plain": lambda s: s,
+    "bcrypt": _bcrypt,
 }
 
 
@@ -49,7 +61,50 @@ def text_value(column: str, i: int) -> str:
 
 
 def password_hash(cred: dict[str, Any], i: int) -> str:
-    return HASHES[cred["hash"]](PASSWORD.format(i=i))
+    """What the credential column of seeded row i holds for the password `lma-pass-<i>`."""
+    pw, salt = PASSWORD.format(i=i), cred.get("salt")
+    if salt:
+        text = salt["text"] if "text" in salt else text_value(salt["col"], i)
+        pw = text + pw if salt["side"] == "before" else pw + text
+    return HASHES[cred["hash"]](pw)
+
+
+def login_scheme(cred: dict[str, Any]) -> str:
+    """`md5`, `sha1, salt column salt before the password`, ... for notes and reports."""
+    salt = cred.get("salt")
+    if not salt:
+        return str(cred["hash"])
+    what = "a fixed salt" if "text" in salt else f"salt column {salt['col']}"
+    return f"{cred['hash']}, {what} {salt['side']} the password"
+
+
+_LITERAL = r"'([^'\\$]*)'|\"([^\"\\$]*)\""
+_SALT = (r"(?P<lit>'(?P<sq>[^'\\$]*)'|\"(?P<dq>[^\"\\$]*)\")|(?P<const>\b[A-Z_][A-Z0-9_]*\b)"
+         r"|\$\w+(?:\[\s*['\"](?P<col>\w+)['\"]\s*\]|->(?P<prop>\w+))|(?P<var>\$\w+)")  # fmt: skip
+
+
+def _salt(m: re.Match[str], code: str, side: str) -> tuple[dict[str, str] | None, str]:
+    """The salt operand of a concatenation: literal text, a constant or variable set to
+    one literal, or a column of the fetched row."""
+    if m.group("lit") is not None:
+        return {"text": m.group("sq") or m.group("dq") or "", "side": side}, ""
+    if m.group("col") or m.group("prop"):
+        return {"col": m.group("col") or m.group("prop"), "side": side}, ""
+    name = m.group("const") or m.group("var")
+    if m.group("const"):
+        rx = (rf"define\(\s*['\"]{name}['\"]\s*,\s*(?:{_LITERAL})\s*\)"
+              rf"|const\s+{name}\s*=\s*(?:{_LITERAL})\s*;")  # fmt: skip
+    else:
+        rx = rf"{re.escape(name)}\s*=\s*(?:{_LITERAL})\s*;"
+    found = {next(g for g in d.groups() if g is not None) for d in re.finditer(rx, code)}
+    if len(found) == 1:
+        return {"text": found.pop(), "side": side}, ""
+    row = re.search(
+        rf"{re.escape(name)}\s*=\s*\$\w+(?:\[\s*['\"](\w+)['\"]\s*\]|->(\w+))\s*;", code
+    )
+    if m.group("var") and row:
+        return {"col": row.group(1) or row.group(2), "side": side}, ""
+    return None, f"the salt {name} is not one fixed text or a column of the row: not reproduced"
 
 
 def _password_refs(code: str, name: str) -> list[str]:
@@ -61,13 +116,30 @@ def _password_refs(code: str, name: str) -> list[str]:
     return refs
 
 
-def password_scheme(code: str, name: str) -> tuple[str | None, str]:
-    """How the code checks the password input `name`: (hash, "") or (None, why)."""
+def password_scheme(code: str, name: str) -> tuple[str | None, str, dict[str, str] | None]:
+    """How the code checks the password input `name`: (hash, "", salt or None), or
+    (None, why, None) when the seed cannot reproduce it."""
     ref = "(?:" + "|".join(_password_refs(code, name)) + ")"
     if re.search(rf"password_verify\(\s*{ref}", code):
-        return None, "password_verify (bcrypt): the seed cannot write bcrypt hashes here yet"
+        return "bcrypt", "", None
+    call = r"\b(?:(?P<fn>md5|sha1)\(|hash\(\s*['\"](?P<algo>\w+)['\"]\s*,)\s*"
+    for side, rx in (("before", rf"{call}(?:{_SALT})\s*\.\s*{ref}\s*\)"),
+                     ("after", rf"{call}{ref}\s*\.\s*(?:{_SALT})\s*\)")):  # fmt: skip
+        m = re.search(rx, code)
+        if not m:
+            continue
+        fn = m.group("fn") or m.group("algo")
+        if fn not in HASHES:
+            return None, f"the password is hashed with {fn}: not reproduced", None
+        salt, why = _salt(m, code, side)
+        return (fn, "", salt) if salt else (None, why, None)
     if re.search(rf"\b(?:md5|sha1|hash)\s*\((?:[^();]*\.\s*{ref}|\s*{ref}\s*\.)", code):
-        return None, "the password is salted or concatenated before hashing: not reproduced"
+        return None, "the password is salted or concatenated in a way that is not reproduced", None
+    scheme, why = _plain_scheme(code, ref)
+    return scheme, why, None
+
+
+def _plain_scheme(code: str, ref: str) -> tuple[str | None, str]:
     for fn in ("md5", "sha1"):
         if re.search(rf"\b{fn}\(\s*{ref}\s*\)", code):
             return fn, ""
@@ -94,7 +166,7 @@ def derive_credentials(
     users = [p for p in posts if p not in pw and _USER.search(p)]
     if len(pw) != 1 or len(users) != 1:
         return None, f"login inputs are ambiguous (password {pw}, user {users})"
-    scheme, why = password_scheme(code, pw[0])
+    scheme, why, salt = password_scheme(code, pw[0])
     if scheme is None:
         return None, f"login: {why}"
     named = [
@@ -117,7 +189,18 @@ def derive_credentials(
     if len(ucols) != 1 or not re.match(r"(VAR)?CHAR|TEXT", ucols[0][1].upper()):
         return None, f"login: the user name column is not clear ({[c for c, _ in ucols]})"
     ucol = ucols[0][0]
+    types = dict(cols[table])
+    salt_col = salt.get("col") if salt else None
+    salt_type = types.get(salt_col or "", "").upper()
+    if salt_col and (salt_col in (pcol, ucol) or not re.match(r"(VAR)?CHAR|TEXT", salt_type)):
+        return None, f"login: the salt column {salt_col!r} is not a text column of {table}"
+    probe = {"hash": scheme, **({"salt": salt} if salt else {})}
+    size = re.match(r"(?:VAR)?CHAR\((\d+)\)", types[pcol].upper())
+    if size and len(password_hash(probe, 1)) > int(size.group(1)):
+        return None, (f"login: the column {pcol} ({types[pcol]}) is too short for the "
+                      f"{scheme} hash the code checks")  # fmt: skip
     return {
+        **({"salt": salt} if salt else {}),
         "route": spec.route,
         "table": table,
         "user_col": ucol,

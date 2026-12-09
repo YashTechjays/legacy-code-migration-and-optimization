@@ -87,6 +87,8 @@ def _routes(cls: dict[str, Any], m: dict[str, Any]) -> list[tuple[str, str, str]
     if _attr(m["attributes"], *NON_ACTION_ATTRS):
         return []
     ctrl = name.removesuffix("Controller")
+    # [ActionName("Delete")] on DeleteConfirmed: the route uses the attribute's name
+    action = _str_arg(_attr(m["attributes"], "ActionName")) or m["name"]
     is_api = (
         "ApiController" in bases
         or "ControllerBase" in bases
@@ -107,8 +109,8 @@ def _routes(cls: dict[str, Any], m: dict[str, Any]) -> list[tuple[str, str, str]
     elif is_api:
         path, kind = f"/api/{ctrl}", "conventional"  # Web API default: api/{controller}/{id}
     else:
-        path, kind = f"/{ctrl}/{m['name']}", "conventional"  # MVC: {controller}/{action}
-    path = path.replace("[controller]", ctrl).replace("[action]", m["name"])
+        path, kind = f"/{ctrl}/{action}", "conventional"  # MVC: {controller}/{action}
+    path = path.replace("[controller]", ctrl).replace("[action]", action)
     return [(verb or "ANY", path, kind)]
 
 
