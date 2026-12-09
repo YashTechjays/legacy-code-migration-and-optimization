@@ -86,8 +86,16 @@ exit 0, and the output says so.
   live: vstest on the host, Mode A rung 2 against a legacy baseline, B2 recording.
 - **Machine price** for e2-standard-4: $0.134023/h, read from the Billing Catalog on 8 Dec
   and set in `.env`. The Windows licence and disk are on top (`live-runs.md`).
-- **B2 with a database** (every eShop app uses SQL Server): still gated. It needs SQL
-  Server on the host, seeded with the sandbox rows, and a SQL Server table diff.
+- **SQL Server on the host** (9 Dec): SQL Server 2019 Express is in the image. `--database`
+  on `lma winhost run serve|f2-capture` points the SQL Server connection strings of the
+  Web.config copy at it (same database name, Windows authentication; credentials are dropped
+  and never written to outputs) and reports tables, row counts and checksums. Run live on
+  eShop MVC with its real database (`live-runs.md`).
+- **B2 with a database**: still gated. Missing: seeding the sandbox rows into SQL Server,
+  reset between cases, a row-by-row diff (rung 4), and a migrated Python app that talks to
+  SQL Server (the Mode B driver and sandbox are MariaDB only).
+- **Connection strings in a `configSource` file** or built in code are not rewritten (the
+  first is reported in `notes`).
 - **The VM can reach the internet** (needed for NuGet). The forwarder container uses the
   default bridge network, so the Playwright / driver container that shares it is not
   `--network none` for .NET Framework recordings.

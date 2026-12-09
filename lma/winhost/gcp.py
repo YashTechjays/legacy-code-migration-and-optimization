@@ -440,7 +440,13 @@ class GcpHost:
                 last = steps[-1] if steps else "none"
                 raise HostError(f"the startup script ended without {marker} (last step: {last})")
             if time.monotonic() > deadline:
-                raise HostError(f"no {marker} on the serial port after {timeout}s")
+                # say what the port (or gcloud) last said: a silent wait cannot be diagnosed
+                # once the VM is deleted
+                tail = " | ".join((out.stdout or out.stderr).strip().splitlines()[-3:])[-400:]
+                raise HostError(
+                    f"no {marker} on the serial port after {timeout}s "
+                    f"(gcloud exit {out.returncode}; last: {tail or 'nothing'})"
+                )
             self.sleep(20.0)
 
     def _wait_status(self, s: Session, status: str, *, timeout: int) -> None:
@@ -455,11 +461,15 @@ class GcpHost:
             self.sleep(20.0)
 
     def _wait_ssh(self, s: Session, tries: int = 30) -> None:
+        last = ""
         for _ in range(tries):
-            if self._run(s, self.ssh(s, "echo lma-ok"), timeout=60, check=False).ok:
+            out = self._run(s, self.ssh(s, "echo lma-ok"), timeout=60, check=False)
+            if out.ok:
                 return
+            lines = (out.stderr or out.stdout).strip().splitlines() or [""]
+            last = f"exit {out.returncode}: {lines[-1][-300:]}"
             self.sleep(10.0)
-        raise HostError("SSH did not answer")
+        raise HostError(f"SSH did not answer after {tries} tries (last: {last})")
 
 
 _META_FILES = {

@@ -59,9 +59,10 @@ measured). The bake installs:
 - the .NET Framework 4.8 Developer Pack
 - Build Tools 2022 (MSBuild, targeting packs 4.6.2-4.8.1, vstest)
 - reference assemblies for 4.5-4.6.1
-- NuGet, URL Rewrite and SQL LocalDB
+- NuGet and URL Rewrite
+- SQL Server 2019 Express (default instance, Windows authentication)
 
-It then runs GCESysprep and saves the disk as an image.
+It then shuts down (no GCESysprep) and the disk is saved as an image.
 
 ```sh
 uv run lma winhost bake-image --dry-run   # review

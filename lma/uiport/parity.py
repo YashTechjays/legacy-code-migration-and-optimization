@@ -25,7 +25,7 @@ from lma.uiport.render import HOSTNAME, PORT, RenderResult
 from lma.verification.ui_parity import compare_all, mask_machine, rung6_detail
 from lma.winhost.base import HostError, WindowsHost
 from lma.winhost.forward import start_forwarder
-from lma.winhost.jobs import served_legacy_app
+from lma.winhost.jobs import changed_tables, served_legacy_app
 
 Browse = Callable[[str, Path, str, list[dict[str, Any]], Path | None], list[dict[str, Any]]]
 
@@ -74,6 +74,8 @@ class LegacyUi:
     forwarder: Callable[[int, int], str] = start_forwarder
     remove: Callable[[str], None] = remove_container
     machine: str = ""  # the VM's computer name, known after capture()
+    database: bool = False  # serve against SQL Server on the VM (the app's own database)
+    db: dict[str, Any] = field(default_factory=dict)  # names, notes, snapshot after capture
 
     def capture(self, cases: list[dict[str, Any]], work: Path) -> list[dict[str, Any]]:
         with served_legacy_app(
@@ -85,13 +87,22 @@ class LegacyUi:
             self.tunnel_port,
             purpose="f2-rung6",
             site_port=PORT,  # IIS on the port the browser uses: absolute links stay valid
+            database=self.database,
         ) as app:
             self.machine = app.machine
+            before = app.db_snapshot("before") if self.database else {}
             fwd = self.forwarder(PORT, app.local_port)
             try:
-                return self.browse(fwd, work, f"http://127.0.0.1:{PORT}", cases, None)
+                caps = self.browse(fwd, work, f"http://127.0.0.1:{PORT}", cases, None)
             finally:
                 self.remove(fwd)
+            if self.database:
+                after = app.db_snapshot("after")
+                # page views are reads: a table that changed here is worth a look
+                self.db = {"databases": app.databases, "notes": app.db_notes,
+                           "before_capture": before, "after_capture": after,
+                           "changed_by_capture": changed_tables(before, after)}  # fmt: skip
+            return caps
 
 
 def run_rung6(

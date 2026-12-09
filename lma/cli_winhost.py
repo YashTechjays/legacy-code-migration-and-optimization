@@ -136,7 +136,7 @@ def cleanup(
 @winhost_app.command("bake-image")
 def bake_image(dry_run: DryRun = False) -> None:
     """Build the golden image (IIS + ASP.NET 4.8, OpenSSH, .NET 4.8 Developer Pack, Build
-    Tools with MSBuild and vstest, NuGet, URL Rewrite, SQL LocalDB). Takes long; costs a
+    Tools with MSBuild and vstest, NuGet, URL Rewrite, SQL Server 2019 Express). Takes long; costs a
     builder VM for that time plus image storage."""
     host, runner = _host(dry_run)
     try:
@@ -165,6 +165,14 @@ def run(
         list[str] | None, typer.Option(help="serve: appSetting KEY=VALUE (repeatable)")
     ] = None,
     page: Annotated[list[str] | None, typer.Option(help="f2-capture: URL path")] = None,
+    database: Annotated[
+        bool,
+        typer.Option(
+            "--database",
+            help="serve / f2-capture: point the app's SQL Server connection strings (in the "
+            "Web.config copy) at SQL Server on the VM",
+        ),
+    ] = False,
     dry_run: DryRun = False,
 ) -> None:
     """One job on a fresh VM, deleted at the end whatever happens."""
@@ -190,16 +198,20 @@ def run(
                 with host_session(host, "build") as s:
                     result["build"] = jobs.build(host, s, source, solution).as_dict()
         elif job == "serve":
-            with jobs.served_legacy_app(host, source, solution, project_dir, settings,
-                                        18080, purpose="serve") as app:  # fmt: skip
+            with jobs.served_legacy_app(
+                host, source, solution, project_dir, settings, 18080, database=database
+            ) as app:
                 result |= {"local": f"http://127.0.0.1:{app.local_port}", "status": app.status}
+                if database:
+                    result["database"] = {"databases": app.databases, "notes": app.db_notes,
+                                          "after_start": app.db_snapshot()}  # fmt: skip
                 if not dry_run:
                     console.print(f"legacy app on http://127.0.0.1:{app.local_port}; "
                                   "Enter to stop and delete the VM")  # fmt: skip
                     input()
         else:
             result |= _f2_capture(host, source, solution, project_dir, settings,
-                                  page or ["/"], dry_run)  # fmt: skip
+                                  page or ["/"], dry_run, database)  # fmt: skip
     except HostError as e:
         _print_commands(runner, f"run {job} (failed; VM deleted)")
         console.print(f"[red]{escape(str(e))}[/]")
@@ -216,6 +228,7 @@ def _f2_capture(
     settings: dict[str, str],
     pages: list[str],
     dry: bool,
+    database: bool = False,
 ) -> dict[str, Any]:
     """The legacy half of F2 rung 6 (what `lma ui-port --windows-host` runs): serve under
     IIS, tunnel, forwarder, Playwright captures. In a dry run the local Docker steps are
@@ -256,10 +269,14 @@ def _f2_capture(
         remove_container(name)
 
     ui = LegacyUi(host, source, solution, project_dir, settings, browse=browse,
-                  forwarder=fwd, remove=remove)  # fmt: skip
+                  forwarder=fwd, remove=remove, database=database)  # fmt: skip
     cases = page_cases(pages)
     caps = ui.capture(cases, WORK_ROOT / "f2-capture")
-    return {"cases": cases, "captured": len(caps)}
+    statuses = {c.get("id", "?"): c.get("status") for c in caps}
+    out: dict[str, Any] = {"cases": cases, "captured": len(caps), "statuses": statuses}
+    if database:
+        out["database"] = ui.db
+    return out
 
 
 def register(app: typer.Typer) -> None:

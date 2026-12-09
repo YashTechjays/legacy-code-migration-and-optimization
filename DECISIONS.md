@@ -611,3 +611,19 @@ on main. Evidence per item in docs/evidence/<folder>/ (README + DECISION-NOTE).
   and the anti-forgery token (presence only). For rung 6 IIS serves on the browser's port.
 - LocalDB is not in the image (SQL Server 2025 LocalDB fails to install there).
 - Not run yet: vstest on the host, Mode A rung 2 baseline, B2 recording (needs SQL Server).
+
+## D28 addendum · 2026-12-09 · SQL Server on the Windows host; Gemini live
+
+- SQL Server 2019 Express in the golden image (default instance, engine only, Windows
+  authentication). 2019 because its download link is pinned; the "current" link now serves
+  2025, whose LocalDB MSI failed in the 8 Dec bake.
+- The legacy app's SQL Server connection strings are rewritten in the Web.config copy on the
+  VM only: same database name, the VM's instance, Windows authentication. Credentials in the
+  original string are dropped and never written to an output. The app pool account gets
+  `dbcreator` (EF initialisers create their database); the VM is single-use.
+- Snapshots (tables, row counts, `CHECKSUM_AGG(BINARY_CHECKSUM(*))`) are a change detector,
+  not rung 4. Rung 4 for SQL Server needs a row diff; not built.
+- B2 recording against SQL Server stays gated: the Mode B driver, seed and the generated
+  Python app are MariaDB only.
+- Gemini eval run live on a paid-tier key (24/25 before the $10 cap; evals/week3-repeats).
+

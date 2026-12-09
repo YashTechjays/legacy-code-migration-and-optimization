@@ -1,0 +1,87 @@
+{
+ "job": "f2-capture",
+ "host": "gcp:lma-windows-host/us-central1-a e2-standard-4",
+ "dry_run": false,
+ "cases": [
+  {
+   "id": "p00-root",
+   "path": "/",
+   "query": {}
+  },
+  {
+   "id": "p01-catalog-details-1",
+   "path": "/Catalog/Details/1",
+   "query": {}
+  },
+  {
+   "id": "p02-catalog-edit-1",
+   "path": "/Catalog/Edit/1",
+   "query": {}
+  },
+  {
+   "id": "p03-catalog-create",
+   "path": "/Catalog/Create",
+   "query": {}
+  }
+ ],
+ "captured": 4,
+ "statuses": {
+  "p00-root": 200,
+  "p01-catalog-details-1": 200,
+  "p02-catalog-edit-1": 200,
+  "p03-catalog-create": 200
+ },
+ "database": {
+  "databases": {
+   "CatalogDBContext": "Microsoft.eShopOnContainers.Services.CatalogDb"
+  },
+  "notes": [],
+  "before_capture": {
+   "Microsoft.eShopOnContainers.Services.CatalogDb": {
+    "exists": true,
+    "tables": {
+     "dbo.__MigrationHistory": {
+      "rows": 1,
+      "checksum": -1750070425
+     },
+     "dbo.Catalog": {
+      "rows": 12,
+      "checksum": -928828354
+     },
+     "dbo.CatalogBrand": {
+      "rows": 5,
+      "checksum": 5101052
+     },
+     "dbo.CatalogType": {
+      "rows": 4,
+      "checksum": 176217057
+     }
+    }
+   }
+  },
+  "after_capture": {
+   "Microsoft.eShopOnContainers.Services.CatalogDb": {
+    "exists": true,
+    "tables": {
+     "dbo.__MigrationHistory": {
+      "rows": 1,
+      "checksum": -1750070425
+     },
+     "dbo.Catalog": {
+      "rows": 12,
+      "checksum": -928828354
+     },
+     "dbo.CatalogBrand": {
+      "rows": 5,
+      "checksum": 5101052
+     },
+     "dbo.CatalogType": {
+      "rows": 4,
+      "checksum": 176217057
+     }
+    }
+   }
+  },
+  "changed_by_capture": {}
+ }
+}

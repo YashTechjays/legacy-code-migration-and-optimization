@@ -57,4 +57,43 @@ golden image is kept. Model spend for the F2 runs today: under $0.35 (four runs,
 - Legacy tests under vstest on the host (`run tests`), and Mode A rung 2 against that baseline.
 - B2 recording of a .NET Framework app (needs a seeded SQL Server on the host).
 - `lma migrate --windows-host` and `lma modeb --windows-host` end to end.
-- Any page that needs a database: eShop ran with its own `UseMockData=true` switch.
+- Database-backed runs: served and read live on 9 Dec (next section); writes, seeding and
+  a row-by-row diff are not built.
+
+## 9 Dec: SQL Server on the host
+
+Image `lma-winhost-20261209-063931-5624` (family `lma-winhost`) adds SQL Server 2019 Express
+(15.0.2000.5, default instance, engine only, Windows authentication). The install was first
+tried on a throwaway VM as SYSTEM (setup took about 6 min, `Final result: Passed`), then baked.
+
+Run: `uv run lma winhost run f2-capture --source workspaces/eshop-legacy/eShopModernizing@main/
+eShopLegacyMVCSolution --solution eShopLegacyMVC.sln --project-dir src/eShopLegacyMVC --database
+--page / --page /Catalog/Details/1 --page /Catalog/Edit/1 --page /Catalog/Create`
+(no `UseMockData` override: the app's own default is `false`, so it used the database).
+Result file: `live-eshop-sqlserver-run.json`; home page: `live-eshop-sqlserver-home.png`.
+
+| What | Result |
+|---|---|
+| Connection string `CatalogDBContext` in the Web.config copy | pointed from `(localdb)\MSSQLLocalDB` to the VM's SQL Server, same database name |
+| Database | created and seeded by the app itself (EF6 initialiser) under the app pool's account |
+| Pages | 4 of 4 status 200: `/`, `/Catalog/Details/1`, `/Catalog/Edit/1`, `/Catalog/Create` |
+| Snapshot before the page views | `Catalog` 12 rows, `CatalogBrand` 5, `CatalogType` 4, `__MigrationHistory` 1 |
+| Snapshot after | identical row counts and checksums; `changed_by_capture` is empty |
+
+What this does not show: no write was made, so the snapshot has not been seen to detect a
+change live (unit-tested only). The checksum is SQL Server's `CHECKSUM_AGG(BINARY_CHECKSUM(*))`:
+it can miss a change and skips text / xml / image columns; it is not the rung 4 row diff.
+The pages were not compared with a migrated app in this run.
+
+Problems on the way:
+
+| Problem | Fix |
+|---|---|
+| "Current SQL Server Express" link now serves 2025 (whose LocalDB MSI failed in yesterday's bake) | pinned to the 2019 Express link |
+| SQL Server setup cannot run inside a plain SSH session | it runs as SYSTEM (the bake); the trial used a scheduled task |
+| A run VM never printed `LMA-READY` in 30 min (old image), and one run got no SSH answer (new image). Both VMs were deleted; the cause is unknown, the next attempt worked each time | none for the cause. Both errors now carry the last serial / SSH output, so a repeat can be diagnosed |
+| My generated serve script had doubled braces | caught by a unit test before any VM ran it |
+
+Cost 9 Dec, from the operation log: five VMs, 99.7 min in total (31.4 of them the VM that
+never became ready, 39.8 the bake), about **$0.55** at $0.33/h; no bill read. Two images are
+now stored (13.3 GB and 15.1 GB archive size); the 8 Dec image is superseded.

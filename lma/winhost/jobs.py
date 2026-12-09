@@ -4,7 +4,8 @@
   legacy tests the legacy test projects under vstest, one TRX each: the baseline that
                makes Mode A rung 2 "existing PROVEN tests" (they passed on .NET Framework)
   serve        the legacy web project under IIS on the VM, reached through an SSH tunnel
-               and a loopback forwarder container (F2 rung 6, B2 recording)
+               and a loopback forwarder container (F2 rung 6, B2 recording); with
+               `database`, against SQL Server on the VM (snapshots: tables, rows, checksums)
 
 Outputs are pulled back and parsed with the same parsers as the Linux sandbox
 (MSBuild diagnostics, TRX). Nothing here decides a verdict on the remote side's word:
@@ -13,6 +14,7 @@ exit codes, logs and TRX files are read locally.
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -23,7 +25,14 @@ from typing import Any
 from lma.adapters.dotnet.projects import parse_project, parse_solution, repo_index
 from lma.migrate.sandbox import Diagnostic, TestCaseResult, parse_diagnostics, parse_trx
 from lma.winhost.base import HostError, Session, WindowsHost, host_session
-from lma.winhost.scripts import SITE_PORT, build_job, serve_job, tests_job, trx_name
+from lma.winhost.scripts import (
+    SITE_PORT,
+    build_job,
+    db_snapshot_job,
+    serve_job,
+    tests_job,
+    trx_name,
+)
 
 REMOTE_SRC = "C:\\lma\\src"
 REMOTE_OUT = "C:\\lma\\out"
@@ -222,6 +231,47 @@ class ServedApp:
     session: Session
     status: str = ""
     machine: str = ""  # the VM's computer name, as the app prints it
+    host: WindowsHost | None = None
+    # connection string name -> database on the VM's SQL Server (with database=True)
+    databases: dict[str, str] = field(default_factory=dict)
+    db_notes: list[str] = field(default_factory=list)
+
+    def db_snapshot(self, name: str = "db") -> dict[str, Any]:
+        """Tables, row counts and checksums of the app's databases, read on the VM."""
+        if self.host is None or not self.databases:
+            return {}
+        return db_snapshot(self.host, self.session, sorted(set(self.databases.values())), name)
+
+
+def db_snapshot(
+    host: WindowsHost, s: Session, databases: list[str], name: str = "db"
+) -> dict[str, Any]:
+    r = host.run(s, db_snapshot_job(databases, name), name=f"snapshot-{name}")
+    out = host.pull(s, REMOTE_OUT, s.work / "out")
+    text = _read(out / f"{name}.snapshot.json").strip()
+    if not r.ok or not text:
+        if host_is_dry(host):
+            return {}
+        raise HostError(f"database snapshot failed on the Windows host: {r.stderr[-300:]}")
+    data: dict[str, Any] = json.loads(text)
+    return data
+
+
+def host_is_dry(host: WindowsHost) -> bool:
+    return bool(getattr(getattr(host, "runner", None), "dry", False))
+
+
+def changed_tables(before: dict[str, Any], after: dict[str, Any]) -> dict[str, list[str]]:
+    """Per database, the tables whose row count or checksum differs between two snapshots
+    (added and removed tables included)."""
+    out: dict[str, list[str]] = {}
+    for db in sorted(set(before) | set(after)):
+        b = (before.get(db) or {}).get("tables") or {}
+        a = (after.get(db) or {}).get("tables") or {}
+        diff = sorted(t for t in set(a) | set(b) if a.get(t) != b.get(t))
+        if diff:
+            out[db] = diff
+    return out
 
 
 @contextmanager
@@ -234,6 +284,7 @@ def served_legacy_app(
     local_port: int,
     purpose: str = "serve",
     site_port: int = SITE_PORT,
+    database: bool = False,
 ) -> Iterator[ServedApp]:
     """The legacy web project built and served under IIS on the VM, reachable on this
     machine at 127.0.0.1:<local_port> for the duration of the block.
@@ -245,13 +296,22 @@ def served_legacy_app(
         b = build(host, s, repo_root, solution)
         if not b.ok:
             raise HostError(f"the legacy solution did not build on the Windows host: {b.why}")
-        r = host.run(s, serve_job(project_dir, settings, site_port), name="serve")
+        r = host.run(s, serve_job(project_dir, settings, site_port, database=database),
+                     name="serve")  # fmt: skip
         out = host.pull(s, REMOTE_OUT, s.work / "out")
         status = _read(out / "serve.status").strip()
+        dbs: dict[str, Any] = {}
+        if database and _read(out / "serve.databases").strip():
+            dbs = json.loads(_read(out / "serve.databases"))
         if not r.ok:
-            raise HostError(f"the legacy app did not serve under IIS (status {status or '?'})")
+            why = f"status {status or '?'}"
+            if not status and r.stderr.strip():  # failed before the first request
+                why = r.stderr.strip().splitlines()[0][:300]
+            raise HostError(f"the legacy app did not serve under IIS ({why})")
         t = host.tunnel(s, site_port, local_port)
         try:
-            yield ServedApp(local_port, b, s, status, _read(out / "serve.host").strip())
+            names, notes = dict(dbs.get("databases") or {}), list(dbs.get("notes") or [])
+            machine = _read(out / "serve.host").strip()
+            yield ServedApp(local_port, b, s, status, machine, host, names, notes)
         finally:
             t.close()

@@ -26,7 +26,12 @@ URLS = {
     "nuget": "https://dist.nuget.org/win-x86-commandline/latest/nuget.exe",
     "urlrewrite": "https://download.microsoft.com/download/1/2/8/"
     "128E2E22-C1B9-44A4-BE2A-5859ED1D4592/rewrite_amd64_en-US.msi",
+    # SQL Server 2019 Express (SQL2019-SSEI-Expr.exe). Pinned to 2019 on purpose: the
+    # "current Express" link moved to 2025 (checked 9 Dec 2026), and the 2025 LocalDB MSI
+    # failed in the bake.
+    "sqlexpress": "https://go.microsoft.com/fwlink/?linkid=866658",
 }
+SQL_INSTANCE = "localhost"  # default instance, Windows authentication, reached on the VM only
 # Build Tools 2022 workloads / components: MSBuild for web projects, .NET Framework 4.8 SDK
 # and targeting packs 4.6.2-4.8.1, the test platform (vstest.console).
 BUILDTOOLS_ADD = (
@@ -74,6 +79,44 @@ def win_path(rel: str) -> str:
     return "C:\\lma\\src\\" + p
 
 
+INSTALL_HELPERS = r"""function Step($m) { $global:LmaStep = $m; $global:lmaStepStart = Get-Date; Write-Host "LMA-STEP: $m" }
+function Get-File($url, $dest) {
+  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+  Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing
+}
+function Run-Installer($exe, $argList) {
+  $p = Start-Process -FilePath $exe -ArgumentList $argList -Wait -PassThru
+  if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) {
+    throw "step $($global:LmaStep): $exe exited $($p.ExitCode)"
+  }
+}
+"""
+
+
+def sqlserver_install() -> str:
+    """SQL Server Express as the default instance: engine only, Windows authentication,
+    local Administrators are sysadmin (jobs run as an administrator over SSH). The setup
+    media is deleted afterwards. Must run as SYSTEM (the bake, or a scheduled task): SQL
+    Server setup fails inside a plain SSH session."""
+    media = "C:\\lma\\tools\\sql"
+    return f"""Step 'sqlserver'
+New-Item -ItemType Directory -Force -Path {media} | Out-Null
+Get-File {ps_quote(URLS["sqlexpress"])} {media}\\ssei.exe
+Run-Installer {media}\\ssei.exe '/ACTION=Download /MEDIAPATH={media} /MEDIATYPE=Core /QUIET'
+$sqlexe = Get-ChildItem {media} -Filter 'SQLEXPR*.exe' | Select-Object -First 1
+if (-not $sqlexe) {{ throw "step sqlserver: the Express media was not downloaded" }}
+Run-Installer $sqlexe.FullName '/Q /x:{media}\\setup'
+Run-Installer {media}\\setup\\setup.exe ('/Q /ACTION=Install /FEATURES=SQLEngine /INSTANCENAME=MSSQLSERVER ' +
+  '/SQLSYSADMINACCOUNTS="BUILTIN\\Administrators" /TCPENABLED=1 /UPDATEENABLED=0 /IACCEPTSQLSERVERLICENSETERMS')
+Write-Host "LMA-INFO: sql server setup finished in $([int]((Get-Date) - $lmaStepStart).TotalSeconds)s"
+Remove-Item -Recurse -Force {media} -ErrorAction SilentlyContinue
+$c = New-Object System.Data.SqlClient.SqlConnection 'Server={SQL_INSTANCE};Integrated Security=true;Connect Timeout=60'
+$c.Open(); $q = $c.CreateCommand(); $q.CommandText = "SELECT CAST(SERVERPROPERTY('ProductVersion') AS nvarchar(40))"
+$lmaSql = [string]$q.ExecuteScalar(); $c.Close()
+Write-Host "LMA-INFO: sql server $lmaSql"
+"""
+
+
 def install_tools() -> str:
     """Everything the golden image holds. Also run at boot when no golden image is set."""
     add = " ".join(f"--add {c}" for c in BUILDTOOLS_ADD)
@@ -82,18 +125,7 @@ def install_tools() -> str:
         f"  Install-RefAssemblies {ps_quote(v)} {ps_quote(n)}" for v, n in REF_ASSEMBLIES.items()
     )
     return f"""
-function Step($m) {{ $global:LmaStep = $m; $global:lmaStepStart = Get-Date; Write-Host "LMA-STEP: $m" }}
-function Get-File($url, $dest) {{
-  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-  Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing
-}}
-function Run-Installer($exe, $argList) {{
-  $p = Start-Process -FilePath $exe -ArgumentList $argList -Wait -PassThru
-  if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) {{
-    throw "step $($global:LmaStep): $exe exited $($p.ExitCode)"
-  }}
-}}
-function Install-RefAssemblies($ver, $pkg) {{
+{INSTALL_HELPERS}function Install-RefAssemblies($ver, $pkg) {{
   $dest = "${{env:ProgramFiles(x86)}}\\Reference Assemblies\\Microsoft\\Framework\\.NETFramework\\$ver"
   if (Test-Path "$dest\\mscorlib.dll") {{ return }}
   & C:\\lma\\tools\\nuget.exe install "Microsoft.NETFramework.ReferenceAssemblies.$pkg" `
@@ -124,11 +156,7 @@ Step 'reference-assemblies'
 Step 'urlrewrite'
 Get-File {ps_quote(URLS["urlrewrite"])} C:\\lma\\tools\\rewrite.msi
 Run-Installer msiexec.exe '/i C:\\lma\\tools\\rewrite.msi /qn /norestart'
-# LocalDB is not baked in: the current download is SQL Server 2025 LocalDB, whose MSI fails
-# during the bake (error 1920, the SQLWriter service does not start), and nothing that runs
-# today needs it (no seeded SQL Server yet). Measured 8 Dec, see docs/evidence/windows-host.
-$lmaLocalDb = 'not installed'
-Step 'manifest'
+{sqlserver_install()}Step 'manifest'
 $vswhere = "${{env:ProgramFiles(x86)}}\\Microsoft Visual Studio\\Installer\\vswhere.exe"
 $msb = $null
 if (Test-Path $vswhere) {{
@@ -154,7 +182,7 @@ if (-not $msb) {{
   throw "step manifest: MSBuild.exe not found after the Build Tools install"
 }}
 @{{ msbuild = (& $msb -version -nologo | Select-Object -Last 1); built = (Get-Date -Format o);
-   nuget = (Get-Item C:\\lma\\tools\\nuget.exe).VersionInfo.FileVersion; localdb = $lmaLocalDb }} |
+   nuget = (Get-Item C:\\lma\\tools\\nuget.exe).VersionInfo.FileVersion; sqlserver = $lmaSql }} |
   ConvertTo-Json | Set-Content C:\\lma\\golden.json
 """
 
@@ -297,9 +325,113 @@ def tests_job(tests: dict[str, tuple[str, str]]) -> str:
     return _TOOLS_PS + "\n".join(lines) + "\nexit 0\n"
 
 
-def serve_job(project_dir: str, settings: dict[str, str], port: int = SITE_PORT) -> str:
+_DB_NAME = re.compile(r"^[\w.\-]{1,100}$")
+
+# Connection strings in the Web.config COPY are pointed at SQL Server on the VM: same
+# database name, Windows authentication; credentials and file attachments are dropped. Only
+# names are written to the outputs, never a connection string (it may hold a password).
+_SERVE_DB_PS = r"""
+$dbs = [ordered]@{}; $dbNotes = @()
+function Rewrite-Sql($text, $fallback) {
+  $b = New-Object System.Data.Common.DbConnectionStringBuilder
+  $b.set_ConnectionString($text)
+  $name = $null
+  foreach ($k in 'Initial Catalog', 'Database') { if ($b.ContainsKey($k)) { $name = [string]$b[$k] } }
+  if (-not $name -and $b.ContainsKey('AttachDbFilename')) {
+    $name = [IO.Path]::GetFileNameWithoutExtension([string]$b['AttachDbFilename'])
+  }
+  if (-not $name) { $name = $fallback }
+  $name = $name -replace '[^\w.\-]', '_'
+  $n = New-Object System.Data.Common.DbConnectionStringBuilder
+  $n['Data Source'] = '__INSTANCE__'; $n['Initial Catalog'] = $name; $n['Integrated Security'] = 'True'
+  if ($b.ContainsKey('MultipleActiveResultSets')) { $n['MultipleActiveResultSets'] = $b['MultipleActiveResultSets'] }
+  return @($n.ConnectionString, $name)
+}
+$cs = $cfg.configuration.connectionStrings
+if ($cs -and $cs.configSource) { $dbNotes += "connectionStrings are in $($cs.configSource): not rewritten" }
+foreach ($a in @($cs.add)) {
+  if (-not $a) { continue }
+  $prov = [string]$a.providerName
+  if ($prov -eq 'System.Data.EntityClient') {
+    $o = New-Object System.Data.Common.DbConnectionStringBuilder
+    $o.set_ConnectionString($a.connectionString)
+    if ([string]$o['provider'] -ne 'System.Data.SqlClient') { $dbNotes += "$($a.name): provider $($o['provider']) left as is"; continue }
+    $r = Rewrite-Sql ([string]$o['provider connection string']) $a.name
+    $o['provider connection string'] = $r[0]; $a.connectionString = $o.ConnectionString
+  } elseif ($prov -eq '' -or $prov -eq 'System.Data.SqlClient') {
+    $r = Rewrite-Sql $a.connectionString $a.name; $a.connectionString = $r[0]
+  } else { $dbNotes += "$($a.name): provider $prov left as is"; continue }
+  $dbs[$a.name] = $r[1]
+}
+""".replace("__INSTANCE__", SQL_INSTANCE)
+
+_SQL_PS = r"""
+function Sql-Rows($db, $sql) {
+  $c = New-Object System.Data.SqlClient.SqlConnection "Server=__INSTANCE__;Database=$db;Integrated Security=true;Connect Timeout=60"
+  $c.Open()
+  try {
+    $q = $c.CreateCommand(); $q.CommandText = $sql; $q.CommandTimeout = 300
+    $t = New-Object System.Data.DataTable; $t.Load($q.ExecuteReader()); return ,$t
+  } finally { $c.Close() }
+}
+""".replace("__INSTANCE__", SQL_INSTANCE)
+
+# The app pool's own account may create its databases (EF initialisers do) and owns any
+# database that already exists under one of the names. The VM is single-use.
+_GRANT_PS = r"""
+$login = 'IIS APPPOOL\lma'
+Sql-Rows 'master' "IF SUSER_ID(N'$login') IS NULL CREATE LOGIN [$login] FROM WINDOWS; ALTER SERVER ROLE dbcreator ADD MEMBER [$login]; SELECT 1 AS ok" | Out-Null
+foreach ($d in $dbs.Values) {
+  Sql-Rows 'master' "IF DB_ID(N'$d') IS NOT NULL EXEC('USE [$d]; IF USER_ID(N''$login'') IS NULL CREATE USER [$login] FOR LOGIN [$login]; ALTER ROLE db_owner ADD MEMBER [$login]'); SELECT 1 AS ok" | Out-Null
+}
+@{ databases = $dbs; notes = $dbNotes } | ConvertTo-Json -Depth 4 | Out-File -Encoding utf8 "$out\serve.databases"
+"""
+
+
+def db_snapshot_job(databases: list[str], name: str = "db") -> str:
+    """Tables, row counts and a per-table checksum of each database -> <name>.snapshot.json.
+    The checksum (CHECKSUM_AGG over BINARY_CHECKSUM) shows that rows changed; it is not a
+    row-by-row diff and skips columns SQL Server cannot checksum (text, xml, image)."""
+    bad = [d for d in databases if not _DB_NAME.match(d)]
+    if bad or not _DB_NAME.match(name):
+        raise ValueError(f"unsafe database or snapshot name: {bad or name}")
+    names = ", ".join(ps_quote(d) for d in databases)
+    # names are checked against _DB_NAME above and quoted for PowerShell
+    return (
+        "$ErrorActionPreference = 'Stop'\n"  # noqa: S608
+        + _SQL_PS
+        + f"$snap = [ordered]@{{}}\nforeach ($db in @({names})) {{"
+        + r"""
+  $id = (Sql-Rows 'master' "SELECT DB_ID(N'$db') AS id").Rows[0].id
+  if ($id -is [DBNull]) { $snap[$db] = [ordered]@{ exists = $false; tables = @{} }; continue }
+  $tables = [ordered]@{}
+  $list = Sql-Rows $db "SELECT s.name AS s, t.name AS t FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id WHERE t.is_ms_shipped = 0 ORDER BY s.name, t.name"
+  foreach ($r in $list.Rows) {
+    $full = "[$($r.s)].[$($r.t)]"
+    $n = (Sql-Rows $db "SELECT COUNT_BIG(*) AS n FROM $full").Rows[0].n
+    $sum = $null
+    try {
+      $v = (Sql-Rows $db "SELECT CHECKSUM_AGG(BINARY_CHECKSUM(*)) AS c FROM $full").Rows[0].c
+      if ($v -isnot [DBNull]) { $sum = [long]$v }
+    } catch { $sum = 'unavailable' }
+    $tables["$($r.s).$($r.t)"] = [ordered]@{ rows = [long]$n; checksum = $sum }
+  }
+  $snap[$db] = [ordered]@{ exists = $true; tables = $tables }
+}
+New-Item -ItemType Directory -Force -Path C:\lma\out | Out-Null
+"""
+        + f"$snap | ConvertTo-Json -Depth 6 | Out-File -Encoding utf8 C:\\lma\\out\\{name}.snapshot.json\nexit 0\n"
+    )
+
+
+def serve_job(
+    project_dir: str, settings: dict[str, str], port: int = SITE_PORT, *, database: bool = False
+) -> str:
     """The built web project under IIS on 127.0.0.1:<port>. appSettings overrides (e.g. the
-    app's own mock-data switch) go into a copy of Web.config, never the source."""
+    app's own mock-data switch) go into a copy of Web.config, never the source. With
+    `database`, the copy's SQL Server connection strings point at SQL Server on the VM."""
+    rewrite = _SERVE_DB_PS if database else ""
+    grant = (_SQL_PS + _GRANT_PS) if database else ""
     site = "C:\\lma\\site"
     sets = "\n".join(
         f"Set-AppSetting $cfg {ps_quote(k)} {ps_quote(v)}" for k, v in sorted(settings.items())
@@ -318,10 +450,12 @@ function Set-AppSetting($cfg, $k, $v) {{
 }}
 [xml]$cfg = Get-Content {site}\\Web.config
 {sets}
+{rewrite}
 $cfg.Save('{site}\\Web.config')
 if (Get-Website -Name lma) {{ Remove-Website -Name lma }}
 if (Test-Path IIS:\\AppPools\\lma) {{ Remove-WebAppPool -Name lma }}
 New-WebAppPool -Name lma | Out-Null
+{grant}
 Set-ItemProperty IIS:\\AppPools\\lma -Name managedRuntimeVersion -Value v4.0
 New-Website -Name lma -PhysicalPath {site} -IPAddress 127.0.0.1 -Port {port} -ApplicationPool lma | Out-Null
 Start-Website -Name lma

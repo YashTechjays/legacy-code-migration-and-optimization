@@ -101,8 +101,11 @@ Windows host run live 8 Dec (project `lma-windows-host`: image baked, eShop MVC 
 under IIS, F2 rung 6 13/13; docs/evidence/windows-host/live-runs.md).
 Gemini eval run live 8 Dec (paid-tier key): 24/25 on the cases the $10 cap allowed, 13 of 38 not run
 (all eShop + Orchard); docs/evidence/evals/week3-repeats/README.md.
-Not built / not run: vstest and Mode A rung 2 on the Windows host, seeded SQL Server on the
-host, Blazor interactivity (static SSR only), SQL Server sandbox on
+SQL Server on the host 9 Dec: 2019 Express in the image, `lma winhost run serve|f2-capture --database`
+(connection strings of the Web.config copy -> the VM's SQL Server, table snapshots); eShop MVC served
+from its real database, 4/4 pages 200.
+Not built / not run: vstest and Mode A rung 2 on the Windows host, B2 recording against SQL Server
+(seeding, reset, row diff, Python target on SQL Server), Blazor interactivity (static SSR only), SQL Server sandbox on
 this Mac, HTTPS stubs for .NET (B2), bcrypt / salted login seeding, CSRF tokens in login forms.
 
 ## Commands

@@ -295,11 +295,13 @@ def test_bake_whose_script_ends_silently_fails_fast_and_deletes_builder(tmp_path
 
     def silent(a: list[str]) -> Completed | None:
         if "get-serial-port-output" in a:
-            return Completed(a, 0, "LMA-STEP: localdb\n[INFO]: Finished running startup scripts.\n")
+            return Completed(
+                a, 0, "LMA-STEP: sqlserver\n[INFO]: Finished running startup scripts.\n"
+            )
         return None
 
     h = host(tmp_path, silent)
-    with pytest.raises(HostError, match=r"ended without LMA-BAKE-DONE \(last step: localdb\)"):
+    with pytest.raises(HostError, match=r"ended without LMA-BAKE-DONE \(last step: sqlserver\)"):
         h.bake_image()
     cmds = gcloud_cmds(h)
     assert sum("get-serial-port-output" in c for c in cmds) == 1  # no waiting
@@ -656,3 +658,89 @@ def test_cli_dry_run_prints_lifecycle_and_runs_nothing(
 
 def test_remote_result_ok() -> None:
     assert RemoteResult("x", 0).ok and not RemoteResult("x", 1).ok
+
+
+# ------------------------------------------------------------------ SQL Server on the host
+def test_image_installs_sql_server_2019_express_and_records_it() -> None:
+    t = scripts.install_tools()
+    assert "linkid=866658" in t and "/FEATURES=SQLEngine /INSTANCENAME=MSSQLSERVER" in t
+    assert 'SQLSYSADMINACCOUNTS="BUILTIN\\Administrators"' in t
+    assert t.index("Step 'sqlserver'") < t.index("Step 'manifest'")
+    assert "sqlserver = $lmaSql" in t and "localdb" not in t.lower()
+    assert "Remove-Item -Recurse -Force C:\\lma\\tools\\sql" in t  # setup media not kept
+
+
+def test_serve_with_database_rewrites_the_copy_and_grants_the_pool() -> None:
+    plain = serve_job("src/App", {})
+    assert "connectionStrings" not in plain and "CREATE LOGIN" not in plain
+    s = serve_job("src/App", {}, database=True)
+    # the rewrite happens on the copy, before it is saved; the grant after the pool exists
+    assert s.index("Copy-Item") < s.index("Rewrite-Sql $a.connectionString") < s.index("$cfg.Save(")
+    assert s.index("New-WebAppPool") < s.index("CREATE LOGIN [$login] FROM WINDOWS")
+    assert "$n['Data Source'] = 'localhost'" in s and "$n['Integrated Security'] = 'True'" in s
+    assert "System.Data.EntityClient" in s  # EDMX strings: the inner string is rewritten
+    # no credential key is carried over, and only names are written out
+    assert "Password" not in s and "User ID" not in s
+    assert "@{ databases = $dbs; notes = $dbNotes }" in s
+
+
+def test_db_snapshot_job_refuses_unsafe_names() -> None:
+    job = scripts.db_snapshot_job(["Shop.CatalogDb", "orders-2"], "before")
+    assert "@('Shop.CatalogDb', 'orders-2')" in job and "before.snapshot.json" in job
+    assert "CHECKSUM_AGG(BINARY_CHECKSUM(*))" in job and "is_ms_shipped = 0" in job
+    for bad in ("x]; DROP DATABASE y;--", "a'b", "a b", ""):
+        with pytest.raises(ValueError, match="unsafe"):
+            scripts.db_snapshot_job([bad])
+    with pytest.raises(ValueError, match="unsafe"):
+        scripts.db_snapshot_job(["ok"], "../x")
+
+
+def test_served_app_reports_databases_and_snapshots(tmp_path: Path) -> None:
+    from lma.winhost.jobs import changed_tables, served_legacy_app
+
+    snap = {"ShopDb": {"exists": True, "tables": {"dbo.Items": {"rows": 12, "checksum": 5}}}}
+    fake = fake_with_outputs()
+    fake.work_root = tmp_path
+    fake.files["C:\\lma\\out"] |= {
+        "serve.databases": json.dumps({"databases": {"ShopContext": "ShopDb"},
+                                       "notes": ["Cache: provider X left as is"]}),
+        "db.snapshot.json": json.dumps(snap),
+    }  # fmt: skip
+    with served_legacy_app(fake, tmp_path, "Shop.sln", "Shop.Web", {}, 18080,
+                           database=True) as app:  # fmt: skip
+        assert app.databases == {"ShopContext": "ShopDb"} and len(app.db_notes) == 1
+        assert app.db_snapshot() == snap
+    assert "Rewrite-Sql" in fake.scripts["serve"] and "'ShopDb'" in fake.scripts["snapshot-db"]
+    # F2 capture with a database: a snapshot on each side of the page views
+    from lma.uiport.parity import LegacyUi
+
+    fake.files["C:\\lma\\out"] |= {"before.snapshot.json": json.dumps(snap),
+                                    "after.snapshot.json": json.dumps(snap)}  # fmt: skip
+    ui = LegacyUi(fake, tmp_path, "Shop.sln", "Shop.Web", database=True,
+                  browse=lambda *a: [{"id": "home", "status": 200}],
+                  forwarder=lambda a, b: "fwd", remove=lambda n: None)  # fmt: skip
+    assert ui.capture([{"id": "home"}], tmp_path / "cap") == [{"id": "home", "status": 200}]
+    assert ui.db["databases"] == {"ShopContext": "ShopDb"} and ui.db["changed_by_capture"] == {}
+    assert ui.db["before_capture"] == ui.db["after_capture"] == snap
+    assert fake.alive == set()
+    # without the option nothing about databases runs or is reported
+    fake2 = fake_with_outputs()
+    fake2.work_root = tmp_path
+    with served_legacy_app(fake2, tmp_path, "Shop.sln", "Shop.Web", {}, 18080) as app2:
+        assert app2.databases == {} and app2.db_snapshot() == {}
+    assert "Rewrite-Sql" not in fake2.scripts["serve"] and "snapshot-db" not in fake2.scripts
+    # snapshot diff: changed, added and removed tables are all reported
+    tables = {"dbo.Items": {"rows": 13, "checksum": 9}, "dbo.Audit": {"rows": 1, "checksum": 1}}
+    after = {"ShopDb": {"exists": True, "tables": tables}}
+    assert changed_tables(snap, snap) == {}
+    assert changed_tables(snap, after) == {"ShopDb": ["dbo.Audit", "dbo.Items"]}
+    assert changed_tables(after, {}) == {"ShopDb": ["dbo.Audit", "dbo.Items"]}
+
+
+def test_snapshot_failure_is_an_error_not_an_empty_result(tmp_path: Path) -> None:
+    from lma.winhost.jobs import db_snapshot
+
+    failed = RemoteResult("snapshot-db", 1, "", "Login failed")
+    fake = FakeHost(work_root=tmp_path, results={"snapshot-db": failed})
+    with host_session(fake, "s") as s, pytest.raises(HostError, match="Login failed"):
+        db_snapshot(fake, s, ["ShopDb"])
