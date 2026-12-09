@@ -578,14 +578,19 @@ def test_b2_netfx_gates_and_runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     src = DotnetSource.__new__(DotnetSource)
     spec = SimpleNamespace(script="src/Web/Controllers/PriceController.cs", stubs=[])
     fake = FakeHost(work_root=tmp_path)
-    gate, rt = src._netfx(tmp_path, [spec], {"sqlserver": False}, fake, {})  # type: ignore[list-item]
-    assert gate.startswith(NETFX_DB) and rt is None
+    gate, rt = src._netfx(tmp_path, [spec], {"postgresql": False}, fake, {})  # type: ignore[list-item]
+    assert gate.startswith(NETFX_DB) and "postgresql" in gate and rt is None
+    rep: dict[str, Any] = {}
+    gate, rt = src._netfx(tmp_path, [spec], {"sqlserver": False}, fake, rep)  # type: ignore[list-item]
+    assert gate == "" and rt is not None and rt.database  # SQL Server: served against the VM's
+    assert rep["database_on_host"] == "sqlserver"
     gate, rt = src._netfx(tmp_path, [spec], {}, fake, {})  # type: ignore[list-item]
     assert gate == "" and isinstance(rt, NetfxRuntime) and rt.project_dir == "src/Web"
     # the runtime serves once for all endpoints and deletes the VM on close()
     started: list[tuple[int, int]] = []
 
-    def fwd(port: int, tunnel: int, *, name: str) -> str:
+    def fwd(port: int, tunnel: int, *, name: str, more: Any = None) -> str:
+        assert more is None  # no database: only the app's port
         started.append((port, tunnel))
         return name
 

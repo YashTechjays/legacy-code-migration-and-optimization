@@ -5,7 +5,9 @@ replay, verify. What differs per legacy language sits behind a source adapter
 Per endpoint (the work unit):
 1. spec from the graph and the source; endpoints that need what the recorder cannot
    provide yet are left `gated` with the reason.
-2. record the legacy endpoint on its resolved runtime against the synthetic database.
+2. record the legacy endpoint on its resolved runtime against the sandbox database
+   (synthetic rows in MariaDB; for .NET Framework on the Windows host, the app's own
+   SQL Server database there, lma.modeb.sqlserver).
 3. the agent writes app/routes/<name>.py in the output repo (separate git repo, never the
    client's); it sees the spec and the VISIBLE cases only.
 4. our checks: compile + import (rung 1), replay of ALL cases incl. hidden ones (rung 3
@@ -79,6 +81,7 @@ for _m in pkgutil.iter_modules(routes.__path__):
     "app/session.py": (_SKEL / "session.py").read_text(),
     "app/mail.py": (_SKEL / "mail.py").read_text(),
     "requirements.txt": "fastapi==0.115.6\nuvicorn==0.34.0\nsqlalchemy==2.0.36\npymysql==1.1.1\n"
+    "pymssql==2.3.2\n"
     "python-multipart==0.0.20\n",
 }
 
@@ -184,6 +187,18 @@ def visible_spec(spec: EndpointSpec, recording: dict[str, Any]) -> dict[str, Any
         "before every case). Hidden cases exist and are checked after you finish."
     )
     contract = []
+    if recording.get("db") == "mssql":
+        d["note"] = (
+            "Recorded on the legacy runtime against the legacy app's own SQL Server database "
+            "(put back to this baseline before every case: `seed.tables` holds each table's "
+            "columns and rows). Hidden cases exist and are checked after you finish."
+        )
+        contract.append(
+            "Database: Microsoft SQL Server through SQLAlchemy (DATABASE_URL is an "
+            "mssql+pymssql URL). Write T-SQL: TOP or OFFSET ... FETCH instead of LIMIT, "
+            "[brackets] around names, table and column names exactly as in `seed.tables`. "
+            "Ids come from the database the way the legacy code gets them (identity, sequence)."
+        )
     if spec.session:
         contract.append(
             "Session: $_SESSION is the PHP session store shared with the legacy app. Use "
@@ -411,10 +426,16 @@ async def migrate_endpoint(
             4,
             rep["db_ok"],
             f"{sum(c['db_ok'] for c in rep['cases'])}/{rep['total']} "
-            "database change sets identical (timestamps normalised)",
+            f"database change sets identical (timestamps normalised); data: {harness.seed_source}",
         )
-        ok, detail = perf(rep, cfg.perf_tolerance)
-        ladder.record(7, ok, detail)
+        if harness.sql is not None:
+            # the legacy app sits beside its database on the VM; the migrated app reaches
+            # the same database through an SSH tunnel: the two timings do not compare
+            ladder.skip(7, "not comparable: the migrated app reaches the legacy database "
+                        "through an SSH tunnel, the legacy app runs beside it")  # fmt: skip
+        else:
+            ok, detail = perf(rep, cfg.perf_tolerance)
+            ladder.record(7, ok, detail)
     else:
         why = rep.get("error") or "does not compile"
         ladder.skip(3, f"not replayed: {why}")
@@ -588,6 +609,9 @@ async def run_modeb(
             todo.append((s, hashes, s_changed))
         harness.recordings = base / "recordings"
         if todo:
+            sandbox = getattr(prep.runtime, "sandbox_db", None)
+            if callable(sandbox):  # the legacy app's own SQL Server database (B2, Windows host)
+                harness.sql = sandbox()
             harness.start(todo[0][0].database)
         for s, hashes, s_changed in todo:
             if prep.runtime is None:  # adapters gate every spec when nothing can record
@@ -704,7 +728,11 @@ def render_modeb(r: dict[str, Any]) -> str:
             f"{len(t['settled'])}/{t['dynamic_sites']}, missing edges {len(t['missing'])}.",
         ]
     lb = r.get("legacy_build")
-    if lb:
+    if lb and lb.get("on"):  # .NET Framework: built on the Windows host during the run
+        db = f" Database: {r['database_on_host']} on the host." if r.get("database_on_host") else ""
+        out += ["", f"Legacy build: {lb.get('project')} ({lb.get('solution')}) with MSBuild on "
+                f"{lb['on']}.{db} Rule pack {r.get('rule_pack')}."]  # fmt: skip
+    elif lb:
         how = "cached" if lb.get("cached") else f"{lb.get('seconds')} s"
         keys = ", ".join(lb.get("scrubbed_keys") or []) or "none"
         out += ["", f"Legacy build: {lb.get('project')} ({lb.get('tfm')}) with {lb.get('sdk')}: "

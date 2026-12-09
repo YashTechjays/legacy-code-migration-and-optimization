@@ -17,7 +17,9 @@ from lma.modeb.stack import LIMITS, PY_IMAGE, StackError, docker, docker_logs
 
 FORWARD_PY = """
 import asyncio, sys
-lp, host, tp = int(sys.argv[1]), sys.argv[2], int(sys.argv[3])
+a = sys.argv[1:]  # listen host tunnel [listen tunnel ...]
+host = a[1]
+pairs = [(int(a[0]), int(a[2]))] + [(int(x), int(y)) for x, y in zip(a[3::2], a[4::2])]
 async def pipe(r, w):
     try:
         while True:
@@ -30,38 +32,51 @@ async def pipe(r, w):
         pass
     finally:
         w.close()
-async def handle(r, w):
-    try:
-        tr, tw = await asyncio.open_connection(host, tp)
-    except OSError:
-        w.close()
-        return
-    await asyncio.gather(pipe(r, tw), pipe(tr, w))
+def handler(tp):
+    async def handle(r, w):
+        try:
+            tr, tw = await asyncio.open_connection(host, tp)
+        except OSError:
+            w.close()
+            return
+        await asyncio.gather(pipe(r, tw), pipe(tr, w))
+    return handle
 async def main():
-    srv = await asyncio.start_server(handle, "127.0.0.1", lp)
+    srvs = [await asyncio.start_server(handler(tp), "127.0.0.1", lp) for lp, tp in pairs]
     print("lma-forward ready", flush=True)
-    async with srv:
-        await srv.serve_forever()
+    await asyncio.gather(*(s.serve_forever() for s in srvs))
 asyncio.run(main())
 """
 
 
 def forwarder_argv(
-    name: str, listen_port: int, tunnel_port: int, image: str = PY_IMAGE
+    name: str,
+    listen_port: int,
+    tunnel_port: int,
+    image: str = PY_IMAGE,
+    more: list[tuple[int, int]] | None = None,
 ) -> list[str]:
+    """`more`: further (listen port, tunnel port) pairs on the same loopback, e.g. the
+    VM's SQL Server next to the app."""
+    extra = [str(p) for pair in more or [] for p in pair]
     return ["run", "-d", "--name", name, "--pull", "never",
             "--add-host", "host.docker.internal:host-gateway", *LIMITS,
             image, "python", "-c", FORWARD_PY, str(listen_port), "host.docker.internal",
-            str(tunnel_port)]  # fmt: skip
+            str(tunnel_port), *extra]  # fmt: skip
 
 
 def start_forwarder(
-    listen_port: int, tunnel_port: int, *, name: str | None = None, wait_s: float = 30.0
+    listen_port: int,
+    tunnel_port: int,
+    *,
+    name: str | None = None,
+    wait_s: float = 30.0,
+    more: list[tuple[int, int]] | None = None,
 ) -> str:
     """Start the forwarder and wait until it listens; returns the container name (remove
     it with `docker rm -f`)."""
     name = name or f"lma-win-fwd-{secrets.token_hex(4)}"
-    docker(forwarder_argv(name, listen_port, tunnel_port))
+    docker(forwarder_argv(name, listen_port, tunnel_port, more=more))
     deadline = time.monotonic() + wait_s
     while "lma-forward ready" not in docker_logs(name):
         if time.monotonic() > deadline:

@@ -624,6 +624,23 @@ on main. Evidence per item in docs/evidence/<folder>/ (README + DECISION-NOTE).
 - Snapshots (tables, row counts, `CHECKSUM_AGG(BINARY_CHECKSUM(*))`) are a change detector,
   not rung 4. Rung 4 for SQL Server needs a row diff; not built.
 - B2 recording against SQL Server stays gated: the Mode B driver, seed and the generated
-  Python app are MariaDB only.
+  Python app are MariaDB only. (Superseded the same day, see the next entry.)
 - Gemini eval run live on a paid-tier key (24/25 before the $10 cap; evals/week3-repeats).
+
+## D28 addendum 2 · 2026-12-09 · B2 recording against SQL Server
+
+- The sandbox database for a .NET Framework app is the app's own SQL Server database on the
+  VM, not a second copy on this machine: the legacy app stays beside its database, and no
+  SQL Server is needed locally.
+- Seed = the database as the app created and seeded it (baseline read once). Every case
+  starts from it: rows deleted and put back, identity counters and sequences set back.
+  Synthetic boundary rows are not generated for SQL Server yet. Evidence names the source.
+- Access from this machine: a SQL login made per run (random password, `db_owner` on that
+  one database, mixed mode switched on at run time), over a second SSH tunnel. The password
+  travels as an environment variable, never in an argv, a payload file, a log or a report.
+- The migrated app keeps `--network none`: it shares the loopback of a link container whose
+  only way out is a unix socket to the tunnel (gateway container).
+- Rung 7 is "not run" on this path: the migrated app reaches the database through a tunnel
+  and the legacy app does not, so the timings do not compare.
+- Image `lma-python:3.12` gains `pymssql` 2.3.2.
 

@@ -12,6 +12,7 @@ from typing import Any, Protocol
 from lma.ingest.manifest import Manifest
 from lma.modeb.compare import compare_all
 from lma.modeb.spec import SEED_N, EndpointSpec, seed_rows, table_columns
+from lma.modeb.sqlserver import MAX_BASELINE_ROWS, SKIP_TABLES, SqlSandbox
 from lma.modeb.stack import PY_IMAGE, SMTP_PORT, SOCKET_DIR, Stack, StackError
 from lma.modeb.tls import make_tls
 
@@ -142,9 +143,23 @@ class Harness:
     recordings: Path | None = None  # earlier recordings: answers for the HTTP stubs
     strict: bool = False  # compare JSON numbers as written + only near-now timestamps (B2)
     base_rows: list[str] | None = None  # fixed seed for every case (else the synthetic seed)
+    # the legacy app's own SQL Server database instead of the MariaDB sandbox (B2 on the
+    # Windows host); its baseline (tables, rows, counters) is the seed of every case
+    sql: SqlSandbox | None = None
+    baseline: dict[str, Any] | None = None
+
+    @property
+    def seed_source(self) -> str:
+        if self.sql is not None:
+            return (f"the legacy app's own database on {self.sql.label}, as the app created "
+                    "and seeded it (baseline read before the first case)")  # fmt: skip
+        return "synthetic rows generated from the schema"
 
     def start(self, database: str) -> None:
         self.work.mkdir(parents=True, exist_ok=True)
+        if self.sql is not None:
+            self._start_sql()
+            return
         self.database = database
         sql, self.sql_sources = init_sql(self.manifest)
         (self.work / "init.sql").write_text(sql)
@@ -157,17 +172,44 @@ class Harness:
         self.tables = list(self.cols)
         self.stack.start_db(database, self.work / "init.sql")
 
-    def seed_for(self, spec: EndpointSpec) -> list[str]:
+    def _start_sql(self) -> None:
+        """No local database: read the baseline of the app's database through the link."""
+        if self.sql is None:
+            return
+        self.database = self.sql.database
+        self.sql_sources = [self.seed_source]
+        self.stack.start_sql_gateway(self.sql.tunnel_port)
+        link = self.stack.start_sql_link()
+        work = self.work / "baseline"
+        work.mkdir(parents=True, exist_ok=True)
+        try:
+            out = self.stack.drive(
+                link, work,
+                {"mode": "baseline", "database": self.database, "db": self.sql.payload(),
+                 "skip_tables": list(SKIP_TABLES), "max_rows": MAX_BASELINE_ROWS},
+                env=self.sql.env(),
+            )  # fmt: skip
+        finally:
+            self.stack.stop_app(link)
+        self.baseline = out["baseline"]
+        self.tables = list(out["baseline"]["tables"])
+        self.cols = {t: list(zip(m["cols"], m["types"], strict=True))
+                     for t, m in out["baseline"]["tables"].items()}  # fmt: skip
+
+    def seed_for(self, spec: EndpointSpec) -> Any:
+        if self.baseline is not None:
+            return self.baseline
         if self.base_rows is not None:
             return self.base_rows
         cred = spec.credentials or spec.login  # synthetic users for a login flow
         return seed_rows(self.cols or {}, SEED_N, boundaries=spec.boundaries, credentials=cred)
 
     def _payload(
-        self, spec: EndpointSpec, port: int, hidden: bool, seed: list[str], trace: bool = False
+        self, spec: EndpointSpec, port: int, hidden: bool, seed: Any, trace: bool = False
     ) -> dict[str, Any]:
         cases = [c.__dict__ for c in spec.cases if hidden or not c.hidden]
         return {
+            **({"db": self.sql.payload()} if self.sql is not None else {}),
             "database": self.database,
             "tables": self.tables,
             "seed": seed,
@@ -196,7 +238,9 @@ class Harness:
         try:
             seed = self.seed_for(spec)
             trace = bool(getattr(runtime, "trace", False))
-            out = self.stack.drive(app, work, self._payload(spec, runtime.port, True, seed, trace))
+            out = self.stack.drive(
+                app, work, self._payload(spec, runtime.port, True, seed, trace), env=self._env()
+            )
         finally:
             errors = runtime.errors(self.stack, app, work)
             self.stack.stop_app(app)
@@ -224,9 +268,23 @@ class Harness:
             "cases": [c.__dict__ for c in spec.cases],
             "tables": self.tables,
             "sql_sources": self.sql_sources,
+            "seed_source": self.seed_source,
+            "db": "mssql" if self.sql is not None else "mysql",
             "work": str(work),
             "traced": trace,
         }
+
+    def _env(self) -> dict[str, str] | None:
+        return self.sql.env() if self.sql is not None else None
+
+    def _clean(self, text: str) -> str:
+        """Logs and errors never carry this run's database password."""
+        return text.replace(self.sql.password, "[REDACTED]") if self.sql is not None else text
+
+    def _stop(self, app: str, link: str | None) -> None:
+        self.stack.stop_app(app)
+        if link:
+            self.stack.stop_app(link)
 
     def replay(
         self, spec: EndpointSpec, app_dir: Path, recording: dict[str, Any], hidden: bool
@@ -239,19 +297,26 @@ class Harness:
             f"?unix_socket={SOCKET_DIR}/mysqld.sock&charset=utf8mb4"
         }
         tls = prepare_tls(spec, work)
+        link, secret = None, None
+        if self.sql is not None:  # the app's only way out is the database link
+            link = self.stack.start_sql_link()
+            env, secret = {}, {"DATABASE_URL": self.sql.url()}
         app = self.stack.start_python(
-            app_dir, env, work=work, hosts=sorted({st["host"] for st in spec.stubs}), tls=tls
-        )
+            app_dir, env, work=work, hosts=sorted({st["host"] for st in spec.stubs}), tls=tls,
+            network=f"container:{link}" if link else "none", secret_env=secret,
+        )  # fmt: skip
         try:
             out = self.stack.drive(
-                app, work, self._payload(spec, 8001, hidden, recording["seed"]), timeout=300
-            )
+                link or app, work, self._payload(spec, 8001, hidden, recording["seed"]),
+                timeout=300, env=self._env(),
+            )  # fmt: skip
         except StackError as e:
-            logs = self.stack.logs(app)
-            self.stack.stop_app(app)
-            return {"error": f"the app did not serve: {str(e)[-300:]}", "logs": logs[-2500:]}
-        logs = self.stack.logs(app)
-        self.stack.stop_app(app)
+            logs = self._clean(self.stack.logs(app))
+            self._stop(app, link)
+            return {"error": f"the app did not serve: {self._clean(str(e))[-300:]}",
+                    "logs": logs[-2500:]}  # fmt: skip
+        logs = self._clean(self.stack.logs(app))
+        self._stop(app, link)
         rec = [r for r in recording["results"] if hidden or not r.get("hidden")]
         cmp = compare_all(rec, out["results"], strict=self.strict)
         cmp["logs"] = logs[-2500:]

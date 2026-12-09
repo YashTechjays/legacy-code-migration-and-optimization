@@ -104,7 +104,8 @@ db = pymysql.connect(unix_socket="/run/mysqld/mysqld.sock", user="root", databas
 
 def norm(v):
     if isinstance(v, decimal.Decimal): return str(v)  # exact: 0 and 0.00 print differently
-    if isinstance(v, (datetime.date, datetime.datetime)): return v.isoformat(sep=" ")
+    if isinstance(v, datetime.datetime): return v.isoformat(sep=" ")
+    if isinstance(v, datetime.date): return v.isoformat()
     if isinstance(v, bytes): return v.decode("utf-8", "replace")
     return v
 

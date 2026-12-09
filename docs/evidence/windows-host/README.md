@@ -49,8 +49,9 @@ behaviour is unchanged.
   - A `LegacyRuntime` that serves the app on the VM once per run. The Mode B driver is
     unchanged: it shares the forwarder's loopback.
   - `run_modeb` deletes the VM in its `finally`.
-  - Gated: apps with a database provider. The synthetic database is the local MariaDB,
-    and a seeded SQL Server on the host is not built.
+  - An app on SQL Server runs against its own database on the VM, and that database is
+    the sandbox: baseline, reset between cases and the rung 4 row diff
+    (`lma/modeb/sqlserver.py`, evidence in `../b2-sqlserver/`). Other engines are gated.
   - Also gated: endpoints with outbound HTTP stubs.
 
 ## Measured here
@@ -91,9 +92,10 @@ exit 0, and the output says so.
   Web.config copy at it (same database name, Windows authentication; credentials are dropped
   and never written to outputs) and reports tables, row counts and checksums. Run live on
   eShop MVC with its real database (`live-runs.md`).
-- **B2 with a database**: still gated. Missing: seeding the sandbox rows into SQL Server,
-  reset between cases, a row-by-row diff (rung 4), and a migrated Python app that talks to
-  SQL Server (the Mode B driver and sandbox are MariaDB only).
+- **B2 with a SQL Server database** (9 Dec): built and run live, see `../b2-sqlserver/`.
+  Limits: the seed is the app's own data (no synthetic boundary rows), one database per
+  app, state the app keeps in memory is not reset, and no write endpoint was recorded
+  live (eShop's writes need an anti-forgery token).
 - **Connection strings in a `configSource` file** or built in code are not rewritten (the
   first is reported in `notes`).
 - **The VM can reach the internet** (needed for NuGet). The forwarder container uses the

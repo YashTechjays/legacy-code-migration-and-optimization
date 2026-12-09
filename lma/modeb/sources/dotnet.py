@@ -5,8 +5,9 @@ Specs for every ASP.NET (Core) endpoint in the graph. Recording needs the legacy
     Docker on Linux (lma.modeb.sources.dotnet_runtime) against the Mode B MariaDB
   - .NET Framework: needs the Windows host. Without one (the default): specs only, every
     endpoint gated, nothing marked verified. With `--windows-host` and a configured host:
-    built and served under IIS on the VM (lma.modeb.sources.netfx_runtime), for apps
-    without a database provider; with one, still gated (no seeded database on the host)
+    built and served under IIS on the VM (lma.modeb.sources.netfx_runtime); an app on
+    SQL Server runs against its own database on the VM, which is then the sandbox
+    (lma.modeb.sqlserver); other database engines are gated there
   - a database provider other than MySQL / MariaDB (SQL Server, PostgreSQL, ...): gated,
     the sandbox database is MariaDB only
 """
@@ -41,8 +42,8 @@ if TYPE_CHECKING:
 _SKEL = Path(__file__).parents[1] / "skeleton"
 WINDOWS = "gated: .NET Framework: the legacy runtime needs the Windows host (not set up yet)"
 NETFX_DB = (
-    "gated: .NET Framework on the Windows host: the app uses a database; a database on the "
-    "host seeded like the sandbox (and its diff, rung 4) is not built"
+    "gated: .NET Framework on the Windows host: only SQL Server is set up there as the "
+    "app's database"
 )
 NETFX_STUBS = "gated: outbound HTTP stubs are not reachable from the Windows host"
 PROVIDERS = (  # (pattern, provider, supported by the MariaDB sandbox)
@@ -75,6 +76,8 @@ class DotnetSource:
     tests_note = "legacy tests exercise the C# code; they are not run against the Python port"
     strict = True  # decimal scale and DateTime shape are part of the JSON contract
     skeleton: ClassVar[dict[str, str]] = {"app/netcompat.py": (_SKEL / "netcompat.py").read_text()}
+
+    sql_server = False  # this run's sandbox is the legacy app's SQL Server database
 
     def __init__(self) -> None:
         self.pack = load_rule_pack()
@@ -169,8 +172,9 @@ class DotnetSource:
     ) -> tuple[str, NetfxRuntime | None]:
         """.NET Framework with a Windows host: (gate, None) or ("", runtime)."""
         report["windows_host"] = host.label
-        if provs:
-            return (f"{NETFX_DB} ({', '.join(sorted(provs))})", None)
+        other = sorted(k for k in provs if k != "sqlserver")
+        if other:
+            return (f"{NETFX_DB} (found: {', '.join(other)})", None)
         projects = {netfx_web_project(root, s.script) for s in specs}
         csproj = projects.pop() if len(projects) == 1 else None
         if csproj is None:
@@ -180,7 +184,10 @@ class DotnetSource:
             return (f"gated: no .sln lists {csproj.name} (MSBuild needs the solution)", None)
         rel = csproj.parent.relative_to(root).as_posix()
         report["legacy_build"] = {"project": csproj.name, "solution": sln, "on": host.label}
-        return "", NetfxRuntime(host, root, sln, "" if rel == "." else rel)
+        self.sql_server = "sqlserver" in provs
+        report["database_on_host"] = "sqlserver" if self.sql_server else None
+        return "", NetfxRuntime(host, root, sln, "" if rel == "." else rel,
+                                database=self.sql_server)  # fmt: skip
 
     def guards(self, spec: EndpointSpec, code: str) -> list[str]:
         return self.pack.guards([r["id"] for r in spec.rules], code)

@@ -9,6 +9,9 @@ network anywhere:
              (`--network container:<app>`): sends the cases over loopback, resets and
              snapshots the database between cases
 
+For a .NET Framework app on the Windows host the database is the app's own SQL Server
+database on the VM instead (lma.modeb.sqlserver: gateway + link containers, no MariaDB).
+
 The database runs with `--skip-grant-tables` after initialisation, so the legacy code's
 own credentials are never needed or copied (any user/password is accepted on the socket).
 Legacy code connecting to `localhost` uses the socket (PHP's default for localhost).
@@ -26,6 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from lma.modeb.sqlserver import DB_PY, LINK_PY, MSSQL_PORT, SQL_SOCKET
 from lma.modeb.tls import CA_FILE, php_trust_flags, python_trust_env
 
 DB_IMAGE = "mariadb:11.4"
@@ -61,8 +65,14 @@ class StackError(RuntimeError):
 
 
 def docker(
-    args: list[str], timeout: int = 300, check: bool = True, stdin: str | None = None
+    args: list[str],
+    timeout: int = 300,
+    check: bool = True,
+    stdin: str | None = None,
+    env: dict[str, str] | None = None,
 ) -> str:
+    """`env`: variables for the docker client itself; `-e NAME` (no value) hands them on
+    to the container, so a secret never appears in an argv."""
     out = subprocess.run(  # noqa: S603 - fixed docker argv
         ["docker", *args],  # noqa: S607
         capture_output=True,
@@ -70,6 +80,7 @@ def docker(
         timeout=timeout,
         check=False,
         input=stdin,
+        env={**os.environ, **env} if env else None,
     )
     if check and out.returncode != 0:
         raise StackError(f"docker {' '.join(args[:2])} failed: {(out.stderr or out.stdout)[-600:]}")
@@ -298,12 +309,14 @@ class Stack:
         work: Path | None = None,
         hosts: list[str] | None = None,
         tls: bool = False,
+        secret_env: dict[str, str] | None = None,
     ) -> str:
         """The migrated app. `network` = container:<name> shares that container's loopback
         (the strangler check runs legacy, new app and proxy side by side, still offline).
         `work` shares the session store and mail catcher with the driver (SESSION_DIR,
         MAIL_HOST/MAIL_PORT), as legacy and new share them during a strangler cut-over.
-        `tls`: Python's HTTP clients trust this run's CA (SSL_CERT_FILE, ...)."""
+        `tls`: Python's HTTP clients trust this run's CA (SSL_CERT_FILE, ...).
+        `secret_env`: variables handed on by name, never in the argv (a database login)."""
         name = self._name("target")
         mounts: list[str] = []
         if work is not None:
@@ -325,6 +338,7 @@ class Stack:
                 *(host_args(hosts) if network == "none" else []),
                 *LIMITS,
                 *envs,
+                *[x for k in sorted(secret_env or {}) for x in ("-e", k)],
                 *mounts,
                 "-v",
                 f"{app_dir.resolve()}:/app:ro",
@@ -345,7 +359,8 @@ class Stack:
                 str(port),
                 "--log-level",
                 "warning",
-            ]
+            ],
+            env=secret_env,
         )
         self.containers.append(name)
         return name
@@ -380,9 +395,15 @@ class Stack:
 
     # ------------------------------------------------------------------ driver
     def drive(
-        self, app: str, work: Path, payload: dict[str, Any], timeout: int = 600
+        self,
+        app: str,
+        work: Path,
+        payload: dict[str, Any],
+        timeout: int = 600,
+        env: dict[str, str] | None = None,
     ) -> dict[str, Any]:
-        """Run the case driver next to `app` (shared loopback). Returns its JSON output."""
+        """Run the case driver next to `app` (shared loopback). Returns its JSON output.
+        `env`: values that must not sit in the payload file (the SQL Server login)."""
         (work / "driver.py").write_text(DRIVER_PY)
         (work / "payload.json").write_text(json.dumps(payload))
         out = docker(
@@ -392,6 +413,7 @@ class Stack:
                 "--network",
                 f"container:{app}",
                 *LIMITS,
+                *[x for k in sorted(env or {}) for x in ("-e", k)],
                 "-v",
                 f"{work.resolve()}:/lma",
                 "-v",
@@ -402,9 +424,47 @@ class Stack:
                 "/lma/payload.json",
             ],
             timeout=timeout,
+            env=env,
         )
         data: dict[str, Any] = json.loads(out.strip().splitlines()[-1])
         return data
+
+    # ------------------------------------------------------------------ SQL Server
+    def start_sql_gateway(self, tunnel_port: int) -> str:
+        """The one container with a route out: a unix socket in the socket volume ->
+        the SSH tunnel to the VM's SQL Server on this machine (lma.modeb.sqlserver)."""
+        if self.sock_volume not in self.volumes:
+            docker(["volume", "create", self.sock_volume])
+            self.volumes.append(self.sock_volume)
+        name = self._name("sqlgw")
+        if name in self.containers:  # one per stack
+            return name
+        docker(["run", "-d", "--name", name, "--pull", "never",
+                "--add-host", "host.docker.internal:host-gateway", *LIMITS,
+                "-v", f"{self.sock_volume}:{SOCKET_DIR}", PY_IMAGE, "python", "-c", LINK_PY,
+                f"unix:{SOCKET_DIR}/{SQL_SOCKET}",
+                f"tcp:host.docker.internal:{tunnel_port}"])  # fmt: skip
+        self.containers.append(name)
+        self._wait_link(name)
+        return name
+
+    def start_sql_link(self) -> str:
+        """A `--network none` container whose loopback has the database on 1433 (through
+        the gateway's socket). The migrated app and the driver join its network."""
+        name = self._name("sqllink")
+        docker(["run", "-d", "--name", name, "--pull", "never", "--network", "none", *LIMITS,
+                "-v", f"{self.sock_volume}:{SOCKET_DIR}", PY_IMAGE, "python", "-c", LINK_PY,
+                f"tcp:127.0.0.1:{MSSQL_PORT}", f"unix:{SOCKET_DIR}/{SQL_SOCKET}"])  # fmt: skip
+        self.containers.append(name)
+        self._wait_link(name)
+        return name
+
+    def _wait_link(self, name: str, wait_s: float = 30.0) -> None:
+        deadline = time.monotonic() + wait_s
+        while "lma-link ready" not in docker_logs(name):
+            if time.monotonic() > deadline:
+                raise StackError(f"{name} did not start: {docker_logs(name)[-300:]}")
+            time.sleep(0.5)
 
     def close(self) -> None:
         for c in list(self.containers):
@@ -536,42 +596,14 @@ snapshot and diff the database, read the session back, and collect the calls the
 to other services (stubbed here, on the app's loopback, over http or https) and the
 mail it sent. A case with `steps` sends them first, sharing one cookie jar (a login
 flow); each step is recorded like the case itself."""
-import email, glob, json, os, socketserver, sys, threading, time, decimal, datetime
-import urllib.parse
+import email, glob, json, os, re, socketserver, sys, threading, time, decimal, datetime
+import urllib.parse, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import httpx, pymysql
+import httpx
 
 p = json.load(open(sys.argv[1]))
-db = pymysql.connect(unix_socket="/run/mysqld/mysqld.sock", user="root", database=p["database"],
-                     autocommit=True, charset="utf8mb4")
 SESS, MAIL = "/lma/sessions", "/lma/mail"
-
-def q(sql, args=None):
-    with db.cursor() as c:
-        c.execute(sql, args)
-        return c.fetchall() if c.description else []
-
-def norm(v):
-    if isinstance(v, decimal.Decimal): return str(v)
-    if isinstance(v, (datetime.date, datetime.datetime)): return v.isoformat(sep=" ")
-    if isinstance(v, bytes): return v.decode("utf-8", "replace")
-    return v
-
-def snapshot():
-    out = {}
-    for t in p["tables"]:
-        cols = [r[0] for r in q(f"SHOW COLUMNS FROM `{t}`")]
-        rows = q(f"SELECT * FROM `{t}` ORDER BY 1")
-        out[t] = [dict(zip(cols, map(norm, r))) for r in rows]
-    return out
-
-def reset():
-    q("SET FOREIGN_KEY_CHECKS=0")
-    for t in p["tables"]:
-        q(f"TRUNCATE TABLE `{t}`")
-    for stmt in p["seed"]:
-        q(stmt)
-    q("SET FOREIGN_KEY_CHECKS=1")
+# @@DB@@
 
 # ---- PHP session files (serialize_handler=php): key|<serialized value>...
 def php_value(b, i):
@@ -742,3 +774,4 @@ with httpx.Client(base_url=base, timeout=30, follow_redirects=False) as cl:
 print(json.dumps({"results": results}))
 '''
 DRIVER_PY = DRIVER_PY.replace("# @@STUBS@@\n", STUBS_PY)  # one script, stubs inside
+DRIVER_PY = DRIVER_PY.replace("# @@DB@@\n", DB_PY)  # MariaDB or SQL Server

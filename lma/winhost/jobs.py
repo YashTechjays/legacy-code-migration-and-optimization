@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+import secrets
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -24,12 +25,14 @@ from typing import Any
 
 from lma.adapters.dotnet.projects import parse_project, parse_solution, repo_index
 from lma.migrate.sandbox import Diagnostic, TestCaseResult, parse_diagnostics, parse_trx
-from lma.winhost.base import HostError, Session, WindowsHost, host_session
+from lma.winhost.base import HostError, Session, Tunnel, WindowsHost, host_session
 from lma.winhost.scripts import (
     SITE_PORT,
+    SQL_PORT,
     build_job,
     db_snapshot_job,
     serve_job,
+    sql_login_job,
     tests_job,
     trx_name,
 )
@@ -255,6 +258,51 @@ def db_snapshot(
         raise HostError(f"database snapshot failed on the Windows host: {r.stderr[-300:]}")
     data: dict[str, Any] = json.loads(text)
     return data
+
+
+SQL_LOGIN = "lma_run"
+
+
+@dataclass
+class SqlAccess:
+    """The served app's database, reachable on this machine through a tunnel with a SQL
+    login made for this run (db_owner on that database only)."""
+
+    database: str
+    user: str
+    password: str = field(repr=False)
+    local_port: int = 0
+    tunnel: Tunnel | None = None
+
+    def close(self) -> None:
+        if self.tunnel is not None:
+            self.tunnel.close()
+
+
+def sql_access(app: ServedApp, local_port: int) -> SqlAccess:
+    """Create the run's SQL login on the VM and open the tunnel to SQL Server. The app
+    must have exactly one SQL Server database, and it must exist (the app's first page
+    creates it for EF code-first apps)."""
+    if app.host is None:
+        raise HostError("no Windows host behind this app")
+    dbs = sorted(set(app.databases.values()))
+    if len(dbs) != 1:
+        raise HostError("recording needs exactly one SQL Server database in the app's "
+                        f"connection strings (found: {', '.join(dbs) or 'none'})")  # fmt: skip
+    host, s = app.host, app.session
+    password = secrets.token_hex(24)
+    try:
+        r = host.run(s, sql_login_job(dbs, SQL_LOGIN, password), name="sql-login")
+    finally:  # the script holds the password: no copy stays in the run folder
+        (s.work / "scripts" / "sql-login.ps1").unlink(missing_ok=True)
+    if not r.ok:
+        out = host.pull(s, REMOTE_OUT, s.work / "out")
+        missing = _read(out / "sql.login").strip()
+        why = (f"database {missing} does not exist after the app's first page" if missing
+               else (r.stderr.strip().splitlines() or ["no error text"])[0][:300])  # fmt: skip
+        raise HostError(f"no SQL login on the Windows host: {why.replace(password, '[REDACTED]')}")
+    return SqlAccess(dbs[0], SQL_LOGIN, password, local_port,
+                     host.tunnel(s, SQL_PORT, local_port))  # fmt: skip
 
 
 def host_is_dry(host: WindowsHost) -> bool:

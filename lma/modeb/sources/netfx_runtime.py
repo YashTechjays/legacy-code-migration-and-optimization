@@ -6,9 +6,11 @@ endpoint the "app container" the Mode B driver shares is a loopback forwarder
 (lma.winhost.forward) on 127.0.0.1:<port>, so the driver is unchanged. `close()` deletes
 the VM (run_modeb calls it in its finally).
 
-Only apps without a database provider record here: the synthetic database lives in the
-local MariaDB, which the app on the VM cannot use. With a database the source adapter
-gates the endpoints (a seeded SQL Server on the host is not built).
+With `database`, the app runs against its own database on the VM's SQL Server (its
+connection strings in the Web.config copy are pointed there). `sandbox_db()` then makes a
+SQL login for this run and a second tunnel, and Mode B uses that database as its sandbox
+(lma.modeb.sqlserver): the forwarder carries 1433 next to the app's port. Other database
+engines are gated by the source adapter.
 """
 
 from __future__ import annotations
@@ -19,10 +21,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from lma.modeb.spec import EndpointSpec
+from lma.modeb.sqlserver import MSSQL_PORT, SqlSandbox
 from lma.modeb.stack import Stack
 from lma.winhost.base import WindowsHost
 from lma.winhost.forward import start_forwarder
-from lma.winhost.jobs import ServedApp, served_legacy_app
+from lma.winhost.jobs import ServedApp, SqlAccess, served_legacy_app, sql_access
 
 WEB_GUIDS = ("349c5851-65df-11da-9384-00065b846f21", "e3e379df-f4c6-4180-9b81-6769533abe47")
 
@@ -64,8 +67,11 @@ class NetfxRuntime:
     port: int = 8001  # same port as the migrated app (absolute URLs compare equal)
     tunnel_port: int = 18081
     image: str = "windows-host"
+    database: bool = False  # the app uses SQL Server: serve it against the VM's
+    sql_tunnel_port: int = 11433
     _stack: ExitStack | None = None
     _app: ServedApp | None = None
+    _sql: SqlAccess | None = None
 
     def _ensure(self) -> ServedApp:
         if self._app is None:
@@ -73,7 +79,7 @@ class NetfxRuntime:
             try:
                 self._app = es.enter_context(served_legacy_app(
                     self.host, self.root, self.solution, self.project_dir, self.settings,
-                    self.tunnel_port, purpose="modeb-b2"))  # fmt: skip
+                    self.tunnel_port, purpose="modeb-b2", database=self.database))  # fmt: skip
             except BaseException:
                 es.close()
                 raise
@@ -81,10 +87,26 @@ class NetfxRuntime:
             self.image = f"windows-host {self.host.label}"
         return self._app
 
+    def sandbox_db(self) -> SqlSandbox | None:
+        """The app's database as the Mode B sandbox (None: the app has no database).
+        Brings the VM up, so the baseline can be read before the first recording."""
+        if not self.database:
+            return None
+        app = self._ensure()
+        if self._sql is None and self._stack is not None:
+            self._sql = sql_access(app, self.sql_tunnel_port)
+            self._stack.callback(self._sql.close)
+        if self._sql is None:
+            return None
+        return SqlSandbox(self._sql.database, self._sql.user, self._sql.password,
+                          self._sql.local_port,
+                          label=f"SQL Server on the Windows host ({self.host.label})")  # fmt: skip
+
     def start(self, stack: Stack, spec: EndpointSpec, work: Path) -> str:
         app = self._ensure()
         work.mkdir(parents=True, exist_ok=True)
-        name = start_forwarder(self.port, app.local_port, name=stack._name("legacy"))
+        more = [(MSSQL_PORT, self._sql.local_port)] if self._sql is not None else None
+        name = start_forwarder(self.port, app.local_port, name=stack._name("legacy"), more=more)
         stack.containers.append(name)
         return name
 
@@ -94,4 +116,4 @@ class NetfxRuntime:
     def close(self) -> None:
         if self._stack is not None:
             self._stack.close()
-        self._stack, self._app = None, None
+        self._stack, self._app, self._sql = None, None, None

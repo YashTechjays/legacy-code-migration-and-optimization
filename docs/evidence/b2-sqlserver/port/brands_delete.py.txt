@@ -1,0 +1,129 @@
+"""DELETE /api/Brands?id=N (and /api/Brands/N) - port of
+eShopLegacyMVC.Controllers.WebApi.BrandsController.Delete(int id) (ASP.NET Web API 2).
+
+The legacy action only looks the brand up ("demo only - don't actually delete"):
+200 with an empty body if it exists, 404 with an empty body otherwise. Nothing is written.
+"""
+
+import json
+import re
+
+from fastapi import APIRouter, Request
+from fastapi.responses import Response
+from sqlalchemy import text
+from starlette.convertors import Convertor, register_url_convertor
+
+from app.db import engine
+
+router = APIRouter()
+
+JSON_CT = "application/json; charset=utf-8"
+
+
+class _BrandsPath(Convertor):
+    """ASP.NET routing ignores case: match api/brands in any letter case."""
+
+    regex = "(?i:api/brands)"
+
+    def convert(self, value: str) -> str:
+        return value
+
+    def to_string(self, value: str) -> str:
+        return value
+
+
+register_url_convertor("ci_api_brands", _BrandsPath())
+
+_INT_RE = re.compile(r"[+-]?[0-9]+")
+_HEX_RE = re.compile(r"[0-9A-Fa-f]+")
+_WS = " \t\n\v\f\r\x85\xa0"
+
+
+def _parse_int32(raw: str) -> int | None:
+    """Int32Converter.ConvertFrom(InvariantCulture, raw) as Web API's model binding uses it.
+    Returns None when binding fails (the parameter then stays null)."""
+    if raw is None or raw.strip(_WS) == "":
+        return None  # ValueProviderResult: empty/whitespace string -> null
+    s = raw.strip(_WS)
+    low = s.lower()
+    hex_part = None
+    if low.startswith("0x") or low.startswith("&h"):
+        hex_part = s[2:]
+    elif s.startswith("#"):
+        hex_part = s[1:]
+    if hex_part is not None:
+        if hex_part.lower().startswith("0x"):
+            hex_part = hex_part[2:]
+        if not _HEX_RE.fullmatch(hex_part):
+            return None
+        v = int(hex_part, 16)
+        if v > 0xFFFFFFFF:
+            return None
+        return v - 0x100000000 if v >= 0x80000000 else v
+    if not _INT_RE.fullmatch(s):
+        return None
+    v = int(s)
+    if v < -(2**31) or v > 2**31 - 1:
+        return None
+    return v
+
+
+def _bad_request() -> Response:
+    body = {
+        "Message": "The request is invalid.",
+        "MessageDetail": (
+            "The parameters dictionary contains a null entry for parameter 'id' of "
+            "non-nullable type 'System.Int32' for method "
+            "'System.Web.Http.IHttpActionResult Delete(Int32)' in "
+            "'eShopLegacyMVC.Controllers.WebApi.BrandsController'. An optional parameter "
+            "must be a reference type, a nullable type, or be declared as an optional "
+            "parameter."
+        ),
+    }
+    return Response(json.dumps(body, separators=(",", ":")), status_code=400, media_type=JSON_CT)
+
+
+def _not_allowed() -> Response:
+    body = {"Message": "The requested resource does not support http method 'DELETE'."}
+    return Response(
+        json.dumps(body, separators=(",", ":")),
+        status_code=405,
+        media_type=JSON_CT,
+    )
+
+
+def _delete(raw_id: str | None) -> Response:
+    if raw_id is None:
+        # No Delete() overload without id: Web API action selection fails -> 405.
+        return _not_allowed()
+    brand_id = _parse_int32(raw_id)
+    if brand_id is None:
+        return _bad_request()
+    with engine.connect() as conn:
+        found = conn.execute(
+            text("SELECT TOP 1 [Id] FROM [dbo].[CatalogBrand] WHERE [Id] = :id"),
+            {"id": brand_id},
+        ).first()
+    if found is None:
+        return Response(status_code=404)
+    # demo only - legacy does not actually delete
+    return Response(status_code=200)
+
+
+def _query_id(request: Request) -> str | None:
+    # Web API query-string value provider: keys are case-insensitive, first value wins.
+    for k, v in request.query_params.multi_items():
+        if k.lower() == "id":
+            return v
+    return None
+
+
+@router.delete("/{_p:ci_api_brands}", include_in_schema=False)
+@router.delete("/{_p:ci_api_brands}/", include_in_schema=False)
+async def delete_brand(request: Request):
+    return _delete(_query_id(request))
+
+
+@router.delete("/{_p:ci_api_brands}/{id}", include_in_schema=False)
+async def delete_brand_route_id(request: Request, id: str):
+    return _delete(id)

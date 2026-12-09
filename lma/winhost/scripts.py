@@ -388,6 +388,58 @@ foreach ($d in $dbs.Values) {
 """
 
 
+SQL_PORT = 1433
+_LOGIN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,60}$")
+_PASSWORD = re.compile(r"^[A-Za-z0-9]{16,128}$")
+
+
+def sql_login_job(databases: list[str], login: str, password: str) -> str:
+    """A SQL login for this run (Mode B's case driver and the migrated app connect over
+    the tunnel, where Windows authentication is not available): mixed mode on, the login
+    created, db_owner on the app's databases and nothing else. A database that does not
+    exist is named in sql.login and the job fails. The script deletes itself: it holds
+    the password."""
+    bad = [d for d in databases if not _DB_NAME.match(d)]
+    if bad or not _LOGIN.match(login) or not _PASSWORD.match(password):
+        raise ValueError(f"unsafe database, login or password for the SQL login: {bad or login}")
+    names = ", ".join(ps_quote(d) for d in databases)
+    # names, login and password are checked above (letters, digits, _ . - only)
+    return (
+        "$ErrorActionPreference = 'Stop'\n$out = 'C:\\lma\\out'\n"
+        "New-Item -ItemType Directory -Force -Path $out | Out-Null\n"
+        + _SQL_PS
+        + f"$login = '{login}'; $pw = '{password}'; $missing = @()\ntry {{"
+        + r"""
+  $only = (Sql-Rows 'master' "SELECT CAST(SERVERPROPERTY('IsIntegratedSecurityOnly') AS int) AS m").Rows[0].m
+  if ($only -eq 1) {
+    Sql-Rows 'master' "EXEC xp_instance_regwrite N'HKEY_LOCAL_MACHINE', N'Software\Microsoft\MSSQLServer\MSSQLServer', N'LoginMode', REG_DWORD, 2; SELECT 1 AS ok" | Out-Null
+    Restart-Service MSSQLSERVER -Force
+    $up = $false
+    for ($i = 0; $i -lt 45 -and -not $up; $i++) {
+      try { Sql-Rows 'master' 'SELECT 1 AS ok' | Out-Null; $up = $true } catch { Start-Sleep 2 }
+    }
+    if (-not $up) { throw 'SQL Server did not come back after the restart' }
+    Import-Module WebAdministration
+    if (Test-Path IIS:\AppPools\lma) { Restart-WebAppPool -Name lma }
+  }
+  Sql-Rows 'master' "IF SUSER_ID(N'$login') IS NOT NULL DROP LOGIN [$login]; CREATE LOGIN [$login] WITH PASSWORD = N'$pw', CHECK_POLICY = OFF; SELECT 1 AS ok" | Out-Null
+"""
+        + f"  foreach ($d in @({names})) {{"
+        + r"""
+    $id = (Sql-Rows 'master' "SELECT DB_ID(N'$d') AS id").Rows[0].id
+    if ($id -is [DBNull]) { $missing += $d; continue }
+    Sql-Rows $d "IF USER_ID(N'$login') IS NULL CREATE USER [$login] FOR LOGIN [$login]; ALTER ROLE db_owner ADD MEMBER [$login]; SELECT 1 AS ok" | Out-Null
+  }
+} finally {
+  Set-Content "$out\sql.login" ($missing -join ',')
+  Remove-Item -Force $PSCommandPath -ErrorAction SilentlyContinue
+}
+if ($missing.Count) { exit 3 }
+exit 0
+"""
+    )
+
+
 def db_snapshot_job(databases: list[str], name: str = "db") -> str:
     """Tables, row counts and a per-table checksum of each database -> <name>.snapshot.json.
     The checksum (CHECKSUM_AGG over BINARY_CHECKSUM) shows that rows changed; it is not a

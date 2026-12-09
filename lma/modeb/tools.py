@@ -200,7 +200,7 @@ TOOL_SPECS: list[tuple[str, str, dict[str, Any], list[str]]] = [
     ),
     (
         "check",
-        "Byte-compile and import the app (Python 3.12, FastAPI, SQLAlchemy 2, PyMySQL).",
+        "Byte-compile and import the app (Python 3.12, FastAPI, SQLAlchemy 2, PyMySQL / pymssql).",
         {},
         [],
     ),

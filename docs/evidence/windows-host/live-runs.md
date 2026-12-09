@@ -97,3 +97,10 @@ Problems on the way:
 Cost 9 Dec, from the operation log: five VMs, 99.7 min in total (31.4 of them the VM that
 never became ready, 39.8 the bake), about **$0.55** at $0.33/h; no bill read. Two images are
 now stored (13.3 GB and 15.1 GB archive size); the 8 Dec image is superseded.
+
+## 9 Dec: B2 recording against SQL Server
+
+`lma modeb real-targets/eshop-legacy --repo eshop-mvc --windows-host` on GET and DELETE
+`/api/Brands`: both verified, 9/9 cases each, on two separate VMs (41.5 VM minutes, about
+$0.23). Details, files and limits: `../b2-sqlserver/README.md`. The mixed-mode switch and the
+SQL Server restart inside an SSH session worked on the first try on both VMs.

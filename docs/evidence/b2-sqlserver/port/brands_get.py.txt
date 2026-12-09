@@ -1,0 +1,80 @@
+"""GET /api/Brands[?id=N] (and /api/Brands/N) - port of
+eShopLegacyMVC.Controllers.WebApi.BrandsController.Get() / Get(int id) (ASP.NET Web API 2).
+
+Web API action selection: with an `id` value (query string or route) Get(int id) runs,
+otherwise Get() returns every brand. UseMockData=false in Web.config, so ICatalogService
+resolves to CatalogService, which reads db.CatalogBrands (EF6) from dbo.CatalogBrand.
+Json.NET (Web API default) keeps PascalCase property names: {"Id":..,"Brand":..}.
+"""
+
+import json
+
+from fastapi import APIRouter, Request
+from fastapi.responses import Response
+from sqlalchemy import text
+
+from app.db import engine
+from app.routes.brands_delete import _parse_int32, _query_id
+
+router = APIRouter()
+
+JSON_CT = "application/json; charset=utf-8"
+
+
+def _json(v, status: int = 200) -> Response:
+    body = json.dumps(v, separators=(",", ":"), ensure_ascii=False)
+    return Response(body, status_code=status, media_type=JSON_CT)
+
+
+def _bad_request() -> Response:
+    return _json(
+        {
+            "Message": "The request is invalid.",
+            "MessageDetail": (
+                "The parameters dictionary contains a null entry for parameter 'id' of "
+                "non-nullable type 'System.Int32' for method "
+                "'System.Web.Http.IHttpActionResult Get(Int32)' in "
+                "'eShopLegacyMVC.Controllers.WebApi.BrandsController'. An optional parameter "
+                "must be a reference type, a nullable type, or be declared as an optional "
+                "parameter."
+            ),
+        },
+        400,
+    )
+
+
+def _brands() -> list[dict]:
+    # EF6 enumerates db.CatalogBrands: SELECT [Id], [Brand] FROM [dbo].[CatalogBrand]
+    # (no ORDER BY in legacy; the clustered primary key gives Id order).
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text("SELECT [Id], [Brand] FROM [dbo].[CatalogBrand] ORDER BY [Id]")
+        ).all()
+    return [{"Id": r[0], "Brand": r[1]} for r in rows]
+
+
+def _get(raw_id: str | None) -> Response:
+    if raw_id is None:
+        return _json(_brands())
+    brand_id = _parse_int32(raw_id)
+    if brand_id is None:
+        return _bad_request()
+    with engine.connect() as conn:
+        r = conn.execute(
+            text("SELECT TOP 1 [Id], [Brand] FROM [dbo].[CatalogBrand] WHERE [Id] = :id"),
+            {"id": brand_id},
+        ).first()
+    if r is None:
+        return Response(status_code=404)
+    return _json({"Id": r[0], "Brand": r[1]})
+
+
+@router.get("/{_p:ci_api_brands}", include_in_schema=False)
+@router.get("/{_p:ci_api_brands}/", include_in_schema=False)
+async def get_brands(request: Request):
+    return _get(_query_id(request))
+
+
+@router.get("/{_p:ci_api_brands}/{id}", include_in_schema=False)
+async def get_brand_route_id(request: Request, id: str):
+    return _get(id)

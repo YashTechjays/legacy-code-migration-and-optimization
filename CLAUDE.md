@@ -104,9 +104,13 @@ Gemini eval run live 8 Dec (paid-tier key): 24/25 on the cases the $10 cap allow
 SQL Server on the host 9 Dec: 2019 Express in the image, `lma winhost run serve|f2-capture --database`
 (connection strings of the Web.config copy -> the VM's SQL Server, table snapshots); eShop MVC served
 from its real database, 4/4 pages 200.
-Not built / not run: vstest and Mode A rung 2 on the Windows host, B2 recording against SQL Server
-(seeding, reset, row diff, Python target on SQL Server), Blazor interactivity (static SSR only), SQL Server sandbox on
-this Mac, HTTPS stubs for .NET (B2), bcrypt / salted login seeding, CSRF tokens in login forms.
+B2 against SQL Server 9 Dec (lma/modeb/sqlserver.py): the app's own database on the VM is the Mode B
+sandbox (baseline, reset incl. identity + sequences, row diff, per-run SQL login over a tunnel, Python
+target via pymssql); `lma modeb ... --windows-host` on eShop MVC: GET + DELETE /api/Brands verified,
+9/9 cases each, twice on fresh VMs; docs/evidence/b2-sqlserver/.
+Not built / not run: vstest and Mode A rung 2 on the Windows host, synthetic boundary seed rows for
+SQL Server, a live recorded write on SQL Server (integration-tested only), Blazor interactivity (static
+SSR only), HTTPS stubs for .NET (B2), bcrypt / salted login seeding, CSRF / anti-forgery tokens.
 
 ## Commands
 - First run: `cp .env.example .env` (fill in locally), `make install`, `make up`.
