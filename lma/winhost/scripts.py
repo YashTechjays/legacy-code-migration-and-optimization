@@ -303,22 +303,53 @@ def trx_name(name: str) -> str:
     return re.sub(r"[^\w.-]", "_", name)
 
 
-def tests_job(tests: dict[str, tuple[str, str]]) -> str:
+ADAPTER_MISSING_RC = 126
+ADAPTERS_DIR = "C:\\lma\\adapters"  # outside the pushed source
+_PKG = re.compile(r"^[\w.\-]{1,100}$")
+# an adapter package ships one build per runtime: only a .NET Framework one is loaded
+_NOT_NETFX = r"\\(netcoreapp|netstandard|net\d+\.\d|uap)[^\\]*\\"
+
+
+def tests_job(
+    tests: dict[str, tuple[str, str]], adapters: dict[str, tuple[str, str]] | None = None
+) -> str:
     """vstest.console per test project: name -> (repo-relative project folder, assembly).
     The assembly is looked up under the project's bin folder (Release first). One TRX each;
-    a missing assembly is recorded as rc 404, never skipped silently."""
+    a missing assembly is recorded as rc 404, never skipped silently. `adapters`: name ->
+    (package id, version) installed under C:\\lma\\adapters and passed to vstest; rc 126
+    when the package holds no .NET Framework adapter."""
     lines = []
     for name, (folder, assembly) in sorted(tests.items()):
         safe = trx_name(name)
         dll = ps_quote(f"{assembly}.dll")
         bin_dir = ps_quote(win_path(folder) + "\\bin")
+        install = "$adapterArgs = @(); $adapterOk = $true\n"
+        pkg = (adapters or {}).get(name)
+        if pkg:
+            pid, version = pkg
+            if not (_PKG.match(pid) and _PKG.match(version)):
+                raise ValueError(f"unsafe adapter package for the Windows host: {pkg!r}")
+            pdir = ps_quote(f"{ADAPTERS_DIR}\\{pid}.{version}")
+            install += (
+                f"& C:\\lma\\tools\\nuget.exe install {ps_quote(pid)} -Version "
+                f"{ps_quote(version)} -OutputDirectory {ps_quote(ADAPTERS_DIR)} -NonInteractive "
+                f'-DependencyVersion Ignore 2>&1 | Out-File -Encoding utf8 "$out\\adapter-{safe}.log"\n'
+                f"$ad = Get-ChildItem -Recurse -File -Path {pdir} -Filter '*TestAdapter.dll' "
+                "-ErrorAction SilentlyContinue |\n"
+                f"  Where-Object {{ $_.FullName -notmatch {ps_quote(_NOT_NETFX)} }} | "
+                "Select-Object -First 1\n"
+                "if ($ad) { $adapterArgs = @('/TestAdapterPath:' + $ad.DirectoryName) } "
+                "else { $adapterOk = $false }\n"
+            )
         lines.append(
-            f"$dll = Get-ChildItem -Recurse -File -Path {bin_dir} "
+            install + f"$dll = Get-ChildItem -Recurse -File -Path {bin_dir} "
             f"-Filter {dll} -ErrorAction SilentlyContinue | Sort-Object "
             "{ $_.FullName -notmatch '\\\\Release\\\\' } | Select-Object -First 1\n"
             f'if (-not $dll) {{ Set-Content "$out\\test-{safe}.rc" 404 }}\n'
-            f'elseif (-not $vstest) {{ Set-Content "$out\\test-{safe}.rc" {TOOL_MISSING_RC} }} else {{\n'
-            f"  & $vstest $dll.FullName /Logger:'trx;LogFileName={safe}.trx' "
+            f'elseif (-not $vstest) {{ Set-Content "$out\\test-{safe}.rc" {TOOL_MISSING_RC} }}\n'
+            f'elseif (-not $adapterOk) {{ Set-Content "$out\\test-{safe}.rc" '
+            f"{ADAPTER_MISSING_RC} }} else {{\n"
+            f"  & $vstest $dll.FullName @adapterArgs /Logger:'trx;LogFileName={safe}.trx' "
             f'/ResultsDirectory:"$out\\trx" 2>&1 | Out-File -Encoding utf8 "$out\\test-{safe}.log"\n'
             f'  Set-Content "$out\\test-{safe}.rc" $LASTEXITCODE }}'
         )

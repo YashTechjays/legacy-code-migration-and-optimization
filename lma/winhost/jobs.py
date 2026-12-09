@@ -27,6 +27,7 @@ from lma.adapters.dotnet.projects import parse_project, parse_solution, repo_ind
 from lma.migrate.sandbox import Diagnostic, TestCaseResult, parse_diagnostics, parse_trx
 from lma.winhost.base import HostError, Session, Tunnel, WindowsHost, host_session
 from lma.winhost.scripts import (
+    ADAPTER_MISSING_RC,
     SITE_PORT,
     SQL_PORT,
     build_job,
@@ -36,6 +37,7 @@ from lma.winhost.scripts import (
     tests_job,
     trx_name,
 )
+from lma.winhost.testadapters import Adapter, adapter_for
 
 REMOTE_SRC = "C:\\lma\\src"
 REMOTE_OUT = "C:\\lma\\out"
@@ -77,6 +79,7 @@ class BuildPlan:
     targets: list[str] = field(default_factory=list)  # empty = the solution itself
     package_restore: dict[str, bool] = field(default_factory=dict)  # project -> force style
     skipped: list[str] = field(default_factory=list)  # SDK-style projects, not built here
+    no_configurations: bool = False  # the .sln lists no configurations: projects built singly
 
 
 def build_plan(repo_root: Path, solution: str) -> BuildPlan:
@@ -96,7 +99,10 @@ def build_plan(repo_root: Path, solution: str) -> BuildPlan:
         if any(p.via == "PackageReference" for p in info.packages):
             beside = (repo_root / path).parent / "packages.config"
             plan.package_restore[path] = beside.is_file()
-    if plan.skipped:
+    sln = _read(repo_root / solution)
+    # MSBuild builds nothing (exit code 0) from a solution without project configurations
+    plan.no_configurations = "GlobalSection(ProjectConfigurationPlatforms)" not in sln
+    if plan.skipped or plan.no_configurations:
         plan.targets = legacy
     return plan
 
@@ -135,7 +141,9 @@ class NetfxBuild:
                 "msbuild": self.msbuild,
                 "built_projects": self.plan.targets or "solution",
                 "package_restore": self.plan.package_restore,
-                "skipped_sdk_projects": self.plan.skipped, "log_tail": self.log_tail[-3000:],
+                "skipped_sdk_projects": self.plan.skipped,
+                "solution_without_configurations": self.plan.no_configurations,
+                "log_tail": self.log_tail[-3000:],
                 "seconds": self.seconds}  # fmt: skip
 
 
@@ -166,6 +174,8 @@ class LegacyTests:
     build: NetfxBuild
     runs: dict[str, list[TestCaseResult]] = field(default_factory=dict)
     missing: dict[str, str] = field(default_factory=dict)  # project -> why no result
+    adapters: dict[str, Adapter] = field(default_factory=dict)
+    logs: dict[str, str] = field(default_factory=dict)  # project -> end of the vstest log
 
     @property
     def ran(self) -> bool:
@@ -177,11 +187,14 @@ class LegacyTests:
             return {"ran": False, "reason": self.missing.get(name, "not run")}
         return {"ran": True, "host": self.build.host, "total": len(cases),
                 "passed": sum(c.outcome == "Passed" for c in cases),
-                "failed": sum(c.outcome == "Failed" for c in cases)}  # fmt: skip
+                "failed": sum(c.outcome == "Failed" for c in cases),
+                "not_run": sum(c.outcome not in ("Passed", "Failed") for c in cases)}  # fmt: skip
 
     def as_dict(self) -> dict[str, Any]:
         return {"build": self.build.as_dict(),
                 "projects": {n: self.summary(n) for n in sorted({*self.runs, *self.missing})},
+                "adapters": {n: a.as_dict() for n, a in sorted(self.adapters.items())},
+                "log_tails": {n: t[-1500:] for n, t in sorted(self.logs.items())},
                 "cases": {n: [c.__dict__ for c in cs][:500]
                           for n, cs in self.runs.items()}}  # fmt: skip
 
@@ -197,33 +210,95 @@ def run_legacy_tests(
         if not b.ok:
             res.missing = dict.fromkeys(tests, "the legacy solution did not build on the host")
             return res
-        host.run(s, tests_job(tests), name="tests")
+        res.adapters = {n: adapter_for(repo_root, folder) for n, (folder, _) in tests.items()}
+        runnable = {n: t for n, t in tests.items() if res.adapters[n].runnable}
+        res.missing = {n: a.note for n, a in res.adapters.items() if not a.runnable}
+        if not runnable:
+            return res
+        install = {n: a.install for n, a in res.adapters.items() if a.install and a.runnable}
+        host.run(s, tests_job(runnable, install), name="tests")
         out = host.pull(s, REMOTE_OUT, s.work / "out")
-        for name in tests:
+        for name in runnable:
             safe = trx_name(name)
             rc = _rc(out, f"test-{safe}")
             trx = out / "trx" / f"{safe}.trx"
+            res.logs[name] = _SRC_PREFIX.sub("", _read(out / f"test-{safe}.log"))[-1500:]
             if rc == 404:
                 res.missing[name] = "test assembly not found in the build output"
+            elif rc == ADAPTER_MISSING_RC:
+                res.missing[name] = ("no .NET Framework test adapter in the installed package "
+                                     f"({res.adapters[name].note})")  # fmt: skip
             elif not trx.is_file():
                 res.missing[name] = f"no TRX written (vstest exit {rc})"
             else:
-                res.runs[name] = parse_trx(trx)
+                cases = parse_trx(trx)
+                if cases:
+                    res.runs[name] = cases
+                else:
+                    res.missing[name] = f"vstest found no tests (exit {rc})"
         return res
+
+
+_NUM_SUFFIX = re.compile(r"(?<=[\d.])(?:[mMdDfF]|[uU]?[lL]|[lL][uU])(?=[,)\s])")
+
+
+def _loose(key: str) -> str:
+    """A parameterised test's name without numeric type suffixes: NUnit 2 prints a decimal
+    argument as 2.5m, NUnit 3 prints the attribute's literal, 2.5d (measured 9 Dec 2026)."""
+    head, sep, args = key.partition("(")
+    return head + sep + _NUM_SUFFIX.sub("", args) if sep else key
 
 
 def compare_baseline(
     legacy: list[TestCaseResult], migrated: list[TestCaseResult]
 ) -> dict[str, Any]:
     """Every test that passed on .NET Framework must pass, by name, on the migrated build.
-    Tests that already failed on legacy are listed, not counted against the port."""
-    now = {c.name: c.outcome for c in migrated}
-    proven = [c.name for c in legacy if c.outcome == "Passed"]
-    lost = [n for n in proven if n not in now]
-    broken = [n for n in proven if n in now and now[n] != "Passed"]
+    Tests that already failed on legacy are listed, not counted against the port.
+
+    A parameterised case whose argument text changed with the test framework version is
+    matched in two further steps, each counted in the result: the same name without numeric
+    type suffixes; then per test method, only when it has the same number of cases on both
+    sides (all of them must pass). Anything else is missing."""
+    # by class + test name when both runs give the class (two classes may share a test name)
+    by_class = bool(legacy) and all(c.cls for c in [*legacy, *migrated])
+
+    def key(c: TestCaseResult) -> str:
+        return c.qualified if by_class else c.name
+
+    now = {key(c): c.outcome for c in migrated}
+    proven = [key(c) for c in legacy if c.outcome == "Passed"]
+    legacy_keys = {key(c) for c in legacy}
+    spare = {k: o for k, o in now.items() if k not in legacy_keys}  # not matched exactly
+    loose: dict[str, list[str]] = {}
+    for k in spare:
+        loose.setdefault(_loose(k), []).append(k)
+    lost, broken, by_suffix, by_method = [], [], 0, 0
+    for n in proven:
+        if n in now:
+            if now[n] != "Passed":
+                broken.append(n)
+            continue
+        hits = loose.get(_loose(n), [])
+        if len(hits) == 1 and "(" in n:
+            by_suffix += 1
+            if spare[hits[0]] != "Passed":
+                broken.append(n)
+            continue
+        method = n.partition("(")[0]
+        theirs = [o for k, o in spare.items() if "(" in k and k.partition("(")[0] == method]
+        ours = [k for k in legacy_keys if "(" in k and k.partition("(")[0] == method]
+        if "(" in n and theirs and len(theirs) == len(ours) and not any(k in now for k in ours):
+            by_method += 1
+            if any(o != "Passed" for o in theirs):
+                broken.append(n)
+            continue
+        lost.append(n)
     return {"proven": len(proven), "still_pass": len(proven) - len(lost) - len(broken),
             "missing": lost[:50], "now_failing": broken[:50],
-            "failed_on_legacy": [c.name for c in legacy if c.outcome == "Failed"][:50],
+            "failed_on_legacy": [key(c) for c in legacy if c.outcome == "Failed"][:50],
+            "matched_by": "class and test name" if by_class else "test name",
+            "matched_without_numeric_suffix": by_suffix,
+            "matched_by_method_and_case_count": by_method,
             "ok": bool(proven) and not lost and not broken}  # fmt: skip
 
 

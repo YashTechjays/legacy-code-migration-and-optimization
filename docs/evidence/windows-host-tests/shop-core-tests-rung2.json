@@ -1,0 +1,93 @@
+{
+ "unit": "Shop.Core.Tests",
+ "status": "verified",
+ "ladder": [
+  {
+   "n": 1,
+   "name": "compile",
+   "what": "builds on .NET 10 in the sandbox",
+   "ran": true,
+   "passed": true,
+   "detail": "0 error(s), 0 warning(s)",
+   "reason": ""
+  },
+  {
+   "n": 2,
+   "name": "tests",
+   "what": "existing tests covering the unit pass, unchanged",
+   "ran": true,
+   "passed": true,
+   "detail": "6/6 passed, 0 failed, 0 skipped; legacy baseline on the Windows host: 6/6 tests that passed on .NET Framework still pass; 2 parameterised case(s) matched although the argument text differs between the test framework versions",
+   "reason": ""
+  }
+ ],
+ "tests": {
+  "passed": 6,
+  "failed": 0,
+  "skipped": 0,
+  "total": 6,
+  "projects": [
+   "Shop.Core.Tests/Shop.Core.Tests.csproj"
+  ],
+  "cases": [
+   {
+    "name": "JsonIsExactlyWhatThePartnerParses",
+    "outcome": "Passed",
+    "message": "",
+    "cls": "Shop.Core.Tests.OrderExporterTests"
+   },
+   {
+    "name": "LargeOrderGetsTenPercentOff",
+    "outcome": "Passed",
+    "message": "",
+    "cls": "Shop.Core.Tests.PriceCalculatorTests"
+   },
+   {
+    "name": "RoundTrip",
+    "outcome": "Passed",
+    "message": "",
+    "cls": "Shop.Core.Tests.OrderExporterTests"
+   },
+   {
+    "name": "RoundsHalfAwayFromZero(2.344d,2.34d)",
+    "outcome": "Passed",
+    "message": "",
+    "cls": "Shop.Core.Tests.PriceCalculatorTests"
+   },
+   {
+    "name": "RoundsHalfAwayFromZero(2.345d,2.35d)",
+    "outcome": "Passed",
+    "message": "",
+    "cls": "Shop.Core.Tests.PriceCalculatorTests"
+   },
+   {
+    "name": "SmallOrderIsNotDiscounted",
+    "outcome": "Passed",
+    "message": "",
+    "cls": "Shop.Core.Tests.PriceCalculatorTests"
+   }
+  ],
+  "baseline": {
+   "ok": true,
+   "legacy": {
+    "ran": true,
+    "host": "gcp:lma-windows-host/us-central1-a e2-standard-4",
+    "total": 6,
+    "passed": 6,
+    "failed": 0
+   },
+   "compare": {
+    "proven": 6,
+    "still_pass": 6,
+    "missing": [],
+    "now_failing": [],
+    "failed_on_legacy": [],
+    "matched_by": "class and test name",
+    "matched_without_numeric_suffix": 2,
+    "matched_by_method_and_case_count": 0,
+    "ok": true
+   },
+   "note": "legacy baseline on the Windows host: 6/6 tests that passed on .NET Framework still pass; 2 parameterised case(s) matched although the argument text differs between the test framework versions"
+  }
+ }
+}

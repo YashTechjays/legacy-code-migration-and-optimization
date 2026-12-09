@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import re
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -217,7 +218,16 @@ def run(
         console.print(f"[red]{escape(str(e))}[/]")
         raise typer.Exit(1) from e
     _print_commands(runner, f"run {job}")
-    console.print(json.dumps(result, indent=1, default=str)[:4000])
+    if not dry_run:  # the full result (every test case, every build output) goes to runs/
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        full = Path("runs") / f"winhost-{job}-{stamp}.json"
+        full.parent.mkdir(parents=True, exist_ok=True)
+        full.write_text(json.dumps(result, indent=1, default=str), encoding="utf-8")
+        console.print(f"full result: {full}")
+    short = {k: v for k, v in result.items() if k != "cases"}
+    if isinstance(short.get("build"), dict):
+        short["build"] = {k: v for k, v in short["build"].items() if k != "outputs"}
+    console.print(json.dumps(short, indent=1, default=str)[:6000])
 
 
 def _f2_capture(

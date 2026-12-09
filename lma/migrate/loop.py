@@ -719,6 +719,10 @@ def baseline_for(legacy: LegacyTests | None, name: str, t: TestRun) -> dict[str,
     if cmp["missing"] or cmp["now_failing"]:
         note += (f" (missing {len(cmp['missing'])}, now failing "
                  f"{len(cmp['now_failing'])})")  # fmt: skip
+    loose = cmp["matched_without_numeric_suffix"] + cmp["matched_by_method_and_case_count"]
+    if loose:
+        note += (f"; {loose} parameterised case(s) matched although the argument text "
+                 "differs between the test framework versions")  # fmt: skip
     if not cmp["proven"]:
         note += " (no test passed on legacy: nothing proven)"
     return {"ok": cmp["ok"], "legacy": s, "compare": cmp, "note": note}

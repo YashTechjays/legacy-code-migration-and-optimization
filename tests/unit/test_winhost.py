@@ -364,6 +364,13 @@ TRX = """<?xml version="1.0" encoding="utf-8"?>
 BUILT = "C:\\lma\\src\\Shop.Core\\bin\\Shop.Core.dll\r\n"
 
 
+def nunit_project(root: Path, name: str = "Shop.Tests", version: str = "2.6.4") -> None:
+    (root / name).mkdir(parents=True, exist_ok=True)
+    (root / name / "packages.config").write_text(
+        f'<packages><package id="NUnit" version="{version}" targetFramework="net472" /></packages>'
+    )
+
+
 def fake_with_outputs(build_rc: str = "0", log: str = "", built: str = BUILT) -> FakeHost:
     return FakeHost(files={"C:\\lma\\out": {
         "restore.rc": "0", "build.rc": build_rc, "build.log": log, "build.outputs": built,
@@ -458,9 +465,11 @@ def test_legacy_tests_and_baseline_compare(tmp_path: Path) -> None:
 
     fake = fake_with_outputs()
     fake.work_root = tmp_path
+    nunit_project(tmp_path)
     lt = run_legacy_tests(fake, tmp_path, "Shop.sln", {"Shop.Tests": ("Shop.Tests", "Shop.Tests")})
+    assert lt.adapters["Shop.Tests"].install == ("NUnitTestAdapter", "2.3.0")
     assert lt.summary("Shop.Tests") == {"ran": True, "host": "fake:windows", "total": 3,
-                                        "passed": 2, "failed": 1}  # fmt: skip
+                                        "passed": 2, "failed": 1, "not_run": 0}  # fmt: skip
     same = [TestCaseResult("Adds", "Passed"), TestCaseResult("Rounds", "Passed")]
     assert compare_baseline(lt.runs["Shop.Tests"], same)["ok"] is True
     # negative control: a test that passed on .NET Framework fails / disappears
@@ -480,6 +489,101 @@ def test_legacy_tests_when_build_fails(tmp_path: Path) -> None:
     assert ("run", "tests") not in fake.events and fake.alive == set()
 
 
+def test_adapter_is_read_from_the_project(tmp_path: Path) -> None:
+    from lma.winhost.testadapters import adapter_for
+
+    def project(name: str, body: str = "", config: str = "") -> str:
+        (tmp_path / name).mkdir()
+        (tmp_path / name / f"{name}.csproj").write_text(f"<Project>{body}</Project>")
+        if config:
+            (tmp_path / name / "packages.config").write_text(f"<packages>{config}</packages>")
+        return name
+
+    hint = '<Reference Include="nunit.framework"><HintPath>..\\packages\\NUnit.3.12.0\\lib\\x.dll'
+    assert adapter_for(tmp_path, project("N3", hint)).install == ("NUnit3TestAdapter", "3.17.0")
+    ref = '<PackageReference Include="NUnit"><Version>4.1.0</Version></PackageReference>'
+    assert adapter_for(tmp_path, project("N4", ref)).install == ("NUnit3TestAdapter", "4.6.0")
+    both = (
+        '<package id="xunit" version="2.4.1" />'
+        '<package id="xunit.runner.visualstudio" version="2.4.1" />'
+    )
+    own = adapter_for(tmp_path, project("Own", config=both))
+    assert own.install == ("xunit.runner.visualstudio", "2.4.1") and own.framework == "xunit"
+    x = adapter_for(tmp_path, project("X", config='<package id="xunit" version="2.4.1" />'))
+    assert x.install == ("xunit.runner.visualstudio", "2.4.3")
+    mref = '<PackageReference Include="MSTest.TestFramework" Version="2.2.10" />'
+    ms = adapter_for(tmp_path, project("Ms", mref))
+    assert ms.install == ("MSTest.TestAdapter", "2.2.10")
+    v1 = (
+        '<Reference Include="Microsoft.VisualStudio.QualityTools.UnitTestFramework, '
+        'Version=10.0.0.0" />'
+    )
+    assert adapter_for(tmp_path, project("V1", v1)).runnable
+    # nothing is guessed: no version, or no known framework -> not run, with the reason
+    bare = adapter_for(tmp_path, project("Bare", '<Reference Include="nunit.framework" />'))
+    assert not bare.runnable and "version not readable" in bare.note
+    none = adapter_for(tmp_path, project("None", '<Reference Include="System" />'))
+    assert not none.runnable and "not recognised" in none.note
+
+
+def test_adapter_goes_into_the_tests_job() -> None:
+    t = scripts.tests_job({"T": ("T", "T")}, {"T": ("NUnitTestAdapter", "2.3.0")})
+    assert "install 'NUnitTestAdapter' -Version '2.3.0' -OutputDirectory 'C:\\lma\\adapters'" in t
+    assert "@adapterArgs" in t and "/TestAdapterPath:" in t and "126" in t
+    assert "nuget.exe install" not in scripts.tests_job({"T": ("T", "T")})
+    with pytest.raises(ValueError):
+        scripts.tests_job({"T": ("T", "T")}, {"T": ("x'; rm", "1")})
+
+
+def test_legacy_tests_without_a_known_framework_are_not_run(tmp_path: Path) -> None:
+    from lma.winhost.jobs import run_legacy_tests
+
+    fake = fake_with_outputs()
+    fake.work_root = tmp_path
+    lt = run_legacy_tests(fake, tmp_path, "Shop.sln", {"Shop.Tests": ("Shop.Tests", "Shop.Tests")})
+    assert not lt.ran and "not recognised" in lt.missing["Shop.Tests"]
+    assert ("run", "tests") not in fake.events and fake.alive == set()
+
+
+def test_empty_trx_is_not_a_test_run(tmp_path: Path) -> None:
+    from lma.winhost.jobs import run_legacy_tests
+
+    fake = fake_with_outputs()
+    empty = TRX.split("<UnitTestResult")[0] + "</Results></TestRun>"
+    fake.files["C:\\lma\\out"]["trx/Shop.Tests.trx"] = empty
+    fake.work_root = tmp_path
+    nunit_project(tmp_path)
+    lt = run_legacy_tests(fake, tmp_path, "Shop.sln", {"Shop.Tests": ("Shop.Tests", "Shop.Tests")})
+    assert not lt.ran and "found no tests" in lt.missing["Shop.Tests"]
+
+
+def test_baseline_matches_by_class_when_both_runs_give_it(tmp_path: Path) -> None:
+    from lma.migrate.sandbox import parse_trx
+    from lma.winhost.jobs import compare_baseline
+
+    ns = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"
+    trx = tmp_path / "a.trx"
+    trx.write_text(
+        f'<TestRun xmlns="{ns}"><Results>'
+        '<UnitTestResult testId="1" testName="Works" outcome="Passed" />'
+        '<UnitTestResult testId="2" testName="Works" outcome="Passed" /></Results><TestDefinitions>'
+        '<UnitTest id="1"><TestMethod className="Shop.A, Shop.Tests, Version=1.0.0.0" '
+        'name="Works" /></UnitTest>'
+        '<UnitTest id="2"><TestMethod className="Shop.B" name="Works" /></UnitTest>'
+        "</TestDefinitions></TestRun>"
+    )
+    legacy = parse_trx(trx)
+    assert [c.qualified for c in legacy] == ["Shop.A.Works", "Shop.B.Works"]
+    # negative control: the same test name passes in one class and fails in the other
+    now = [TestCaseResult("Works", "Passed", "", "Shop.A"),
+           TestCaseResult("Works", "Failed", "", "Shop.B")]  # fmt: skip
+    cmp = compare_baseline(legacy, now)
+    assert cmp["ok"] is False and cmp["now_failing"] == ["Shop.B.Works"]
+    assert cmp["matched_by"] == "class and test name"
+    plain = compare_baseline(legacy, [TestCaseResult("Works", "Passed")])
+    assert plain["matched_by"] == "test name"
+
+
 def test_mode_a_rung2_uses_the_legacy_baseline(tmp_path: Path) -> None:
     from lma.migrate.loop import NO_BASELINE, _tests_ev, baseline_for
     from lma.winhost.jobs import run_legacy_tests
@@ -491,6 +595,7 @@ def test_mode_a_rung2_uses_the_legacy_baseline(tmp_path: Path) -> None:
     assert _tests_ev(run, ["x"])["baseline"] == NO_BASELINE
     fake = fake_with_outputs()
     fake.work_root = tmp_path
+    nunit_project(tmp_path)
     lt = run_legacy_tests(fake, tmp_path, "S.sln", {"Shop.Tests": ("Shop.Tests", "Shop.Tests")})
     ok = baseline_for(lt, "Shop.Tests", run)
     assert ok is not None and ok["ok"] is True and "2/2" in ok["note"]
@@ -749,3 +854,39 @@ def test_snapshot_failure_is_an_error_not_an_empty_result(tmp_path: Path) -> Non
     fake = FakeHost(work_root=tmp_path, results={"snapshot-db": failed})
     with host_session(fake, "s") as s, pytest.raises(HostError, match="Login failed"):
         db_snapshot(fake, s, ["ShopDb"])
+
+
+def test_solution_without_configurations_is_built_project_by_project() -> None:
+    from lma.winhost.jobs import build_plan
+
+    # MSBuild exits 0 and builds nothing from such a solution (measured 9 Dec 2026)
+    plan = build_plan(Path("tests/fixtures/dotnet/migrate-solution"), "Shop.sln")
+    assert plan.no_configurations and "Shop.Core.Tests/Shop.Core.Tests.csproj" in plan.targets
+    assert len(plan.targets) == 5
+
+
+def test_baseline_matches_parameterised_cases_across_framework_versions() -> None:
+    from lma.winhost.jobs import compare_baseline
+
+    def case(name: str, outcome: str = "Passed") -> TestCaseResult:
+        return TestCaseResult(name, outcome, "", "Shop.PriceTests")
+
+    # names as recorded live: NUnit 2.6.4 on .NET Framework, NUnit 3.14 on .NET 10
+    legacy = [case("Rounds(2.344m,2.34m)"), case("Rounds(2.345m,2.35m)"), case("Plain")]
+    ported = [case("Rounds(2.344d,2.34d)"), case("Rounds(2.345d,2.35d)"), case("Plain")]
+    cmp = compare_baseline(legacy, ported)
+    assert cmp["ok"] is True and cmp["matched_without_numeric_suffix"] == 2
+    # negative controls: one case now fails; one case is gone
+    ported[0] = case("Rounds(2.344d,2.34d)", "Failed")
+    bad = compare_baseline(legacy, ported)
+    assert bad["ok"] is False and bad["now_failing"] == ["Shop.PriceTests.Rounds(2.344m,2.34m)"]
+    gone = compare_baseline(legacy, [case("Rounds(2.345d,2.35d)"), case("Plain")])
+    assert gone["ok"] is False and gone["missing"] == ["Shop.PriceTests.Rounds(2.344m,2.34m)"]
+    # other argument text: matched per method only with the same number of cases
+    other = [case('Parses("a")'), case('Parses("b")')]
+    same = compare_baseline(other, [case("Parses(a)"), case("Parses(b)")])
+    assert same["ok"] is True and same["matched_by_method_and_case_count"] == 2
+    fewer = compare_baseline(other, [case("Parses(a)")])
+    assert fewer["ok"] is False and len(fewer["missing"]) == 2
+    one_fails = compare_baseline(other, [case("Parses(a)"), case("Parses(b)", "Failed")])
+    assert one_fails["ok"] is False and len(one_fails["now_failing"]) == 2

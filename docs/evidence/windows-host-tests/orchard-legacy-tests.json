@@ -1,0 +1,65 @@
+{
+ "target": "real-targets/orchard (Orchard, .NET Framework 4.8, 88 projects)",
+ "vm": "lma-run-20261209-210314-2110",
+ "command": "lma winhost run tests --source workspaces/orchard/Orchard@dev --solution src/Orchard.sln --test src/Orchard.Core.Tests/Orchard.Core.Tests.csproj --test src/Orchard.Tests/Orchard.Framework.Tests.csproj",
+ "build": {
+  "restore_rc": 0,
+  "build_rc": 0,
+  "msbuild": "17.14.60.43110"
+ },
+ "projects": {
+  "Orchard.Core.Tests": {
+   "adapter": {
+    "framework": "nunit",
+    "note": "NUnit 2.7.1: NUnitTestAdapter 2.3.0 installed on the host",
+    "installed_on_host": "NUnitTestAdapter 2.3.0"
+   },
+   "total": 45,
+   "passed": 45,
+   "failed": 0,
+   "not_run": 0,
+   "failed_on_legacy": [],
+   "not_run_tests": []
+  },
+  "Orchard.Framework.Tests": {
+   "adapter": {
+    "framework": "nunit",
+    "note": "the project lists its adapter: nunittestadapter 2.3.0 installed on the host",
+    "installed_on_host": "nunittestadapter 2.3.0"
+   },
+   "total": 791,
+   "passed": 781,
+   "failed": 5,
+   "not_run": 5,
+   "failed_on_legacy": [
+    {
+     "test": "Orchard.Tests.Localization.DefaultDateFormatterTests.ParseDateTest01",
+     "message": "System.AggregateException : Parse tests failed for 72 of 73992 cases. Expected 0 failed cases or less.\r\n  ----> NUnit.Framework.AssertionException :   Expected: 1998-2-1\r\n  But was:  1998-2-0"
+    },
+    {
+     "test": "Orchard.Tests.Localization.DefaultDateFormatterTests.ParseDateTimeTest01",
+     "message": "System.AggregateException : Parse tests failed for 240 of 247128 cases. Expected 0 failed cases or less.\r\n  ----> NUnit.Framework.AssertionException :   Expected: 1998-7-1 10:30:30.0-Unspecified-00:00"
+    },
+    {
+     "test": "Orchard.Tests.Localization.DefaultDateFormatterTests.ParseDateTimeTest02",
+     "message": "System.AggregateException : Parse tests failed for 80 of 82376 cases. Expected 0 failed cases or less.\r\n  ----> NUnit.Framework.AssertionException :   Expected: 1998-1-1 9:30:30.0-Unspecified-00:00:00"
+    },
+    {
+     "test": "Orchard.Tests.Localization.DefaultDateFormatterTests.ParseDateTimeTest03",
+     "message": "System.AggregateException : Parse tests failed for 20 of 82376 cases. Expected 0 failed cases or less.\r\n  ----> NUnit.Framework.AssertionException :   Expected: 1998-1-1 10:30:30.0-Unspecified-00:00:0"
+    },
+    {
+     "test": "Orchard.Tests.Localization.DefaultDateFormatterTests.ParseDateTimeTest04",
+     "message": "System.AggregateException : Parse tests failed for 20 of 102970 cases. Expected 0 failed cases or less.\r\n  ----> NUnit.Framework.AssertionException :   Expected: 1998-1-1 10:30:30.0-Unspecified-00:00:"
+    }
+   ],
+   "not_run_tests": [
+    "Orchard.Tests.ContentManagement.MetaData.Builders.ContentTypeDefinitionBuilderTests.ContentMergeOverlaysSettings",
+    "Orchard.Tests.Environment.DefaultOrchardHostTests.NormalDependenciesShouldBeUniquePerRequestContainer",
+    "Orchard.Tests.ContentManagement.Handlers.Coordinators.ContentPartDriverCoordinatorTests.TestDriverCanAddDisplay",
+    "Orchard.Tests.ContentManagement.Drivers.FieldStorage.InfosetFieldStorageProviderTests.VersionedSettingOnInfosetField",
+    "Orchard.Tests.Mvc.OrchardControllerFactoryTests.WhenNullOrMissingContainerNormalControllerFactoryRulesShouldBeUsedAsFallback"
+   ]
+  }
+ }
+}

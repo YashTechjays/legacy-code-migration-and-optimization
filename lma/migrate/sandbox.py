@@ -88,6 +88,13 @@ class TestCaseResult:
     name: str
     outcome: str  # Passed | Failed | NotExecuted
     message: str = ""
+    cls: str = ""  # the test class (full name), when the TRX gives it
+
+    @property
+    def qualified(self) -> str:
+        if not self.cls or self.name.startswith(self.cls + "."):
+            return self.name
+        return f"{self.cls}.{self.name}"
 
 
 @dataclass
@@ -139,14 +146,21 @@ def _rel(path: str, tree: Path) -> str:
 
 def parse_trx(path: Path) -> list[TestCaseResult]:
     root = ET.parse(path).getroot()  # noqa: S314 - written by our own test run
+    classes: dict[str, str] = {}
+    for d in root.iter(f"{TRX_NS}UnitTest"):
+        method = d.find(f"{TRX_NS}TestMethod")
+        if method is not None and d.get("id"):
+            # old adapters write "Namespace.Class, Assembly, Version=..."
+            classes[d.get("id", "")] = (method.get("className") or "").split(",")[0].strip()
     out = []
     for r in root.iter(f"{TRX_NS}UnitTestResult"):
         msg = ""
         for m in r.iter(f"{TRX_NS}Message"):
             msg = (m.text or "").strip()
             break
-        out.append(TestCaseResult(r.get("testName", "?"), r.get("outcome", "?"), msg[:500]))
-    return sorted(out, key=lambda c: c.name)
+        out.append(TestCaseResult(r.get("testName", "?"), r.get("outcome", "?"), msg[:500],
+                                  classes.get(r.get("testId", ""), "")))  # fmt: skip
+    return sorted(out, key=lambda c: (c.name, c.cls))
 
 
 class DotnetSandbox:

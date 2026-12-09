@@ -659,3 +659,23 @@ on main. Evidence per item in docs/evidence/<folder>/ (README + DECISION-NOTE).
   key changes, e.g. `POST /Catalog/Delete`). MVC 5 models bound from a form are gated.
 - Login seeding: bcrypt with a fixed synthetic salt (`$2y$`), and md5 / sha1 / sha256 with one
   literal, constant or column salt. New dependency `bcrypt` (host and `lma-python:3.12`).
+
+## D28 addendum 4 · 2026-12-09 · Existing tests on .NET Framework (rung 2 baseline)
+
+- vstest needs the adapter of the project's test framework. It is chosen from the project
+  (`packages.config`, PackageReference, HintPath): the adapter the project lists, at its
+  version, else a pinned one (NUnit 2 -> NUnitTestAdapter 2.3.0, NUnit 3 -> NUnit3TestAdapter
+  3.17.0, NUnit 4 -> 4.6.0, xunit -> xunit.runner.visualstudio 2.4.3, MSTest v2 -> the same
+  version of MSTest.TestAdapter). Installed on the VM outside the source. Not recognised or no
+  version: not run, with the reason; nothing is guessed.
+- A `.sln` without `ProjectConfigurationPlatforms` builds nothing with exit code 0 (measured);
+  its projects are built one by one. The "exit 0 without assemblies is not a build" rule caught
+  it.
+- Baseline comparison is by class + test name when both TRX files give the class. Parameterised
+  cases whose argument text changed with the framework version (NUnit 2 `2.344m`, NUnit 3
+  `2.344d`, measured) are matched without numeric type suffixes, then per method only with the
+  same number of cases; both are counted in the evidence. Chosen over failing rung 2 on a
+  display difference, and over matching by method alone, which would hide a dropped case.
+- Tests that fail on .NET Framework are listed and do not count against the port (Orchard: 5).
+- Evidence: docs/evidence/windows-host-tests/.
+

@@ -113,7 +113,13 @@ actions are recorded with a real token (fetched from the form page; token-missin
 app/antiforgery.py in the target); `[ActionName]` routes fixed; ASP.NET error pages kept as title only;
 PHP logins with bcrypt or one salt are seeded. Live: eShop `POST /Catalog/Delete` (a real write on the
 VM's SQL Server) verified 11/11, once; docs/evidence/b2-antiforgery/.
-Not built / not run: vstest and Mode A rung 2 on the Windows host, synthetic boundary seed rows for
+Existing tests on the host 9 Dec (lma/winhost/testadapters.py): the test framework is read from the
+project, its vstest adapter installed on the VM; solutions without configurations built project by
+project; baseline matched by class + test name. Live: fixture `migrate-solution` rung 2 against the
+.NET Framework run (6/6, once); Orchard legacy side only (45/45 and 781/791, 5 failed on legacy);
+docs/evidence/windows-host-tests/.
+Not built / not run: xunit / MSTest projects on the host (unit-tested only), rung 2 on a real
+solution (Orchard is not migrated), synthetic boundary seed rows for
 SQL Server, MVC form-bound models and re-rendered views (eShop Create / Edit stay gated), reset of
 in-memory app state, legacy-issued tokens accepted by the migrated app, Blazor interactivity (static
 SSR only), HTTPS stubs for .NET (B2).
