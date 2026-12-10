@@ -697,3 +697,38 @@ on main. Evidence per item in docs/evidence/<folder>/ (README + DECISION-NOTE).
   `LMA_WINHOST_MAX_MINUTES`, and an expired host gates the remaining endpoints with that reason.
 - Live: eShop MVC, 10 of 12 legacy endpoints verified (4 runs, verified once in the final
   state). Evidence: docs/evidence/eshop-end-to-end/.
+
+## D29 · 2026-12-10 · Harness caps on the question workflow: cost, loops, tool inputs, timeout
+
+Context: a review of the harness against CLAUDE.md "Harness rules" found four rules that held
+for the migration loops but not for `lma ask` / `lma eval` questions.
+
+- **Cost cap per question.** `LMA_MAX_COST_USD_PER_RUN` (default $2) was only wired to the
+  legacy Messages-API loop. It now caps a question in the workflow: every worker run gets what
+  is left of it (Claude Agent SDK `max_budget_usd`; for the generic worker, the turn after the
+  budget is spent is called without tools, the same rule as the gateway loop), and the citation
+  retry is not started when less than $0.02 is left. `lma ask --max-cost` overrides it.
+  A model with no entry in `lma/gateway/pricing.py` cannot be capped; that is logged.
+- **A cap is not a failure.** Hitting the budget or the turn cap used to raise and end the whole
+  run. Now the worker returns what it has with `stop_reason` set, the trace gets a
+  `worker_stopped` event, and the citation check judges the text as usual (an unfinished answer
+  is rejected and reported as unverified). Chosen so that one expensive question cannot take
+  an eval run down with it.
+- **Loop detection.** The same tool with the same arguments runs at most twice per worker run.
+  A third identical call is not executed: the model reads a notice telling it to use the
+  earlier result or answer with "unknown", and the trace records `loop: identical call
+  blocked`. Two, not one, because a second look at a result is legitimate. Only exact repeats
+  are caught; a model that varies its arguments is stopped by the turn and cost caps.
+- **Tool inputs.** Every MCP tool argument now has bounds in its schema (lengths, ranges,
+  allowed values, no newlines in ids). Out-of-range numbers used to be clamped silently; they
+  are now an error result naming the field, so the model learns the limit and the trace shows
+  the bad call.
+- **Tool timeout.** Each MCP tool call is capped (`LMA_TOOL_TIMEOUT_S`, default 60 s). On
+  timeout the model gets an error that says to narrow the request.
+- Checked: 21 unit tests (`tests/unit/test_harness_caps.py`); live on the demo project, one
+  run each: `--max-cost 0.03` stopped after one tool call at $0.036 (the cap is checked
+  between turns, so it can overshoot by one turn), and the default cap left the same question
+  accepted with 15/15 citations. Evidence: docs/evidence/harness/.
+- Not done: per-file incremental graph re-index (the graph is still reloaded in full);
+  detection of near-identical loops.
+

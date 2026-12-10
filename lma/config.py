@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     lma_refusal_fallback: str = "default"  # server-side fallback mode; "" disables
     lma_max_cost_usd_per_run: float = 2.0
     lma_max_agent_turns: int = 12
+    lma_tool_timeout_s: float = 60.0  # per MCP tool call; the model gets an error result
 
     # Workflow (LangGraph) + workers. Worker per node: claude_sdk | generic | none
     # (none = deterministic node, no LLM). JSON in env, e.g.

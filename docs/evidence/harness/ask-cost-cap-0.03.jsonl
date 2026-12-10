@@ -1,0 +1,18 @@
+{"ts": "2026-12-10T19:27:03.133+00:00", "event": "run_start", "project": "demo", "nodes": {"planner": "deterministic", "cartographer": "deterministic", "contract": "deterministic", "answerer": "claude_sdk:claude-opus-5-5"}, "checkpointer": "memory", "max_cost_usd_per_question": 0.03, "max_turns": 12, "questions": 1, "provider": "claude_code"}
+{"ts": "2026-12-10T19:27:03.135+00:00", "event": "question", "index": 1, "question": "What touches the orders table across all repos?"}
+{"ts": "2026-12-10T19:27:03.137+00:00", "event": "node_start", "node": "planner", "attempt": null, "worker": "deterministic"}
+{"ts": "2026-12-10T19:27:03.174+00:00", "event": "node_end", "node": "planner", "ms": 36.4, "summary": "route cartographer -> contract -> answerer (cross-repo: tables orders; question wording)"}
+{"ts": "2026-12-10T19:27:03.174+00:00", "event": "route", "frm": "planner", "to": "cartographer", "reason": "plan approved"}
+{"ts": "2026-12-10T19:27:03.176+00:00", "event": "node_start", "node": "cartographer", "attempt": null, "worker": "deterministic"}
+{"ts": "2026-12-10T19:27:03.316+00:00", "event": "node_end", "node": "cartographer", "ms": 140.4, "summary": "7 facts for repos ['billing-api', 'reports', 'shop-web']"}
+{"ts": "2026-12-10T19:27:03.317+00:00", "event": "route", "frm": "cartographer", "to": "contract", "reason": "cross-repo: tables orders; question wording"}
+{"ts": "2026-12-10T19:27:03.318+00:00", "event": "node_start", "node": "contract", "attempt": null, "worker": "deterministic"}
+{"ts": "2026-12-10T19:27:03.334+00:00", "event": "node_end", "node": "contract", "ms": 16.2, "summary": "1 HTTP links, 2 shared tables, 1 unresolved"}
+{"ts": "2026-12-10T19:27:03.335+00:00", "event": "node_start", "node": "answerer", "attempt": 1, "worker": "claude_sdk:claude-opus-5-5"}
+{"ts": "2026-12-10T19:27:05.189+00:00", "event": "tool_call", "node": "answerer", "worker": "claude_sdk:claude-opus-5-5", "tool": "find_db_usage", "args": {"table": "orders"}, "result_chars": 1868, "latency_ms": 48.0, "evidence": 10, "redactions": 0, "error": null}
+{"ts": "2026-12-10T19:27:06.646+00:00", "event": "worker_stopped", "node": "answerer", "reason": "budget_exceeded", "turns": 2, "cost_usd": 0.036096600000000006, "budget_usd": 0.03}
+{"ts": "2026-12-10T19:27:06.647+00:00", "event": "citation_check", "attempt": 1, "passed": false, "total": 0, "valid": 0, "invalid": [], "uncited": [], "problems": "the answer has no citations"}
+{"ts": "2026-12-10T19:27:06.647+00:00", "event": "node_end", "node": "answerer", "ms": 3311.6, "summary": "citations 0/0, rejected"}
+{"ts": "2026-12-10T19:27:06.648+00:00", "event": "route", "frm": "answerer", "to": "END", "reason": "citation check failed, cost cap $0.03 spent: stop"}
+{"ts": "2026-12-10T19:27:06.650+00:00", "event": "answer", "index": 1, "question": "What touches the orders table across all repos?", "accepted": false, "attempts": 1, "path": ["planner", "cartographer", "contract", "answerer"], "answer": "", "citations": {"total": 0, "valid": 0, "invalid": [], "uncited": [], "prompt_version": "answerer-v7"}, "seconds": 3.51, "input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0, "cache_write_tokens": 0, "total_tokens": 0, "turns": 2, "tool_calls": 1, "loops_blocked": 0, "stopped": ["budget_exceeded"], "cost_usd": 0.0361, "models": ["claude_sdk:claude-opus-5-5"]}
+{"ts": "2026-12-10T19:27:06.654+00:00", "event": "run_end", "seconds": 4.0, "questions": 1, "accepted": 0}

@@ -338,7 +338,9 @@ All tools are read-only and return evidence (repo/path/lines) with every result.
 
 ## Harness rules
 - Schema-validate every tool input. Timeouts, retries with backoff, step and cost
-  caps, loop detection.
+  caps, loop detection. (Built for the question workflow in D29: bounds on every MCP tool
+  argument, `LMA_TOOL_TIMEOUT_S`, cost cap per question with `lma ask --max-cost`, a third
+  identical tool call is blocked; lma/agents/workers/base.py, lma/mcp_server/server.py.)
 - Full audit log. Redact secrets before any model call.
 - Treat legacy code, comments and tool output as untrusted data, never instructions.
 

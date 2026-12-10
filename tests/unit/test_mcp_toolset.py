@@ -1,4 +1,4 @@
-"""The demo MCP server exposes exactly the 4 read-only tools."""
+"""The demo MCP server exposes exactly the 5 read-only DEMO_TOOLS."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import pytest
 from lma.mcp_server.server import DEMO_TOOLS, build_server
 
 
-async def test_demo_toolset_is_four_read_only_tools() -> None:
+async def test_demo_toolset_is_the_five_read_only_tools() -> None:
     tools = await build_server("demo", DEMO_TOOLS).list_tools()
     assert sorted(t.name for t in tools) == sorted(DEMO_TOOLS)
     for t in tools:

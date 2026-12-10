@@ -26,6 +26,7 @@ class SessionOptions:
     require_approval: bool = False
     approve: Callable[[dict[str, Any]], bool] | None = None
     cwd: Path | None = None
+    max_cost_usd: float | None = None  # USD cap per question (default from settings)
     thread_tag: str = ""  # part of every checkpoint thread id (e.g. "r2" for eval repeat 2)
 
 
@@ -80,12 +81,16 @@ async def run_session(
     outcomes: list[QuestionOutcome] = []
     try:
         await store.check()
+        cap = opts.max_cost_usd or settings.lma_max_cost_usd_per_run
         deps = WorkflowDeps(GraphTools(store, project), trace, workers.get,
-                            max_turns=settings.lma_max_agent_turns)  # fmt: skip
+                            max_turns=settings.lma_max_agent_turns,
+                            max_cost_usd=cap if cap > 0 else None)  # fmt: skip
         kind = opts.checkpointer or settings.lma_checkpointer
         async with open_checkpointer(settings, kind) as saver:
             app = build_workflow(deps, saver)
             trace.emit("run_start", project=project, nodes=labels, checkpointer=kind,
+                       max_cost_usd_per_question=deps.max_cost_usd,
+                       max_turns=deps.max_turns,
                        questions=len(questions), provider=settings.lma_llm_provider)  # fmt: skip
             for i, q in enumerate(questions, start=1):
                 trace.emit("question", index=i, question=q)

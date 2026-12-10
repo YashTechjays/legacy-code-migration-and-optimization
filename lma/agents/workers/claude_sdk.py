@@ -6,6 +6,9 @@
 - Auth: local Claude Code login by default (API-key variables are stripped); API key /
   Bedrock / Vertex by LMA_LLM_PROVIDER (see lma.gateway.claude_code).
 - Trace: Pre/PostToolUse hooks record every tool call (name, args, result size, latency).
+- Caps: max turns, a USD budget per run (`WorkerTask.budget_usd`), and loop detection (the
+  PreToolUse hook blocks a third identical call). Hitting the budget or the turn cap ends
+  the run with `stop_reason` set; the text so far still goes to the citation check.
 """
 
 from __future__ import annotations
@@ -28,6 +31,8 @@ from claude_agent_sdk import (
 )
 
 from lma.agents.workers.base import (
+    LOOP_ERROR,
+    LOOP_NOTICE,
     ToolCallback,
     ToolRecorder,
     WorkerResult,
@@ -93,6 +98,17 @@ class ClaudeSDKWorker:
                         "permissionDecisionReason": DENY_REASON,
                     }
                 }
+            args = dict(data.get("tool_input") or {})  # type: ignore[call-overload]
+            seen = rec.is_loop(name, args)
+            if seen:
+                rec.record(name, args, "", None, error=LOOP_ERROR)
+                return {
+                    "hookSpecificOutput": {
+                        "hookEventName": "PreToolUse",
+                        "permissionDecision": "deny",
+                        "permissionDecisionReason": LOOP_NOTICE.format(n=seen),
+                    }
+                }
             rec.start(tool_use_id or name)
             return {}
 
@@ -122,6 +138,7 @@ class ClaudeSDKWorker:
                 "PostToolUseFailure": [HookMatcher(matcher=None, hooks=[post])],
             },
             max_turns=task.max_turns,
+            max_budget_usd=task.budget_usd,
             env=self._auth_env(),
             cwd=str(self.cwd) if self.cwd else None,
         )
@@ -143,6 +160,10 @@ class ClaudeSDKWorker:
                     texts = [b.text for b in msg.content if isinstance(b, TextBlock)] or texts
                 elif isinstance(msg, ResultMessage):
                     _add_usage(res, msg)
+                    cap = _cap_hit(msg.subtype or "")
+                    if cap:  # a cap, not a failure: keep the text, let the checks judge it
+                        res.stop_reason = cap
+                        continue
                     if msg.is_error:
                         detail = (msg.result or msg.subtype or "").strip()
                         if "login" in detail.lower() or "api key" in detail.lower():
@@ -154,6 +175,15 @@ class ClaudeSDKWorker:
         res.tool_calls, res.evidence = rec.calls, rec.evidence
         res.seconds = round(time.monotonic() - t0, 2)
         return res
+
+
+def _cap_hit(subtype: str) -> str:
+    """The Agent SDK ends a capped run with subtype error_max_budget_usd / error_max_turns."""
+    if "max_budget" in subtype:
+        return "budget_exceeded"
+    if "max_turns" in subtype:
+        return "max_turns"
+    return ""
 
 
 def _add_usage(res: WorkerResult, msg: ResultMessage) -> None:

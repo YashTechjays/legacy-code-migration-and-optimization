@@ -18,6 +18,19 @@ from lma.agents.citations import iter_evidence
 
 ToolCallback = Callable[[dict[str, Any]], object]
 REDACTION_MARK = "[REDACTED:"
+# Loop detection: the same tool with the same arguments may run this often in one worker
+# run (one repeat is allowed: a result can be worth a second look). The next identical call
+# is not executed; the model gets LOOP_NOTICE instead and the trace records the event.
+MAX_IDENTICAL_CALLS = 2
+LOOP_ERROR = "loop: identical call blocked"
+LOOP_NOTICE = (
+    "[LMA notice: this exact tool call was already made {n} times in this run and returned "
+    "the same result. It was not run again. Use the earlier result, try a different tool or "
+    "different arguments, or write the answer and mark what you could not establish as "
+    '"unknown".]'
+)
+# Below this much budget left, a worker run is not started (it could not finish a turn).
+MIN_BUDGET_USD = 0.02
 
 
 class WorkerUnavailable(Exception):
@@ -31,6 +44,7 @@ class WorkerTask:
     prompt: str
     max_turns: int = 12
     node: str = ""
+    budget_usd: float | None = None  # USD cap for this worker run; None = no cap
 
 
 @dataclass
@@ -47,6 +61,7 @@ class WorkerResult:
     cost_usd: float = 0.0
     turns: int = 0
     seconds: float = 0.0
+    stop_reason: str = "end_turn"  # end_turn | budget_exceeded | max_turns
 
     @property
     def total_tokens(self) -> int:
@@ -87,6 +102,15 @@ class ToolRecorder:
         self.calls: list[dict[str, Any]] = []
         self.evidence: list[dict[str, Any]] = []
         self.started: dict[str, float] = {}
+        self.seen: dict[str, int] = {}
+
+    def is_loop(self, tool: str, args: dict[str, Any]) -> int:
+        """Count this call; returns how often it was already made when it is over the limit
+        (the caller then blocks it), else 0."""
+        key = tool.removeprefix("mcp__lma__") + "|" + json.dumps(args, sort_keys=True, default=str)
+        before = self.seen.get(key, 0)
+        self.seen[key] = before + 1
+        return before if before >= MAX_IDENTICAL_CALLS else 0
 
     def start(self, call_id: str) -> None:
         self.started[call_id] = time.perf_counter()

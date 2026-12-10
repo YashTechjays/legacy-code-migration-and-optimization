@@ -5,7 +5,8 @@ them to FastAPI + React. Project rules and architecture: `CLAUDE.md`. Research b
 `docs/research-brief.md`. Week 1 plan and status: `docs/week1-plan.md`.
 
 **Week 1 submission (framework, use case + architecture, what works, latency/guardrail
-lessons): [`docs/submission.md`](docs/submission.md).** Decision log:
+lessons): [`docs/submission.md`](docs/submission.md).** **Week 2 (the harness: context, tools,
+memory, feedback, guardrails): [the section below](#week-2-the-harness).** Decision log:
 [`DECISIONS.md`](DECISIONS.md). Evidence of real runs: `docs/evidence/`.
 
 ## The problem
@@ -36,6 +37,64 @@ lessons): [`docs/submission.md`](docs/submission.md).** Decision log:
 - Code checks every citation, and an answer that fails gets one retry.
 
 The diagram and the framework rationale are in `docs/submission.md` §2–3.
+
+## Week 2: the harness
+
+The model is one part; the harness around it decides what it sees, what it may do, what it
+remembers, how its output is checked, and when it is stopped. Each row names the code and a
+way to see it work.
+
+| Part | What it does | Code | See it |
+|---|---|---|---|
+| **Context** | A deterministic graph briefing goes in front of the model: lines relevant to the question first, at most 12 per section, then "N more (call <tool>)". An uncapped briefing on osCommerce cost about 190k tokens for one question (D12) | `lma/agents/workflow/graph.py` (`focused`, `BRIEF_CAP`) | `tests/unit/test_workflow.py` |
+| | Bottom-up summaries (function, file, module, repo). A parent is built from its children's summaries, never from raw code | `lma/summarise/engine.py` | `uv run lma summarise <target>` |
+| | Summary cache keyed on project + prompt version + model + input digest. Committed re-runs: 44/44 and 9/9 cache hits, 0 model calls, $0 | `lma/summarise/cache.py` | `docs/evidence/summaries/reruns.json` |
+| | Search by meaning over summaries, with a local embedding model (nothing leaves the machine) | `lma/summarise/embed.py`, `vectors.py` | `uv run lma embed -p demo` |
+| **Tools** | One read-only MCP server, 14 tools, every result with repo/path/lines. Workflow workers get 5 of them. Schemas are below | `lma/mcp_server/server.py` | `uv run lma tool -p demo search_code '{"query": "orders"}'` |
+| | Inputs are validated against the schema before a tool runs; a bad value is an error result that names the field. Each call has a timeout (`LMA_TOOL_TIMEOUT_S`, default 60 s) | `lma/mcp_server/server.py` (`tool`) | `uv run lma tool -p demo get_neighbourhood '{"node_id": "x", "depth": 9}'` |
+| | Both worker backends use the same server. The Claude worker has no built-in tools, ignores user settings and other MCP servers, and a hook denies anything else | `lma/agents/workers/claude_sdk.py`, `generic.py` | `tests/unit/test_workers.py` |
+| **Memory** | Run state: Postgres checkpoints per question, and a Postgres job table per migration unit, so a crash costs at most one unit | `lma/agents/workflow/checkpoint.py`, `lma/migrate/jobs.py` | `uv run lma migrate-status -p <project>` |
+| | Project memory (verified fixes, human decisions) and a cross-project playbook that holds API-level facts only, no client code. Only a unit that ended `verified` is learned from | `lma/memory/playbook.py` | `tests/unit/test_migrate_workflow_memory.py` |
+| | The knowledge graph is the long-term memory of the codebase; the model's context never is | Neo4j, `lma/graph/` | `make ui`, Graph tab |
+| **Feedback** | Every citation is compared in code with the evidence the tools returned. A failing answer is retried once with the problems fed back, then stops as unverified | `lma/agents/citations.py` | `uv run lma ask -p demo "..." --reject-first` |
+| | Migration loops: our own build and tests run after every agent attempt, and the loop stops when an attempt makes no progress | `lma/migrate/loop.py`, `lma/modeb/run.py` | `docs/evidence/end-to-end/` |
+| | Evals feed prompt versions (answerer v6 to v7: 10/13 to 12/13), and verified fixes become playbook hints for the next unit | `lma/agents/prompts.py`, `lma/evals/` | `docs/evidence/evals/` |
+| | A person approves the plan (`interrupt()`), with a clean replay on resume | `lma/agents/workflow/graph.py` | `uv run lma ask -p demo "..." --approve` |
+| **Guardrails** | Secrets are redacted in every tool result and prompt before any model sees them | `lma/gateway/redact.py` | `uv run lma tool -p demo search_code '{"query": "checkout_api_key"}'` |
+| | Prompt-injection scanner: lines that read like instructions to an AI get a notice in front (the text is never removed), and the unit gets a guard for a person | `lma/gateway/injection.py` | `docs/evidence/d25/injection-evidence.md` |
+| | Cost cap per question (`LMA_MAX_COST_USD_PER_RUN`, default $2, or `--max-cost`): each worker run gets what is left, and no retry starts once it is spent. Migrate, Mode B, frontend, optimize and summarise have per-unit and per-run caps | `lma/agents/workflow/graph.py` (`budget_left`) | `uv run lma ask -p demo "..." --max-cost 0.03` |
+| | Step cap (12 turns per worker run) and loop detection: a third identical tool call is not run, and the model is told to use the earlier result | `lma/agents/workers/base.py` (`is_loop`) | `tests/unit/test_harness_caps.py` |
+| | The core never imports an agent framework; a test enforces it | `tests/unit/test_framework_boundary.py` | `make test` |
+| **Trace** | One JSONL file per run: node start/end, routing reasons, every tool call (args, latency, size, redactions, errors), cap stops, citation verdicts, tokens and cost | `lma/agents/trace.py` | `runs/`, `make ui` |
+
+Live evidence for the caps: [`docs/evidence/harness/`](docs/evidence/harness/README.md).
+Decision: D29 in `DECISIONS.md`.
+
+**Not built yet:** the graph is reloaded in full on re-ingest (per-file incremental updates
+are not built; summaries, embeddings, Mode B `--changed-only` and catch-up are incremental).
+The question workflow keeps no memory between questions, only checkpoints per question.
+
+### Tool schemas
+
+`*` = available to the workflow workers (`DEMO_TOOLS`). Strings may not contain a newline.
+The full JSON schemas come from the server (`uv run lma mcp -p demo`, `tools/list`).
+
+| Tool | Input |
+|---|---|
+| `search_code` * | `query` string (1-500), required; `kind` one of Function / Endpoint / File / Class / DbTable / ConfigKey / Report / DbView / StoredProc; `limit` 1-50, default 20 |
+| `get_symbol` | `node_id` string (1-400), required |
+| `get_callers` | `node_id` string (1-400), required |
+| `get_callees` | `node_id` string (1-400), required |
+| `get_neighbourhood` * | `node_id` string (1-400), required; `depth` 1-3, default 1 |
+| `trace_feature` | `entry_point` string (1-400), required; `max_depth` 1-15, default 10 |
+| `find_db_usage` * | `table` string (1-200), required |
+| `find_cross_repo_links` * | `repo` string (up to 200), optional |
+| `list_endpoints` | `repo` string (up to 200), optional |
+| `read_source` | `repo` string (1-200), required; `path` string (1-500), required; `start` from 1, default 1; `end` from 1, optional (at most 200 lines are returned) |
+| `analyze_report` * | `report_name` string (1-200), required |
+| `get_summary` | `node_id` string (1-400), required |
+| `list_features` | `repo`, `query` strings (up to 200), optional; `include_members` boolean; `limit` 1-200, default 50 |
+| `semantic_search` | `query` string (1-500), required; `level` one of function / file / module / repo / feature; `repo` string (up to 200); `limit` 1-50, default 10 |
 
 ## Demo web page
 
@@ -71,9 +130,17 @@ uv run lma eval --only demo        # one project, a tag (unknown, guardrail, rea
 
 ## Quick start
 
+First run, in order:
+
+1. `cp .env.example .env` and fill in the Neo4j and Postgres passwords (any values; they
+   are local). Do not add `ANTHROPIC_API_KEY`.
+2. `make install` (uv sync, Python 3.12, `.venv`).
+3. `make up` (Neo4j :7474/:7687, Postgres + pgvector :5433; needs Docker running).
+4. `claude` once in a terminal and log in: the agent uses the local Claude Code login.
+5. `uv run lma doctor` (checks Neo4j, Postgres and the login).
+6. `make demo` (ingests the demo repos and asks 4 questions, about 70 s).
+
 ```bash
-make install              # uv sync (Python 3.12, .venv)
-make up                   # Neo4j :7474/:7687, Postgres+pgvector :5433 (passwords in .env)
 make verify               # ruff + mypy --strict + pytest (unit)
 make test-int             # integration tests (Neo4j, Postgres, Roslyn image if built)
 ```

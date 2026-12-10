@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Annotated, Any, TypeVar
 
 import typer
+from mcp.server.fastmcp.exceptions import ToolError
 from neo4j.exceptions import ServiceUnavailable
 from psycopg import OperationalError
 from rich.console import Console
@@ -365,13 +366,17 @@ def ask(
     engine: Annotated[
         str, typer.Option(help="workflow = LangGraph workflow; gateway = legacy Messages API")
     ] = "workflow",
+    max_cost: Annotated[
+        float | None,
+        typer.Option(help="USD cap for this question (default LMA_MAX_COST_USD_PER_RUN)"),
+    ] = None,
     as_json: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
     """Answer a question through the workflow, with citations checked against evidence."""
     if engine == "workflow":
         opts = SessionOptions(worker=worker, model=model, checkpointer=checkpointer,
                               reject_first=reject_first, require_approval=approve,
-                              approve=_confirm_plan)  # fmt: skip
+                              approve=_confirm_plan, max_cost_usd=max_cost)  # fmt: skip
         _run_workflow(project, [question], opts)
         return
     t0 = time.monotonic()
@@ -417,6 +422,10 @@ def _print_event(rec: dict[str, Any]) -> None:
         console.print(f"    [cyan]tool[/] [bold]{rec['tool']}[/] {args} -> "
                       f"{rec['result_chars']:,} chars · {rec['latency_ms']} ms · "
                       f"{rec['evidence']} evidence spans{red}{err}")  # fmt: skip
+    elif ev == "worker_stopped":
+        spent = f"${rec['cost_usd']:.3f} of ${rec.get('budget_usd')}"
+        console.print(f"  [yellow]worker stopped by a cap: {rec['reason']}[/] "
+                      f"[dim](turns {rec['turns']}, {spent})[/]")  # fmt: skip
     elif ev == "citation_check":
         if rec["passed"]:
             console.print(
@@ -438,7 +447,10 @@ def _render_outcome(o: QuestionOutcome) -> None:
     ok = bool(st.get("accepted"))
     body = Markdown(st.get("answer") or "_(no answer text)_")
     console.print(Panel(body, title=escape(o.question), border_style="green" if ok else "red"))
-    if not ok:
+    if not ok and "budget_exceeded" in t.get("stopped", []):
+        console.print("[red]guardrail: stopped by the cost cap before an answer passed the "
+                      "citation check; treat as unverified (raise --max-cost)[/]")  # fmt: skip
+    elif not ok:
         console.print("[red]guardrail: answer still fails the citation check after one retry; "
                       "treat as unverified[/]")  # fmt: skip
     c = st.get("citations", {})
@@ -1086,6 +1098,10 @@ def tool(
         result = asyncio.run(call())
     except ServiceUnavailable as e:
         console.print("[red]Neo4j is not reachable: run `make up`[/]")
+        raise typer.Exit(2) from e
+    except ToolError as e:  # bad input or timeout: what an MCP client gets as an error result
+        console.print(f"[red]tool error (returned to the model as an error result):[/] "
+                      f"{escape(str(e))}")  # fmt: skip
         raise typer.Exit(2) from e
     text = json.dumps(result, indent=2, default=str)
     console.print_json(text)

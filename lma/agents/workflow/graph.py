@@ -3,7 +3,7 @@
     START -> planner --(approved)--> cartographer --(cross-repo?)--> contract -> answerer
                     \\--(rejected)--> END            \\--(single repo)-----------^
     answerer --(citation check failed, first attempt)--> answerer   (retry once)
-    answerer --(accepted, or second attempt)--> END
+    answerer --(accepted, second attempt, or the question's budget is spent)--> END
 
 planner / cartographer / contract are deterministic graph queries by default (worker
 "none"); any of them can be given a worker in config. The answerer always uses a worker
@@ -35,7 +35,13 @@ from lma.agents.prompts import (
     NODE_WORKER_TASK,
 )
 from lma.agents.trace import RunTrace
-from lma.agents.workers.base import Worker, WorkerResult, WorkerTask
+from lma.agents.workers.base import (
+    LOOP_ERROR,
+    MIN_BUDGET_USD,
+    Worker,
+    WorkerResult,
+    WorkerTask,
+)
 from lma.agents.workflow.state import QAState
 from lma.gateway.redact import redact
 from lma.mcp_server.tools import GraphTools
@@ -99,6 +105,9 @@ class WorkflowDeps:
     trace: RunTrace
     worker_for: Callable[[str], Worker | None]  # node -> worker, None = deterministic
     max_turns: int = 12
+    # USD cap per question over all its worker runs (None = no cap). Each worker run gets
+    # what is left; with nothing left the retry is not started.
+    max_cost_usd: float | None = None
     _all_repos: list[str] = field(default_factory=list)
 
     async def all_repos(self) -> list[str]:
@@ -122,8 +131,17 @@ def _usage(node: str, r: WorkerResult) -> dict[str, Any]:
         "input_tokens": r.input_tokens, "output_tokens": r.output_tokens,
         "cache_read_tokens": r.cache_read_tokens, "cache_write_tokens": r.cache_write_tokens,
         "total_tokens": r.total_tokens, "cost_usd": r.cost_usd, "seconds": r.seconds,
-        "tool_calls": len(r.tool_calls),
+        "tool_calls": len(r.tool_calls), "stop_reason": r.stop_reason,
+        "loops_blocked": sum(1 for c in r.tool_calls if c.get("error") == LOOP_ERROR),
     }  # fmt: skip
+
+
+def budget_left(cap: float | None, state: QAState) -> float | None:
+    """What a question may still spend (None = no cap)."""
+    if cap is None:
+        return None
+    spent = sum(float(r.get("cost_usd", 0.0)) for r in state.get("worker_runs", []))
+    return round(max(0.0, cap - spent), 4)
 
 
 def build_workflow(
@@ -147,18 +165,25 @@ def build_workflow(
 
         return node
 
-    async def run_worker(node: str, worker: Worker, task: WorkerTask) -> WorkerResult:
+    async def run_worker(
+        node: str, worker: Worker, task: WorkerTask, state: QAState
+    ) -> WorkerResult:
         backend = f"{worker.backend}:{worker.model}"
-        return await worker.run(
+        task.budget_usd = budget_left(deps.max_cost_usd, state)
+        r = await worker.run(
             task, lambda call: trace.emit("tool_call", node=node, worker=backend, **call)
         )
+        if r.stop_reason != "end_turn":
+            trace.emit("worker_stopped", node=node, reason=r.stop_reason, turns=r.turns,
+                       cost_usd=r.cost_usd, budget_usd=task.budget_usd)  # fmt: skip
+        return r
 
     async def node_worker_briefing(node: str, worker: Worker, state: QAState, focus: str
                                    ) -> dict[str, Any]:  # fmt: skip
         prompt = NODE_WORKER_TASK.format(node=node, focus=focus, question=state["question"])
         r = await run_worker(node, worker, WorkerTask(
             project=state["project"], system_prompt=ANSWERER_SYSTEM, prompt=prompt,
-            max_turns=deps.max_turns, node=node))  # fmt: skip
+            max_turns=deps.max_turns, node=node), state)  # fmt: skip
         lines = [ln.lstrip("-* ").strip() for ln in r.text.splitlines() if ln.strip()]
         return {"briefing": [{"node": node, "lines": lines}], "evidence": r.evidence,
                 "tool_calls": r.tool_calls, "worker_runs": [_usage(node, r)],
@@ -278,7 +303,7 @@ def build_workflow(
                                             previous=state.get("answer", ""))  # fmt: skip
         r = await run_worker("answerer", worker, WorkerTask(
             project=state["project"], system_prompt=ANSWERER_SYSTEM, prompt=prompt,
-            max_turns=deps.max_turns, node="answerer"))  # fmt: skip
+            max_turns=deps.max_turns, node="answerer"), state)  # fmt: skip
         report = check_citations(r.text, [*state.get("evidence", []), *r.evidence])
         ok, problems = judge(report)
         if state.get("reject_first") and attempt == 1 and ok:
@@ -311,9 +336,14 @@ def build_workflow(
 
     def after_answerer(state: QAState) -> str:
         retry = not state.get("accepted") and state.get("attempts", 0) < MAX_ANSWER_ATTEMPTS
+        left = budget_left(deps.max_cost_usd, state)
+        broke = retry and left is not None and left < MIN_BUDGET_USD
+        retry = retry and not broke
         to = "answerer" if retry else END
         if retry:
             reason = "citation check failed: retry once"
+        elif broke:
+            reason = f"citation check failed, cost cap ${deps.max_cost_usd:.2f} spent: stop"
         else:
             reason = "accepted" if state.get("accepted") else "still failing after retry: stop"
         trace.emit("route", frm="answerer", to="answerer" if retry else "END", reason=reason)
@@ -361,6 +391,9 @@ def totals(state: dict[str, Any]) -> dict[str, Any]:
     keys = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens",
             "total_tokens", "turns", "tool_calls")  # fmt: skip
     out: dict[str, Any] = {k: sum(int(r.get(k, 0)) for r in runs) for k in keys}
+    out["loops_blocked"] = sum(int(r.get("loops_blocked", 0)) for r in runs)
+    out["stopped"] = sorted({r["stop_reason"] for r in runs
+                             if r.get("stop_reason", "end_turn") != "end_turn"})  # fmt: skip
     out["cost_usd"] = round(sum(float(r.get("cost_usd", 0.0)) for r in runs), 4)
     out["models"] = sorted({f"{r['backend']}:{r['model']}" for r in runs})
     return out
