@@ -1,0 +1,124 @@
+"""GET /Catalog/Create - port of eShopLegacyMVC.Controllers.CatalogController.Create()
+(ASP.NET MVC 5, the parameterless GET action).
+
+Renders the empty "Create" form: the brand and type drop-downs come from the
+CatalogBrand / CatalogType tables (service.GetCatalogBrands() / GetCatalogTypes() are
+plain `db.CatalogBrands` / `db.CatalogTypes` enumerations, no ORDER BY), the model is a
+fresh CatalogItem (all defaults). No database writes.
+
+Routing: MVC's default route {controller}/{action}/{id} is case-insensitive, and the
+action has no verb attribute, so every verb except POST (which goes to the [HttpPost]
+overload, not ported here) reaches it; an {id} segment is accepted and ignored.
+"""
+
+import os
+import socket
+from datetime import datetime
+from pathlib import Path
+
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse, Response
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from sqlalchemy import text
+from starlette.convertors import Convertor, register_url_convertor
+
+from app import antiforgery, session
+from app.db import engine
+
+router = APIRouter()
+
+_templates = Environment(
+    loader=FileSystemLoader(str(Path(__file__).resolve().parent.parent / "templates")),
+    autoescape=select_autoescape(["html"]),
+)
+
+
+class _CatalogCreatePath(Convertor):
+    """ASP.NET routing ignores case: match Catalog/Create in any letter case."""
+
+    regex = "(?i:catalog/create)"
+
+    def convert(self, value: str) -> str:
+        return value
+
+    def to_string(self, value: str) -> str:
+        return value
+
+
+register_url_convertor("ci_catalog_create", _CatalogCreatePath())
+
+_VERBS = ["GET", "HEAD", "PUT", "DELETE", "PATCH", "OPTIONS"]
+
+
+def _machine_name() -> str:
+    """Environment.MachineName: the NetBIOS name (upper case, at most 15 characters)."""
+    name = os.environ.get("MACHINE_NAME") or socket.gethostname().split(".")[0]
+    return name.upper()[:15]
+
+
+def _format_now(d: datetime) -> str:
+    """DateTime.ToString() under en-US: M/d/yyyy h:mm:ss tt."""
+    h12 = d.hour % 12 or 12
+    tt = "AM" if d.hour < 12 else "PM"
+    return f"{d.month}/{d.day}/{d.year} {h12}:{d.minute:02d}:{d.second:02d} {tt}"
+
+
+def _session_info(request: Request, response: Response) -> str:
+    """Global.asax Session_Start stores MachineName and SessionStartTime once per
+    session; the layout prints "{MachineName}, {SessionStartTime}"."""
+    data = session.load(request)
+    if "MachineName" not in data or "SessionStartTime" not in data:
+        data["MachineName"] = _machine_name()
+        data["SessionStartTime"] = _format_now(datetime.now())
+        session.save(request, data, response)
+    return f"{data.get('MachineName', '')}, {data.get('SessionStartTime', '')}"
+
+
+def _form_action(request: Request) -> str:
+    """Html.BeginForm() with no arguments posts back to Request.RawUrl."""
+    raw = request.scope.get("raw_path") or request.url.path.encode()
+    path = raw.decode("latin-1") if isinstance(raw, (bytes, bytearray)) else str(raw)
+    qs = request.scope.get("query_string") or b""
+    if qs:
+        path += "?" + qs.decode("latin-1")
+    return path
+
+
+def _render(request: Request) -> Response:
+    with engine.connect() as conn:
+        brands = [
+            {"id": r[0], "text": r[1]}
+            for r in conn.execute(text("SELECT [Id], [Brand] FROM [dbo].[CatalogBrand]"))
+        ]
+        types = [
+            {"id": r[0], "text": r[1]}
+            for r in conn.execute(text("SELECT [Id], [Type] FROM [dbo].[CatalogType]"))
+        ]
+
+    response = HTMLResponse(content="", media_type="text/html")
+    session_info = _session_info(request, response)
+    token = antiforgery.issue(request, response)
+    body = _templates.get_template("catalog/create.html").render(
+        title="Create",
+        form_action=_form_action(request),
+        token=token,
+        brands=brands,
+        types=types,
+        session_info=session_info,
+    )
+    out = HTMLResponse(content=body, status_code=200, media_type="text/html")
+    for k, v in response.headers.items():
+        if k.lower() == "set-cookie":
+            out.headers.append("set-cookie", v)
+    return out
+
+
+@router.api_route("/{_p:ci_catalog_create}", methods=_VERBS, include_in_schema=False)
+@router.api_route("/{_p:ci_catalog_create}/", methods=_VERBS, include_in_schema=False)
+def catalog_create(request: Request):
+    return _render(request)
+
+
+@router.api_route("/{_p:ci_catalog_create}/{id}", methods=_VERBS, include_in_schema=False)
+def catalog_create_with_id(request: Request, id: str):
+    return _render(request)

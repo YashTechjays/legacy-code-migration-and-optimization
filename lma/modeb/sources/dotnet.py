@@ -46,6 +46,10 @@ NETFX_DB = (
     "gated: .NET Framework on the Windows host: only SQL Server is set up there as the "
     "app's database"
 )
+NOT_NETFX_APP = (
+    "gated: not in a .NET Framework web project of this repo: not part of the legacy app "
+    "served on the Windows host"
+)
 NETFX_STUBS = "gated: outbound HTTP stubs are not reachable from the Windows host"
 PROVIDERS = (  # (pattern, provider, supported by the MariaDB sandbox)
     (re.compile(r"\bUseMySql\b|\bUseMySQL\b|\bMySqlConnection\b|MySqlConnector|Pomelo"),
@@ -197,7 +201,13 @@ class DotnetSource:
         other = sorted(k for k in provs if k != "sqlserver")
         if other:
             return (f"{NETFX_DB} (found: {', '.join(other)})", None)
-        projects = {netfx_web_project(root, s.script) for s in specs}
+        # an endpoint outside every .NET Framework web project (e.g. a second, SDK-style
+        # app kept in the same repo) is not part of the app served on the host
+        by_spec = {id(s): netfx_web_project(root, s.script) for s in specs}
+        for s in specs:
+            if by_spec[id(s)] is None:
+                s.unsupported.insert(0, NOT_NETFX_APP)
+        projects = {p for p in by_spec.values() if p is not None}
         csproj = projects.pop() if len(projects) == 1 else None
         if csproj is None:
             return ("gated: endpoints not in exactly one ASP.NET project (one per run)", None)

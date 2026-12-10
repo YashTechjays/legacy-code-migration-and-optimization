@@ -1,0 +1,134 @@
+"""/Catalog/Details?id=N (and /Catalog/Details/N), any verb - port of
+eShopLegacyMVC.Controllers.CatalogController.Details(int? id) (ASP.NET MVC 5).
+
+- id missing / not an Int32 -> binds to null -> 400 (HttpStatusCodeResult BadRequest).
+- FindCatalogItem(id): Catalog INCLUDE CatalogBrand, CatalogType, FirstOrDefault -> None -> 404.
+- Otherwise renders Views/Catalog/Details.cshtml. No database writes.
+"""
+
+from pathlib import Path
+
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse, Response
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from sqlalchemy import text
+from starlette.convertors import Convertor, register_url_convertor
+
+from app.db import engine
+from app.routes.catalog_create import _session_info
+from app.routes.catalog_delete import _first, _parse_int32
+from app.routes.catalog_delete_get import _currency, _error_page, _picture_uri, _text
+
+router = APIRouter()
+
+_templates = Environment(
+    loader=FileSystemLoader(str(Path(__file__).resolve().parent.parent / "templates")),
+    autoescape=select_autoescape(["html"]),
+)
+
+
+class _CatalogDetailsPath(Convertor):
+    """ASP.NET routing ignores case: match Catalog/Details in any letter case."""
+
+    regex = "(?i:catalog/details)"
+
+    def convert(self, value: str) -> str:
+        return value
+
+    def to_string(self, value: str) -> str:
+        return value
+
+
+register_url_convertor("ci_catalog_details", _CatalogDetailsPath())
+
+# The action has no verb attribute: every verb reaches it.
+_VERBS = ["GET", "HEAD", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"]
+
+
+async def _handle(request: Request, route_id: str | None) -> Response:
+    form_items = []
+    ctype = request.headers.get("content-type", "").lower()
+    if ctype.startswith("application/x-www-form-urlencoded") or ctype.startswith("multipart/form-data"):
+        try:
+            form = await request.form()
+            form_items = list(form.multi_items())
+        except Exception:
+            form_items = []
+
+    # MVC 5 value providers: form, then route data, then query string.
+    raw = _first(form_items, "id")
+    if raw is None:
+        raw = route_id
+    if raw is None:
+        raw = _first(request.query_params.multi_items(), "id")
+    item_id = _parse_int32(raw if isinstance(raw, str) else None)
+    if item_id is None:
+        return _error_page(400, "Bad Request")
+
+    with engine.connect() as conn:
+        row = conn.execute(
+            text(
+                "SELECT TOP 1 c.[Id], c.[Name], c.[Description], c.[Price], c.[PictureFileName], "
+                "c.[AvailableStock], c.[RestockThreshold], c.[MaxStockThreshold], "
+                "b.[Brand], t.[Type] "
+                "FROM [dbo].[Catalog] c "
+                "INNER JOIN [dbo].[CatalogBrand] b ON b.[Id] = c.[CatalogBrandId] "
+                "INNER JOIN [dbo].[CatalogType] t ON t.[Id] = c.[CatalogTypeId] "
+                "WHERE c.[Id] = :id"
+            ),
+            {"id": item_id},
+        ).first()
+    if row is None:
+        return _error_page(404, "Not Found")
+
+    item = {
+        # Url.RouteUrl("GetPicRouteTemplate", {catalogItemId}, Request.Url.Scheme):
+        # host from the request, port = the server's own port (SERVER_PORT env overrides),
+        # same helper as the Delete page.
+        "picture_uri": _picture_uri(request, row[0]),
+        "name": _text(row[1]),
+        "description": _text(row[2]),
+        "price": _currency(row[3]),
+        "picture_file_name": _text(row[4]),
+        "available_stock": row[5],
+        "restock_threshold": row[6],
+        "max_stock_threshold": row[7],
+        "brand": _text(row[8]),
+        "type": _text(row[9]),
+    }
+
+    response = HTMLResponse(content="", media_type="text/html")
+    session_info = _session_info(request, response)
+    body = _templates.get_template("catalog/details.html").render(
+        title="Details",
+        item=item,
+        # Html.ActionLink("Edit", "Edit", new { id }) has no controller: MVC 5 reuses the
+        # ambient {controller} route value spelled as the request spelled it
+        # (/catalog/details?id=1 -> /catalog/Edit/1). "Back to List" (action Index) equals
+        # the route defaults case-insensitively, so it collapses to "/".
+        edit_href=f"/{_controller(request)}/Edit/{row[0]}",
+        session_info=session_info,
+    )
+    out = HTMLResponse(content=body, status_code=200, media_type="text/html")
+    for k, v in response.headers.items():
+        if k.lower() == "set-cookie":
+            out.headers.append("set-cookie", v)
+    return out
+
+
+@router.api_route("/{_p:ci_catalog_details}", methods=_VERBS, include_in_schema=False)
+@router.api_route("/{_p:ci_catalog_details}/", methods=_VERBS, include_in_schema=False)
+async def catalog_details(request: Request):
+    return await _handle(request, None)
+
+
+@router.api_route("/{_p:ci_catalog_details}/{id}", methods=_VERBS, include_in_schema=False)
+@router.api_route("/{_p:ci_catalog_details}/{id}/", methods=_VERBS, include_in_schema=False)
+async def catalog_details_route_id(request: Request, id: str):
+    return await _handle(request, id)
+
+
+def _controller(request: Request) -> str:
+    """The {controller} segment exactly as the request URL spelled it."""
+    p = request.path_params.get("_p")
+    return str(p).split("/")[0] if p else "Catalog"

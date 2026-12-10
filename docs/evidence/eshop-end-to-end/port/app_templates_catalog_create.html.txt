@@ -1,0 +1,102 @@
+{% extends "_layout.html" %}
+{% block body %}
+
+
+<h2 class="esh-body-title">Create</h2>
+
+
+<form action="{{ form_action }}" method="post"><input name="__RequestVerificationToken" type="hidden" value="{{ token }}" />    <div class="form-horizontal">
+        
+        <div class="form-group">
+            <label class="control-label col-md-2" for="Name">Name</label>
+            <div class="col-md-3">
+                <input class="form-control text-box single-line" data-val="true" data-val-required="The Name field is required." id="Name" name="Name" type="text" value="" />
+                <span class="field-validation-valid text-danger" data-valmsg-for="Name" data-valmsg-replace="true"></span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="control-label col-md-2" for="Description">Description</label>
+            <div class="col-md-3">
+                <input class="form-control text-box single-line" id="Description" name="Description" type="text" value="" />
+                <span class="field-validation-valid text-danger" data-valmsg-for="Description" data-valmsg-replace="true"></span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="control-label col-md-2" for="CatalogBrandId">Brand</label>
+            <div class="col-md-3">
+                <select class="form-control" id="CatalogBrandId" name="CatalogBrandId">{% for b in brands %}<option value="{{ b.id }}">{{ b.text }}</option>
+{% endfor %}</select>
+                <span class="field-validation-valid text-danger" data-valmsg-for="CatalogBrandId" data-valmsg-replace="true"></span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="control-label col-md-2" for="CatalogTypeId">Type</label>
+            <div class="col-md-3">
+                <select class="form-control" id="CatalogTypeId" name="CatalogTypeId">{% for t in types %}<option value="{{ t.id }}">{{ t.text }}</option>
+{% endfor %}</select>
+                <span class="field-validation-valid text-danger" data-valmsg-for="CatalogTypeId" data-valmsg-replace="true"></span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="control-label col-md-2" for="Price">Price</label>
+            <div class="col-md-3">
+                <input class="form-control text-box single-line" data-val="true" data-val-number="The field Price must be a number." data-val-range="The field Price must be between 0 and 1000000." data-val-range-max="1000000" data-val-range-min="0" data-val-regex="The field Price must be a positive number with maximum two decimals." data-val-regex-pattern="^\d+(\.\d{0,2})*$" data-val-required="The Price field is required." id="Price" name="Price" type="text" value="0.00" />
+                <span class="field-validation-valid text-danger" data-valmsg-for="Price" data-valmsg-replace="true"></span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="control-label col-md-2" for="PictureFileName">Picture name</label>
+            <div class="col-md-4 esh-form-information">
+                Uploading images not allowed for this version.
+                
+                
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="control-label col-md-2" for="AvailableStock">Stock</label>
+            <div class="col-md-3">
+                <input class="form-control text-box single-line" data-val="true" data-val-number="The field Stock must be a number." data-val-range="The field Stock must be between 0 and 10 million." data-val-range-max="10000000" data-val-range-min="0" data-val-required="The Stock field is required." id="AvailableStock" name="AvailableStock" type="number" value="0" />
+                <span class="field-validation-valid text-danger" data-valmsg-for="AvailableStock" data-valmsg-replace="true"></span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="control-label col-md-2" for="RestockThreshold">Restock</label>
+            <div class="col-md-3">
+                <input class="form-control text-box single-line" data-val="true" data-val-number="The field Restock must be a number." data-val-range="The field Restock must be between 0 and 10 million." data-val-range-max="10000000" data-val-range-min="0" data-val-required="The Restock field is required." id="RestockThreshold" name="RestockThreshold" type="number" value="0" />
+                <span class="field-validation-valid text-danger" data-valmsg-for="RestockThreshold" data-valmsg-replace="true"></span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="control-label col-md-2" for="MaxStockThreshold">Max stock</label>
+            <div class="col-md-3">
+                <input class="form-control text-box single-line" data-val="true" data-val-number="The field Max stock must be a number." data-val-range="The field Max stock must be between 0 and 10 million." data-val-range-max="10000000" data-val-range-min="0" data-val-required="The Max stock field is required." id="MaxStockThreshold" name="MaxStockThreshold" type="number" value="0" />
+                <span class="field-validation-valid text-danger" data-valmsg-for="MaxStockThreshold" data-valmsg-replace="true"></span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <div class="col-md-offset-2 col-md-3 text-right esh-button-actions">
+                <a class="btn esh-button esh-button-secondary" href="/">[ Cancel ]</a>
+                <input type="submit" value="[ Create ]" class="btn esh-button esh-button-primary" />
+            </div>
+        </div>
+    </div>
+</form>
+<div>
+    
+</div>
+
+{% endblock %}
+{% block scripts %}
+    <script src="/Scripts/jquery.validate.js"></script>
+<script src="/Scripts/jquery.validate.unobtrusive.js"></script>
+
+{% endblock %}

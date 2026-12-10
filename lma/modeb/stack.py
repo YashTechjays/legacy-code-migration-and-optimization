@@ -73,15 +73,18 @@ def docker(
 ) -> str:
     """`env`: variables for the docker client itself; `-e NAME` (no value) hands them on
     to the container, so a secret never appears in an argv."""
-    out = subprocess.run(  # noqa: S603 - fixed docker argv
-        ["docker", *args],  # noqa: S607
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-        check=False,
-        input=stdin,
-        env={**os.environ, **env} if env else None,
-    )
+    try:
+        out = subprocess.run(  # noqa: S603 - fixed docker argv
+            ["docker", *args],  # noqa: S607
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+            input=stdin,
+            env={**os.environ, **env} if env else None,
+        )
+    except subprocess.TimeoutExpired as e:
+        raise StackError(f"docker {' '.join(args[:2])} timed out after {timeout} s") from e
     if check and out.returncode != 0:
         raise StackError(f"docker {' '.join(args[:2])} failed: {(out.stderr or out.stdout)[-600:]}")
     return out.stdout
@@ -406,10 +409,23 @@ class Stack:
         `env`: values that must not sit in the payload file (the SQL Server login)."""
         (work / "driver.py").write_text(DRIVER_PY)
         (work / "payload.json").write_text(json.dumps(payload))
+        name = f"lma-mb-driver-{self.run_id}-{secrets.token_hex(3)}"
+        try:
+            return self._drive(name, app, work, timeout, env)
+        except StackError:
+            # a driver that timed out is still running: the docker client was killed, not it
+            docker(["rm", "-f", name], timeout=60, check=False)
+            raise
+
+    def _drive(
+        self, name: str, app: str, work: Path, timeout: int, env: dict[str, str] | None
+    ) -> dict[str, Any]:
         out = docker(
             [
                 "run",
                 "--rm",
+                "--name",
+                name,
                 "--network",
                 f"container:{app}",
                 *LIMITS,
@@ -596,7 +612,7 @@ snapshot and diff the database, read the session back, and collect the calls the
 to other services (stubbed here, on the app's loopback, over http or https) and the
 mail it sent. A case with `steps` sends them first, sharing one cookie jar (a login
 flow); each step is recorded like the case itself."""
-import email, glob, json, os, re, socketserver, sys, threading, time, decimal, datetime
+import email, glob, hashlib, json, os, re, socketserver, sys, threading, time, decimal, datetime
 import urllib.parse, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import httpx
@@ -737,6 +753,24 @@ def with_token(cl, req):
     form[AF["field"]] = tok if mode == "valid" else "lma-not-a-token"
     return {**req, "form": form}, "issued" if mode == "valid" else "wrong"
 
+_BINARY = ("image/", "audio/", "video/", "font/", "application/octet-stream",
+           "application/pdf", "application/zip")
+
+def body_text(r):
+    """The body as text (cut at 200 000 characters), or, for bytes that are not text, a
+    line with their length and SHA-256: binary bodies are compared by that."""
+    kind = r.headers.get("content-type", "").split(";")[0].strip().lower()
+    raw = r.content
+    binary = kind.startswith(_BINARY)
+    if not binary:
+        try:
+            raw.decode(r.encoding or "utf-8")
+        except (UnicodeDecodeError, LookupError):
+            binary = True
+    if binary or b"\x00" in raw:
+        return f"[binary body: {len(raw)} bytes, sha256 {hashlib.sha256(raw).hexdigest()}]"
+    return r.text[:200000]
+
 def send(cl, req, cookies=None, sid=None, label=None):
     """One request: database diff, session after, outbound calls and mail of this request.
     `label`: the case (or case step) id a traced recording names its trace file after."""
@@ -766,9 +800,9 @@ def send(cl, req, cookies=None, sid=None, label=None):
             diff[t] = {"added": added, "removed": removed}
     res = {"status": r.status_code,
            "content_type": r.headers.get("content-type", "").split(";")[0].strip(),
-           "location": r.headers.get("location"), "body": r.text[:20000],
+           "location": r.headers.get("location"), "body": body_text(r),
            "db_diff": diff, "ms": ms, "upstream": r.headers.get("x-lma-upstream"),
-           "at": round(at, 3)}
+           "at": round(at, 3), "base": base}
     if token:
         res["antiforgery"] = token
     if session_on:

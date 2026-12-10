@@ -1,0 +1,110 @@
+{% extends "_layout.html" %}
+{% macro span(f) %}<span class="{{ 'field-validation-error' if f.error is not none else 'field-validation-valid' }} text-danger" data-valmsg-for="{{ f.name }}" data-valmsg-replace="true">{% if f.error is not none %}{{ f.error }}{% endif %}</span>{% endmacro %}
+{% macro cls(f, base) %}{{ ('input-validation-error ' if f.error is not none else '') ~ base }}{% endmacro %}
+{% block body %}
+
+
+<h2 class="esh-body-title">Edit</h2>
+
+
+<form action="{{ form_action }}" method="post"><input name="__RequestVerificationToken" type="hidden" value="{{ token }}" />    <div class="container">
+        <div class="row">
+            <img class="col-md-6 esh-picture" />
+            <div class="col-md-6 form-horizontal">
+                {% if summary %}<div class="validation-summary-errors text-danger"><ul><li style="display:none"></li>
+</ul></div>{% endif %}
+                <input {% if f.Id.error is not none %}class="input-validation-error" {% endif %}data-val="true" data-val-number="The field Id must be a number." data-val-required="The Id field is required." id="Id" name="Id" type="hidden" value="{{ f.Id.value }}" />
+
+                <div class="form-group">
+                    <label class="control-label col-md-4" for="Name">Name</label>
+                    <div class="col-md-8">
+                        <input class="{{ cls(f.Name, 'form-control text-box single-line') }}" data-val="true" data-val-required="The Name field is required." id="Name" name="Name" type="text" value="{{ f.Name.value }}" />
+                        {{ span(f.Name) }}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="control-label col-md-4" for="Description">Description</label>
+                    <div class="col-md-8">
+                        <input class="{{ cls(f.Description, 'form-control text-box single-line') }}" id="Description" name="Description" type="text" value="{{ f.Description.value }}" />
+                        {{ span(f.Description) }}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="control-label col-md-4" for="CatalogBrandId">CatalogBrandId</label>
+                    <div class="col-md-8">
+                        <select class="{{ cls(f.CatalogBrandId, 'form-control') }}" id="CatalogBrandId" name="CatalogBrandId">{% for b in brands %}{% if b.selected %}<option selected="selected" value="{{ b.id }}">{{ b.text }}</option>
+{% else %}<option value="{{ b.id }}">{{ b.text }}</option>
+{% endif %}{% endfor %}</select>
+                        {{ span(f.CatalogBrandId) }}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="control-label col-md-4" for="CatalogTypeId">CatalogTypeId</label>
+                    <div class="col-md-8">
+                        <select class="{{ cls(f.CatalogTypeId, 'form-control') }}" id="CatalogTypeId" name="CatalogTypeId">{% for t in types %}{% if t.selected %}<option selected="selected" value="{{ t.id }}">{{ t.text }}</option>
+{% else %}<option value="{{ t.id }}">{{ t.text }}</option>
+{% endif %}{% endfor %}</select>
+                        {{ span(f.CatalogTypeId) }}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="control-label col-md-4" for="Price">Price</label>
+                    <div class="col-md-8">
+                        <input class="{{ cls(f.Price, 'form-control text-box single-line') }}" data-val="true" data-val-number="The field Price must be a number." data-val-range="The field Price must be between 0 and 1000000." data-val-range-max="1000000" data-val-range-min="0" data-val-regex="The field Price must be a positive number with maximum two decimals." data-val-regex-pattern="^\d+(\.\d{0,2})*$" data-val-required="The Price field is required." id="Price" name="Price" type="text" value="{{ f.Price.value }}" />
+                        {{ span(f.Price) }}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="control-label col-md-4" for="PictureFileName">Picture name</label>
+                    <div class="col-md-8">
+                        <input Title="Not allowed for edition" class="{{ cls(f.PictureFileName, 'form-control text-box single-line') }}" id="PictureFileName" name="PictureFileName" readonly="readonly" type="text" value="{{ f.PictureFileName.value }}" />
+                        {{ span(f.PictureFileName) }}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="control-label col-md-4" for="AvailableStock">Stock</label>
+                    <div class="col-md-8">
+                        <input class="{{ cls(f.AvailableStock, 'form-control text-box single-line') }}" data-val="true" data-val-number="The field Stock must be a number." data-val-range="The field Stock must be between 0 and 10 million." data-val-range-max="10000000" data-val-range-min="0" data-val-required="The Stock field is required." id="AvailableStock" name="AvailableStock" type="number" value="{{ f.AvailableStock.value }}" />
+                        {{ span(f.AvailableStock) }}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="control-label col-md-4" for="RestockThreshold">Restock</label>
+                    <div class="col-md-8">
+                        <input class="{{ cls(f.RestockThreshold, 'form-control text-box single-line') }}" data-val="true" data-val-number="The field Restock must be a number." data-val-range="The field Restock must be between 0 and 10 million." data-val-range-max="10000000" data-val-range-min="0" data-val-required="The Restock field is required." id="RestockThreshold" name="RestockThreshold" type="number" value="{{ f.RestockThreshold.value }}" />
+                        {{ span(f.RestockThreshold) }}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="control-label col-md-4" for="MaxStockThreshold">Max stock</label>
+                    <div class="col-md-8">
+                        <input class="{{ cls(f.MaxStockThreshold, 'form-control text-box single-line') }}" data-val="true" data-val-number="The field Max stock must be a number." data-val-range="The field Max stock must be between 0 and 10 million." data-val-range-max="10000000" data-val-range-min="0" data-val-required="The Max stock field is required." id="MaxStockThreshold" name="MaxStockThreshold" type="number" value="{{ f.MaxStockThreshold.value }}" />
+                        {{ span(f.MaxStockThreshold) }}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div class="col-md-12 text-right esh-button-actions">
+                        <a class="btn esh-button esh-button-secondary" href="/">[ Cancel ]</a>
+                        <button type="submit" class="btn esh-button esh-button-primary">[ Save ]</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+{% endblock %}
+{% block scripts %}
+    <script src="/Scripts/jquery.validate.js"></script>
+<script src="/Scripts/jquery.validate.unobtrusive.js"></script>
+
+{% endblock %}

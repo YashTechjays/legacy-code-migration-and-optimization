@@ -1,0 +1,187 @@
+"""/Catalog/Index?pageSize=N&pageIndex=M (also "/", "/Catalog", /Catalog/Index/{id}), any verb -
+port of eShopLegacyMVC.Controllers.CatalogController.Index(int pageSize = 10, int pageIndex = 0)
+(ASP.NET MVC 5).
+
+- pageSize / pageIndex bind from form, route data, then query string; a missing or
+  unconvertible value leaves the parameter at its default (10 / 0).
+- CatalogService.GetCatalogItemsPaginated: LongCount(), then Catalog INCLUDE brand/type
+  ORDER BY Id, Skip(pageSize * pageIndex) (unchecked Int32 multiply), Take(pageSize).
+- PaginatedItemsViewModel: TotalPages = (int)Math.Ceiling((decimal)count / pageSize).
+- Renders Views/Catalog/Index.cshtml (+ CatalogTable partial). No database writes.
+"""
+
+from pathlib import Path
+
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse, Response
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from sqlalchemy import text
+from starlette.convertors import Convertor, register_url_convertor
+
+from app.db import engine
+from app.routes.catalog_create import _session_info
+from app.routes.catalog_delete import _error_page as _server_error, _first, _parse_int32
+from app.routes.catalog_delete_get import _currency, _picture_uri, _text
+
+router = APIRouter()
+
+_templates = Environment(
+    loader=FileSystemLoader(str(Path(__file__).resolve().parent.parent / "templates")),
+    autoescape=select_autoescape(["html"]),
+)
+
+
+class _CatalogIndexPath(Convertor):
+    regex = "(?i:catalog/index)"
+
+    def convert(self, value: str) -> str:
+        return value
+
+    def to_string(self, value: str) -> str:
+        return value
+
+
+class _CatalogPath(Convertor):
+    regex = "(?i:catalog)"
+
+    def convert(self, value: str) -> str:
+        return value
+
+    def to_string(self, value: str) -> str:
+        return value
+
+
+register_url_convertor("ci_catalog_index", _CatalogIndexPath())
+register_url_convertor("ci_catalog_only", _CatalogPath())
+
+_VERBS = ["GET", "HEAD", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"]
+
+
+def _i32(v: int) -> int:
+    """Unchecked Int32 arithmetic (C# default)."""
+    v &= 0xFFFFFFFF
+    return v - 0x100000000 if v >= 0x80000000 else v
+
+
+def _ceil_div(a: int, b: int) -> int:
+    """(int)Math.Ceiling((decimal)a / b), exact for integers."""
+    return -((-a) // b)
+
+
+def _picture_uri_legacy(request: Request, item_id: int) -> str:
+    """Url.RouteUrl("GetPicRouteTemplate", {catalogItemId}, Request.Url.Scheme).
+
+    System.Web builds the absolute URL from the request host and the port the server
+    itself listens on (SERVER_PORT env overrides; otherwise this server's local socket
+    port). Same helper as the Details / Delete pages.
+    """
+    return _picture_uri(request, item_id)
+
+
+async def _handle(request: Request, controller: str = "Catalog") -> Response:
+    form_items = []
+    ctype = request.headers.get("content-type", "").lower()
+    if ctype.startswith("application/x-www-form-urlencoded") or ctype.startswith("multipart/form-data"):
+        try:
+            form = await request.form()
+            form_items = list(form.multi_items())
+        except Exception:
+            form_items = []
+
+    def bind(name: str, default: int) -> int:
+        raw = _first(form_items, name.lower())
+        if raw is None:
+            raw = _first(request.query_params.multi_items(), name.lower())
+        v = _parse_int32(raw if isinstance(raw, str) else None)
+        return default if v is None else v
+
+    page_size = bind("pageSize", 10)
+    page_index = bind("pageIndex", 0)
+    skip = _i32(page_size * page_index)
+
+    with engine.connect() as conn:
+        total = conn.execute(text("SELECT COUNT_BIG(*) FROM [dbo].[Catalog]")).scalar() or 0
+        # EF6 Skip/Take on SQL Server -> OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY.
+        if skip < 0:
+            return _server_error("The offset specified in a OFFSET clause may not be negative.")
+        if page_size <= 0:
+            return _server_error(
+                "The number of rows provided for a FETCH clause must be greater then zero."
+            )
+        rows = conn.execute(
+            text(
+                "SELECT c.[Id], c.[Name], c.[Description], c.[Price], c.[PictureFileName], "
+                "c.[AvailableStock], c.[RestockThreshold], c.[MaxStockThreshold], "
+                "b.[Brand], t.[Type] "
+                "FROM [dbo].[Catalog] c "
+                "INNER JOIN [dbo].[CatalogBrand] b ON b.[Id] = c.[CatalogBrandId] "
+                "INNER JOIN [dbo].[CatalogType] t ON t.[Id] = c.[CatalogTypeId] "
+                "ORDER BY c.[Id] "
+                "OFFSET :skip ROWS FETCH NEXT :take ROWS ONLY"
+            ),
+            {"skip": skip, "take": page_size},
+        ).all()
+
+    total = int(total)
+    total_pages = _i32(_ceil_div(total, page_size))
+
+    items = [
+        {
+            "id": r[0],
+            "picture_uri": _picture_uri_legacy(request, r[0]),
+            "name": _text(r[1]),
+            "description": _text(r[2]),
+            "price": _currency(r[3]),
+            "picture_file_name": _text(r[4]),
+            "available_stock": r[5],
+            "restock_threshold": r[6],
+            "max_stock_threshold": r[7],
+            "brand": _text(r[8]),
+            "type": _text(r[9]),
+        }
+        for r in rows
+    ]
+
+    response = HTMLResponse(content="", media_type="text/html")
+    session_info = _session_info(request, response)
+    body = _templates.get_template("catalog/index.html").render(
+        title="Index",
+        # ActionLink reuses the ambient {controller} route value as the request spelled it.
+        controller=controller,
+        items=items,
+        has_prev=page_index > 0,
+        prev_href=f"/?pageSize={page_size}&pageIndex={_i32(page_index - 1)}",
+        has_next=page_index < _i32(total_pages - 1),
+        next_href=f"/?pageSize={page_size}&pageIndex={_i32(page_index + 1)}",
+        items_per_page=page_size,
+        total_items=total,
+        page_display=_i32(page_index + 1),
+        total_pages=total_pages,
+        session_info=session_info,
+    )
+    out = HTMLResponse(content=body, status_code=200, media_type="text/html")
+    for k, v in response.headers.items():
+        if k.lower() == "set-cookie":
+            out.headers.append("set-cookie", v)
+    return out
+
+
+@router.api_route("/", methods=_VERBS, include_in_schema=False)
+@router.api_route("/{_p:ci_catalog_only}", methods=_VERBS, include_in_schema=False)
+@router.api_route("/{_p:ci_catalog_only}/", methods=_VERBS, include_in_schema=False)
+@router.api_route("/{_p:ci_catalog_index}", methods=_VERBS, include_in_schema=False)
+@router.api_route("/{_p:ci_catalog_index}/", methods=_VERBS, include_in_schema=False)
+async def catalog_index(request: Request):
+    return await _handle(request, _controller(request))
+
+
+@router.api_route("/{_p:ci_catalog_index}/{id}", methods=_VERBS, include_in_schema=False)
+async def catalog_index_route_id(request: Request, id: str):
+    return await _handle(request, _controller(request))
+
+
+def _controller(request: Request) -> str:
+    p = request.path_params.get("_p")
+    if not p:
+        return "Catalog"  # route default for "/"
+    return str(p).split("/")[0]

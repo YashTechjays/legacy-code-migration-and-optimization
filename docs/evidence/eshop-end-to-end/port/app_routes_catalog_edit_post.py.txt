@@ -1,0 +1,318 @@
+"""POST /Catalog/Edit (and /Catalog/Edit/{id}) - port of
+eShopLegacyMVC.Controllers.CatalogController.Edit(CatalogItem)
+(ASP.NET MVC 5, [HttpPost][ValidateAntiForgeryToken], [Bind(Include=...)]).
+
+Pipeline, as in MVC 5:
+1. [ValidateAntiForgeryToken] -> failure is an unhandled HttpAntiForgeryException -> 500.
+2. DefaultModelBinder binds a fresh CatalogItem (PictureFileName defaults to "dummy.png")
+   from form -> route data ({id}) -> query string, case-insensitive, with request
+   validation, conversion errors, required errors for value types and the DataAnnotations
+   validators (same binder as POST /Catalog/Create, shared from catalog_create_post).
+3. ModelState valid: CatalogService.UpdateCatalogItem -> Entry(item).State = Modified ->
+   SaveChanges: EF validation (Name max 50, PictureFileName required) -> 500, then
+   UPDATE of every mapped column WHERE Id = item.Id. Zero rows affected (unknown Id, or
+   no Id posted at all -> Id 0) -> DbUpdateConcurrencyException -> 500. FK violation
+   (unknown brand / type) -> DbUpdateException -> 500. Success -> 302 to "/".
+   Legacy quirk kept: every column is overwritten with what was bound, so a field
+   missing from the post resets it (Description -> NULL, PictureFileName -> "dummy.png",
+   stock values -> 0, OnReorder -> 0).
+4. ModelState invalid: the Edit view is rendered again (200) with the attempted values;
+   PictureUri is never set on this path, so Razor drops the <img src> attribute.
+"""
+
+from decimal import Decimal
+
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse, Response
+from markupsafe import Markup
+from sqlalchemy import text
+
+from app import antiforgery
+from app.db import engine
+from app.routes import catalog_edit as _catalog_edit  # noqa: F401  (registers ci_catalog_edit)
+from app.routes.catalog_create import _form_action, _session_info, _templates
+from app.routes.catalog_create_post import (
+    _NET_WS,
+    _PROPS,
+    _Dangerous,
+    _Providers,
+    _dec_text,
+    _error_page,
+    _is_blank,
+    _parse_bool,
+    _parse_decimal,
+    _parse_int32,
+    _redirect,
+    _to_int32_banker,
+)
+
+router = APIRouter()
+
+import re  # noqa: E402
+
+_CONCURRENCY_MSG = (
+    "Store update, insert, or delete statement affected an unexpected number of rows (0). "
+    "Entities may have been modified or deleted since entities were loaded. See "
+    "http://go.microsoft.com/fwlink/?LinkId=472540 for information on understanding and "
+    "handling optimistic concurrency exceptions."
+)
+
+
+async def _handle(request: Request, route_id: str | None) -> Response:
+    form_items: list[tuple[str, str]] = []
+    ctype = request.headers.get("content-type", "").lower()
+    if ctype.startswith("application/x-www-form-urlencoded") or ctype.startswith("multipart/form-data"):
+        try:
+            form = await request.form()
+            form_items = [(k, v) for k, v in form.multi_items() if isinstance(v, str)]
+        except Exception:
+            form_items = []
+
+    # [ValidateAntiForgeryToken]
+    # Request.Form[name] (NameValueCollection): case-insensitive, repeated values joined by ","
+    token_vals = [v for k, v in form_items if k.lower() == antiforgery.FIELD.lower()]
+    token = ",".join(token_vals) if token_vals else None
+    if not request.cookies.get(antiforgery.COOKIE):
+        return _error_page('The required anti-forgery cookie "__RequestVerificationToken" is not present.')
+    if not token:
+        return _error_page('The required anti-forgery form field "__RequestVerificationToken" is not present.')
+    if not antiforgery.valid(request, token):
+        return _error_page("The anti-forgery token could not be decrypted.")
+
+    route_values = [("controller", "Catalog"), ("action", "Edit")]
+    if route_id is not None:
+        route_values.append(("id", route_id))
+    providers = _Providers(form_items, route_values, list(request.query_params.multi_items()))
+
+    prefix = "catalogItem." if providers.contains_prefix("catalogItem") else ""
+
+    model = {
+        "Id": 0, "Name": None, "Description": None, "Price": Decimal(0),
+        "PictureFileName": "dummy.png", "CatalogTypeId": 0, "CatalogBrandId": 0,
+        "AvailableStock": 0, "RestockThreshold": 0, "MaxStockThreshold": 0, "OnReorder": False,
+    }
+    ms: dict[str, dict] = {}
+
+    def add_error(key: str, msg: str) -> None:
+        ms.setdefault(key, {"attempted": None, "first": None, "errors": []})["errors"].append(msg)
+
+    def valid_field(key: str) -> bool:
+        return not ms.get(key, {}).get("errors")
+
+    try:
+        for name, kind, display in _PROPS:
+            key = prefix + name
+            if not providers.contains_prefix(key):
+                continue
+            vals = providers.get_values(key)
+            value = None
+            if vals is not None:
+                ms[key] = {"attempted": ",".join(vals), "first": vals[0], "errors": []}
+                raw = vals[0]
+                if kind == "str":
+                    value = None if raw == "" else raw
+                elif _is_blank(raw):
+                    value = None
+                else:
+                    if kind == "int":
+                        value = _parse_int32(raw)
+                    elif kind == "dec":
+                        value = _parse_decimal(raw)
+                    else:
+                        value = _parse_bool(raw)
+                    if value is None:
+                        add_error(key, f"The value '{ms[key]['attempted']}' is not valid for {display}.")
+                        continue
+            if value is None and valid_field(key):
+                if name == "Name" or kind != "str":
+                    add_error(key, f"The {display} field is required.")
+            if value is None and kind != "str":
+                continue
+            model[name] = value
+    except _Dangerous as exc:
+        src = "Form" if exc.args[1] == 0 else "QueryString"
+        return _error_page(
+            f"A potentially dangerous Request.{src} value was detected from the client ({exc.args[0]}=\"...\")."
+        )
+
+    # DataAnnotations validators, errors only for fields that started valid
+    results: list[tuple[str, str]] = []
+    nm = model["Name"]
+    if nm is None or nm.strip(_NET_WS) == "":
+        results.append(("Name", "The Name field is required."))
+    price = model["Price"]
+    if not re.fullmatch(r"\d+(\.\d{0,2})*", _dec_text(price), flags=re.ASCII):
+        results.append(("Price", "The field Price must be a positive number with maximum two decimals."))
+    pi = _to_int32_banker(price)
+    if pi is None:
+        return _error_page("Value was either too large or too small for an Int32.")
+    if not (0 <= pi <= 1000000):
+        results.append(("Price", "The field Price must be between 0 and 1000000."))
+    for fname, disp in (("AvailableStock", "Stock"), ("RestockThreshold", "Restock"), ("MaxStockThreshold", "Max stock")):
+        if not (0 <= model[fname] <= 10000000):
+            results.append((fname, f"The field {disp} must be between 0 and 10 million."))
+    started: dict[str, bool] = {}
+    for fname, msg in results:
+        key = prefix + fname
+        if key.lower() not in started:
+            started[key.lower()] = valid_field(key)
+        if started[key.lower()]:
+            add_error(key, msg)
+
+    if all(not s["errors"] for s in ms.values()):
+        # SaveChanges: EF entity validation first, then the UPDATE
+        name = model["Name"]
+        if len(name.encode("utf-16-le")) // 2 > 50 or model["PictureFileName"] is None:
+            return _error_page(
+                "Validation failed for one or more entities. See 'EntityValidationErrors' property for more details."
+            )
+        try:
+            with engine.begin() as conn:
+                res = conn.execute(
+                    text(
+                        "UPDATE [dbo].[Catalog] SET [Name] = :Name, [Description] = :Description, "
+                        "[Price] = :Price, [PictureFileName] = :PictureFileName, "
+                        "[CatalogTypeId] = :CatalogTypeId, [CatalogBrandId] = :CatalogBrandId, "
+                        "[AvailableStock] = :AvailableStock, [RestockThreshold] = :RestockThreshold, "
+                        "[MaxStockThreshold] = :MaxStockThreshold, [OnReorder] = :OnReorder "
+                        "WHERE [Id] = :Id"
+                    ),
+                    model,
+                )
+                if res.rowcount != 1:
+                    raise _Concurrency()
+        except _Concurrency:
+            return _error_page(_CONCURRENCY_MSG)
+        except Exception:
+            return _error_page("An error occurred while updating the entries. See the inner exception for details.")
+        return _redirect("/")
+
+    return _render_invalid(request, model, ms)
+
+
+class _Concurrency(Exception):
+    pass
+
+
+def _attr_enc(s) -> Markup:
+    """HttpUtility.HtmlAttributeEncode (.NET 4.5+), used by TagBuilder for attribute values:
+    only < " ' & are encoded (no '>', no numeric entities for non-ASCII)."""
+    s = "" if s is None else str(s)
+    out = []
+    for ch in s:
+        if ch == "<":
+            out.append("&lt;")
+        elif ch == '"':
+            out.append("&quot;")
+        elif ch == "'":
+            out.append("&#39;")
+        elif ch == "&":
+            out.append("&amp;")
+        else:
+            out.append(ch)
+    return Markup("".join(out))
+
+
+def _html_enc(s) -> Markup:
+    """HttpUtility.HtmlEncode -> WebUtility.HtmlEncode (strict Unicode conformance):
+    < > " ' & named/short entities, U+00A0..U+00FF and supplementary characters as
+    decimal entities, lone surrogates as U+FFFD."""
+    s = "" if s is None else str(s)
+    out = []
+    for ch in s:
+        cp = ord(ch)
+        if ch == "<":
+            out.append("&lt;")
+        elif ch == ">":
+            out.append("&gt;")
+        elif ch == '"':
+            out.append("&quot;")
+        elif ch == "'":
+            out.append("&#39;")
+        elif ch == "&":
+            out.append("&amp;")
+        elif 160 <= cp < 256 or cp >= 0x10000:
+            out.append(f"&#{cp};")
+        elif 0xD800 <= cp <= 0xDFFF:
+            out.append("�")
+        else:
+            out.append(ch)
+    return Markup("".join(out))
+
+
+def _render_invalid(request: Request, model: dict, ms: dict) -> Response:
+    # The view's helpers look up ModelState by the bare property name (no prefix),
+    # case-insensitively.
+    def entry(name: str):
+        for k, v in ms.items():
+            if k.lower() == name.lower():
+                return v
+        return None
+
+    fields = {}
+    for name, kind, _ in _PROPS:
+        e = entry(name)
+        if e is not None and e["first"] is not None:
+            value = e["first"]
+        elif kind == "dec":
+            d = model[name].quantize(Decimal("0.01"), rounding="ROUND_HALF_UP")
+            value = _dec_text(abs(d) if d.is_zero() else d)
+        elif model[name] is None:
+            value = ""
+        else:
+            value = str(model[name])
+        err = e["errors"][0] if (e and e["errors"]) else None
+        fields[name] = {
+            "name": name,
+            "value": _attr_enc(value),
+            "error": None if err is None else _html_enc(err),
+        }
+
+    def sel_value(name: str) -> str:
+        e = entry(name)
+        if e is not None and e["first"] is not None:
+            return e["first"]
+        return str(model[name])
+
+    with engine.connect() as conn:
+        bsel, tsel = sel_value("CatalogBrandId"), sel_value("CatalogTypeId")
+        # SelectListItem.Value compared to the selected value as strings, ignoring case
+        brands = [
+            {"id": _attr_enc(r[0]), "text": _html_enc(r[1]), "selected": str(r[0]).lower() == bsel.lower()}
+            for r in conn.execute(text("SELECT [Id], [Brand] FROM [dbo].[CatalogBrand]"))
+        ]
+        types = [
+            {"id": _attr_enc(r[0]), "text": _html_enc(r[1]), "selected": str(r[0]).lower() == tsel.lower()}
+            for r in conn.execute(text("SELECT [Id], [Type] FROM [dbo].[CatalogType]"))
+        ]
+
+    response = HTMLResponse(content="", media_type="text/html")
+    session_info = _session_info(request, response)
+    token = antiforgery.issue(request, response)
+    body = _templates.get_template("catalog/edit_invalid.html").render(
+        title="Edit",
+        form_action=_attr_enc(_form_action(request)),
+        token=token,
+        brands=brands,
+        types=types,
+        session_info=session_info,
+        f=fields,
+        summary=True,
+    )
+    out = HTMLResponse(content=body, status_code=200, media_type="text/html")
+    for k, v in response.headers.items():
+        if k.lower() == "set-cookie":
+            out.headers.append("set-cookie", v)
+    return out
+
+
+@router.post("/{_p:ci_catalog_edit}", include_in_schema=False)
+@router.post("/{_p:ci_catalog_edit}/", include_in_schema=False)
+async def catalog_edit_post(request: Request):
+    return await _handle(request, None)
+
+
+@router.post("/{_p:ci_catalog_edit}/{id}", include_in_schema=False)
+@router.post("/{_p:ci_catalog_edit}/{id}/", include_in_schema=False)
+async def catalog_edit_post_route_id(request: Request, id: str):
+    return await _handle(request, id)

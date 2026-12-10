@@ -1,0 +1,91 @@
+{% extends "_layout.html" %}
+{% block body %}
+
+
+<h2 class="esh-body-title">Details</h2>
+
+<div class="container">
+    <div class="row">
+        <img class="col-md-6 esh-picture" src="{{ item.picture_uri }}" />
+        <dl class="col-md-6 dl-horizontal">
+            <dt>
+                Name
+            </dt>
+
+            <dd>
+                {{ item.name }}
+            </dd>
+
+            <dt>
+                Description
+            </dt>
+
+            <dd>
+                {{ item.description }}
+            </dd>
+
+            <dt>
+                Brand
+            </dt>
+
+            <dd>
+                {{ item.brand }}
+            </dd>
+
+            <dt>
+                Type
+            </dt>
+
+            <dd>
+                {{ item.type }}
+            </dd>
+
+            <dt>
+                Price
+            </dt>
+
+            <dd>
+                {{ item.price }}
+            </dd>
+
+            <dt>
+                Picture name
+            </dt>
+
+            <dd>
+                {{ item.picture_file_name }}
+            </dd>
+
+            <dt>
+                Stock
+            </dt>
+
+            <dd>
+                {{ item.available_stock }}
+            </dd>
+
+            <dt>
+                Restock
+            </dt>
+
+            <dd>
+                {{ item.restock_threshold }}
+            </dd>
+
+            <dt>
+                Max stock
+            </dt>
+
+            <dd>
+                {{ item.max_stock_threshold }}
+            </dd>
+
+        </dl>
+    </div>
+    <p class="esh-link-list esh-link-item--margin">
+        <a class="esh-link-item" href="{{ edit_href }}">Edit</a> |
+        <a class="esh-link-item" href="/">Back to List</a>
+    </p>
+</div>
+
+{% endblock %}

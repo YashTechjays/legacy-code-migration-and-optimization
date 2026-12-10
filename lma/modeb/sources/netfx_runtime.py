@@ -16,6 +16,7 @@ engines are gated by the source adapter.
 from __future__ import annotations
 
 import re
+import time
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -26,6 +27,7 @@ from lma.modeb.stack import Stack
 from lma.winhost.base import WindowsHost
 from lma.winhost.forward import start_forwarder
 from lma.winhost.jobs import ServedApp, SqlAccess, served_legacy_app, sql_access
+from lma.winhost.scripts import SITE_PORT
 
 WEB_GUIDS = ("349c5851-65df-11da-9384-00065b846f21", "e3e379df-f4c6-4180-9b81-6769533abe47")
 
@@ -109,6 +111,27 @@ class NetfxRuntime:
         name = start_forwarder(self.port, app.local_port, name=stack._name("legacy"), more=more)
         stack.containers.append(name)
         return name
+
+    @property
+    def own_addresses(self) -> list[str]:
+        """ASP.NET builds full links from the IIS site's own port on the VM, not from the
+        port the request came in on through the tunnel."""
+        return [f"http://127.0.0.1:{SITE_PORT}"]
+
+    @property
+    def machine(self) -> str:
+        return self._app.machine if self._app is not None else ""
+
+    def gone(self) -> str:
+        """Why the host can no longer record ("" while it can): the VM deletes itself at
+        its time limit, and every later recording would only fail on a dead connection."""
+        if self._app is None:
+            return ""
+        expires = int(self._app.session.labels.get("lma-expires", "0") or 0)
+        if expires and time.time() >= expires:
+            return ("the Windows host reached its time limit (LMA_WINHOST_MAX_MINUTES) and "
+                    "deleted itself before this endpoint: not recorded")  # fmt: skip
+        return ""
 
     def errors(self, stack: Stack, app: str, work: Path) -> str:
         return ""  # IIS logs stay on the VM; the HTTP responses carry the errors

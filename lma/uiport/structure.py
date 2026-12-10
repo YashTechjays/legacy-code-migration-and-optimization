@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import difflib
 import re
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from html.parser import HTMLParser
 from typing import Any
@@ -112,14 +113,16 @@ def _norm_url(u: str) -> str:
     return p.path + (f"?{p.query}" if p.query else "")
 
 
-def lines(body: str, page_url: str) -> list[str]:
-    """The page as one line per element / text run, normalised."""
+def lines(body: str, page_url: str, text_norm: Callable[[str], str] | None = None) -> list[str]:
+    """The page as one line per element / text run, normalised. `text_norm` replaces the
+    default text normalisation (whitespace + every date and time masked)."""
+    norm = text_norm or _norm_text
     out: list[str] = []
 
     def walk(el: _El, path: str) -> None:
         for c in el.children:
             if isinstance(c, str):
-                t = _norm_text(c)
+                t = norm(c)
                 if t:
                     out.append(f"{path}  {t!r}")
                 continue

@@ -1,0 +1,66 @@
+{
+ "post-catalog-create": {
+  "case": {
+   "form": {
+    "Id": "1",
+    "Name": "text",
+    "Description": "text",
+    "Price": "-1",
+    "PictureFileName": "text",
+    "CatalogTypeId": "1",
+    "CatalogBrandId": "1",
+    "AvailableStock": "1",
+    "RestockThreshold": "1",
+    "MaxStockThreshold": "1",
+    "OnReorder": "true"
+   },
+   "why": "form: Price negative"
+  },
+  "answers": {
+   "recording of run 3 (10 Dec, VM lma-run-20261210-105633-5cb9)": {
+    "status": 200,
+    "validation_messages": [
+     "The field Price must be between 0 and 1000000."
+    ]
+   },
+   "recording of run 4 (10 Dec, VM lma-run-20261210-130524-d021)": {
+    "status": 200,
+    "validation_messages": [
+     "The field Price must be a positive number with maximum two decimals."
+    ]
+   }
+  }
+ },
+ "post-catalog-edit": {
+  "case": {
+   "form": {
+    "Id": "1",
+    "Name": "text",
+    "Description": "text",
+    "Price": "-1",
+    "PictureFileName": "text",
+    "CatalogTypeId": "1",
+    "CatalogBrandId": "1",
+    "AvailableStock": "1",
+    "RestockThreshold": "1",
+    "MaxStockThreshold": "1",
+    "OnReorder": "true"
+   },
+   "why": "form: Price negative"
+  },
+  "answers": {
+   "recording of run 3 (10 Dec, VM lma-run-20261210-105633-5cb9)": {
+    "status": 200,
+    "validation_messages": [
+     "The field Price must be between 0 and 1000000."
+    ]
+   },
+   "recording of run 4 (10 Dec, VM lma-run-20261210-130524-d021)": {
+    "status": 200,
+    "validation_messages": [
+     "The field Price must be a positive number with maximum two decimals."
+    ]
+   }
+  }
+ }
+}

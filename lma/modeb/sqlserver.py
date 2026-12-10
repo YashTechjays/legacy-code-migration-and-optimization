@@ -205,33 +205,64 @@ if DBK == "mssql":
         return out
 
     def reset():
+        # the whole reset starts again from its first statement, so a connection the
+        # tunnel dropped is opened again and the reset repeated (twice)
+        global db
+        for left in (2, 1, 0):
+            try:
+                return _reset()
+            except pymssql.OperationalError:
+                if not left: raise
+                try: db.close()
+                except Exception: pass
+                db = connect()
+
+    def batch(sql, args=()):
+        # several statements in one round trip (the server is a tunnel away). The batch
+        # stops at its first error and must reach its last line, or the reset failed.
+        done = False
+        with db.cursor() as c:
+            c.execute("SET NOCOUNT ON; SET XACT_ABORT ON;\n" + sql
+                      + "\nSELECT 'lma-batch-done';", tuple(args))
+            while True:
+                if c.description:
+                    done = done or any(r[0] == "lma-batch-done" for r in c.fetchall())
+                if not c.nextset():
+                    break
+        if not done:
+            raise RuntimeError("database reset: a batch did not run to its end")
+
+    def _reset():
         names = {t: full(meta(t)["schema"], meta(t)["table"]) for t in p["tables"]}
-        for f in names.values():
-            q(f"ALTER TABLE {f} NOCHECK CONSTRAINT ALL")
-        for f in names.values():
-            q(f"DELETE FROM {f}")
+        batch("\n".join([f"ALTER TABLE {f} NOCHECK CONSTRAINT ALL;" for f in names.values()]
+                        + [f"DELETE FROM {f};" for f in names.values()]))
         for t, f in names.items():
             m = meta(t)
+            sql, args = [], []
+            f = f.replace("%", "%%")  # these batches take parameters
             if m["rows"]:
-                cols = ", ".join(qn(c) for c in m["cols"])
+                cols = ", ".join(qn(c) for c in m["cols"]).replace("%", "%%")
                 ph = ", ".join("CONVERT(varbinary(max), %s, 1)" if ty in BINARY else "%s"
                                for ty in m["types"])
-                if m["identity"]: q(f"SET IDENTITY_INSERT {f} ON")
-                with db.cursor() as c:
-                    c.executemany(f"INSERT INTO {f} ({cols}) VALUES ({ph})",
-                                  [tuple(r) for r in m["rows"]])
-                if m["identity"]: q(f"SET IDENTITY_INSERT {f} OFF")
+                if m["identity"]: sql.append(f"SET IDENTITY_INSERT {f} ON;")
+                for r in m["rows"]:  # one INSERT per row, as before: no shared column type
+                    sql.append(f"INSERT INTO {f} ({cols}) VALUES ({ph});")
+                    args += list(r)
+                if m["identity"]: sql.append(f"SET IDENTITY_INSERT {f} OFF;")
             if m["ident"]:
                 seed, inc, last = m["ident"]
-                used = q("SELECT CAST(last_value AS bigint) FROM sys.identity_columns "
-                         "WHERE object_id = OBJECT_ID(%s)", (f,))
-                if used and used[0][0] is not None:  # an unused counter needs no reset
-                    to = last if last is not None else seed - inc
-                    q(f"DBCC CHECKIDENT ('{f}', RESEED, {int(to)}) WITH NO_INFOMSGS")
-        for f in names.values():
-            q(f"ALTER TABLE {f} WITH CHECK CHECK CONSTRAINT ALL")
-        for f, start in p["seed"]["sequences"].items():
-            q(f"ALTER SEQUENCE {f} RESTART WITH {int(start)}")
+                to = last if last is not None else seed - inc
+                # an unused counter needs no reset
+                sql.append("IF (SELECT last_value FROM sys.identity_columns WHERE object_id = "
+                           "OBJECT_ID(%s)) IS NOT NULL "
+                           f"DBCC CHECKIDENT ('{f}', RESEED, {int(to)}) WITH NO_INFOMSGS;")
+                args.append(names[t])
+            if sql:
+                batch("\n".join(sql), args)
+        batch("\n".join(
+            [f"ALTER TABLE {f} WITH CHECK CHECK CONSTRAINT ALL;" for f in names.values()]
+            + [f"ALTER SEQUENCE {f} RESTART WITH {int(start)};"
+               for f, start in p["seed"]["sequences"].items()]))
 
     if p.get("mode") == "baseline":
         print(json.dumps({"baseline": baseline()}))

@@ -99,6 +99,9 @@ class EndpointSpec:
     # typed parameters with their binding source (.NET: route / query / body / header)
     params: list[dict[str, Any]] = field(default_factory=list)
     body_model: dict[str, Any] | None = None  # JSON body schema from the request DTO
+    # MVC model bound from the posted form: the properties the action binds, with their
+    # validation attributes ({type, properties, bind: the [Bind(Include)] list or None})
+    form_model: dict[str, Any] | None = None
     rules: list[dict[str, str]] = field(default_factory=list)  # rule pack guidance that applies
     input_bounds: list[str] = field(default_factory=list)  # `qty <= 0`: inputs vs literals
     session_writes: list[str] = field(default_factory=list)  # $_SESSION keys the code sets

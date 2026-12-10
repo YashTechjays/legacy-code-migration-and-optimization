@@ -34,11 +34,12 @@ from lma.ingest.manifest import Manifest
 from lma.migrate.worker import FixResult, FixTask, FixWorker
 from lma.migrate.workspace import git
 from lma.modeb import antiforgery
+from lma.modeb.compare import mark_unstable
 from lma.modeb.harness import Harness, check_python
 from lma.modeb.sources import SourceAdapter, source_for
 from lma.modeb.sources.php import PhpSource
 from lma.modeb.spec import EndpointSpec
-from lma.modeb.stack import Stack
+from lma.modeb.stack import Stack, StackError
 from lma.modeb.tools import ModeBTools
 from lma.verification.evidence import write_evidence
 from lma.verification.ladder import DEFAULT_NOT_RUN, Ladder, status_for
@@ -82,7 +83,7 @@ for _m in pkgutil.iter_modules(routes.__path__):
     "app/session.py": (_SKEL / "session.py").read_text(),
     "app/mail.py": (_SKEL / "mail.py").read_text(),
     "requirements.txt": "fastapi==0.115.6\nuvicorn==0.34.0\nsqlalchemy==2.0.36\npymysql==1.1.1\n"
-    "pymssql==2.3.2\nbcrypt==5.1.0\n"
+    "pymssql==2.3.2\nbcrypt==5.1.0\njinja2==3.1.4\n"
     "python-multipart==0.0.20\n",
 }
 
@@ -255,6 +256,24 @@ def visible_spec(spec: EndpointSpec, recording: dict[str, Any]) -> dict[str, Any
             "runtime's own error page (an unhandled exception; the text after the marker "
             "is its title): answer with the same status and Content-Type and change "
             "nothing in the database; that body's text is not compared."
+        )
+        contract.append(
+            "HTML pages: port the legacy Razor views (.cshtml: the view, _ViewStart, the "
+            "layout and its partials; read them with the tools) to Jinja2 templates under "
+            "app/templates/ (.html files; Jinja2 3.1 is installed; keep autoescape on) and "
+            "reuse templates that are already there. A recorded page is compared by "
+            "structure: every element, attribute and text, in order. Attribute order, "
+            "whitespace between tags and HTML comments do not count; class names are a "
+            "set. Values and validation messages (data-val-* attributes too) must match. "
+            f"A form that had @Html.AntiForgeryToken() must carry a hidden input named "
+            f"{antiforgery.FIELD} whose value is app.antiforgery.issue(request, response); "
+            "the value itself is not compared. Where a recorded page carries its own full "
+            "address (http://127.0.0.1:<port>/...), build it from the request "
+            "(str(request.base_url)), never a fixed host or port. Environment.MachineName "
+            "is os.environ['MACHINE_NAME'] (set to the legacy machine's name). A date-time "
+            "printed from the clock (DateTime.Now, a session start) is compared as present, "
+            "not by value: print it in the same .NET format (M/d/yyyy h:mm:ss AM/PM for the "
+            "default en-US ToString())."
         )
     if spec.language != "php":  # the session wording above is PHP's; .NET has none yet
         contract = [c for c in contract if not c.startswith("Session:")]
@@ -441,7 +460,10 @@ async def migrate_endpoint(
             f"{rep['total']} responses identical (incl. {n_hidden} hidden)"
             + (f"; {len(rep['error_pages'])} answered by the legacy runtime's own error page: "
                "status and content type compared, not the page text"
-               if rep.get("error_pages") else ""),
+               if rep.get("error_pages") else "")
+            + (f"; {len(rep['unstable'])} case(s) not compared, the legacy app answered them "
+               f"differently in two recordings: {', '.join(rep['unstable'])} (for a person)"
+               if rep.get("unstable") else ""),
         )  # fmt: skip
         ladder.record(
             4,
@@ -637,10 +659,29 @@ async def run_modeb(
         for s, hashes, s_changed in todo:
             if prep.runtime is None:  # adapters gate every spec when nothing can record
                 raise ValueError(f"{repo}: no legacy runtime to record {s.name}")
+            gone = getattr(prep.runtime, "gone", None)
+            if callable(gone) and gone():
+                outcomes.append(EndpointOutcome(s.name, "gated", gone()))
+                log("unit_gated", {"unit": s.name, "reasons": [gone()]})
+                continue
             log("unit_start", {"unit": s.name, "cases": len(s.cases)})
-            rec = harness.record_runtime(s, prep.runtime)
+            try:
+                rec = harness.record_runtime(s, prep.runtime)
+            except StackError as e:  # one endpoint's recording failed: the run goes on
+                why = f"the legacy recording failed: {str(e)[-300:]}"
+                outcomes.append(EndpointOutcome(s.name, "gated", why))
+                log("unit_gated", {"unit": s.name, "reasons": [why]})
+                continue
             (base / "recordings").mkdir(parents=True, exist_ok=True)
-            (base / "recordings" / f"{s.slug}.json").write_text(json.dumps(rec, indent=1))
+            rec_file = base / "recordings" / f"{s.slug}.json"
+            try:
+                earlier = json.loads(rec_file.read_text()) if rec_file.exists() else None
+            except json.JSONDecodeError:
+                earlier = None
+            flips = mark_unstable(rec["results"], rec["cases"], earlier, harness.strict)
+            if flips:
+                log("unstable_on_legacy", {"unit": s.name, "cases": flips})
+            rec_file.write_text(json.dumps(rec, indent=1))
             if cfg.trace:
                 runtime_calls.append(analyse(view, s, rec, stack.run_id))
             log(

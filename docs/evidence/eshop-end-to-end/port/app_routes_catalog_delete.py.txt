@@ -1,0 +1,163 @@
+"""POST /Catalog/Delete?id=N (and /Catalog/Delete/N) - port of
+eShopLegacyMVC.Controllers.CatalogController.DeleteConfirmed(int id) (ASP.NET MVC 5).
+
+[ValidateAntiForgeryToken] runs first (an authorization filter), then `id` is bound
+(non-nullable int: a missing / unconvertible value throws -> 500 error page), then
+FindCatalogItem(id) + RemoveCatalogItem(item): a missing row passes null to
+DbSet.Remove -> ArgumentNullException -> 500. On success: 302 to RedirectToAction("Index")
+which is "/" (Catalog/Index are the route defaults).
+"""
+
+import html
+import re
+
+from fastapi import APIRouter, Request
+from fastapi.responses import Response
+from sqlalchemy import text
+from starlette.convertors import Convertor, register_url_convertor
+
+from app import antiforgery
+from app.db import engine
+
+router = APIRouter()
+
+
+class _CatalogDeletePath(Convertor):
+    """ASP.NET routing ignores case: match Catalog/Delete in any letter case."""
+
+    regex = "(?i:catalog/delete)"
+
+    def convert(self, value: str) -> str:
+        return value
+
+    def to_string(self, value: str) -> str:
+        return value
+
+
+register_url_convertor("ci_catalog_delete", _CatalogDeletePath())
+
+_INT_RE = re.compile(r"[+-]?[0-9]+")
+_HEX_RE = re.compile(r"[0-9A-Fa-f]+")
+_WS = " \t\n\v\f\r\x85\xa0"
+
+
+def _parse_int32(raw: str | None) -> int | None:
+    """Int32Converter.ConvertFrom as MVC 5's DefaultModelBinder uses it (whitespace
+    trimmed, hex via 0x / &h / #). None when binding fails (parameter stays null)."""
+    if raw is None or raw.strip(_WS) == "":
+        return None
+    s = raw.strip(_WS)
+    low = s.lower()
+    hex_part = None
+    if low.startswith("0x") or low.startswith("&h"):
+        hex_part = s[2:]
+    elif s.startswith("#"):
+        hex_part = s[1:]
+    if hex_part is not None:
+        if not _HEX_RE.fullmatch(hex_part):
+            return None
+        v = int(hex_part, 16)
+        if v > 0xFFFFFFFF:
+            return None
+        return v - 0x100000000 if v >= 0x80000000 else v
+    if not _INT_RE.fullmatch(s):
+        return None
+    v = int(s)
+    if v < -(2**31) or v > 2**31 - 1:
+        return None
+    return v
+
+
+def _error_page(title: str) -> Response:
+    """The runtime's yellow error page for an unhandled exception."""
+    body = (
+        "<!DOCTYPE html><html><head><title>"
+        + html.escape(title)
+        + "</title></head><body><h1>Server Error in '/' Application.</h1><h2><i>"
+        + html.escape(title)
+        + "</i></h2></body></html>"
+    )
+    return Response(body, status_code=500, media_type="text/html")
+
+
+def _redirect(location: str) -> Response:
+    body = (
+        "<html><head><title>Object moved</title></head><body>\r\n"
+        f'<h2>Object moved to <a href="{html.escape(location)}">here</a>.</h2>\r\n'
+        "</body></html>\r\n"
+    )
+    return Response(body, status_code=302, media_type="text/html", headers={"Location": location})
+
+
+def _first(items, name: str) -> str | None:
+    for k, v in items:
+        if k.lower() == name:
+            return v
+    return None
+
+
+async def _handle(request: Request, route_id: str | None) -> Response:
+    form_items = []
+    ctype = request.headers.get("content-type", "").lower()
+    if ctype.startswith("application/x-www-form-urlencoded") or ctype.startswith("multipart/form-data"):
+        try:
+            form = await request.form()
+            form_items = list(form.multi_items())
+        except Exception:
+            form_items = []
+
+    token = None
+    for k, v in form_items:
+        if k == antiforgery.FIELD:
+            token = v if isinstance(v, str) else None
+            break
+    if not request.cookies.get(antiforgery.COOKIE):
+        return _error_page(
+            'The required anti-forgery cookie "__RequestVerificationToken" is not present.'
+        )
+    if not token:
+        return _error_page(
+            'The required anti-forgery form field "__RequestVerificationToken" is not present.'
+        )
+    if not antiforgery.valid(request, token):
+        return _error_page("The anti-forgery token could not be decrypted.")
+
+    # MVC 5 value providers: form, then route data, then query string.
+    raw = _first(form_items, "id")
+    if raw is None:
+        raw = route_id
+    if raw is None:
+        raw = _first(request.query_params.multi_items(), "id")
+    item_id = _parse_int32(raw if isinstance(raw, str) else None)
+    if item_id is None:
+        return _error_page(
+            "The parameters dictionary contains a null entry for parameter 'id' of "
+            "non-nullable type 'System.Int32' for method "
+            "'System.Web.Mvc.ActionResult DeleteConfirmed(Int32)' in "
+            "'eShopLegacyMVC.Controllers.CatalogController'."
+        )
+
+    with engine.begin() as conn:
+        found = conn.execute(
+            text("SELECT TOP 1 [Id] FROM [dbo].[Catalog] WHERE [Id] = :id"),
+            {"id": item_id},
+        ).first()
+        if found is None:
+            # db.CatalogItems.Remove(null) -> ArgumentNullException
+            return _error_page("Value cannot be null.\r\nParameter name: entity")
+        conn.execute(
+            text("DELETE FROM [dbo].[Catalog] WHERE [Id] = :id"),
+            {"id": found[0]},
+        )
+    return _redirect("/")
+
+
+@router.post("/{_p:ci_catalog_delete}", include_in_schema=False)
+@router.post("/{_p:ci_catalog_delete}/", include_in_schema=False)
+async def catalog_delete(request: Request):
+    return await _handle(request, None)
+
+
+@router.post("/{_p:ci_catalog_delete}/{id}", include_in_schema=False)
+async def catalog_delete_route_id(request: Request, id: str):
+    return await _handle(request, id)

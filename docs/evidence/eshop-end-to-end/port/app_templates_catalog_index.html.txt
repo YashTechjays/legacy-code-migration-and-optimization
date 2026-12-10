@@ -1,0 +1,109 @@
+{% extends "_layout.html" %}
+{% block body %}
+
+
+<div class="esh-table">
+    <p class="esh-link-wrapper">
+        <a class="btn esh-button esh-button-primary" href="/{{ controller }}/Create">Create New</a>
+    </p>
+
+
+<table class="table">
+    <thead>
+        <tr class="esh-table-header">
+            <th>
+            </th>
+            <th>
+                Name
+            </th>
+            <th>
+                Description
+            </th>
+            <th>
+                Brand
+            </th>
+            <th>
+                Type
+            </th>
+            <th>
+                Price
+            </th>
+            <th>
+                Picture name
+            </th>
+            <th>
+                Stock
+            </th>
+            <th>
+                Restock
+            </th>
+            <th>
+                Max stock
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+{% for item in items %}            <tr>
+                <td>
+                    <img class="esh-thumbnail" src="{{ item.picture_uri }}" />
+                </td>
+                <td>
+                    {{ item.name }}
+                </td>
+                <td>
+                    {{ item.description }}
+                </td>
+                <td>
+                    {{ item.brand }}
+                </td>
+                <td>
+                    {{ item.type }}
+                </td>
+                <td class="esh-table-price">
+                    {{ item.price }}
+                </td>
+                <td>
+                    {{ item.picture_file_name }}
+                </td>
+                <td>
+                    {{ item.available_stock }}
+                </td>
+                <td>
+                    {{ item.restock_threshold }}
+                </td>
+                <td>
+                    {{ item.max_stock_threshold }}
+                </td>
+                <td>
+                    <a class="esh-table-link" href="/{{ controller }}/Edit/{{ item.id }}">Edit</a> |
+                    <a class="esh-table-link" href="/{{ controller }}/Details/{{ item.id }}">Details</a> |
+                    <a class="esh-table-link" href="/{{ controller }}/Delete/{{ item.id }}">Delete</a>
+                </td>
+            </tr>
+{% endfor %}    </tbody>
+
+</table>
+
+    <div class="esh-pager">
+        <div class="container">
+            <article class="esh-pager-wrapper row">
+                <nav>
+
+{% if has_prev %}                        <a class="esh-pager-item esh-pager-item--navigable" href="{{ prev_href }}">Previous</a>
+{% else %}                        <a class="esh-pager-item esh-pager-item--navigable esh-pager-item--hidden" href="{{ prev_href }}">Previous</a>
+{% endif %}
+                    <span class="esh-pager-item">
+                        Showing {{ items_per_page }} of {{ total_items }} products - Page {{ page_display }} - {{ total_pages }}
+                    </span>
+
+{% if has_next %}                        <a class="esh-pager-item esh-pager-item--navigable" href="{{ next_href }}">Next</a>
+{% else %}                        <a class="esh-pager-item esh-pager-item--navigable esh-pager-item--hidden" href="{{ next_href }}">Next</a>
+{% endif %}
+            </nav>
+        </article>
+    </div>
+</div>
+
+</div>
+{% endblock %}

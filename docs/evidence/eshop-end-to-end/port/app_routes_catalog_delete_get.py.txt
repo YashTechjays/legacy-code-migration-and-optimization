@@ -1,0 +1,177 @@
+"""GET /Catalog/Delete?id=N (and /Catalog/Delete/N) - port of
+eShopLegacyMVC.Controllers.CatalogController.Delete(int? id) (ASP.NET MVC 5).
+
+The action has no verb attribute; POST goes to the [HttpPost] DeleteConfirmed overload
+(app/routes/catalog_delete.py), every other verb reaches this action.
+
+- id missing / not an Int32 -> binds to null -> 400 (HttpStatusCodeResult BadRequest).
+- FindCatalogItem(id): Catalog INCLUDE CatalogBrand, CatalogType, FirstOrDefault -> None -> 404.
+- Otherwise renders Views/Catalog/Delete.cshtml (confirmation page). No database writes.
+"""
+
+import html
+import os
+from decimal import ROUND_HALF_UP, Decimal
+from pathlib import Path
+
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse, Response
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from sqlalchemy import text
+from starlette.convertors import Convertor, register_url_convertor
+
+from app import antiforgery
+from app.db import engine
+from app.routes.catalog_create import _form_action, _session_info
+from app.routes.catalog_delete import _first, _parse_int32
+
+router = APIRouter()
+
+_templates = Environment(
+    loader=FileSystemLoader(str(Path(__file__).resolve().parent.parent / "templates")),
+    autoescape=select_autoescape(["html"]),
+)
+
+
+class _CatalogDeleteGetPath(Convertor):
+    """ASP.NET routing ignores case: match Catalog/Delete in any letter case."""
+
+    regex = "(?i:catalog/delete)"
+
+    def convert(self, value: str) -> str:
+        return value
+
+    def to_string(self, value: str) -> str:
+        return value
+
+
+register_url_convertor("ci_catalog_delete_get", _CatalogDeleteGetPath())
+
+_VERBS = ["GET", "HEAD", "PUT", "DELETE", "PATCH", "OPTIONS"]
+
+
+def _error_page(status: int, title: str) -> Response:
+    body = (
+        "<!DOCTYPE html><html><head><title>"
+        + html.escape(title)
+        + "</title></head><body><h1>"
+        + html.escape(title)
+        + "</h1></body></html>"
+    )
+    return Response(body, status_code=status, media_type="text/html")
+
+
+def _currency(value) -> str:
+    """decimal.ToString("C") under en-US (.NET Framework): $1,234.50 / ($1,234.50)."""
+    d = Decimal(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    neg = d < 0
+    s = f"{abs(d):,.2f}"
+    return f"(${s})" if neg else f"${s}"
+
+
+def _picture_uri(request: Request, item_id: int) -> str:
+    """Url.RouteUrl("GetPicRouteTemplate", new { catalogItemId }, Request.Url.Scheme).
+
+    MVC 5 builds the absolute URL from System.Web's Request.Url: the host is the
+    Host header's host part (SERVER_NAME), but the port is the port the server
+    itself listens on (SERVER_PORT), not the port the client used. Behind a port
+    mapping / proxy that differs from the public port (the legacy recording shows
+    the container port). SERVER_PORT can be set to mirror the IIS binding;
+    otherwise the local socket port of this server is used.
+    """
+    scheme = request.url.scheme
+    host = request.url.hostname or ""
+    if ":" in host and not host.startswith("["):
+        host = f"[{host}]"
+    port = os.environ.get("SERVER_PORT", "").strip()
+    if not port:
+        server = request.scope.get("server")
+        if server and len(server) > 1 and server[1]:
+            port = str(server[1])
+        elif request.url.port:
+            port = str(request.url.port)
+    default = {"http": "80", "https": "443"}.get(scheme)
+    authority = host if (not port or port == default) else f"{host}:{port}"
+    return f"{scheme}://{authority}/items/{item_id}/pic"
+
+
+def _text(v) -> str:
+    return "" if v is None else str(v)
+
+
+async def _handle(request: Request, route_id: str | None) -> Response:
+    form_items = []
+    ctype = request.headers.get("content-type", "").lower()
+    if ctype.startswith("application/x-www-form-urlencoded") or ctype.startswith("multipart/form-data"):
+        try:
+            form = await request.form()
+            form_items = list(form.multi_items())
+        except Exception:
+            form_items = []
+
+    # MVC 5 value providers: form, then route data, then query string.
+    raw = _first(form_items, "id")
+    if raw is None:
+        raw = route_id
+    if raw is None:
+        raw = _first(request.query_params.multi_items(), "id")
+    item_id = _parse_int32(raw if isinstance(raw, str) else None)
+    if item_id is None:
+        return _error_page(400, "Bad Request")
+
+    with engine.connect() as conn:
+        row = conn.execute(
+            text(
+                "SELECT TOP 1 c.[Id], c.[Name], c.[Description], c.[Price], c.[PictureFileName], "
+                "c.[AvailableStock], c.[RestockThreshold], c.[MaxStockThreshold], "
+                "b.[Brand], t.[Type] "
+                "FROM [dbo].[Catalog] c "
+                "INNER JOIN [dbo].[CatalogBrand] b ON b.[Id] = c.[CatalogBrandId] "
+                "INNER JOIN [dbo].[CatalogType] t ON t.[Id] = c.[CatalogTypeId] "
+                "WHERE c.[Id] = :id"
+            ),
+            {"id": item_id},
+        ).first()
+    if row is None:
+        return _error_page(404, "Not Found")
+
+    item = {
+        # Url.RouteUrl("GetPicRouteTemplate", {catalogItemId}, Request.Url.Scheme)
+        "picture_uri": _picture_uri(request, row[0]),
+        "name": _text(row[1]),
+        "description": _text(row[2]),
+        "price": _currency(row[3]),
+        "picture_file_name": _text(row[4]),
+        "available_stock": row[5],
+        "restock_threshold": row[6],
+        "max_stock_threshold": row[7],
+        "brand": _text(row[8]),
+        "type": _text(row[9]),
+    }
+
+    response = HTMLResponse(content="", media_type="text/html")
+    session_info = _session_info(request, response)
+    token = antiforgery.issue(request, response)
+    body = _templates.get_template("catalog/delete.html").render(
+        title="Delete",
+        form_action=_form_action(request),
+        token=token,
+        item=item,
+        session_info=session_info,
+    )
+    out = HTMLResponse(content=body, status_code=200, media_type="text/html")
+    for k, v in response.headers.items():
+        if k.lower() == "set-cookie":
+            out.headers.append("set-cookie", v)
+    return out
+
+
+@router.api_route("/{_p:ci_catalog_delete_get}", methods=_VERBS, include_in_schema=False)
+@router.api_route("/{_p:ci_catalog_delete_get}/", methods=_VERBS, include_in_schema=False)
+async def catalog_delete_get(request: Request):
+    return await _handle(request, None)
+
+
+@router.api_route("/{_p:ci_catalog_delete_get}/{id}", methods=_VERBS, include_in_schema=False)
+async def catalog_delete_get_route_id(request: Request, id: str):
+    return await _handle(request, id)

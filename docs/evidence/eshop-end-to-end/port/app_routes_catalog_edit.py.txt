@@ -1,0 +1,147 @@
+"""GET /Catalog/Edit?id=N (and /Catalog/Edit/N) - port of
+eShopLegacyMVC.Controllers.CatalogController.Edit(int? id) (ASP.NET MVC 5, the GET action).
+
+The action has no verb attribute; POST goes to the [HttpPost] Edit(CatalogItem) overload
+(not ported here), every other verb reaches this action.
+
+- id missing / not an Int32 -> binds to null -> 400 (HttpStatusCodeResult BadRequest).
+- FindCatalogItem(id): Catalog INCLUDE CatalogBrand, CatalogType, FirstOrDefault -> None -> 404.
+- Otherwise renders Views/Catalog/Edit.cshtml with SelectLists of every brand / type
+  (plain DbSet enumeration, no ORDER BY) and the item's brand / type selected.
+  No database writes.
+"""
+
+from decimal import ROUND_HALF_UP, Decimal
+from pathlib import Path
+
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse, Response
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from sqlalchemy import text
+from starlette.convertors import Convertor, register_url_convertor
+
+from app import antiforgery
+from app.db import engine
+from app.routes.catalog_create import _form_action, _session_info
+from app.routes.catalog_delete import _first, _parse_int32
+from app.routes.catalog_delete_get import _error_page, _picture_uri, _text
+
+router = APIRouter()
+
+_templates = Environment(
+    loader=FileSystemLoader(str(Path(__file__).resolve().parent.parent / "templates")),
+    autoescape=select_autoescape(["html"]),
+)
+
+
+class _CatalogEditPath(Convertor):
+    """ASP.NET routing ignores case: match Catalog/Edit in any letter case."""
+
+    regex = "(?i:catalog/edit)"
+
+    def convert(self, value: str) -> str:
+        return value
+
+    def to_string(self, value: str) -> str:
+        return value
+
+
+register_url_convertor("ci_catalog_edit", _CatalogEditPath())
+
+_VERBS = ["GET", "HEAD", "PUT", "DELETE", "PATCH", "OPTIONS"]
+
+
+def _decimal_editor(value) -> str:
+    """MVC 5 Decimal editor template: String.Format("{0:0.00}", value) (half away from zero,
+    no group separators)."""
+    d = Decimal(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if d == 0:
+        d = abs(d)
+    return f"{d:.2f}"
+
+
+async def _handle(request: Request, route_id: str | None) -> Response:
+    form_items = []
+    ctype = request.headers.get("content-type", "").lower()
+    if ctype.startswith("application/x-www-form-urlencoded") or ctype.startswith("multipart/form-data"):
+        try:
+            form = await request.form()
+            form_items = list(form.multi_items())
+        except Exception:
+            form_items = []
+
+    # MVC 5 value providers: form, then route data, then query string.
+    raw = _first(form_items, "id")
+    if raw is None:
+        raw = route_id
+    if raw is None:
+        raw = _first(request.query_params.multi_items(), "id")
+    item_id = _parse_int32(raw if isinstance(raw, str) else None)
+    if item_id is None:
+        return _error_page(400, "Bad Request")
+
+    with engine.connect() as conn:
+        row = conn.execute(
+            text(
+                "SELECT TOP 1 c.[Id], c.[Name], c.[Description], c.[Price], c.[PictureFileName], "
+                "c.[AvailableStock], c.[RestockThreshold], c.[MaxStockThreshold], "
+                "c.[CatalogBrandId], c.[CatalogTypeId] "
+                "FROM [dbo].[Catalog] c "
+                "INNER JOIN [dbo].[CatalogBrand] b ON b.[Id] = c.[CatalogBrandId] "
+                "INNER JOIN [dbo].[CatalogType] t ON t.[Id] = c.[CatalogTypeId] "
+                "WHERE c.[Id] = :id"
+            ),
+            {"id": item_id},
+        ).first()
+        if row is None:
+            return _error_page(404, "Not Found")
+        brand_id, type_id = row[8], row[9]
+        brands = [
+            {"id": r[0], "text": _text(r[1]), "selected": str(r[0]) == str(brand_id)}
+            for r in conn.execute(text("SELECT [Id], [Brand] FROM [dbo].[CatalogBrand]"))
+        ]
+        types = [
+            {"id": r[0], "text": _text(r[1]), "selected": str(r[0]) == str(type_id)}
+            for r in conn.execute(text("SELECT [Id], [Type] FROM [dbo].[CatalogType]"))
+        ]
+
+    item = {
+        "id": row[0],
+        "picture_uri": _picture_uri(request, row[0]),
+        "name": _text(row[1]),
+        "description": _text(row[2]),
+        "price": _decimal_editor(row[3]),
+        "picture_file_name": _text(row[4]),
+        "available_stock": row[5],
+        "restock_threshold": row[6],
+        "max_stock_threshold": row[7],
+    }
+
+    response = HTMLResponse(content="", media_type="text/html")
+    session_info = _session_info(request, response)
+    token = antiforgery.issue(request, response)
+    body = _templates.get_template("catalog/edit.html").render(
+        title="Edit",
+        form_action=_form_action(request),
+        token=token,
+        item=item,
+        brands=brands,
+        types=types,
+        session_info=session_info,
+    )
+    out = HTMLResponse(content=body, status_code=200, media_type="text/html")
+    for k, v in response.headers.items():
+        if k.lower() == "set-cookie":
+            out.headers.append("set-cookie", v)
+    return out
+
+
+@router.api_route("/{_p:ci_catalog_edit}", methods=_VERBS, include_in_schema=False)
+@router.api_route("/{_p:ci_catalog_edit}/", methods=_VERBS, include_in_schema=False)
+async def catalog_edit(request: Request):
+    return await _handle(request, None)
+
+
+@router.api_route("/{_p:ci_catalog_edit}/{id}", methods=_VERBS, include_in_schema=False)
+async def catalog_edit_route_id(request: Request, id: str):
+    return await _handle(request, id)

@@ -152,6 +152,9 @@ def method_params(source: str, method: str, line_start: int) -> list[Param] | No
             if a in BIND_ATTRS:
                 p.source = BIND_ATTRS[a]
                 p.bind_name = named.get("Name", "")
+            elif a == "Bind":  # [Bind(Include = "Id,Name")]: the properties MVC may bind
+                listed = named.get("Include") or (pos[0] if pos else "")
+                p.attrs["Bind"] = [x.strip() for x in listed.split(",") if x.strip()]
             else:
                 p.attrs[a] = pos
         out.append(p)
@@ -213,6 +216,21 @@ def body_model(g: IRGraph, repo: str, root: Path, type_name: str, depth: int = 0
         if p["kind"] == "object":
             p["model"] = body_model(g, repo, root, base, depth + 1)
         model["properties"].append(p)
+    return model
+
+
+def form_model(g: IRGraph, repo: str, root: Path, p: Param) -> dict[str, Any]:
+    """The model an MVC 5 action binds from the posted form: simple-typed properties only
+    (a nested object is posted as `Parent.Child` fields: not generated), limited to the
+    parameter's [Bind(Include = ...)] list when there is one."""
+    model = body_model(g, repo, root, p.base)
+    bind = p.attrs.get("Bind")
+    keep = {b.lower() for b in bind} if bind else None
+    model["bind"] = bind or None
+    model["properties"] = [
+        x for x in model["properties"]
+        if x["kind"] != "object" and not x["list"] and (keep is None or x["name"].lower() in keep)
+    ]  # fmt: skip
     return model
 
 
@@ -284,6 +302,12 @@ UNSUPPORTED = (
     (re.compile(r"\[Authorize\b|\bUser\.Identity\b"), "needs an authenticated caller: auth "
      "priming for .NET is not built yet"),
     (re.compile(r"\bIFormFile\b"), "takes file uploads: multipart cases are not built yet"),
+    (re.compile(r"\bBinaryFormatter\b|\bSerializeBinary\("),
+     "answers with a BinaryFormatter payload (.NET's own binary format, no Python "
+     "equivalent): needs a person"),
+    (re.compile(r"\bServer\.MapPath\(|\bHostingEnvironment\.MapPath\("),
+     "reads files from the web root (Server.MapPath): static files for the migrated app "
+     "are not built yet"),
 )  # fmt: skip
 
 
@@ -338,6 +362,14 @@ def build_dotnet_spec(
         spec.inputs.setdefault(key, []).append(p.bind_name or p.name)
         if p.source == "body":
             spec.body_model = body_model(g, repo, root, p.base)
+            files.append(next((str(n.path) for n in g.nodes.values() if n.kind.value == "Class"
+                               and n.name.split(".")[-1] == p.base and n.path), ""))  # fmt: skip
+        elif mvc and p.source == "form" and spec.form_model is None:
+            spec.form_model = form_model(g, repo, root, p)
+            if spec.form_model.get("unknown") or not spec.form_model["properties"]:
+                spec.unsupported.append(
+                    f"form model {p.base} of {p.name}: its properties could not be read"
+                )
             files.append(next((str(n.path) for n in g.nodes.values() if n.kind.value == "Class"
                                and n.name.split(".")[-1] == p.base and n.path), ""))  # fmt: skip
         elif p.source in ("form", "header"):
@@ -479,6 +511,76 @@ def _body_cases(model: dict[str, Any], pack: RulePack, seeded: set[str], today: 
     return out
 
 
+def _form_value(p: dict[str, Any], seeded: set[str], today: date) -> str:
+    kind, val = p["kind"], p["validation"]
+    if kind == "int":
+        lo = int(float(val["Range"][0])) if "Range" in val else 1
+        return str(max(lo, 1))
+    if kind == "decimal":
+        return "10.50"
+    if kind == "bool":
+        return "true"
+    if kind == "datetime":
+        return today.isoformat()
+    return seed_value(p["name"], seeded)
+
+
+def _form_cases(model: dict[str, Any], seeded: set[str], today: date
+                ) -> list[tuple[dict[str, str], str]]:  # fmt: skip
+    """(form fields, why): a typical valid form, then one field changed at a time: left
+    out, empty, wrong type, the limits of its validation attributes. Field names are the
+    property names (MVC model binding ignores their case)."""
+    props = model.get("properties", [])
+    base = {p["name"]: _form_value(p, seeded, today) for p in props}
+    out: list[tuple[dict[str, str], str]] = [(dict(base), "typical form")]
+
+    def one(name: str, value: str | None, why: str) -> None:
+        form = {k: v for k, v in base.items() if k != name or value is not None}
+        if value is not None:
+            form[name] = value
+        out.append((form, f"form: {name} {why}"))
+
+    markup_done = False
+    for p in props:
+        name, kind, val = p["name"], p["kind"], p["validation"]
+        one(name, None, "missing")
+        one(name, "", "empty")
+        if kind in ("int", "decimal"):
+            one(name, "abc", "not a number")
+            one(name, "-1", "negative")
+            if "Range" in val:
+                lo, hi = (int(float(x)) for x in val["Range"][:2])
+                one(name, str(lo), "at Range min")
+                one(name, str(hi), "at Range max")
+                one(name, str(hi + 1), "above Range")
+        if kind == "int":
+            big = "no such row" if name.lower().endswith("id") else "large"
+            one(name, "999", big)
+            one(name, "1.5", "not a whole number")
+        elif kind == "decimal":
+            one(name, "1.234", "three decimals")
+            one(name, "1,5", "decimal comma")
+            one(name, "0", "zero")
+        elif kind == "bool":
+            one(name, "false", "false")
+            one(name, "on", "not a boolean")
+        elif kind == "datetime":
+            one(name, "not-a-date", "not a date")
+        elif kind == "string":
+            for lim in ("MaxLength", "StringLength"):
+                if lim in val:
+                    one(name, "x" * (int(val[lim][0]) + 1), "too long")
+            one(name, "x" * 300, "300 characters")
+            if not markup_done:  # ASP.NET request validation rejects markup in a form field
+                one(name, "<b>x</b>", "markup")
+                markup_done = True
+    if props:
+        out.append(({k.lower(): v for k, v in base.items()}, "form: lower-case field names"))
+        out.append((base | {"Unexpected": "1"}, "form: a field the model does not have"))
+    out.append(({}, "form: empty"))
+    return out
+
+
 def make_dotnet_cases(spec: EndpointSpec, pack: RulePack, seeded: set[str],
                       today: date | None = None) -> list[Case]:  # fmt: skip
     """Typical request, then one input changed at a time (rule pack values per type, the
@@ -496,18 +598,25 @@ def make_dotnet_cases(spec: EndpointSpec, pack: RulePack, seeded: set[str],
         typical_query[later] = (today + timedelta(days=1)).isoformat()
     body = _body_cases(spec.body_model, pack, seeded, today) if spec.body_model else []
     typical_body_text = body[0][0] if body else None
+    forms = _form_cases(spec.form_model, seeded, today) if spec.form_model else []
+    typical_form = forms[0][0] if forms else {}
     path = _fill(spec.route, typical_route)
-    cases: list[Case] = [Case("typical", spec.method, path, dict(typical_query),
-                              why="typical request", json_body=typical_body_text)]  # fmt: skip
+    # an action without a verb attribute answers every verb: its cases are GET requests
+    verb = "GET" if spec.method == "ANY" else spec.method
+    cases: list[Case] = [Case("typical", verb, path, dict(typical_query),
+                              dict(typical_form), why="typical request",
+                              json_body=typical_body_text)]  # fmt: skip
     n = 0
 
     def add(why: str, route_vals: dict[str, str] | None = None,
-            query: dict[str, str] | None = None, body_text: str | None = None) -> None:  # fmt: skip
+            query: dict[str, str] | None = None, body_text: str | None = None,
+            form: dict[str, str] | None = None) -> None:  # fmt: skip
         nonlocal n
         n += 1
         cases.append(Case(
-            f"c{n:02d}", spec.method, _fill(spec.route, route_vals or typical_route),
-            query if query is not None else dict(typical_query), why=why,
+            f"c{n:02d}", verb, _fill(spec.route, route_vals or typical_route),
+            query if query is not None else dict(typical_query),
+            dict(form if form is not None else typical_form), why=why,
             json_body=body_text if body_text is not None else typical_body_text,
         ))  # fmt: skip
 
@@ -534,9 +643,12 @@ def make_dotnet_cases(spec: EndpointSpec, pack: RulePack, seeded: set[str],
                 add(f"route {p['name']}={v}: {why}", route_vals=typical_route | {p["name"]: v})
     for text, why in body[1:]:
         add(f"body: {why}", body_text=text)
+    for fields, why in forms[1:]:
+        add(why, form=fields)
     if any(c.isupper() for c in spec.route):
-        lower = Case("lower-path", spec.method, path.lower(), dict(typical_query),
-                     why="route in lower case", json_body=typical_body_text)  # fmt: skip
+        lower = Case("lower-path", verb, path.lower(), dict(typical_query),
+                     dict(typical_form), why="route in lower case",
+                     json_body=typical_body_text)  # fmt: skip
         cases.append(lower)
     if spec.antiforgery:
         cases = antiforgery.add_cases(spec, cases)

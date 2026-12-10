@@ -88,6 +88,12 @@ def prepare_tls(spec: EndpointSpec, work: Path) -> bool:
     return bool(hosts)
 
 
+# time allowed for one driver run: a base plus a share per case (a case on the Windows host
+# resets the database over the tunnel and may fetch a token first: several seconds)
+DRIVE_S = 600
+CASE_S = 20
+
+
 class LegacyRuntime(Protocol):
     """How a source adapter runs the legacy app for one recording (PHP, .NET, ...)."""
 
@@ -242,14 +248,18 @@ class Harness:
             seed = self.seed_for(spec)
             trace = bool(getattr(runtime, "trace", False))
             out = self.stack.drive(
-                app, work, self._payload(spec, runtime.port, True, seed, trace), env=self._env()
-            )
+                app, work, self._payload(spec, runtime.port, True, seed, trace),
+                timeout=DRIVE_S + CASE_S * len(spec.cases), env=self._env(),
+            )  # fmt: skip
         finally:
             errors = runtime.errors(self.stack, app, work)
             self.stack.stop_app(app)
         hidden = {c.id for c in spec.cases if c.hidden}
+        also = list(getattr(runtime, "own_addresses", None) or [])
         for r in out["results"]:
             r["hidden"] = r["id"] in hidden
+            for x in [r, *(r.get("steps") or [])] if also else []:
+                x["base_also"] = also  # other addresses the app knows itself by
         squash_error_pages(out["results"])
         want = {c.id for c in spec.cases if getattr(c, "antiforgery", None) == "valid"}
         no_token = sorted(r["id"] for r in out["results"]
@@ -269,6 +279,9 @@ class Harness:
                 for st in self._payload(spec, 8000, True, [])["stubs"]
             ],
             "image": image,
+            # the legacy machine's name (Environment.MachineName on a page): the migrated
+            # app gets the same one as MACHINE_NAME
+            "machine": str(getattr(runtime, "machine", "") or ""),
             "results": out["results"],
             "php_errors": errors[-4000:],
             "seed": seed,
@@ -312,6 +325,8 @@ class Harness:
         if self.sql is not None:  # the app's only way out is the database link
             link = self.stack.start_sql_link()
             env, secret = {}, {"DATABASE_URL": self.sql.url()}
+        if recording.get("machine"):
+            env = {**env, "MACHINE_NAME": recording["machine"]}
         app = self.stack.start_python(
             app_dir, env, work=work, hosts=sorted({st["host"] for st in spec.stubs}), tls=tls,
             network=f"container:{link}" if link else "none", secret_env=secret,
@@ -320,7 +335,7 @@ class Harness:
             out = self.stack.drive(
                 link or app, work,
                 self._payload(spec, 8001, hidden, recording["seed"], target=True),
-                timeout=300, env=self._env(),
+                timeout=300 + CASE_S * len(recording["results"]), env=self._env(),
             )  # fmt: skip
         except StackError as e:
             logs = self._clean(self.stack.logs(app))

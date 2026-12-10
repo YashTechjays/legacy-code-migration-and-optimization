@@ -679,3 +679,21 @@ on main. Evidence per item in docs/evidence/<folder>/ (README + DECISION-NOTE).
 - Tests that fail on .NET Framework are listed and do not count against the port (Orchard: 5).
 - Evidence: docs/evidence/windows-host-tests/.
 
+## D28 addendum 5 · 2026-12-10 · MVC forms and HTML pages; eShop MVC end to end
+
+- A model bound from a form is no longer a gate: its fields come from the class (`[Bind]`
+  respected), its cases from the validation attributes, one field changed at a time.
+- HTML responses are compared by structure (elements, attributes, text, in order), not as
+  text and not by screenshot. Chosen because attribute order and whitespace are not behaviour,
+  while a validation message or a field value is.
+- Per-run values are handled one by one, never by a general "ignore differences" rule: the
+  app's own address, the clock in .NET's default format (within a day of the request), the
+  machine name (handed to the migrated app as `MACHINE_NAME`).
+- A case the legacy app answers differently in two recordings is marked unstable, not
+  compared, and listed for a person; the count shows it (75/75 + 1 not compared, not 76/76).
+  Chosen over holding the port to whichever answer the last recording happened to give.
+- BinaryFormatter responses and `Server.MapPath` file responses are gated.
+- The VM time limit stays a hard server-side limit (default 120 min); a long run sets
+  `LMA_WINHOST_MAX_MINUTES`, and an expired host gates the remaining endpoints with that reason.
+- Live: eShop MVC, 10 of 12 legacy endpoints verified (4 runs, verified once in the final
+  state). Evidence: docs/evidence/eshop-end-to-end/.

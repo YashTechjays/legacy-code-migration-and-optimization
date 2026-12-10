@@ -1,0 +1,448 @@
+"""POST /Catalog/Create - port of eShopLegacyMVC.Controllers.CatalogController.Create(CatalogItem)
+(ASP.NET MVC 5, [HttpPost][ValidateAntiForgeryToken], [Bind(Include=...)]).
+
+Pipeline, as in MVC 5:
+1. [ValidateAntiForgeryToken] (authorization filter) -> failure is an unhandled
+   HttpAntiForgeryException -> 500 error page.
+2. DefaultModelBinder binds CatalogItem (prefix "catalogItem" only when a value uses it,
+   else the empty prefix) from form -> route data -> query string, case-insensitive.
+   Request validation fires on every value the binder reads ('<' + letter/!/?//, "&#")
+   -> 500. Conversion failures -> "The value 'x' is not valid for {Display}.", blank value
+   on a value type -> "The {Display} field is required.", then the DataAnnotations
+   validators (Required, RegularExpression, Range) run.
+   RangeAttribute(int, int) on the decimal Price does Convert.ToInt32: a price outside the
+   Int32 range throws OverflowException, which RangeAttribute does not catch -> 500.
+3. ModelState valid: CatalogItemHiLoGenerator (a process-wide singleton, HiLo increment 10
+   over the catalog_hilo sequence) gives the Id, then INSERT (SaveChanges). EF validation
+   (Name max 50, PictureFileName required) or an FK violation -> 500, the Id is consumed.
+   Success -> 302 to "/".
+   ModelState invalid: the Create view is rendered again (200) with the attempted values.
+"""
+
+import html
+import re
+import threading
+from decimal import Decimal, localcontext
+
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse, Response
+from sqlalchemy import text
+
+from app import antiforgery
+from app.db import engine
+from app.routes.catalog_create import _form_action, _session_info, _templates
+
+router = APIRouter()
+
+# ---------------------------------------------------------------- HiLo generator (singleton)
+_HILO_INCREMENT = 10
+_hilo_lock = threading.Lock()
+_hilo_state = {"sequence_id": -1, "remaining": 0}
+
+
+def _next_id() -> int:
+    with _hilo_lock:
+        if _hilo_state["remaining"] == 0:
+            with engine.begin() as conn:
+                v = int(conn.execute(text("SELECT NEXT VALUE FOR catalog_hilo;")).scalar_one())
+            v &= 0xFFFFFFFF  # (int) cast of the Int64, unchecked
+            if v >= 0x80000000:
+                v -= 0x100000000
+            _hilo_state["sequence_id"] = v
+            _hilo_state["remaining"] = _HILO_INCREMENT - 1
+            return v
+        _hilo_state["remaining"] -= 1
+        _hilo_state["sequence_id"] += 1
+        return _hilo_state["sequence_id"]
+
+
+# ---------------------------------------------------------------- helpers
+_NET_WS = "\t\n\v\f\r \x85\xa0                　"
+_ASCII_WS = " \t\n\v\f\r"
+
+
+def _is_blank(s: str) -> bool:
+    return s.strip(_NET_WS) == ""
+
+
+def _dangerous(s: str) -> bool:
+    """CrossSiteScriptingValidation.IsDangerousString."""
+    for i in range(len(s) - 1):
+        c, n = s[i], s[i + 1]
+        if c == "<" and (("a" <= n <= "z") or ("A" <= n <= "Z") or n in "!/?"):
+            return True
+        if c == "&" and n == "#":
+            return True
+    return False
+
+
+_INT_RE = re.compile(r"[ \t\n\v\f\r]*[+-]?[0-9]+[ \t\n\v\f\r]*")
+_HEX_RE = re.compile(r"[0-9A-Fa-f]+")
+
+
+def _parse_int32(raw: str) -> int | None:
+    """Int32Converter.ConvertFrom: Trim(), hex via 0x / &h / #, else Int32.Parse
+    (NumberStyles.Integer). None on failure (FormatException / OverflowException)."""
+    s = raw.strip(_NET_WS)
+    low = s.lower()
+    hex_part = None
+    if low.startswith("0x") or low.startswith("&h"):
+        hex_part = s[2:]
+    elif s.startswith("#"):
+        hex_part = s[1:]
+    if hex_part is not None:
+        if not _HEX_RE.fullmatch(hex_part):
+            return None
+        v = int(hex_part, 16)
+        if v > 0xFFFFFFFF:
+            return None
+        return v - 0x100000000 if v >= 0x80000000 else v
+    if not _INT_RE.fullmatch(s):
+        return None
+    v = int(s.strip(_ASCII_WS))
+    if v < -(2**31) or v > 2**31 - 1:
+        return None
+    return v
+
+
+_DEC_RE = re.compile(
+    r"[ \t\n\v\f\r]*([+-]?)([0-9]*)(?:\.([0-9]*))?(?:[eE]([+-]?[0-9]+))?[ \t\n\v\f\r]*"
+)
+_DEC_MAX = Decimal("79228162514264337593543950335")
+
+
+def _parse_decimal(raw: str) -> Decimal | None:
+    with localcontext() as ctx:
+        ctx.prec = 80
+        return _parse_decimal_inner(raw)
+
+
+def _parse_decimal_inner(raw: str) -> Decimal | None:
+    """DecimalConverter: Trim(), then Decimal.Parse(text, NumberStyles.Float, en-US):
+    leading/trailing white, leading sign, decimal point, exponent; no thousands
+    separators, no trailing sign. None on FormatException / OverflowException."""
+    s = raw.strip(_NET_WS)
+    m = _DEC_RE.fullmatch(s)
+    if not m:
+        return None
+    sign, ip, fp, exp = m.group(1), m.group(2), m.group(3) or "", m.group(4)
+    if not ip and not fp:
+        return None
+    try:
+        d = Decimal(f"{'-' if sign == '-' else ''}{ip or '0'}.{fp or '0' if not fp else fp}"
+                    if fp else f"{'-' if sign == '-' else ''}{ip}")
+        if exp is not None:
+            e = int(exp)
+            if abs(e) > 1000:
+                if e > 0 and any(c != "0" for c in ip + fp):
+                    return None
+                return Decimal(0)
+            d = d.scaleb(e)
+    except Exception:
+        return None
+    if abs(d) > _DEC_MAX:
+        return None
+    if d.as_tuple().exponent > 0:  # decimal scale never goes below 0
+        d = d.quantize(Decimal(1))
+    if d.as_tuple().exponent < -28:  # at most 28 decimal places
+        d = d.quantize(Decimal(1).scaleb(-28), rounding="ROUND_HALF_EVEN")
+    if d.is_zero():
+        d = abs(d)
+    return d
+
+
+def _parse_bool(raw: str) -> bool | None:
+    s = raw.strip(_NET_WS).strip(_NET_WS + "\x00").lower()
+    if s == "true":
+        return True
+    if s == "false":
+        return False
+    return None
+
+
+def _dec_text(d: Decimal) -> str:
+    return format(d, "f")
+
+
+def _to_int32_banker(d: Decimal) -> int | None:
+    """Convert.ToInt32(decimal): round half to even, None on overflow."""
+    with localcontext() as ctx:
+        ctx.prec = 80
+        v = int(d.quantize(Decimal(1), rounding="ROUND_HALF_EVEN"))
+    if v < -(2**31) or v > 2**31 - 1:
+        return None
+    return v
+
+
+def _error_page(title: str) -> Response:
+    body = (
+        "<!DOCTYPE html><html><head><title>"
+        + html.escape(title)
+        + "</title></head><body><h1>Server Error in '/' Application.</h1><h2><i>"
+        + html.escape(title)
+        + "</i></h2></body></html>"
+    )
+    return Response(body, status_code=500, media_type="text/html")
+
+
+def _redirect(location: str) -> Response:
+    body = (
+        "<html><head><title>Object moved</title></head><body>\r\n"
+        f'<h2>Object moved to <a href="{html.escape(location)}">here</a>.</h2>\r\n'
+        "</body></html>\r\n"
+    )
+    return Response(body, status_code=302, media_type="text/html", headers={"Location": location})
+
+
+class _Dangerous(Exception):
+    pass
+
+
+# Bind(Include=...) in CatalogItem property order: (name, kind, display name)
+_PROPS = [
+    ("Id", "int", "Id"),
+    ("Name", "str", "Name"),
+    ("Description", "str", "Description"),
+    ("Price", "dec", "Price"),
+    ("PictureFileName", "str", "Picture name"),
+    ("CatalogTypeId", "int", "Type"),
+    ("CatalogBrandId", "int", "Brand"),
+    ("AvailableStock", "int", "Stock"),
+    ("RestockThreshold", "int", "Restock"),
+    ("MaxStockThreshold", "int", "Max stock"),
+    ("OnReorder", "bool", "OnReorder"),
+]
+
+
+class _Providers:
+    """Form -> route data -> query string value providers (case-insensitive keys)."""
+
+    def __init__(self, form_items, route_values, query_items):
+        self.sources = [form_items, route_values, query_items]
+
+    @staticmethod
+    def _has_prefix(items, prefix: str) -> bool:
+        p = prefix.lower()
+        for k, _ in items:
+            kl = k.lower()
+            if kl == p or kl.startswith(p + ".") or kl.startswith(p + "["):
+                return True
+        return False
+
+    def contains_prefix(self, prefix: str) -> bool:
+        return any(self._has_prefix(src, prefix) for src in self.sources)
+
+    def get_values(self, key: str) -> list[str] | None:
+        kl = key.lower()
+        for idx, src in enumerate(self.sources):
+            vals = [v for k, v in src if k.lower() == kl]
+            if vals:
+                if idx != 1:  # request validation (form, query string)
+                    for v in vals:
+                        if _dangerous(v):
+                            raise _Dangerous(key, idx)
+                return vals
+        return None
+
+
+async def _handle(request: Request, route_id: str | None) -> Response:
+    form_items: list[tuple[str, str]] = []
+    ctype = request.headers.get("content-type", "").lower()
+    if ctype.startswith("application/x-www-form-urlencoded") or ctype.startswith("multipart/form-data"):
+        try:
+            form = await request.form()
+            form_items = [(k, v) for k, v in form.multi_items() if isinstance(v, str)]
+        except Exception:
+            form_items = []
+
+    # [ValidateAntiForgeryToken]
+    token = None
+    for k, v in form_items:
+        if k.lower() == antiforgery.FIELD.lower():
+            token = v
+            break
+    if not request.cookies.get(antiforgery.COOKIE):
+        return _error_page('The required anti-forgery cookie "__RequestVerificationToken" is not present.')
+    if not token:
+        return _error_page('The required anti-forgery form field "__RequestVerificationToken" is not present.')
+    if not antiforgery.valid(request, token):
+        return _error_page("The anti-forgery token could not be decrypted.")
+
+    route_values = [("controller", "Catalog"), ("action", "Create")]
+    if route_id is not None:
+        route_values.append(("id", route_id))
+    providers = _Providers(form_items, route_values, list(request.query_params.multi_items()))
+
+    prefix = "catalogItem." if providers.contains_prefix("catalogItem") else ""
+
+    model = {
+        "Id": 0, "Name": None, "Description": None, "Price": Decimal(0),
+        "PictureFileName": "dummy.png", "CatalogTypeId": 0, "CatalogBrandId": 0,
+        "AvailableStock": 0, "RestockThreshold": 0, "MaxStockThreshold": 0, "OnReorder": False,
+    }
+    # ModelState: full key -> {"attempted": str, "first": str, "errors": [str]}
+    ms: dict[str, dict] = {}
+
+    def add_error(key: str, msg: str) -> None:
+        ms.setdefault(key, {"attempted": None, "first": None, "errors": []})["errors"].append(msg)
+
+    def valid_field(key: str) -> bool:
+        return not ms.get(key, {}).get("errors")
+
+    try:
+        for name, kind, display in _PROPS:
+            key = prefix + name
+            if not providers.contains_prefix(key):
+                continue
+            vals = providers.get_values(key)
+            value = None
+            if vals is not None:
+                ms[key] = {"attempted": ",".join(vals), "first": vals[0], "errors": []}
+                raw = vals[0]
+                if kind == "str":
+                    value = None if raw == "" else raw
+                elif _is_blank(raw):
+                    value = None
+                else:
+                    if kind == "int":
+                        value = _parse_int32(raw)
+                    elif kind == "dec":
+                        value = _parse_decimal(raw)
+                    else:
+                        value = _parse_bool(raw)
+                    if value is None:
+                        add_error(key, f"The value '{ms[key]['attempted']}' is not valid for {display}.")
+                        continue
+            # SetProperty
+            if value is None and valid_field(key):
+                if name == "Name" or kind != "str":
+                    add_error(key, f"The {display} field is required.")
+            if value is None and kind != "str":
+                continue
+            model[name] = value
+    except _Dangerous as exc:
+        src = "Form" if exc.args[1] == 0 else "QueryString"
+        return _error_page(
+            f"A potentially dangerous Request.{src} value was detected from the client ({exc.args[0]}=\"...\")."
+        )
+
+    # OnModelUpdated: DataAnnotations validators, errors only for fields that started valid
+    results: list[tuple[str, str]] = []
+    nm = model["Name"]
+    if nm is None or nm.strip(_NET_WS) == "":
+        results.append(("Name", "The Name field is required."))
+    price = model["Price"]
+    if not re.fullmatch(r"\d+(\.\d{0,2})*", _dec_text(price), flags=re.ASCII):
+        results.append(("Price", "The field Price must be a positive number with maximum two decimals."))
+    pi = _to_int32_banker(price)
+    if pi is None:
+        return _error_page("Value was either too large or too small for an Int32.")
+    if not (0 <= pi <= 1000000):
+        results.append(("Price", "The field Price must be between 0 and 1000000."))
+    for fname, disp in (("AvailableStock", "Stock"), ("RestockThreshold", "Restock"), ("MaxStockThreshold", "Max stock")):
+        if not (0 <= model[fname] <= 10000000):
+            results.append((fname, f"The field {disp} must be between 0 and 10 million."))
+    started: dict[str, bool] = {}
+    for fname, msg in results:
+        key = prefix + fname
+        if key.lower() not in started:
+            started[key.lower()] = valid_field(key)
+        if started[key.lower()]:
+            add_error(key, msg)
+
+    is_valid = all(not s["errors"] for s in ms.values())
+    if is_valid:
+        new_id = _next_id()
+        name = model["Name"]
+        if len(name.encode("utf-16-le")) // 2 > 50 or model["PictureFileName"] is None:
+            return _error_page("Validation failed for one or more entities. See 'EntityValidationErrors' property for more details.")
+        try:
+            with engine.begin() as conn:
+                conn.execute(
+                    text(
+                        "INSERT INTO [dbo].[Catalog] ([Id], [Name], [Description], [Price], [PictureFileName], "
+                        "[CatalogTypeId], [CatalogBrandId], [AvailableStock], [RestockThreshold], "
+                        "[MaxStockThreshold], [OnReorder]) VALUES (:Id, :Name, :Description, :Price, "
+                        ":PictureFileName, :CatalogTypeId, :CatalogBrandId, :AvailableStock, "
+                        ":RestockThreshold, :MaxStockThreshold, :OnReorder)"
+                    ),
+                    {**model, "Id": new_id},
+                )
+        except Exception:
+            return _error_page("An error occurred while updating the entries. See the inner exception for details.")
+        return _redirect("/")
+
+    return _render_invalid(request, model, ms, prefix)
+
+
+def _render_invalid(request: Request, model: dict, ms: dict, prefix: str) -> Response:
+    # The view renders with HtmlFieldPrefix "" (EditorFor(m => m.Name) -> "Name"), so it reads
+    # ModelState["Name"], not ModelState["catalogItem.Name"]. When the binder used the
+    # "catalogItem." prefix the view finds no entry: it shows the bound model values, with no
+    # field errors (legacy quirk, kept).
+    def entry(name: str):
+        for k, v in ms.items():
+            if k.lower() == name.lower():
+                return v
+        return None
+
+    fields = {}
+    for name, kind, _ in _PROPS:
+        e = entry(name)
+        if e is not None and e["first"] is not None:
+            value = e["first"]
+        elif kind == "dec":
+            value = _dec_text(model[name].quantize(Decimal("0.01"), rounding="ROUND_HALF_UP"))
+        elif model[name] is None:
+            value = ""
+        else:
+            value = str(model[name])
+        err = e["errors"][0] if (e and e["errors"]) else None
+        fields[name] = {"name": name, "value": value, "error": err}
+
+    def sel_value(name: str) -> str:
+        e = entry(name)
+        if e is not None and e["first"] is not None:
+            return e["first"]
+        return str(model[name])
+
+    with engine.connect() as conn:
+        bsel, tsel = sel_value("CatalogBrandId"), sel_value("CatalogTypeId")
+        brands = [
+            {"id": r[0], "text": r[1], "selected": str(r[0]) == bsel}
+            for r in conn.execute(text("SELECT [Id], [Brand] FROM [dbo].[CatalogBrand]"))
+        ]
+        types = [
+            {"id": r[0], "text": r[1], "selected": str(r[0]) == tsel}
+            for r in conn.execute(text("SELECT [Id], [Type] FROM [dbo].[CatalogType]"))
+        ]
+
+    response = HTMLResponse(content="", media_type="text/html")
+    session_info = _session_info(request, response)
+    token = antiforgery.issue(request, response)
+    body = _templates.get_template("catalog/create_invalid.html").render(
+        title="Create",
+        form_action=_form_action(request),
+        token=token,
+        brands=brands,
+        types=types,
+        session_info=session_info,
+        f=fields,
+        summary=True,
+    )
+    out = HTMLResponse(content=body, status_code=200, media_type="text/html")
+    for k, v in response.headers.items():
+        if k.lower() == "set-cookie":
+            out.headers.append("set-cookie", v)
+    return out
+
+
+@router.post("/{_p:ci_catalog_create}", include_in_schema=False)
+@router.post("/{_p:ci_catalog_create}/", include_in_schema=False)
+async def catalog_create_post(request: Request):
+    return await _handle(request, None)
+
+
+@router.post("/{_p:ci_catalog_create}/{id}", include_in_schema=False)
+async def catalog_create_post_route_id(request: Request, id: str):
+    return await _handle(request, id)

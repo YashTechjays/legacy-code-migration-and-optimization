@@ -13,7 +13,7 @@ database is kept at first.
 The agent is a verification machine, not a translator. No migrated unit is accepted on
 the model's say-so. Build the checks before the worker that they check.
 
-## Current state (as of 8 Dec 2026, build-order items 1-6 + D27/D28 gaps built; verify against the code)
+## Current state (as of 10 Dec 2026, build-order items 1-6 + D27/D28 gaps built; verify against the code)
 Built:
 - PHP adapter (tree-sitter-php), SQL parsing (sqlglot), crontab / htaccess / report
   adapters, all emitting the common IR.
@@ -118,9 +118,16 @@ project, its vstest adapter installed on the VM; solutions without configuration
 project; baseline matched by class + test name. Live: fixture `migrate-solution` rung 2 against the
 .NET Framework run (6/6, once); Orchard legacy side only (45/45 and 781/791, 5 failed on legacy);
 docs/evidence/windows-host-tests/.
+eShop MVC end to end 10 Dec (B2, Windows host + SQL Server): MVC form-bound models (cases from the
+validation attributes), HTML pages compared by structure (Razor -> Jinja2), own address / clock /
+machine name handled per value, cases the legacy app answers two ways marked unstable and not
+compared (`mark_unstable`), batched SQL Server reset, VM time-limit gate. Live: 10 of 12 legacy
+endpoints verified (both forms 75/75 + 1 unstable case), 4 runs, once in the final state; long runs
+need `LMA_WINHOST_MAX_MINUTES` above the default 120; docs/evidence/eshop-end-to-end/.
 Not built / not run: xunit / MSTest projects on the host (unit-tested only), rung 2 on a real
 solution (Orchard is not migrated), synthetic boundary seed rows for
-SQL Server, MVC form-bound models and re-rendered views (eShop Create / Edit stay gated), reset of
+SQL Server, static files and file responses for the Python target (eShop `/items/{id}/pic` gated),
+BinaryFormatter endpoints (eShop `GET /api/Files`: needs a person), reset of
 in-memory app state, legacy-issued tokens accepted by the migrated app, Blazor interactivity (static
 SSR only), HTTPS stubs for .NET (B2).
 
