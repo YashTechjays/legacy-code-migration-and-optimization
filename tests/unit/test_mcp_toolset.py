@@ -1,4 +1,4 @@
-"""The demo MCP server exposes exactly the 5 read-only DEMO_TOOLS."""
+"""The demo MCP server exposes exactly the read-only DEMO_TOOLS (5 graph tools + load_skill)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import pytest
 from lma.mcp_server.server import DEMO_TOOLS, build_server
 
 
-async def test_demo_toolset_is_the_five_read_only_tools() -> None:
+async def test_demo_toolset_is_read_only() -> None:
     tools = await build_server("demo", DEMO_TOOLS).list_tools()
     assert sorted(t.name for t in tools) == sorted(DEMO_TOOLS)
     for t in tools:
@@ -17,7 +17,7 @@ async def test_demo_toolset_is_the_five_read_only_tools() -> None:
 
 
 async def test_full_toolset_and_unknown_tool() -> None:
-    assert len(await build_server("demo").list_tools()) == 14  # + semantic_search (D28)
+    assert len(await build_server("demo").list_tools()) == 16  # + list_skills, load_skill (D30)
     with pytest.raises(ValueError, match="unknown tools"):
         build_server("demo", ["drop_database"])
 

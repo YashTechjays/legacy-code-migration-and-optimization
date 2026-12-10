@@ -15,6 +15,7 @@ class QAState(TypedDict, total=False):
     # planner
     plan: dict[str, Any]
     approved: bool
+    memory: list[dict[str, Any]]  # entries recalled from the project's question memory
     # cartographer / contract
     briefing: Annotated[list[dict[str, Any]], operator.add]
     # answerer

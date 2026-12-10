@@ -104,6 +104,13 @@ ApproveOpt = Annotated[
 RejectFirstOpt = Annotated[
     bool, typer.Option(help="guardrail drill: reject each first answer, force one retry")
 ]
+SkillsOpt = Annotated[
+    bool, typer.Option("--skills/--no-skills", help="offer the skill library to the answerer")
+]
+MemoryOpt = Annotated[
+    bool,
+    typer.Option("--memory/--no-memory", help="recall and save accepted answers of this project"),
+]
 
 
 @app.callback()
@@ -370,13 +377,16 @@ def ask(
         float | None,
         typer.Option(help="USD cap for this question (default LMA_MAX_COST_USD_PER_RUN)"),
     ] = None,
+    skills: SkillsOpt = True,
+    memory: MemoryOpt = True,
     as_json: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
     """Answer a question through the workflow, with citations checked against evidence."""
     if engine == "workflow":
         opts = SessionOptions(worker=worker, model=model, checkpointer=checkpointer,
                               reject_first=reject_first, require_approval=approve,
-                              approve=_confirm_plan, max_cost_usd=max_cost)  # fmt: skip
+                              approve=_confirm_plan, max_cost_usd=max_cost,
+                              skills=skills, memory=memory)  # fmt: skip
         _run_workflow(project, [question], opts)
         return
     t0 = time.monotonic()
@@ -422,6 +432,15 @@ def _print_event(rec: dict[str, Any]) -> None:
         console.print(f"    [cyan]tool[/] [bold]{rec['tool']}[/] {args} -> "
                       f"{rec['result_chars']:,} chars · {rec['latency_ms']} ms · "
                       f"{rec['evidence']} evidence spans{red}{err}")  # fmt: skip
+    elif ev == "memory_recall":
+        for h in rec["hits"]:
+            stale = f", {h['dropped_stale']} stale dropped" if h["dropped_stale"] else ""
+            src = f'"{escape(h["question"])}" (similarity {h["score"]}{stale})'
+            console.print(f"  [magenta]memory:[/] {h['lines']} lines from the answer to {src}")
+    elif ev == "memory_saved":
+        if rec["saved"]:
+            console.print(f"  [magenta]memory:[/] saved {rec['lines']} cited lines "
+                          f"({rec['files']} files hashed) as {rec['id']}")  # fmt: skip
     elif ev == "worker_stopped":
         spent = f"${rec['cost_usd']:.3f} of ${rec.get('budget_usd')}"
         console.print(f"  [yellow]worker stopped by a cap: {rec['reason']}[/] "
@@ -461,6 +480,8 @@ def _render_outcome(o: QuestionOutcome) -> None:
         f"{t['cache_read_tokens']:,} / cache write {t['cache_write_tokens']:,}) · "
         f"~${t['cost_usd']:.3f} API-equivalent · citations {c.get('valid', 0)}/{c.get('total', 0)}"
         f" · {', '.join(t['models'])}"
+        f" · skills {', '.join(t.get('skills_loaded', [])) or 'none'}"
+        f" · memory lines {t.get('memory_lines', 0)}"
     )
 
 
@@ -643,6 +664,7 @@ def eval_golden(
         typer.Option("--sample", min=1, help="stratified sample of N cases (by project)"),
     ] = None,
     seed: Annotated[int, typer.Option(help="seed of --sample")] = 1,
+    skills: SkillsOpt = True,
 ) -> None:
     """Golden set: each case runs through the workflow; code-based checks score the answer
     and, as a no-agent baseline, the deterministic graph briefing alone. Also reports
@@ -661,7 +683,9 @@ def eval_golden(
         console.print("[yellow]no cases selected[/]")
         raise typer.Exit(1)
     trace = RunTrace(RUNS_DIR, _eval_printer)
-    opts = SessionOptions(worker=worker, model=model, checkpointer=checkpointer, cwd=RUNS_DIR)
+    # memory stays off: a remembered answer would leak from one run of a case into the next
+    opts = SessionOptions(worker=worker, model=model, checkpointer=checkpointer, cwd=RUNS_DIR,
+                          skills=skills, memory=False)  # fmt: skip
     stamp = time.strftime("%Y%m%dT%H%M%S")
     dest = out or RUNS_DIR / f"eval-{stamp}.json"
     t0 = time.monotonic()
@@ -1109,6 +1133,51 @@ def tool(
     console.print(f"[dim]{name} via the MCP server: {len(text):,} chars, "
                   f"{len(result.get('evidence', [])) if isinstance(result, dict) else 0} "
                   f"evidence spans[/]" + (f" · [magenta]{n} redacted[/]" if n else ""))  # fmt: skip
+
+
+@app.command("skills")
+def skills_cmd(
+    name: Annotated[str | None, typer.Argument(help="print this skill's instructions")] = None,
+) -> None:
+    """The skill library: how-to guides the answerer loads on demand (lma/skills/library)."""
+    from lma.skills.registry import library
+
+    lib = library()
+    if name is not None:
+        if name not in lib:
+            console.print(f"[red]no skill {name!r}[/]; skills: {', '.join(lib)}")
+            raise typer.Exit(2)
+        console.print(Markdown(lib[name].body))
+        return
+    table = Table(title=f"skills ({len(lib)})")
+    for col in ("name", "v", "when to use it", "chars"):
+        table.add_column(col)
+    for s in lib.values():
+        table.add_row(s.name, str(s.version), s.description, str(len(s.body)))
+    console.print(table)
+
+
+@app.command("memory")
+def memory_cmd(
+    project: ProjectOpt,
+    forget: Annotated[str | None, typer.Option(help="remove the entry with this id")] = None,
+    clear: Annotated[bool, typer.Option("--clear", help="remove every entry")] = False,
+) -> None:
+    """Question memory of a project: accepted answers offered to later similar questions."""
+    from lma.memory.qa import QAMemory
+
+    mem = QAMemory(get_settings().lma_workspace_root, project)
+    if clear or forget:
+        console.print(f"removed {mem.forget(None if clear else forget)} entries")
+        return
+    rows = mem.entries()
+    table = Table(title=f"question memory of {project} ({len(rows)} entries, {mem.file})")
+    for col in ("id", "saved", "uses", "lines", "files", "question"):
+        table.add_column(col)
+    for e in rows:
+        table.add_row(e["id"], e["saved_at"][:16], str(e["uses"]), str(len(e["lines"])),
+                      str(len(e["files"])), e["question"][:70])  # fmt: skip
+    console.print(table)
 
 
 @app.command()

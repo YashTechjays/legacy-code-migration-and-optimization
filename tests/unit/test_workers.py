@@ -73,7 +73,7 @@ async def test_claude_sdk_options_only_lma_tools_over_stdio() -> None:
     w = ClaudeSDKWorker(_settings(lma_llm_provider="bedrock"))
     rec = ToolRecorder(None)
     o = w.options(WorkerTask(project="demo", system_prompt="s", prompt="p"), rec)
-    assert o.tools == [] and o.allowed_tools == tool_ids() and len(tool_ids()) == 5
+    assert o.tools == [] and o.allowed_tools == tool_ids() and len(tool_ids()) == 6
     assert o.strict_mcp_config is True and o.setting_sources == []
     server = o.mcp_servers["lma"]  # type: ignore[index]
     assert server["type"] == "stdio" and server["args"][:2] == ["-m", "lma.mcp_server"]

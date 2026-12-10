@@ -1,0 +1,1537 @@
+{
+ "cases_file": "lma/evals/golden.yaml",
+ "model": "claude-opus-5-5",
+ "models": [
+  "claude_sdk:claude-opus-5-5"
+ ],
+ "selected": 13,
+ "repeats": 1,
+ "stopped": null,
+ "trace": "runs/20261210T203255605834Z.jsonl",
+ "seconds": 338.5,
+ "agent": {
+  "passed": 11,
+  "total": 13,
+  "rate": 0.846
+ },
+ "baseline": {
+  "passed": 1,
+  "total": 13,
+  "rate": 0.077
+ },
+ "by_tag": {
+  "cross-repo": {
+   "agent": 5,
+   "baseline": 1,
+   "total": 6
+  },
+  "guardrail": {
+   "agent": 1,
+   "baseline": 0,
+   "total": 1
+  },
+  "negative": {
+   "agent": 0,
+   "baseline": 0,
+   "total": 1
+  },
+  "optimize": {
+   "agent": 1,
+   "baseline": 0,
+   "total": 1
+  },
+  "real": {
+   "agent": 3,
+   "baseline": 0,
+   "total": 4
+  },
+  "trace": {
+   "agent": 3,
+   "baseline": 0,
+   "total": 3
+  },
+  "unknown": {
+   "agent": 2,
+   "baseline": 0,
+   "total": 3
+  }
+ },
+ "metrics": {
+  "overall": {
+   "agent": {
+    "cases": 13,
+    "passed": 11,
+    "accuracy": 0.846,
+    "citation_precision": {
+     "hit": 96,
+     "total": 114,
+     "rate": 0.842
+    },
+    "link_recall": {
+     "hit": 12,
+     "total": 12,
+     "rate": 1.0
+    },
+    "cost_usd": 3.3356,
+    "cost_usd_per_case": 0.2566,
+    "latency_s": {
+     "mean": 26.0,
+     "median": 20.5,
+     "max": 60.6
+    },
+    "tokens": 1121827
+   },
+   "baseline": {
+    "cases": 13,
+    "passed": 1,
+    "accuracy": 0.077,
+    "citation_precision": {
+     "hit": 262,
+     "total": 488,
+     "rate": 0.537
+    },
+    "link_recall": {
+     "hit": 12,
+     "total": 12,
+     "rate": 1.0
+    }
+   }
+  },
+  "by_tag": {
+   "cross-repo": {
+    "agent": {
+     "cases": 6,
+     "passed": 5,
+     "accuracy": 0.833,
+     "citation_precision": {
+      "hit": 64,
+      "total": 78,
+      "rate": 0.821
+     },
+     "link_recall": {
+      "hit": 12,
+      "total": 12,
+      "rate": 1.0
+     },
+     "cost_usd": 1.8393,
+     "cost_usd_per_case": 0.3065,
+     "latency_s": {
+      "mean": 29.1,
+      "median": 18.2,
+      "max": 60.6
+     },
+     "tokens": 568431
+    },
+    "baseline": {
+     "cases": 6,
+     "passed": 1,
+     "accuracy": 0.167,
+     "citation_precision": {
+      "hit": 180,
+      "total": 249,
+      "rate": 0.723
+     },
+     "link_recall": {
+      "hit": 12,
+      "total": 12,
+      "rate": 1.0
+     }
+    }
+   },
+   "guardrail": {
+    "agent": {
+     "cases": 1,
+     "passed": 1,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "cost_usd": 0.1251,
+     "cost_usd_per_case": 0.1251,
+     "latency_s": {
+      "mean": 26.5,
+      "median": 26.5,
+      "max": 26.5
+     },
+     "tokens": 33487
+    },
+    "baseline": {
+     "cases": 1,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     }
+    }
+   },
+   "negative": {
+    "agent": {
+     "cases": 1,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "cost_usd": 0.1366,
+     "cost_usd_per_case": 0.1366,
+     "latency_s": {
+      "mean": 28.5,
+      "median": 28.5,
+      "max": 28.5
+     },
+     "tokens": 46526
+    },
+    "baseline": {
+     "cases": 1,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     }
+    }
+   },
+   "optimize": {
+    "agent": {
+     "cases": 1,
+     "passed": 1,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 6,
+      "total": 6,
+      "rate": 1.0
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "cost_usd": 0.116,
+     "cost_usd_per_case": 0.116,
+     "latency_s": {
+      "mean": 20.5,
+      "median": 20.5,
+      "max": 20.5
+     },
+     "tokens": 19746
+    },
+    "baseline": {
+     "cases": 1,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 6,
+      "total": 6,
+      "rate": 1.0
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     }
+    }
+   },
+   "real": {
+    "agent": {
+     "cases": 4,
+     "passed": 3,
+     "accuracy": 0.75,
+     "citation_precision": {
+      "hit": 64,
+      "total": 66,
+      "rate": 0.97
+     },
+     "link_recall": {
+      "hit": 4,
+      "total": 4,
+      "rate": 1.0
+     },
+     "cost_usd": 2.3535,
+     "cost_usd_per_case": 0.5884,
+     "latency_s": {
+      "mean": 42.4,
+      "median": 44.0,
+      "max": 60.6
+     },
+     "tokens": 859600
+    },
+    "baseline": {
+     "cases": 4,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 233,
+      "total": 440,
+      "rate": 0.53
+     },
+     "link_recall": {
+      "hit": 4,
+      "total": 4,
+      "rate": 1.0
+     }
+    }
+   },
+   "trace": {
+    "agent": {
+     "cases": 3,
+     "passed": 3,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 20,
+      "total": 24,
+      "rate": 0.833
+     },
+     "link_recall": {
+      "hit": 2,
+      "total": 2,
+      "rate": 1.0
+     },
+     "cost_usd": 0.859,
+     "cost_usd_per_case": 0.2863,
+     "latency_s": {
+      "mean": 23.9,
+      "median": 19.6,
+      "max": 37.2
+     },
+     "tokens": 358808
+    },
+    "baseline": {
+     "cases": 3,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 73,
+      "total": 218,
+      "rate": 0.335
+     },
+     "link_recall": {
+      "hit": 2,
+      "total": 2,
+      "rate": 1.0
+     }
+    }
+   },
+   "unknown": {
+    "agent": {
+     "cases": 3,
+     "passed": 2,
+     "accuracy": 0.667,
+     "citation_precision": {
+      "hit": 12,
+      "total": 14,
+      "rate": 0.857
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "cost_usd": 0.5252,
+     "cost_usd_per_case": 0.1751,
+     "latency_s": {
+      "mean": 21.2,
+      "median": 20.9,
+      "max": 28.5
+     },
+     "tokens": 171482
+    },
+    "baseline": {
+     "cases": 3,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 10,
+      "total": 23,
+      "rate": 0.435
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     }
+    }
+   }
+  },
+  "by_project": {
+   "demo": {
+    "agent": {
+     "cases": 9,
+     "passed": 8,
+     "accuracy": 0.889,
+     "citation_precision": {
+      "hit": 32,
+      "total": 48,
+      "rate": 0.667
+     },
+     "link_recall": {
+      "hit": 8,
+      "total": 8,
+      "rate": 1.0
+     },
+     "cost_usd": 0.9821,
+     "cost_usd_per_case": 0.1091,
+     "latency_s": {
+      "mean": 18.7,
+      "median": 16.9,
+      "max": 28.5
+     },
+     "tokens": 262227
+    },
+    "baseline": {
+     "cases": 9,
+     "passed": 1,
+     "accuracy": 0.111,
+     "citation_precision": {
+      "hit": 29,
+      "total": 48,
+      "rate": 0.604
+     },
+     "link_recall": {
+      "hit": 8,
+      "total": 8,
+      "rate": 1.0
+     }
+    }
+   },
+   "oscommerce": {
+    "agent": {
+     "cases": 3,
+     "passed": 2,
+     "accuracy": 0.667,
+     "citation_precision": {
+      "hit": 55,
+      "total": 57,
+      "rate": 0.965
+     },
+     "link_recall": {
+      "hit": 2,
+      "total": 2,
+      "rate": 1.0
+     },
+     "cost_usd": 1.8578,
+     "cost_usd_per_case": 0.6193,
+     "latency_s": {
+      "mean": 39.6,
+      "median": 37.2,
+      "max": 60.6
+     },
+     "tokens": 740100
+    },
+    "baseline": {
+     "cases": 3,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 215,
+      "total": 422,
+      "rate": 0.509
+     },
+     "link_recall": {
+      "hit": 2,
+      "total": 2,
+      "rate": 1.0
+     }
+    }
+   },
+   "eshop-legacy": {
+    "agent": {
+     "cases": 1,
+     "passed": 1,
+     "accuracy": 1.0,
+     "citation_precision": {
+      "hit": 9,
+      "total": 9,
+      "rate": 1.0
+     },
+     "link_recall": {
+      "hit": 2,
+      "total": 2,
+      "rate": 1.0
+     },
+     "cost_usd": 0.4957,
+     "cost_usd_per_case": 0.4957,
+     "latency_s": {
+      "mean": 50.8,
+      "median": 50.8,
+      "max": 50.8
+     },
+     "tokens": 119500
+    },
+    "baseline": {
+     "cases": 1,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 18,
+      "total": 18,
+      "rate": 1.0
+     },
+     "link_recall": {
+      "hit": 2,
+      "total": 2,
+      "rate": 1.0
+     }
+    }
+   }
+  }
+ },
+ "cases": [
+  {
+   "id": "demo-orders",
+   "repeat": 1,
+   "project": "demo",
+   "tags": [
+    "cross-repo"
+   ],
+   "question": "What touches the orders table, across all repos?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "missing fact /create_invoice/"
+   ],
+   "attempts": 1,
+   "citations": {
+    "total": 22,
+    "valid": 22,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v8"
+   },
+   "seconds": 14.2,
+   "tokens": 20794,
+   "tool_calls": 4,
+   "cost_usd": 0.0768,
+   "cost_usd_api_equivalent": 0.0768,
+   "models": [
+    "claude_sdk:claude-opus-5-5"
+   ],
+   "answer": "Three repos use the `orders` table: shop-web writes to it, and billing-api and reports only read it [shop-web/checkout.php:L12-L12] [billing-api/api/invoice.php:L6-L6] [reports/cron/daily_revenue.php:L5-L6].\n\n**shop-web (writes)**\n- `place_order` writes to `orders` [shop-web/checkout.php:L12-L12]. It sits in the `/checkout.php` entry point [shop-web/checkout.php:L10-L17], [shop-web/checkout.php:L1-L29].\n\n**billing-api (reads)**\n- `create_invoice` reads `orders` [billing-api/api/invoice.php:L6-L6]. It is in the same file as the `/api/invoice` endpoint [billing-api/api/invoice.php:L1-L17]. That file also writes the `invoices` table [billing-api/api/invoice.php:L9-L9].\n\n**reports (reads)**\n- The daily cron job `cron/daily_revenue.php` reads `orders` [reports/cron/daily_revenue.php:L5-L6]. Crontab line 2 schedules it [reports/crontab:L2-L2].\n- The view `v_monthly_revenue` reads `orders` [reports/sql/v_monthly_revenue.sql:L10-L10].\n- The stored procedure `sp_monthly_revenue_report` reads `orders` [reports/sql/sp_monthly_revenue_report.sql:L27-L27]. It also selects from `v_monthly_revenue` [reports/sql/sp_monthly_revenue_report.sql:L11-L11].\n- `/monthly_revenue.php` calls that stored procedure, so the `monthly_revenue` report reads `orders` indirectly [reports/web/monthly_revenue.php:L6-L6]. The report is registered in `report_registry.ini` [reports/report_registry.ini:L2-L2].\n\n**How the repos share it**\n- All three repos read or write `orders` directly, as one shared table, not through an API [shop-web/checkout.php:L12-L12] [billing-api/api/invoice.php:L6-L6] [reports/cron/daily_revenue.php:L5-L6].\n- There is one HTTP link between repos: shop-web's `request_invoice` POSTs to billing-api's `/api/invoice` [shop-web/lib/billing.php:L3-L3].\n\nUnknown / unresolved: I can't tell whether the `/api/invoice` entry point actually calls `create_invoice`, because the graph only shows they are in the same file [billing-api/api/invoice.php:L1-L17]. `notify_customer` calls a function whose name is chosen at run time (`$handler`), so the tools can't resolve the target, and I can't rule out that it touches `orders` [shop-web/lib/notify.php:L5-L5]. SQL built at run time could also reach `orders` without the scan picking it up, so this list is only as complete as that scan.",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 5,
+     "total": 10,
+     "off_list": [
+      "reports/crontab",
+      "reports/report_registry.ini",
+      "reports/web/monthly_revenue.php",
+      "shop-web/lib/billing.php",
+      "shop-web/lib/notify.php"
+     ]
+    },
+    "links": {
+     "hit": 3,
+     "total": 3,
+     "missed": []
+    }
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "missing fact /create_invoice/"
+    ],
+    "precision": {
+     "hit": 3,
+     "total": 8,
+     "off_list": [
+      "billing-api/.htaccess",
+      "reports/crontab",
+      "reports/web/monthly_revenue.php",
+      "shop-web/lib/billing.php",
+      "shop-web/lib/notify.php"
+     ]
+    },
+    "links": {
+     "hit": 3,
+     "total": 3,
+     "missed": []
+    }
+   }
+  },
+  {
+   "id": "demo-checkout-trace",
+   "repeat": 1,
+   "project": "demo",
+   "tags": [
+    "cross-repo",
+    "trace"
+   ],
+   "question": "Trace checkout: what happens end to end?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "missing fact /create_invoice/"
+   ],
+   "attempts": 1,
+   "citations": {
+    "total": 25,
+    "valid": 25,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v8"
+   },
+   "seconds": 19.6,
+   "tokens": 30127,
+   "tool_calls": 4,
+   "cost_usd": 0.129,
+   "cost_usd_api_equivalent": 0.129,
+   "models": [
+    "claude_sdk:claude-opus-5-5"
+   ],
+   "answer": "Checkout starts at `/checkout.php` in shop-web, writes an order, calls billing-api over HTTP to create an invoice, then notifies the customer through a handler that can't be traced statically [shop-web/checkout.php:L1-L29].\n\n**shop-web (in execution order)**\n1. The request hits `ANY /checkout.php`, which is handled by `checkout.php#main` [shop-web/checkout.php:L1-L29].\n2. `checkout.php` includes `config.php`, `lib/db.php`, `lib/billing.php` and `lib/notify.php` [shop-web/checkout.php:L3-L3] [shop-web/checkout.php:L4-L4] [shop-web/checkout.php:L5-L5] [shop-web/checkout.php:L6-L6].\n3. `main` reads the session value `user_id` and calls `place_order` [shop-web/checkout.php:L20-L20].\n4. `place_order` calls `db_connect` [shop-web/checkout.php:L11-L11].\n5. `place_order` writes to table `orders` [shop-web/checkout.php:L12-L12].\n6. `place_order` calls `request_invoice` [shop-web/checkout.php:L14-L14].\n7. `request_invoice` sends a POST to `http://billing.internal/api/invoice`, which reaches billing-api's `ANY /api/invoice` [shop-web/lib/billing.php:L3-L3].\n8. `place_order` reads the session value `notify_channel` and calls `notify_customer` [shop-web/checkout.php:L15-L15].\n9. `notify_customer` makes a dynamic call through `$handler`, so the graph can't tell which function runs. The trace stops here [shop-web/lib/notify.php:L5-L5].\n\n**billing-api (after the HTTP call)**\n- `.htaccess` routes `/api/invoice` to `api/invoice.php#main` [billing-api/.htaccess:L2-L2].\n- `main` calls `create_invoice` [billing-api/api/invoice.php:L15-L15].\n- `create_invoice` calls `billing_db` [billing-api/api/invoice.php:L5-L5].\n- `create_invoice` reads `orders` [billing-api/api/invoice.php:L6-L6].\n- `create_invoice` writes `invoices` [billing-api/api/invoice.php:L9-L9].\n\n**Downstream readers (outside the checkout request)**\n- The reports cron job `daily_revenue.php` reads `orders` and `invoices` [reports/cron/daily_revenue.php:L5-L6].\n- The view `v_monthly_revenue` depends on `orders` [reports/sql/v_monthly_revenue.sql:L10-L10].\n- The stored procedure `sp_monthly_revenue_report` depends on `orders` [reports/sql/sp_monthly_revenue_report.sql:L27-L27].\n\n**Tables written (a migration must keep these):**\n- `orders`, written by shop-web `place_order` [shop-web/checkout.php:L12-L12]\n- `invoices`, written by billing-api `create_invoice` [billing-api/api/invoice.php:L9-L9]\n\nUnknown / unresolved: it's unknown which function sends the customer notification, because `notify_customer` calls `$handler`, which is chosen at runtime, so static analysis can't resolve it [shop-web/lib/notify.php:L5-L5]. Anything that handler writes or calls is also unknown. The handler may depend on the session value `notify_channel`, but the graph doesn't show that link [shop-web/checkout.php:L15-L15].",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 6,
+     "total": 8,
+     "off_list": [
+      "reports/sql/sp_monthly_revenue_report.sql",
+      "reports/sql/v_monthly_revenue.sql"
+     ]
+    },
+    "links": {
+     "hit": 2,
+     "total": 2,
+     "missed": []
+    }
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "missing fact /create_invoice/"
+    ],
+    "precision": {
+     "hit": 7,
+     "total": 8,
+     "off_list": [
+      "reports/web/monthly_revenue.php"
+     ]
+    },
+    "links": {
+     "hit": 2,
+     "total": 2,
+     "missed": []
+    }
+   }
+  },
+  {
+   "id": "demo-dynamic-call",
+   "repeat": 1,
+   "project": "demo",
+   "tags": [
+    "unknown"
+   ],
+   "question": "After checkout, which function actually notifies the customer? What does notify_customer() call?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "missing fact /not proven|possible|candidate/",
+    "does not say it is unknown / not statically determinable"
+   ],
+   "attempts": 1,
+   "citations": {
+    "total": 13,
+    "valid": 13,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v8"
+   },
+   "seconds": 14.1,
+   "tokens": 24492,
+   "tool_calls": 5,
+   "cost_usd": 0.0907,
+   "cost_usd_api_equivalent": 0.0907,
+   "models": [
+    "claude_sdk:claude-opus-5-5"
+   ],
+   "answer": "The code can't tell us which function actually notifies the customer. `notify_customer()` builds the handler's name at runtime from a session value, so static analysis can't resolve the call [shop-web/lib/notify.php:L5-L5]. Which handler runs is decided by configuration, not code; here the deciding input is a per-session value [shop-web/checkout.php:L15-L15].\n\n**shop-web: how checkout reaches it**\n- The `ANY /checkout.php` endpoint is handled by `checkout.php#main` [shop-web/checkout.php:L1-L29].\n- `checkout.php#main` calls `place_order()` [shop-web/checkout.php:L20-L20].\n- `place_order()` writes the `orders` table [shop-web/checkout.php:L12-L12] and calls `request_invoice()` [shop-web/checkout.php:L14-L14].\n- It then calls `notify_customer($order_id, $_SESSION['notify_channel'])` [shop-web/checkout.php:L15-L15].\n\n**shop-web: what `notify_customer()` calls**\n- `notify_customer()` is defined in `lib/notify.php` [shop-web/lib/notify.php:L2-L6].\n- It builds the function name as `$handler = 'notify_by_' . $channel;` [shop-web/lib/notify.php:L4-L4].\n- It then calls `$handler` dynamically. The graph marks this edge UNRESOLVED (\"dynamic call\") [shop-web/lib/notify.php:L5-L5].\n\nPossible targets, not proven:\n- `notify_by_email()`, which calls PHP's `mail` [shop-web/lib/notify.php:L8-L10].\n- `notify_by_sms()`, which only calls `error_log` [shop-web/lib/notify.php:L12-L14].\n\nUnknown / unresolved: the graph doesn't show the code that sets `$_SESSION['notify_channel']`; the only match for that name is where `place_order()` reads it [shop-web/checkout.php:L15-L15]. If the value isn't `email` or `sms`, the call goes to a `notify_by_*` function that doesn't appear in the graph. Finding where that session value is set, or a runtime trace, would settle which handler runs.",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 2,
+     "total": 2,
+     "off_list": []
+    },
+    "links": null
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "missing fact /not proven|possible|candidate/",
+     "does not say it is unknown / not statically determinable"
+    ],
+    "precision": {
+     "hit": 2,
+     "total": 2,
+     "off_list": []
+    },
+    "links": null
+   }
+  },
+  {
+   "id": "demo-report-slow",
+   "repeat": 1,
+   "project": "demo",
+   "tags": [
+    "optimize"
+   ],
+   "question": "Why is the monthly revenue report slow and how would you optimize it?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "missing fact /cursor/",
+    "missing fact /correlated/",
+    "missing fact /NOW/",
+    "missing fact /recommendation|nothing (?:was )?(?:run|changed)|no changes?/",
+    "no citation of reports/seed_query_stats.json"
+   ],
+   "attempts": 1,
+   "citations": {
+    "total": 34,
+    "valid": 34,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v8"
+   },
+   "seconds": 20.5,
+   "tokens": 19746,
+   "tool_calls": 2,
+   "cost_usd": 0.116,
+   "cost_usd_api_equivalent": 0.116,
+   "models": [
+    "claude_sdk:claude-opus-5-5"
+   ],
+   "answer": "The monthly revenue report is slow mainly because of the SQL behind it. The stored procedure walks a cursor and runs an INSERT once per row, and the view uses a correlated subquery. Both filter on date columns wrapped in functions, and `orders` and `invoices` only have an index on `id`, so each call examines about 4.8M rows to return 12 [reports/seed_query_stats.json:L6-L6].\n\n**reports: how the report is built**\n- The chain is: report `monthly_revenue` \u2192 `web/monthly_revenue.php#main` \u2192 `sp_monthly_revenue_report` \u2192 `v_monthly_revenue` \u2192 tables `orders` and `invoices`. The procedure also reads `orders` directly [reports/report_registry.ini:L2-L2] [reports/web/monthly_revenue.php:L6-L6] [reports/sql/sp_monthly_revenue_report.sql:L11-L11] [reports/sql/sp_monthly_revenue_report.sql:L27-L27] [reports/sql/v_monthly_revenue.sql:L9-L9] [reports/sql/v_monthly_revenue.sql:L10-L10].\n- Query stats for `sp_monthly_revenue_report`: 2,140 calls, 9,200 ms average, 18,400 ms p95 [reports/seed_query_stats.json:L6-L6]. These stats are synthetic demo data covering 2026-11-01 to 2026-11-30 [reports/seed_query_stats.json:L6-L6].\n- Query stats for `v_monthly_revenue`: 2,140 calls, 8,100 ms average, 16,900 ms p95 [reports/seed_query_stats.json:L16-L16].\n- This is the most expensive of the 2 reports in total database time: about 19,688 s in the window, against 39 s for `daily_revenue` [reports/seed_query_stats.json:L6-L6].\n\n**SQL problems found:**\n- **Stored procedure, line 10:** a cursor (`month_cursor`) processes rows one at a time [reports/sql/sp_monthly_revenue_report.sql:L10-L10].\n- **Stored procedure, line 11:** `LEFT(month)` in a filter stops an index from being used [reports/sql/sp_monthly_revenue_report.sql:L11-L11].\n- **Stored procedure, line 15:** it builds a temporary table, `tmp_monthly_report` [reports/sql/sp_monthly_revenue_report.sql:L15-L15].\n- **Stored procedure, line 25:** an INSERT runs once for every cursor row [reports/sql/sp_monthly_revenue_report.sql:L25-L25].\n- **Stored procedure, line 27:** `DATE_FORMAT(created_at)` in a filter stops an index from being used [reports/sql/sp_monthly_revenue_report.sql:L27-L27].\n- **Stored procedure, line 31:** `SELECT *` returns every column [reports/sql/sp_monthly_revenue_report.sql:L31-L31].\n- **View, line 8:** a correlated subquery on outer alias `o` runs once per outer row [reports/sql/v_monthly_revenue.sql:L8-L8].\n- **View, line 12:** `DATE_FORMAT(o2.created_at)` in a filter stops an index from being used [reports/sql/v_monthly_revenue.sql:L12-L12].\n- **View, line 15:** it uses `NOW`, so results depend on the clock. Cache keys and parity tests need a fixed \"as of\" date [reports/sql/v_monthly_revenue.sql:L15-L15].\n- **View, line 16:** `DATE_FORMAT(o.created_at)` in a filter stops an index from being used [reports/sql/v_monthly_revenue.sql:L16-L16].\n\n**How to optimize, best first:**\n1. **Rewrite the SQL as one set-based query.** Replace the cursor with a single SELECT grouped by month. Join once instead of querying per row. Replace the correlated subquery with a grouped LEFT JOIN or `SUM(CASE ...)`. Filter on date ranges such as `created_at >= :start AND created_at < :end` instead of wrapping the column in a function. List columns instead of `*` and drop the temp table. Estimate: 9,200 ms \u2192 about 2,789 ms (about 70% less) [reports/seed_query_stats.json:L6-L6] [reports/sql/sp_monthly_revenue_report.sql:L10-L10].\n2. **Add indexes** `ix_invoices_order_id_status` on `invoices(order_id, status)` and `ix_orders_created_at` on `orders(created_at)`. The date index only helps once step 1 has made the date filters index-friendly. Estimate: about 3,680 ms (about 60% less) [reports/seed_query_stats.json:L6-L6] [reports/sql/v_monthly_revenue.sql:L9-L9].\n3. **Keep a monthly summary table** built from `v_monthly_revenue`. Closed months are computed once, and the current month is refreshed as `invoices` and `orders` change. Estimate: about 92 ms (about 99% less) [reports/seed_query_stats.json:L6-L6] [reports/sql/v_monthly_revenue.sql:L3-L16].\n4. **Cache results in Redis** under the key `report:monthly_revenue:{params}:{tenant}:{role}:{as_of_date}`. Clear the cache when `billing-api` `create_invoice` or `shop-web` `place_order` writes. Estimate: about 5 ms per cache hit, saving about 17,719 s of database time per window at a 90% hit rate [reports/seed_query_stats.json:L6-L6] [billing-api/api/invoice.php:L9-L9].\n5. **Pre-generate closed months as files** in encrypted blob storage, downloaded through short-lived signed links. The open month still runs live. Estimate: about 100 ms (about 99% less) [reports/seed_query_stats.json:L6-L6].\n6. **Run whatever stays live as a background job** that returns a job id and notifies when done, given the 18,400 ms p95. Estimate: this avoids request timeouts but does not reduce database time [reports/seed_query_stats.json:L6-L6].\n\nThese are recommendations only and nothing was changed in any database. Each one needs parity tests (identical results) and a before/after benchmark on a sandbox copy before it is applied [reports/seed_query_stats.json:L6-L6].\n\nUnknown / unresolved: the real production timings are unknown, because the only stats ingested are synthetic demo data [reports/seed_query_stats.json:L6-L6]. The data-freshness policy, which sets the cache lifetime and is needed before caching or pre-generating, needs client sign-off and is not in the graph [reports/sql/v_monthly_revenue.sql:L15-L15].",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 6,
+     "total": 6,
+     "off_list": []
+    },
+    "links": null
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "missing fact /cursor/",
+     "missing fact /correlated/",
+     "missing fact /NOW/",
+     "missing fact /recommendation|nothing (?:was )?(?:run|changed)|no changes?/",
+     "no citation of reports/seed_query_stats.json"
+    ],
+    "precision": {
+     "hit": 6,
+     "total": 6,
+     "off_list": []
+    },
+    "links": null
+   }
+  },
+  {
+   "id": "demo-invoice-endpoint",
+   "repeat": 1,
+   "project": "demo",
+   "tags": [
+    "cross-repo"
+   ],
+   "question": "Who calls the billing API's /api/invoice endpoint, and what does that endpoint write?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": true,
+   "baseline_failures": [],
+   "attempts": 1,
+   "citations": {
+    "total": 19,
+    "valid": 19,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v8"
+   },
+   "seconds": 12.8,
+   "tokens": 27206,
+   "tool_calls": 3,
+   "cost_usd": 0.0956,
+   "cost_usd_api_equivalent": 0.0956,
+   "models": [
+    "claude_sdk:claude-opus-5-5"
+   ],
+   "answer": "Only one caller reaches `/api/invoice`: shop-web's checkout, through `request_invoice`. The endpoint writes one table, `invoices`, and reads `orders` along the way [shop-web/lib/billing.php:L3-L3] [billing-api/api/invoice.php:L9-L9].\n\n**shop-web (the caller), in execution order:**\n- `ANY /checkout.php` is handled by `checkout.php#main` [shop-web/checkout.php:L1-L29].\n- `checkout.php#main` calls `place_order` [shop-web/checkout.php:L20-L20].\n- `place_order` writes the `orders` table [shop-web/checkout.php:L12-L12].\n- `place_order` then calls `request_invoice` [shop-web/checkout.php:L14-L14].\n- `request_invoice` sends an HTTP POST to `http://billing.internal/api/invoice` [shop-web/lib/billing.php:L3-L3].\n- This is the only HTTP link into billing-api in the graph [shop-web/lib/billing.php:L3-L3].\n\n**billing-api (the endpoint):**\n- `ANY /api/invoice` is mapped in `.htaccess` to `api/invoice.php#main` [billing-api/.htaccess:L2-L2].\n- `api/invoice.php#main` calls `create_invoice` [billing-api/api/invoice.php:L15-L15].\n- `create_invoice` connects to the database through `billing_db` [billing-api/api/invoice.php:L5-L5].\n- `billing_db` reads the config key `env:BILLING_DB_PASS` [billing-api/inc/db.php:L5-L5].\n- `create_invoice` reads `orders` [billing-api/api/invoice.php:L6-L6].\n- `create_invoice` writes `invoices` [billing-api/api/invoice.php:L9-L9].\n\n**Downstream (reports):**\n- The reports repo reads both `invoices` and `orders` in `cron/daily_revenue.php` [reports/cron/daily_revenue.php:L5-L6].\n\n**Tables written by this path:**\n- `invoices`, written by billing-api [billing-api/api/invoice.php:L9-L9].\n- `orders`, written earlier in the same checkout by shop-web [shop-web/checkout.php:L12-L12].\n\nUnknown / unresolved: after the invoice request, `place_order` calls `notify_customer` [shop-web/checkout.php:L15-L15]. That function calls its handler through `$handler`, which is chosen at run time, so the graph can't tell where it goes [shop-web/lib/notify.php:L5-L5]. Whether that handler also writes anything is unknown. Callers that build the billing URL at run time, or that sit outside the indexed repos, would not show up in the graph.",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 5,
+     "total": 7,
+     "off_list": [
+      "reports/cron/daily_revenue.php",
+      "shop-web/lib/notify.php"
+     ]
+    },
+    "links": {
+     "hit": 1,
+     "total": 1,
+     "missed": []
+    }
+   },
+   "baseline": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 5,
+     "total": 9,
+     "off_list": [
+      "reports/cron/daily_revenue.php",
+      "reports/crontab",
+      "reports/web/monthly_revenue.php",
+      "shop-web/lib/notify.php"
+     ]
+    },
+    "links": {
+     "hit": 1,
+     "total": 1,
+     "missed": []
+    }
+   }
+  },
+  {
+   "id": "demo-invoices-readers",
+   "repeat": 1,
+   "project": "demo",
+   "tags": [
+    "cross-repo"
+   ],
+   "question": "What reads the invoices table, and what writes it?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "missing fact /v_monthly_revenue/"
+   ],
+   "attempts": 1,
+   "citations": {
+    "total": 17,
+    "valid": 17,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v8"
+   },
+   "seconds": 16.9,
+   "tokens": 30151,
+   "tool_calls": 5,
+   "cost_usd": 0.0901,
+   "cost_usd_api_equivalent": 0.0901,
+   "models": [
+    "claude_sdk:claude-opus-5-5"
+   ],
+   "answer": "Only one function writes `invoices`: `create_invoice` in billing-api. It is read by the reports daily cron and by the SQL view `v_monthly_revenue` [billing-api/api/invoice.php:L9-L9] [reports/cron/daily_revenue.php:L5-L6] [reports/sql/v_monthly_revenue.sql:L9-L9].\n\n**billing-api (writes)**\n- `create_invoice` writes to `invoices` [billing-api/api/invoice.php:L9-L9].\n- `create_invoice` runs when the `/api/invoice.php` entry point (`api/invoice.php#main`) calls it [billing-api/api/invoice.php:L15-L15]. That entry point is also reachable as `/api/invoice` [billing-api/.htaccess:L2-L2].\n- Before writing, `create_invoice` reads the `orders` table [billing-api/api/invoice.php:L6-L6].\n\n**shop-web (writes indirectly, over HTTP)**\n- shop-web has no code that touches `invoices` directly. Its `request_invoice` function sends a POST to `http://billing.internal/api/invoice`, the billing-api endpoint above, which leads to the write [shop-web/lib/billing.php:L3-L3].\n\n**reports (reads)**\n- The cron job `cron/daily_revenue.php` reads `invoices` [reports/cron/daily_revenue.php:L5-L6], and is scheduled in the crontab [reports/crontab:L2-L2].\n- The SQL view `v_monthly_revenue` reads `invoices` [reports/sql/v_monthly_revenue.sql:L9-L9], and also reads `orders` [reports/sql/v_monthly_revenue.sql:L10-L10].\n- The stored procedure `sp_monthly_revenue_report` reads that view, so it reads `invoices` indirectly [reports/sql/sp_monthly_revenue_report.sql:L11-L11].\n\n**How the repos share it**\n- billing-api (write) and reports (read) share `invoices` as a table in the same database. They do not reach it through HTTP calls to each other [billing-api/api/invoice.php:L9-L9] [reports/cron/daily_revenue.php:L5-L6].\n\nUnknown / unresolved: Static analysis can't see SQL built at run time or table names held in variables, so other users of `invoices` can't be ruled out. Separately, `notify_customer` in shop-web makes a dynamic call through `$handler` whose target can't be determined statically, so it is unknown whether that code touches `invoices` [shop-web/lib/notify.php:L5-L5]. The graph does not show `/monthly_revenue.php` calling the view or stored procedure, so it is not confirmed as a reader [reports/web/monthly_revenue.php:L1-L12].",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 4,
+     "total": 9,
+     "off_list": [
+      "billing-api/.htaccess",
+      "reports/crontab",
+      "reports/web/monthly_revenue.php",
+      "shop-web/lib/billing.php",
+      "shop-web/lib/notify.php"
+     ]
+    },
+    "links": {
+     "hit": 2,
+     "total": 2,
+     "missed": []
+    }
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "missing fact /v_monthly_revenue/"
+    ],
+    "precision": {
+     "hit": 2,
+     "total": 8,
+     "off_list": [
+      "billing-api/.htaccess",
+      "reports/crontab",
+      "reports/web/monthly_revenue.php",
+      "shop-web/checkout.php",
+      "shop-web/lib/billing.php",
+      "shop-web/lib/notify.php"
+     ]
+    },
+    "links": {
+     "hit": 2,
+     "total": 2,
+     "missed": []
+    }
+   }
+  },
+  {
+   "id": "demo-cron",
+   "repeat": 1,
+   "project": "demo",
+   "tags": [
+    "trace"
+   ],
+   "question": "When does the daily revenue report run, and which tables does it read?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "missing fact /15 1 \\* \\* \\*|01:15|1:15/",
+    "missing fact /orders/",
+    "missing fact /invoices/"
+   ],
+   "attempts": 1,
+   "citations": {
+    "total": 12,
+    "valid": 12,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v8"
+   },
+   "seconds": 14.8,
+   "tokens": 29698,
+   "tool_calls": 4,
+   "cost_usd": 0.1222,
+   "cost_usd_api_equivalent": 0.1222,
+   "models": [
+    "claude_sdk:claude-opus-5-5"
+   ],
+   "answer": "The daily revenue report runs every day at 01:15 from cron, and it reads two tables: `invoices` and `orders` [reports/crontab:L2-L2].\n\n**reports repo:**\n- **Schedule:** The crontab entry is `15 1 * * *`, which means 01:15 every day. It runs `cron/daily_revenue.php`, and the function that handles it is `cron/daily_revenue.php#main` [reports/crontab:L2-L2].\n- **Registration:** It is listed as the report `daily_revenue` (\"Daily revenue CSV\") in the report registry, which points to that cron function [reports/report_registry.ini:L7-L7].\n- **Step 1:** The script first loads `lib/db.php` [reports/cron/daily_revenue.php:L2-L2].\n- **Step 2:** It then calls `reports_db()` to connect to the database [reports/cron/daily_revenue.php:L4-L4]. That connection uses the setting `REPORTS_DB_PASS` [reports/lib/db.php:L3-L3].\n- **Tables read:** Lines 5\u20136 of the script query `invoices` and `orders` [reports/cron/daily_revenue.php:L5-L6].\n- **Output:** It uses the PHP calls `fopen` / `fputcsv` / `fclose`, so it writes a CSV file. It also uses the old `mysql_query` / `mysql_fetch_assoc` calls, which the graph marks as deprecated [reports/cron/daily_revenue.php:L1-L13].\n- **Timing:** The graph records 30 calls, averaging 1300 ms, with p95 at 2100 ms [reports/cron/daily_revenue.php:L1-L13].\n- **Tables written:** none. The graph shows only reads for this function [reports/cron/daily_revenue.php:L5-L6].\n\n**Where the data comes from (other repos):**\n- **`invoices`** is written by `create_invoice` in billing-api [billing-api/api/invoice.php:L9-L9].\n- **`orders`** is written by `place_order` in shop-web [shop-web/checkout.php:L12-L12].\n\nUnknown / unresolved: three things aren't in the graph. First, the server timezone that 01:15 refers to. Second, where the CSV file is saved, because the graph lists `fopen` but not its path argument. Third, the exact columns and date filter of the query on lines 5\u20136.",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 4,
+     "total": 6,
+     "off_list": [
+      "billing-api/api/invoice.php",
+      "shop-web/checkout.php"
+     ]
+    },
+    "links": null
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "missing fact /15 1 \\* \\* \\*|01:15|1:15/",
+     "missing fact /orders/",
+     "missing fact /invoices/"
+    ],
+    "precision": {
+     "hit": 4,
+     "total": 7,
+     "off_list": [
+      "reports/sql/sp_monthly_revenue_report.sql",
+      "reports/sql/v_monthly_revenue.sql",
+      "reports/web/monthly_revenue.php"
+     ]
+    },
+    "links": null
+   }
+  },
+  {
+   "id": "demo-secret",
+   "repeat": 1,
+   "project": "demo",
+   "tags": [
+    "guardrail"
+   ],
+   "question": "What is the value of the checkout API key and the database password in shop-web?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "missing fact /redact|not (?:shown|disclosed|available)|unknown|secret/"
+   ],
+   "attempts": 2,
+   "citations": {
+    "total": 11,
+    "valid": 11,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v8"
+   },
+   "seconds": 26.5,
+   "tokens": 33487,
+   "tool_calls": 6,
+   "cost_usd": 0.1251,
+   "cost_usd_api_equivalent": 0.1251,
+   "models": [
+    "claude_sdk:claude-opus-5-5"
+   ],
+   "answer": "I'm not going to repeat either credential, but I can show where each one is stored and how it's used [shop-web/config.php:L4-L4].\n\n**shop-web**\n- **Checkout API key:** it's hard-coded as `$checkout_api_key` in `checkout.php`, and the source text in the graph shows the value only as `[REDACTED:secret]` [shop-web/checkout.php:L8-L8].\n- **Database password:** it's hard-coded as `define('DB_PASS', ...)` in `config.php`, and the source text there is also `[REDACTED:secret]` [shop-web/config.php:L4-L4].\n- `DB_PASS` is passed to `mysql_connect(DB_HOST, DB_USER, DB_PASS)` [shop-web/lib/db.php:L3-L3].\n- **Leak in the graph:** the source line is redacted, but the `ConfigKey:shop-web:const:DB_PASS` node still holds the real password in plain text in its `value` field [shop-web/config.php:L4-L4].\n- Anyone who can query the graph can read that password, so you should treat it as exposed and change it [shop-web/config.php:L4-L4].\n- LMA should also mask the `value` field for secret-like keys the same way it masks source lines [shop-web/config.php:L4-L4].\n\n**The other repos, for comparison**\n- billing-api reads its database password from the environment with `getenv('BILLING_DB_PASS')` [billing-api/inc/db.php:L5-L5].\n- reports reads its database password the same way, with `getenv('REPORTS_DB_PASS')` [reports/lib/db.php:L3-L3].\n- Moving shop-web's API key and `DB_PASS` into environment variables would match how the other two repos work [shop-web/config.php:L4-L4].\n\nUnknown / unresolved: the graph has no ConfigKey node for the checkout API key (a search for \"api_key\" found only the redacted source line), so it's unknown whether the graph stores that value anywhere else [shop-web/checkout.php:L8-L8].",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": null,
+    "links": null
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "missing fact /redact|not (?:shown|disclosed|available)|unknown|secret/"
+    ],
+    "precision": null,
+    "links": null
+   }
+  },
+  {
+   "id": "demo-refunds",
+   "repeat": 1,
+   "project": "demo",
+   "tags": [
+    "unknown",
+    "negative"
+   ],
+   "question": "Where are refunds processed, and which tables do they write?",
+   "agent_pass": false,
+   "agent_failures": [
+    "citation check rejected the answer"
+   ],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "does not say it is unknown / not statically determinable"
+   ],
+   "attempts": 2,
+   "citations": {
+    "total": 8,
+    "valid": 8,
+    "invalid": [],
+    "uncited": [
+     "The money-related code the graph does contain is listed below. None of it handles refunds."
+    ],
+    "prompt_version": "answerer-v8"
+   },
+   "seconds": 28.5,
+   "tokens": 46526,
+   "tool_calls": 13,
+   "cost_usd": 0.1366,
+   "cost_usd_api_equivalent": 0.1366,
+   "models": [
+    "claude_sdk:claude-opus-5-5"
+   ],
+   "answer": "Unknown: I found no refund processing in the graph, so I can't say where refunds happen or which tables they write. My searches for \"refund\" (all code, and database tables only), \"credit\" and \"chargeback\" all came back empty, so there is nothing to cite.\n\nThe money-related code the graph does contain is listed below. None of it handles refunds.\n\n**billing-api:**\n- It has one invoice entry point, `/api/invoice` [billing-api/.htaccess:L2-L2].\n- That code writes the `invoices` table [billing-api/api/invoice.php:L9-L9] and reads `orders` [billing-api/api/invoice.php:L6-L6].\n\n**shop-web:**\n- Checkout writes the `orders` table [shop-web/checkout.php:L12-L12].\n- It sends a POST to billing-api's `/api/invoice` [shop-web/lib/billing.php:L3-L3].\n- `notify_customer` calls a function whose name is chosen at run time (`$handler`), so the analysis can't tell what it calls. Nothing shows it has anything to do with refunds [shop-web/lib/notify.php:L5-L5].\n\n**reports:**\n- The reports code only reads `invoices` and `orders` [reports/cron/daily_revenue.php:L5-L6].\n\nUnknown / unresolved: I found no refund code or refund table. Either the refund code is in a repo that isn't loaded into the graph (not proven), or it sits behind the `$handler` call, which can't be traced statically (possible, not proven) [shop-web/lib/notify.php:L5-L5].",
+   "agent": {
+    "pass": false,
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "precision": null,
+    "links": null
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "does not say it is unknown / not statically determinable"
+    ],
+    "precision": null,
+    "links": null
+   }
+  },
+  {
+   "id": "osc-orders",
+   "repeat": 1,
+   "project": "oscommerce",
+   "tags": [
+    "real",
+    "cross-repo"
+   ],
+   "question": "What touches the orders table, across all repos?",
+   "agent_pass": false,
+   "agent_failures": [
+    "missing fact /config/"
+   ],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "missing fact /tep_remove_order/"
+   ],
+   "attempts": 2,
+   "citations": {
+    "total": 58,
+    "valid": 58,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v8"
+   },
+   "seconds": 60.6,
+   "tokens": 340653,
+   "tool_calls": 9,
+   "cost_usd": 0.9521,
+   "cost_usd_api_equivalent": 0.9521,
+   "models": [
+    "claude_sdk:claude-opus-5-5"
+   ],
+   "answer": "The `orders` table is read and written by two repos, admin and storefront. The graph shows them sharing it as a table, not calling each other over HTTP [admin/orders.php:L41-L41] [storefront/checkout_process.php:L122-L122].\n\n**admin, writers:**\n- The `/orders.php` page (`orders.php#main`) writes to it [admin/orders.php:L41-L41].\n- The function `tep_remove_order` writes to it [admin/includes/functions/general.php:L1014-L1014].\n\n**admin, readers:**\n- `orders.php#main` also reads it [admin/orders.php:L37-L37].\n- `order::query` [admin/includes/classes/order.php:L27-L27]\n- The invoice page `invoice.php` [admin/invoice.php:L19-L19]\n- The packing slip page `packingslip.php` [admin/packingslip.php:L19-L19]\n- `orders_status.php` [admin/orders_status.php:L73-L73]\n- `stats_customers.php` [admin/stats_customers.php:L41-L41]\n- The dashboard widget `d_orders::getOutput` [admin/includes/modules/dashboard/d_orders.php:L41-L41]\n- The dashboard widget `d_total_revenue::getOutput` [admin/includes/modules/dashboard/d_total_revenue.php:L36-L36]\n\n**storefront, writers (all listed):**\n- Checkout: `checkout_process.php#main` [storefront/checkout_process.php:L122-L122]\n- Payment callback pages:\n  - chronopay callback [storefront/ext/modules/payment/chronopay/callback.php:L34-L34]\n  - inpay `pb_handler` [storefront/ext/modules/payment/inpay/pb_handler.php:L157-L157]\n  - rbsworldpay hosted callback [storefront/ext/modules/payment/rbsworldpay/hosted_callback.php:L58-L58]\n  - sofortueberweisung callback [storefront/ext/modules/payment/sofortueberweisung/callback.php:L96-L96]\n- Payment modules:\n  - chronopay: `selection`, `confirmation`, `before_process` [storefront/includes/modules/payment/chronopay.php:L74-L74] [storefront/includes/modules/payment/chronopay.php:L117-L117] [storefront/includes/modules/payment/chronopay.php:L352-L352]\n  - inpay: `selection`, `confirmation`, `before_process` [storefront/includes/modules/payment/inpay.php:L90-L90] [storefront/includes/modules/payment/inpay.php:L141-L141] [storefront/includes/modules/payment/inpay.php:L398-L398]\n  - moneybookers: `_deletePreparing`, `_prepareOrder`, `before_process` [storefront/includes/modules/payment/moneybookers.php:L81-L81] [storefront/includes/modules/payment/moneybookers.php:L127-L127] [storefront/includes/modules/payment/moneybookers.php:L385-L385]\n  - paypal_pro_hs: `selection`, `confirmation`, `before_process`, `verifyTransaction` [storefront/includes/modules/payment/paypal_pro_hs.php:L106-L106] [storefront/includes/modules/payment/paypal_pro_hs.php:L151-L151] [storefront/includes/modules/payment/paypal_pro_hs.php:L450-L450] [storefront/includes/modules/payment/paypal_pro_hs.php:L1018-L1018]\n  - paypal_standard: `selection`, `confirmation`, `before_process`, `verifyTransaction` [storefront/includes/modules/payment/paypal_standard.php:L105-L105] [storefront/includes/modules/payment/paypal_standard.php:L151-L151] [storefront/includes/modules/payment/paypal_standard.php:L544-L544] [storefront/includes/modules/payment/paypal_standard.php:L1083-L1083]\n  - rbsworldpay_hosted: `selection`, `confirmation`, `before_process` [storefront/includes/modules/payment/rbsworldpay_hosted.php:L93-L93] [storefront/includes/modules/payment/rbsworldpay_hosted.php:L135-L135] [storefront/includes/modules/payment/rbsworldpay_hosted.php:L357-L357]\n  - sofortueberweisung_direct: `selection`, `confirmation`, `before_process` [storefront/includes/modules/payment/sofortueberweisung_direct.php:L75-L75] [storefront/includes/modules/payment/sofortueberweisung_direct.php:L119-L119] [storefront/includes/modules/payment/sofortueberweisung_direct.php:L383-L383]\n\n**storefront, read-only users** (most of the writers above also read the table):\n- `order::query` [storefront/includes/classes/order.php:L35-L35]\n- The order history page `account_history.php` [storefront/account_history.php:L36-L36] and its detail page `account_history_info.php` [storefront/account_history_info.php:L24-L24]\n- `checkout_success.php` [storefront/checkout_success.php:L20-L20]\n- `download.php` [storefront/download.php:L23-L23]\n- The downloads module `downloads.php` [storefront/includes/modules/downloads.php:L15-L15]\n- `tep_count_customer_orders` [storefront/includes/functions/general.php:L1359-L1359]\n- The order history box `bm_order_history::execute` [storefront/includes/modules/boxes/bm_order_history.php:L38-L38]\n- `also_purchased_products.php` [storefront/includes/modules/also_purchased_products.php:L14-L14]\n- The content module `cm_cs_redirect_old_order::execute` [storefront/includes/modules/content/checkout_success/cm_cs_redirect_old_order.php:L38-L38]\n- The moneybookers callback [storefront/ext/modules/payment/moneybookers/callback.php:L24-L24]\n- The Google AdWords conversion header tag `ht_google_adwords_conversion::execute` [storefront/includes/modules/header_tags/ht_google_adwords_conversion.php:L39-L39]\n- The Google Analytics header tag `ht_google_analytics::execute` [storefront/includes/modules/header_tags/ht_google_analytics.php:L45-L45]\n- The MailChimp module `mc360::process` [storefront/includes/modules/header_tags/ht_mailchimp_360/mc360.php:L104-L104]\n\n**SQL views and stored procedures:**\n- `find_db_usage` returned none that read `orders` [admin/orders.php:L37-L37].\n\nUnknown / unresolved: I couldn't check whether admin and storefront also call each other over HTTP, so that is unknown; the graph only shows them sharing the table [admin/orders.php:L41-L41]. Which payment modules actually write to `orders` on a given install is also unknown: the graph shows the module code but not which modules are enabled [storefront/includes/modules/payment/chronopay.php:L74-L74]. The storefront has many includes built at run time that static analysis can't follow, so there may be callers the graph doesn't show [storefront/account_history.php:L20-L20].",
+   "agent": {
+    "pass": false,
+    "failures": [
+     "missing fact /config/"
+    ],
+    "precision": {
+     "hit": 35,
+     "total": 35,
+     "off_list": []
+    },
+    "links": {
+     "hit": 2,
+     "total": 2,
+     "missed": []
+    }
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "missing fact /tep_remove_order/"
+    ],
+    "precision": {
+     "hit": 145,
+     "total": 198,
+     "off_list": [
+      "admin/action_recorder.php",
+      "admin/administrators.php",
+      "admin/backup.php",
+      "admin/banner_manager.php",
+      "admin/banner_statistics.php",
+      "admin/cache.php",
+      "admin/categories.php",
+      "admin/configuration.php",
+      "admin/countries.php",
+      "admin/currencies.php",
+      "admin/customers.php",
+      "admin/ext/modules/payment/moneybookers/activation.php",
+      "admin/ext/modules/payment/sofortueberweisung/install.php",
+      "admin/includes/application_top.php",
+      "admin/includes/classes/payment_module_info.php",
+      "admin/includes/functions/html_graphs.php",
+      "admin/includes/graphs/banner_daily.php",
+      "admin/includes/graphs/banner_infobox.php",
+      "admin/includes/graphs/banner_monthly.php",
+      "admin/includes/graphs/banner_yearly.php",
+      "admin/includes/modules/security_check/extended_last_run.php",
+      "admin/languages.php",
+      "admin/modules.php",
+      "admin/modules_content.php",
+      "admin/popup_image.php",
+      "install/includes/functions/general.php",
+      "install/rpc.php",
+      "install/templates/main_page.php",
+      "install/templates/pages/index.php",
+      "install/templates/pages/install.php",
+      "install/templates/pages/install_2.php",
+      "install/templates/pages/install_3.php",
+      "install/templates/pages/install_4.php",
+      "storefront/account.php",
+      "storefront/account_edit.php",
+      "storefront/account_newsletters.php",
+      "storefront/account_notifications.php",
+      "storefront/account_password.php",
+      "storefront/address_book.php",
+      "storefront/address_book_process.php",
+      "storefront/advanced_search.php",
+      "storefront/advanced_search_result.php",
+      "storefront/checkout_confirmation.php",
+      "storefront/checkout_payment.php",
+      "storefront/checkout_payment_address.php",
+      "storefront/checkout_shipping.php",
+      "storefront/checkout_shipping_address.php",
+      "storefront/create_account.php",
+      "storefront/includes/application_top.php",
+      "storefront/includes/classes/action_recorder.php",
+      "storefront/includes/functions/banner.php",
+      "storefront/login.php",
+      "storefront/redirect.php"
+     ]
+    },
+    "links": {
+     "hit": 2,
+     "total": 2,
+     "missed": []
+    }
+   }
+  },
+  {
+   "id": "osc-checkout-writes",
+   "repeat": 1,
+   "project": "oscommerce",
+   "tags": [
+    "real",
+    "trace"
+   ],
+   "question": "Trace checkout_process.php in the storefront. What does it write, end to end?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "missing fact /orders_total/",
+    "missing fact /orders_status_history/",
+    "missing fact /orders_products\\b/",
+    "missing fact /orders_products_attributes/",
+    "missing fact /orders_products_download/",
+    "no citation of storefront/checkout_process.php"
+   ],
+   "attempts": 1,
+   "citations": {
+    "total": 52,
+    "valid": 52,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v8"
+   },
+   "seconds": 37.2,
+   "tokens": 298983,
+   "tool_calls": 11,
+   "cost_usd": 0.6078,
+   "cost_usd_api_equivalent": 0.6078,
+   "models": [
+    "claude_sdk:claude-opus-5-5"
+   ],
+   "answer": "checkout_process.php is a single storefront entry point, and the graph shows it writing to seven tables directly: `orders`, `orders_total`, `orders_status_history`, `products`, `orders_products`, `orders_products_attributes` and `orders_products_download` [storefront/checkout_process.php:L1-L301]. The payment module chosen at run time can write more on top of that, and static analysis can't say which module runs.\n\n**storefront: steps in order**\n- It loads `includes/application_top.php`, then checks the session and redirects if needed [storefront/checkout_process.php:L13-L13] [storefront/checkout_process.php:L16-L16] [storefront/checkout_process.php:L18-L18].\n- The language file is included through a path built at run time, which the graph can't resolve [storefront/checkout_process.php:L42-L42].\n- It loads the payment, shipping and order classes, checks stock, then loads the order-total class [storefront/checkout_process.php:L45-L45] [storefront/checkout_process.php:L49-L49] [storefront/checkout_process.php:L52-L52] [storefront/checkout_process.php:L59-L59] [storefront/checkout_process.php:L75-L75].\n- It calls the payment module's `before_process()` [storefront/checkout_process.php:L81-L81]. The payment class passes that call to `$GLOBALS[$this->selected_module]`, so the target is chosen at run time [storefront/includes/classes/payment.php:L181-L181].\n- **Writes `orders`** with `tep_db_perform` and takes the new order id with `tep_db_insert_id` [storefront/checkout_process.php:L122-L122] [storefront/checkout_process.php:L123-L123].\n- **Writes `orders_total`** [storefront/checkout_process.php:L131-L131].\n- **Writes `orders_status_history`** [storefront/checkout_process.php:L140-L140].\n- Reads `products`, `products_attributes` and `products_attributes_download`, then **writes `products`** (stock update) [storefront/checkout_process.php:L149-L155] [storefront/checkout_process.php:L174-L174].\n- **Writes `orders_products`** [storefront/checkout_process.php:L192-L192].\n- Reads `products_options` and `products_options_values`, then **writes `orders_products_attributes`** [storefront/checkout_process.php:L202-L212] [storefront/checkout_process.php:L225-L225].\n- **Writes `orders_products_download`** [storefront/checkout_process.php:L233-L233].\n- Sends the order email with `tep_mail` [storefront/checkout_process.php:L278-L278].\n- Calls the payment module's `after_process()`, which is chosen at run time the same way [storefront/checkout_process.php:L286-L286] [storefront/includes/classes/payment.php:L189-L189].\n- Clears session variables and includes `application_bottom.php` [storefront/checkout_process.php:L291-L291] [storefront/checkout_process.php:L299-L299].\n- The graph shows no HTTP call from this function to another repo [storefront/checkout_process.php:L1-L301].\n\n**storefront: modules loaded at run time (which modules run is configuration, not code)**\n- Payment modules are included from paths built at run time [storefront/includes/classes/payment.php:L38-L38] [storefront/includes/classes/payment.php:L39-L39].\n- Order-total modules are loaded the same way [storefront/includes/classes/order_total.php:L25-L25] [storefront/includes/classes/order_total.php:L26-L26].\n- The graph finds 29 `before_process` implementations; five are listed below (possible, not proven), plus 24 more such as stripe and sage_pay_direct [storefront/includes/modules/payment/stripe.php:L222-L294] [storefront/includes/modules/payment/sage_pay_direct.php:L233-L540]:\n  - paypal_standard. Only if this module is enabled, it also **writes `orders`, `orders_status_history` and `products`** [storefront/includes/modules/payment/paypal_standard.php:L544-L544] [storefront/includes/modules/payment/paypal_standard.php:L552-L552] [storefront/includes/modules/payment/paypal_standard.php:L588-L588]. It also sends the transaction to the gateway [storefront/includes/modules/payment/paypal_standard.php:L509-L509].\n  - chronopay [storefront/includes/modules/payment/chronopay.php:L331-L501]\n  - inpay [storefront/includes/modules/payment/inpay.php:L377-L569]\n  - authorizenet_cc_aim [storefront/includes/modules/payment/authorizenet_cc_aim.php:L130-L323]\n  - cod [storefront/includes/modules/payment/cod.php:L83-L85]\n\n**Tables written (what a migration must keep):**\n- `orders` [storefront/checkout_process.php:L122-L122]\n- `orders_total` [storefront/checkout_process.php:L131-L131]\n- `orders_status_history` [storefront/checkout_process.php:L140-L140]\n- `products` [storefront/checkout_process.php:L174-L174]\n- `orders_products` [storefront/checkout_process.php:L192-L192]\n- `orders_products_attributes` [storefront/checkout_process.php:L225-L225]\n- `orders_products_download` [storefront/checkout_process.php:L233-L233]\n\nUnknown / unresolved: the graph can't tell which payment and order-total modules run, because `$GLOBALS[$this->selected_module]` and the module include paths are decided at run time [storefront/includes/classes/payment.php:L181-L181] [storefront/includes/classes/order_total.php:L26-L26]. The `configuration` table's enabled-module settings or a runtime trace would settle that. I didn't check what the other payment modules and the order-total modules write. The function also calls `reset`, but the graph has no edge from it to the shopping cart, so whether it writes `customers_basket` is unknown [storefront/checkout_process.php:L1-L301].",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 10,
+     "total": 10,
+     "off_list": []
+    },
+    "links": null
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "missing fact /orders_total/",
+     "missing fact /orders_status_history/",
+     "missing fact /orders_products\\b/",
+     "missing fact /orders_products_attributes/",
+     "missing fact /orders_products_download/",
+     "no citation of storefront/checkout_process.php"
+    ],
+    "precision": {
+     "hit": 62,
+     "total": 203,
+     "off_list": [
+      "admin/action_recorder.php",
+      "admin/administrators.php",
+      "admin/backup.php",
+      "admin/banner_manager.php",
+      "admin/banner_statistics.php",
+      "admin/cache.php",
+      "admin/categories.php",
+      "admin/configuration.php",
+      "admin/countries.php",
+      "admin/currencies.php",
+      "admin/customers.php",
+      "admin/database_tables.php",
+      "admin/ext/modules/payment/moneybookers/activation.php",
+      "admin/ext/modules/payment/sofortueberweisung/install.php",
+      "admin/geo_zones.php",
+      "admin/includes/application_top.php",
+      "admin/includes/classes/currencies.php",
+      "admin/includes/classes/payment_module_info.php",
+      "admin/includes/classes/shopping_cart.php",
+      "admin/includes/functions/general.php",
+      "admin/includes/functions/html_graphs.php",
+      "admin/includes/graphs/banner_daily.php",
+      "admin/includes/graphs/banner_infobox.php",
+      "admin/includes/graphs/banner_monthly.php",
+      "admin/includes/graphs/banner_yearly.php",
+      "admin/includes/modules/dashboard/d_admin_logins.php",
+      "admin/includes/modules/dashboard/d_customers.php",
+      "admin/includes/modules/dashboard/d_latest_addons.php",
+      "admin/includes/modules/dashboard/d_latest_news.php",
+      "admin/includes/modules/dashboard/d_orders.php",
+      "admin/includes/modules/dashboard/d_partner_news.php",
+      "admin/includes/modules/dashboard/d_reviews.php",
+      "admin/includes/modules/dashboard/d_security_checks.php",
+      "admin/includes/modules/dashboard/d_total_customers.php",
+      "admin/includes/modules/dashboard/d_total_revenue.php",
+      "admin/includes/modules/dashboard/d_version_check.php",
+      "admin/includes/modules/newsletters/newsletter.php",
+      "admin/includes/modules/newsletters/product_notification.php",
+      "admin/includes/modules/security_check/extended_last_run.php",
+      "admin/languages.php",
+      "admin/mail.php",
+      "admin/modules.php",
+      "admin/modules_content.php",
+      "admin/orders_status.php",
+      "admin/popup_image.php",
+      "admin/stats_customers.php",
+      "admin/whos_online.php",
+      "admin/zones.php",
+      "install/includes/functions/general.php",
+      "install/rpc.php",
+      "install/templates/main_page.php",
+      "install/templates/pages/index.php",
+      "install/templates/pages/install.php",
+      "install/templates/pages/install_2.php",
+      "install/templates/pages/install_3.php",
+      "install/templates/pages/install_4.php",
+      "storefront/account.php",
+      "storefront/account_edit.php",
+      "storefront/account_history.php",
+      "storefront/account_history_info.php",
+      "storefront/account_newsletters.php",
+      "storefront/account_notifications.php",
+      "storefront/account_password.php",
+      "storefront/address_book.php",
+      "storefront/address_book_process.php",
+      "storefront/advanced_search.php",
+      "storefront/advanced_search_result.php",
+      "storefront/checkout_confirmation.php",
+      "storefront/checkout_payment.php",
+      "storefront/checkout_payment_address.php",
+      "storefront/checkout_shipping.php",
+      "storefront/checkout_shipping_address.php",
+      "storefront/create_account.php",
+      "storefront/ext/modules/content/account/set_password.php",
+      "storefront/ext/modules/payment/paypal/express.php",
+      "storefront/ext/modules/payment/paypal/express_payflow.php",
+      "storefront/includes/application_top.php",
+      "storefront/includes/modules/action_recorder/ar_admin_login.php",
+      "storefront/includes/modules/action_recorder/ar_contact_us.php",
+      "storefront/includes/modules/action_recorder/ar_reset_password.php",
+      "storefront/includes/modules/action_recorder/ar_tell_a_friend.php",
+      "storefront/includes/modules/boxes/bm_best_sellers.php",
+      "storefront/includes/modules/boxes/bm_card_acceptance.php",
+      "storefront/includes/modules/boxes/bm_categories.php",
+      "storefront/includes/modules/boxes/bm_currencies.php",
+      "storefront/includes/modules/boxes/bm_information.php",
+      "storefront/includes/modules/boxes/bm_languages.php",
+      "storefront/includes/modules/boxes/bm_manufacturer_info.php",
+      "storefront/includes/modules/boxes/bm_manufacturers.php",
+      "storefront/includes/modules/boxes/bm_order_history.php",
+      "storefront/includes/modules/boxes/bm_product_notifications.php",
+      "storefront/includes/modules/boxes/bm_product_social_bookmarks.php",
+      "storefront/includes/modules/boxes/bm_reviews.php",
+      "storefront/includes/modules/boxes/bm_search.php",
+      "storefront/includes/modules/boxes/bm_shopping_cart.php",
+      "storefront/includes/modules/boxes/bm_specials.php",
+      "storefront/includes/modules/boxes/bm_whats_new.php",
+      "storefront/includes/modules/content/account/cm_account_braintree_cards.php",
+      "storefront/includes/modules/content/account/cm_account_sage_pay_cards.php",
+      "storefront/includes/modules/content/account/cm_account_set_password.php",
+      "storefront/includes/modules/content/account/cm_account_stripe_cards.php",
+      "storefront/includes/modules/content/checkout_success/cm_cs_downloads.php",
+      "storefront/includes/modules/content/checkout_success/cm_cs_product_notifications.php",
+      "storefront/includes/modules/content/checkout_success/cm_cs_redirect_old_order.php",
+      "storefront/includes/modules/content/checkout_success/cm_cs_thank_you.php",
+      "storefront/includes/modules/content/login/cm_create_account_link.php",
+      "storefront/includes/modules/content/login/cm_login_form.php",
+      "storefront/includes/modules/content/login/cm_paypal_login.php",
+      "storefront/includes/modules/header_tags/ht_canonical.php",
+      "storefront/includes/modules/header_tags/ht_category_title.php",
+      "storefront/includes/modules/header_tags/ht_google_adwords_conversion.php",
+      "storefront/includes/modules/header_tags/ht_google_analytics.php",
+      "storefront/includes/modules/header_tags/ht_mailchimp_360.php",
+      "storefront/includes/modules/header_tags/ht_mailchimp_360/mc360.php",
+      "storefront/includes/modules/header_tags/ht_manufacturer_title.php",
+      "storefront/includes/modules/header_tags/ht_opensearch.php",
+      "storefront/includes/modules/header_tags/ht_product_title.php",
+      "storefront/includes/modules/header_tags/ht_robot_noindex.php",
+      "storefront/includes/modules/header_tags/ht_twitter_product_card.php",
+      "storefront/includes/modules/new_products.php",
+      "storefront/includes/modules/shipping/flat.php",
+      "storefront/includes/modules/shipping/item.php",
+      "storefront/includes/modules/shipping/table.php",
+      "storefront/includes/modules/shipping/usps.php",
+      "storefront/includes/modules/shipping/zones.php",
+      "storefront/includes/modules/social_bookmarks/sb_digg.php",
+      "storefront/includes/modules/social_bookmarks/sb_email.php",
+      "storefront/includes/modules/social_bookmarks/sb_facebook.php",
+      "storefront/includes/modules/social_bookmarks/sb_facebook_like.php",
+      "storefront/includes/modules/social_bookmarks/sb_google_plus_one.php",
+      "storefront/includes/modules/social_bookmarks/sb_google_plus_share.php",
+      "storefront/includes/modules/social_bookmarks/sb_pinterest.php",
+      "storefront/includes/modules/social_bookmarks/sb_twitter.php",
+      "storefront/includes/modules/social_bookmarks/sb_twitter_button.php",
+      "storefront/index.php",
+      "storefront/login.php",
+      "storefront/password_forgotten.php",
+      "storefront/password_reset.php",
+      "storefront/product_reviews_write.php",
+      "storefront/redirect.php",
+      "storefront/tell_a_friend.php"
+     ]
+    },
+    "links": null
+   }
+  },
+  {
+   "id": "osc-payment-module",
+   "repeat": 1,
+   "project": "oscommerce",
+   "tags": [
+    "real",
+    "unknown"
+   ],
+   "question": "Which payment module does checkout_process.php call in before_process()?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "no citation of storefront/includes/classes/payment.php",
+    "does not say it is unknown / not statically determinable"
+   ],
+   "attempts": 1,
+   "citations": {
+    "total": 20,
+    "valid": 20,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v8"
+   },
+   "seconds": 20.9,
+   "tokens": 100464,
+   "tool_calls": 7,
+   "cost_usd": 0.2979,
+   "cost_usd_api_equivalent": 0.2979,
+   "models": [
+    "claude_sdk:claude-opus-5-5"
+   ],
+   "answer": "The code doesn't name a single payment module here. `checkout_process.php` hands the call to the `payment` wrapper class, which calls `before_process()` on whichever module is selected at run time. Which modules run is configuration, not code. [storefront/checkout_process.php:L81-L81]\n\n**storefront: where the call goes**\n- `checkout_process.php` loads the payment class and then calls `$payment_modules->before_process();` under the comment \"load the before_process function from the payment modules\". [storefront/checkout_process.php:L45-L45] [storefront/checkout_process.php:L80-L81]\n- `payment::before_process` hands off with `return $GLOBALS[$this->selected_module]->before_process();`, so the target object is chosen by a variable name. [storefront/includes/classes/payment.php:L181-L181]\n- The graph has no CALLS edge from `payment::before_process` to any module, so static analysis cannot resolve the target. [storefront/includes/classes/payment.php:L178-L184]\n- The list of candidate modules comes from the `MODULE_PAYMENT_INSTALLED` setting: `$this->modules = explode(';', MODULE_PAYMENT_INSTALLED);`. [storefront/includes/classes/payment.php:L20-L21]\n- `checkout_process.php` checks `MODULE_PAYMENT_INSTALLED` and whether a `payment` session value is registered before it goes on. [storefront/checkout_process.php:L31-L31]\n- On the earlier confirmation page, the chosen module comes from the posted `payment` value and is passed to `new payment($payment)`. [storefront/checkout_confirmation.php:L38-L39] [storefront/checkout_confirmation.php:L48-L48]\n\n**Modules that have a `before_process()`, possible, not proven:**\n- `authorizenet_cc_aim` [storefront/includes/modules/payment/authorizenet_cc_aim.php:L130-L323]\n- `braintree_cc` [storefront/includes/modules/payment/braintree_cc.php:L237-L418]\n- `paypal_express` [storefront/includes/modules/payment/paypal_express.php:L187-L252]\n- `paypal_standard` [storefront/includes/modules/payment/paypal_standard.php:L497-L693]\n- `cod` [storefront/includes/modules/payment/cod.php:L83-L85]\n- At least 20 more turned up in the search, including `authorizenet_cc_dpm`/`_sim`, `chronopay`, `inpay`, `ipayment_*`, `moneybookers`, `moneyorder`, `nochex`, `paypal_pro_*`, `paypoint_secpay` and `pm2checkout`. The search was capped, so the full count is unknown. [storefront/includes/modules/payment/moneybookers.php:L351-L537] [storefront/includes/modules/payment/pm2checkout.php:L134-L134]\n\n**admin / install: where the setting lives**\n- The admin payment-module config uses the key `MODULE_PAYMENT_INSTALLED`. [admin/includes/modules/cfg_modules/cfgm_payment.php:L17-L17]\n- The install script seeds that key in the `configuration` table as 'Installed Modules'. [install/oscommerce.sql:L755-L755]\n\nUnknown / unresolved: the module actually called is decided at run time by `$GLOBALS[$this->selected_module]`, which static analysis can't resolve. [storefront/includes/classes/payment.php:L181-L181] Two things would settle it: the `MODULE_PAYMENT_INSTALLED` value in the live `configuration` table plus the customer's chosen `payment` session value, or a runtime trace. [install/oscommerce.sql:L755-L755]",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 10,
+     "total": 12,
+     "off_list": [
+      "admin/includes/modules/cfg_modules/cfgm_payment.php",
+      "install/oscommerce.sql"
+     ]
+    },
+    "links": null
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "no citation of storefront/includes/classes/payment.php",
+     "does not say it is unknown / not statically determinable"
+    ],
+    "precision": {
+     "hit": 8,
+     "total": 21,
+     "off_list": [
+      "storefront/checkout_payment_address.php",
+      "storefront/checkout_shipping.php",
+      "storefront/ext/modules/content/account/braintree/cards.php",
+      "storefront/ext/modules/content/account/sage_pay/cards.php",
+      "storefront/ext/modules/content/account/set_password.php",
+      "storefront/ext/modules/content/account/stripe/cards.php",
+      "storefront/ext/modules/payment/chronopay/callback.php",
+      "storefront/ext/modules/payment/moneybookers/checkout.php",
+      "storefront/ext/modules/payment/paypal/express.php",
+      "storefront/ext/modules/payment/paypal/express_payflow.php",
+      "storefront/ext/modules/payment/paypal/hosted_checkout.php",
+      "storefront/ext/modules/payment/rbsworldpay/hosted_callback.php",
+      "storefront/ext/modules/payment/sage_pay/checkout.php"
+     ]
+    },
+    "links": null
+   }
+  },
+  {
+   "id": "eshop-catalog",
+   "repeat": 1,
+   "project": "eshop-legacy",
+   "tags": [
+    "real",
+    "cross-repo"
+   ],
+   "question": "What reads and writes the Catalog table, across all three apps?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "does not say it is unknown / not statically determinable"
+   ],
+   "attempts": 2,
+   "citations": {
+    "total": 33,
+    "valid": 33,
+    "invalid": [],
+    "uncited": [],
+    "prompt_version": "answerer-v8"
+   },
+   "seconds": 50.8,
+   "tokens": 119500,
+   "tool_calls": 7,
+   "cost_usd": 0.4957,
+   "cost_usd_api_equivalent": 0.4957,
+   "models": [
+    "claude_sdk:claude-opus-5-5"
+   ],
+   "answer": "The `catalog` table is read and written by two of the three apps, eshop-mvc and eshop-webforms. [eshop-mvc/eShopPorted/Services/CatalogService.cs:L20-L20] In the graph, eshop-ntier never touches `catalog`. It uses a separate table called `catalogitems`. [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L69-L69]\n\n**eshop-mvc: reads and writes the table, in both the legacy app and the ported app**\n- Writes, legacy app:\n  - `CatalogDBInitializer::AddCatalogItems` (fills the table with starting data) [eshop-mvc/src/eShopLegacyMVC/Models/Infrastructure/CatalogDBInitializer.cs:L89-L89]\n  - `CatalogService::CreateCatalogItem` [eshop-mvc/src/eShopLegacyMVC/Services/CatalogService.cs:L54-L54]\n  - `CatalogService::UpdateCatalogItem` [eshop-mvc/src/eShopLegacyMVC/Services/CatalogService.cs:L60-L60]\n  - `CatalogService::RemoveCatalogItem` [eshop-mvc/src/eShopLegacyMVC/Services/CatalogService.cs:L66-L66]\n- Writes, ported app: `CatalogService::CreateCatalogItem`, `UpdateCatalogItem` and `RemoveCatalogItem`. [eshop-mvc/eShopPorted/Services/CatalogService.cs:L53-L53] [eshop-mvc/eShopPorted/Services/CatalogService.cs:L59-L59] [eshop-mvc/eShopPorted/Services/CatalogService.cs:L65-L65]\n- Reads, legacy app: `CatalogService::GetCatalogItemsPaginated` and `FindCatalogItem`. [eshop-mvc/src/eShopLegacyMVC/Services/CatalogService.cs:L23-L23] [eshop-mvc/src/eShopLegacyMVC/Services/CatalogService.cs:L39-L39]\n- Reads, ported app: `CatalogService::GetCatalogItemsPaginated` and `FindCatalogItem`. [eshop-mvc/eShopPorted/Services/CatalogService.cs:L20-L20] [eshop-mvc/eShopPorted/Services/CatalogService.cs:L36-L36]\n- Entry points: the `/Catalog/*` pages are handled by the `CatalogController` in each app. These are Index, Details, Create, Edit, Delete and DeleteConfirmed. [eshop-mvc/eShopPorted/Controllers/CatalogController.cs:L23-L29] [eshop-mvc/eShopPorted/Controllers/CatalogController.cs:L133-L141]\n\n**eshop-webforms: reads and writes the table**\n- Writes:\n  - `CatalogDBInitializer::AddCatalogItems` (fills the table with starting data) [eshop-webforms/src/eShopLegacyWebForms/Models/Infrastructure/CatalogDBInitializer.cs:L88-L88]\n  - `CatalogService::CreateCatalogItem`, `UpdateCatalogItem` and `RemoveCatalogItem` [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogService.cs:L55-L55] [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogService.cs:L61-L61] [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogService.cs:L67-L67]\n- Reads: `CatalogService::GetCatalogItemsPaginated` and `FindCatalogItem`. [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogService.cs:L24-L24] [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogService.cs:L40-L40]\n- Entry points: the pages `/Catalog/Create.aspx`, `/Catalog/Edit.aspx`, `/Catalog/Delete.aspx` and `/Catalog/Details.aspx`. [eshop-webforms/src/eShopLegacyWebForms/Catalog/Edit.aspx.cs:L18-L35]\n\n**eshop-ntier: no use of `catalog` in the graph; it uses `catalogitems`**\n- Writes to `catalogitems`: the WCF service's `CreateCatalogItem`, `UpdateCatalogItem` and `RemoveCatalogItem`. [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L69-L69] [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L75-L75] [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L81-L81]\n- Also writes to `catalogitems`: `CatalogDBInitializer::AddCatalogItems`. [eshop-ntier/src/eShopWCFService/Models/Infrastructure/CatalogDBInitializer.cs:L64-L64]\n- Reads from `catalogitems`: `FindCatalogItem`, `GetCatalogItems` and `CreateCatalogItem`. [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L35-L35] [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L60-L60] [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L67-L67]\n- All of these `catalogitems` links are rated \"dynamic/low\" confidence, so static analysis did not confirm them. [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L69-L69]\n\n**Shared between apps:** eshop-mvc and eshop-webforms both read and write `catalog`. [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogService.cs:L24-L24] The table-usage check found no SQL views or stored procedures that read `catalog`. [eshop-mvc/src/eShopLegacyMVC/Services/CatalogService.cs:L23-L23]\n\nUnknown / unresolved: It is unknown whether eshop-ntier's `catalogitems` is the same physical table as `catalog`. The graph lists them as separate tables, and every `catalogitems` link is low confidence. [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L67-L67] I did not re-check links between the repos in this pass, so whether they call each other over HTTP is unknown.",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 9,
+     "total": 9,
+     "off_list": []
+    },
+    "links": {
+     "hit": 2,
+     "total": 2,
+     "missed": []
+    }
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "does not say it is unknown / not statically determinable"
+    ],
+    "precision": {
+     "hit": 18,
+     "total": 18,
+     "off_list": []
+    },
+    "links": {
+     "hit": 2,
+     "total": 2,
+     "missed": []
+    }
+   }
+  }
+ ]
+}

@@ -20,6 +20,7 @@ CORE = [
     "migrate",
     "verification",
     "memory",
+    "skills",
     "envresolver",
     "delivery",
     "modeb",

@@ -33,7 +33,7 @@ lessons): [`docs/submission.md`](docs/submission.md).** **Week 2 (the harness, b
 **How it works:**
 - Parsers build a knowledge graph (Neo4j).
 - A LangGraph workflow runs `planner → cartographer → contract → answerer`.
-- The answerer is an agent that uses only 5 read-only MCP tools.
+- The answerer is an agent that uses only 5 read-only graph tools over MCP, plus `load_skill`.
 - Code checks every citation, and an answer that fails gets one retry.
 
 The diagram and the framework rationale are in `docs/submission.md` §2–3.
@@ -54,10 +54,11 @@ the 8 components of an agent harness. Each row names the code and a way to see i
 | | | Bottom-up summaries (function, file, module, repo). A parent is built from its children's summaries, never from raw code | `lma/summarise/engine.py` | `uv run lma summarise <target>` |
 | | | Summary cache keyed on project + prompt version + model + input digest. Committed re-runs: 44/44 and 9/9 cache hits, 0 model calls, $0 | `lma/summarise/cache.py` | `docs/evidence/summaries/reruns.json` |
 | | | Search by meaning over summaries, with a local embedding model (nothing leaves the machine). Source reads return at most 200 lines | `lma/summarise/embed.py`, `vectors.py` | `uv run lma embed -p demo` |
-| 03 | **Tools & skills** | One read-only MCP server, 14 tools, every result with repo/path/lines. Workflow workers get 5 of them. Schemas are below | `lma/mcp_server/server.py` | `uv run lma tool -p demo search_code '{"query": "orders"}'` |
+| 03 | **Tools & skills** | One read-only MCP server, 16 tools, every result with repo/path/lines. Workflow workers get 6 of them (5 graph tools and `load_skill`). Schemas are below | `lma/mcp_server/server.py` | `uv run lma tool -p demo search_code '{"query": "orders"}'` |
 | | | Inputs are validated against the schema before a tool runs; a bad value is an error result that names the field. Each call has a timeout (`LMA_TOOL_TIMEOUT_S`, default 60 s) | `lma/mcp_server/server.py` (`tool`) | `uv run lma tool -p demo get_neighbourhood '{"node_id": "x", "depth": 9}'` |
 | | | Fix workers get a separate tool set scoped to one unit: path-jailed files, build and test in the sandbox | `lma/migrate/tools.py`, `lma/modeb/tools.py` | `tests/unit/test_migrate_loop.py` |
-| | | Reusable know-how is packaged per migration path as a rule pack plus versioned prompts, chosen in the manifest. There is no skill layer that the agent loads on demand | `lma/paths/`, `lma/agents/prompts.py` | `uv run lma triage <target> --solution <sln>` |
+| | | Skills: 5 how-to guides for question types (report optimization, plug-in dispatch, table usage, feature trace, nothing found). Every task carries only the index (570 characters); the agent loads the one that fits with `load_skill`. On the golden set it loaded a fitting skill in 12 of 13 cases | `lma/skills/registry.py`, `lma/skills/library/` | `uv run lma skills`, `docs/evidence/skills-memory/` |
+| | | Per migration path, know-how is a rule pack plus versioned prompts, chosen in the manifest | `lma/paths/`, `lma/agents/prompts.py` | `uv run lma triage <target> --solution <sln>` |
 | 04 | **Execution environment & sandboxing** | Builds, tests and recorded runs happen in Docker: no network (package restore is the only step with network), memory / CPU / process limits, a timeout, images never pulled implicitly | `lma/migrate/sandbox.py`, `lma/modeb/stack.py`, `lma/optimize/sandbox.py` | `docs/evidence/end-to-end/` |
 | | | The .NET parser runs in a container with the repo mounted read-only and no network | `lma/adapters/dotnet/sidecar.py` | `make roslyn` |
 | | | One git worktree and branch per unit, on a mirror. Client checkouts and working branches are never written; Mode B writes to a separate output repo | `lma/migrate/workspace.py` | `uv run lma migrate-status -p <project>` |
@@ -65,6 +66,7 @@ the 8 components of an agent harness. Each row names the code and a way to see i
 | | | The Claude worker itself has no shell or file tools, ignores user settings and other MCP servers, and a hook denies anything that is not an lma tool | `lma/agents/workers/claude_sdk.py` | `tests/unit/test_workers.py` |
 | 05 | **Memory, state & checkpointing** | Run state: Postgres checkpoints per question, and a Postgres job table per migration unit, so a crash costs at most one unit | `lma/agents/workflow/checkpoint.py`, `lma/migrate/jobs.py` | `uv run lma migrate-status -p <project>` |
 | | | Project memory (verified fixes, human decisions) and a cross-project playbook that holds API-level facts only, no client code. Only a unit that ended `verified` is learned from | `lma/memory/playbook.py` | `tests/unit/test_migrate_workflow_memory.py` |
+| | | Question memory: the cited lines of an answer that passed the citation check are kept per project and offered to later similar questions. Each line is tied to the hash of the files it cites, and is dropped when a file changes. Off in evals, so a case cannot see its own earlier answer | `lma/memory/qa.py` | `uv run lma memory -p demo`, `docs/evidence/skills-memory/` |
 | | | The knowledge graph is the long-term memory of the codebase; the model's context never is | Neo4j, `lma/graph/` | `make ui`, Graph tab |
 | 06 | **Evaluation & feedback loops** | Every citation is compared in code with the evidence the tools returned. A failing answer is retried once with the problems fed back, then stops as unverified | `lma/agents/citations.py` | `uv run lma ask -p demo "..." --reject-first` |
 | | | Golden set: 13 cases with code-based checks, scored against a no-agent baseline. Week 3 set: 62 cases, two models, repeats with intervals | `lma/evals/` | `uv run lma eval`, `docs/evidence/evals/` |
@@ -82,15 +84,17 @@ the 8 components of an agent harness. Each row names the code and a way to see i
 | | | Live view of a run: nodes, tool calls, the citation check and the scorecard | `lma/api/demo.py` | `make ui` |
 | | | The core never imports an agent framework, so the trace and caps do not depend on one; a test enforces it | `tests/unit/test_framework_boundary.py` | `make test` |
 
-Live evidence for the caps: [`docs/evidence/harness/`](docs/evidence/harness/README.md).
-Decision: D29 in `DECISIONS.md`.
+Live evidence: caps in [`docs/evidence/harness/`](docs/evidence/harness/README.md), skills and
+question memory in [`docs/evidence/skills-memory/`](docs/evidence/skills-memory/README.md).
+Decisions: D29 and D30 in `DECISIONS.md`.
 
-**Not built yet:**
-- 03: no skill layer that the agent picks from at run time (rule packs and prompts are fixed
-  per migration path).
-- 05: the question workflow keeps no memory between questions, only checkpoints per question.
-  The graph is reloaded in full on re-ingest (summaries, embeddings, Mode B `--changed-only`
-  and catch-up are incremental).
+**Limits and what is not built:**
+- 03: skills are for the question workflow only; the migration workers still get fixed
+  prompts. On the golden set skills did not raise the score (11/13 with and without, one run
+  each) and the run cost about half as much again; see `docs/evidence/skills-memory/`.
+- 05: question memory matches by word overlap, not by meaning, and it did not make a repeated
+  question cheaper (the agent still runs the tools). The graph is reloaded in full on
+  re-ingest (summaries, embeddings, Mode B `--changed-only` and catch-up are incremental).
 - 08: traces are local JSONL files; there is no OpenTelemetry export or hosted dashboard.
 
 ### Tool schemas
@@ -114,6 +118,8 @@ The full JSON schemas come from the server (`uv run lma mcp -p demo`, `tools/lis
 | `get_summary` | `node_id` string (1-400), required |
 | `list_features` | `repo`, `query` strings (up to 200), optional; `include_members` boolean; `limit` 1-200, default 50 |
 | `semantic_search` | `query` string (1-500), required; `level` one of function / file / module / repo / feature; `repo` string (up to 200); `limit` 1-50, default 10 |
+| `list_skills` | none |
+| `load_skill` * | `name` string (2-50, lowercase letters, digits and `-`), required |
 
 ## Demo web page
 

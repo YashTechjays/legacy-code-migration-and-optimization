@@ -15,6 +15,7 @@ from lma.agents.workflow.graph import NODES, WorkflowDeps, build_workflow, run_q
 from lma.config import Settings, node_workers
 from lma.graph.store import GraphStore
 from lma.mcp_server.tools import GraphTools
+from lma.memory.qa import QAMemory
 
 
 @dataclass
@@ -27,6 +28,8 @@ class SessionOptions:
     approve: Callable[[dict[str, Any]], bool] | None = None
     cwd: Path | None = None
     max_cost_usd: float | None = None  # USD cap per question (default from settings)
+    skills: bool = True  # put the skill index in the answerer's task
+    memory: bool = False  # recall / save accepted answers (off for evals and the demo)
     thread_tag: str = ""  # part of every checkpoint thread id (e.g. "r2" for eval repeat 2)
 
 
@@ -84,13 +87,15 @@ async def run_session(
         cap = opts.max_cost_usd or settings.lma_max_cost_usd_per_run
         deps = WorkflowDeps(GraphTools(store, project), trace, workers.get,
                             max_turns=settings.lma_max_agent_turns,
-                            max_cost_usd=cap if cap > 0 else None)  # fmt: skip
+                            max_cost_usd=cap if cap > 0 else None, skills=opts.skills,
+                            memory=QAMemory(settings.lma_workspace_root, project)
+                            if opts.memory else None)  # fmt: skip
         kind = opts.checkpointer or settings.lma_checkpointer
         async with open_checkpointer(settings, kind) as saver:
             app = build_workflow(deps, saver)
             trace.emit("run_start", project=project, nodes=labels, checkpointer=kind,
                        max_cost_usd_per_question=deps.max_cost_usd,
-                       max_turns=deps.max_turns,
+                       max_turns=deps.max_turns, skills=opts.skills, memory=opts.memory,
                        questions=len(questions), provider=settings.lma_llm_provider)  # fmt: skip
             for i, q in enumerate(questions, start=1):
                 trace.emit("question", index=i, question=q)

@@ -332,11 +332,15 @@ Built (lma/mcp_server): search_code, get_symbol, get_callers, get_callees,
 get_neighbourhood, trace_feature, find_db_usage, find_cross_repo_links, list_endpoints,
 read_source, analyze_report. Workflow workers get only DEMO_TOOLS (search_code,
 get_neighbourhood, find_db_usage, find_cross_repo_links, analyze_report).
-Also built: get_summary, list_features, semantic_search (14 tools). A method-group id or
+Also built: get_summary, list_features, semantic_search, list_skills, load_skill (16 tools;
+DEMO_TOOLS = the 5 above + load_skill, D30). A method-group id or
 plain name returns every overload.
 All tools are read-only and return evidence (repo/path/lines) with every result.
 
 ## Harness rules
+- Skills (lma/skills/library/*.md) are ours and trusted; never put client code or a client
+  name in one. Question memory (lma/memory/qa.py) keeps only citation-checked lines, per
+  project, and stays off in evals (D30). `lma skills` | `lma memory -p <project>`.
 - Schema-validate every tool input. Timeouts, retries with backoff, step and cost
   caps, loop detection. (Built for the question workflow in D29: bounds on every MCP tool
   argument, `LMA_TOOL_TIMEOUT_S`, cost cap per question with `lma ask --max-cost`, a third
@@ -355,7 +359,8 @@ lma/
   migrate/       # Mode A loop, units, workspace (mirror/branches), sandbox, jobs, catch-up
   verification/  # ladder, guards, evidence reports
   modeb/         # Mode B: spec, Docker stack, recording, replay, compare, tools
-  memory/        # project memory + cross-project playbook
+  memory/        # project memory + cross-project playbook, question memory (qa.py)
+  skills/        # skill registry + library/ (how-to guides the answerer loads on demand)
   delivery/      # PR bundles, strangler routes (nginx/YARP) + check, data dry runs
   optimize/      # sandbox benchmark, candidate evaluation, SQL rewrite agent tools
   winhost/       # Windows host for .NET Framework runs (GCP VM per run, over SSH)

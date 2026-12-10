@@ -732,3 +732,40 @@ for the migration loops but not for `lma ask` / `lma eval` questions.
 - Not done: per-file incremental graph re-index (the graph is still reloaded in full);
   detection of near-identical loops.
 
+## D30 · 2026-12-11 · Skills and question memory for the question workflow
+
+Context: of the 8 harness components, two had a part missing: no skill layer (03) and no
+memory between questions (05).
+
+- **Skills are files, loaded on demand.** One Markdown file per skill in `lma/skills/library/`
+  (name, one-line description, version, at most 4,000 characters). The answerer's task carries
+  only the index (570 characters for 5 skills); the agent calls the read-only MCP tool
+  `load_skill` when one fits. Chosen over putting every rule in the system prompt: the report
+  rule (rule 7 of answerer-v7) was paid for on every question and is now a skill
+  (answerer-v8).
+- **Skills are trusted, repository text is not.** Skills are written by us, checked in,
+  contain no client code and are the same for every project. The prompt says so, and a test
+  runs the injection scanner over every skill and checks that it names only real tools.
+- **Workers get one more tool.** `load_skill` joins the 5 graph tools (`DEMO_TOOLS` is now
+  6); `list_skills` is on the full server (16 tools).
+- **Memory keeps only checked facts.** Only an answer that passed the citation check is
+  remembered, and of it only the lines that carry a citation. Same rule as the playbook:
+  learn from verified results only.
+- **Freshness by file hash.** Each remembered line is tied to the sha256 of the files it
+  cites (read from the ingested checkout). At recall the files are hashed again and a line
+  whose file changed is dropped. Chosen over a time limit: a line is wrong when the code
+  changed, not when it is old.
+- **Recall is deterministic.** Word overlap between questions (Jaccard, threshold 0.6), at
+  most 2 entries, in the planner after the approval gate. No model call. Recalled lines go
+  into the briefing marked "memory" and their spans into the evidence of the citation check.
+  Lines that read like instructions to an AI are not recalled.
+- **Per project, off for evals.** `workspaces/<project>/memory/qa.json`, 200 entries at
+  most. `lma ask` uses it by default (`--no-memory`); `lma eval`, `make demo` and the demo
+  page do not, because a remembered answer would leak from one run of a case into the next.
+- Measured (one run each unless stated; docs/evidence/skills-memory/): on the golden set the
+  agent loaded a fitting skill in 12 of 13 cases; the score stayed 11/13 and the cost rose
+  from $2.24 to $3.34. After two skills were corrected, `demo-refunds` passed 2/2 at about a
+  quarter of its earlier cost and `osc-orders` passed 1/2 (it had failed in both Week 1
+  runs and both full runs of this week). Memory recalled 12 lines for a reworded question; the second answer cost the same.
+- Not done: skills for the migration workers; recall by meaning (the embeddings exist);
+  a full golden-set run with the corrected skills; per-file incremental graph re-index.

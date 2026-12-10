@@ -45,6 +45,8 @@ from lma.agents.workers.base import (
 from lma.agents.workflow.state import QAState
 from lma.gateway.redact import redact
 from lma.mcp_server.tools import GraphTools
+from lma.memory.qa import QAMemory
+from lma.skills.registry import index_text
 
 NODES = ("planner", "cartographer", "contract", "answerer")
 SYMBOL_KINDS = ("Function", "Endpoint", "DbTable", "Report", "DbView", "StoredProc")
@@ -108,6 +110,11 @@ class WorkflowDeps:
     # USD cap per question over all its worker runs (None = no cap). Each worker run gets
     # what is left; with nothing left the retry is not started.
     max_cost_usd: float | None = None
+    # Skills: the index goes into the answerer's task; it loads one with the load_skill tool.
+    skills: bool = True
+    # Question memory of this project (None = off, e.g. for evals: a remembered answer
+    # would leak from one run of a case into the next).
+    memory: QAMemory | None = None
     _all_repos: list[str] = field(default_factory=list)
 
     async def all_repos(self) -> list[str]:
@@ -226,7 +233,24 @@ def build_workflow(
             approved = bool(interrupt({"plan": plan}))
             trace.emit("approval", approved=approved)
         route = " -> ".join(["cartographer", *(["contract"] if needs_contract else []), "answerer"])
-        return {"plan": plan, "approved": approved, "_summary": f"route {route} ({reason})"}
+        out: dict[str, Any] = {"plan": plan, "approved": approved,
+                               "_summary": f"route {route} ({reason})"}  # fmt: skip
+        if deps.memory is not None and approved:
+            # after the approval: this part runs once, also when the node is replayed
+            recalled = deps.memory.recall(question, await deps.tools.repo_roots())
+            trace.emit("memory_recall", hits=[
+                {"id": r.id, "question": r.question, "score": r.score, "saved_at": r.saved_at,
+                 "lines": len(r.lines), "dropped_stale": r.dropped_stale,
+                 "dropped_suspect": r.dropped_suspect} for r in recalled])  # fmt: skip
+            if recalled:
+                lines = [f'memory (accepted {r.saved_at[:10]} for "{r.question}"): {ln}'
+                         for r in recalled for ln in r.lines]  # fmt: skip
+                out["briefing"] = [{"node": "memory", "lines": lines}]
+                out["evidence"] = [e for r in recalled for e in r.evidence]
+                out["memory"] = [{"id": r.id, "score": r.score, "lines": len(r.lines)}
+                                 for r in recalled]  # fmt: skip
+                out["_summary"] += f"; {len(lines)} lines recalled from memory"
+        return out
 
     # ---- cartographer: per-repo map of what the question touches -----------------------
     async def cartographer(state: QAState) -> dict[str, Any]:
@@ -297,6 +321,7 @@ def build_workflow(
         attempt = state.get("attempts", 0) + 1
         briefing = "\n".join(f"- {ln}" for b in state.get("briefing", []) for ln in b["lines"])
         prompt = ANSWERER_TASK.format(question=redact(state["question"]).text,
+                                      skills=index_text() if deps.skills else "- (none)",
                                       briefing=briefing or "- (none)")  # fmt: skip
         if attempt > 1:
             prompt += ANSWERER_RETRY.format(problems=state.get("problems", ""),
@@ -311,6 +336,14 @@ def build_workflow(
         trace.emit("citation_check", attempt=attempt, passed=ok, total=report.total,
                    valid=report.valid, invalid=report.invalid, uncited=report.uncited_claims,
                    problems=problems)  # fmt: skip
+        if ok and deps.memory is not None:  # only an answer that passed the check is kept
+            saved = deps.memory.remember(
+                state["question"], r.text, await deps.tools.repo_roots(), model=r.model,
+                prompt_version=ANSWERER_VERSION, run_id=trace.run_id)  # fmt: skip
+            trace.emit("memory_saved", saved=saved is not None,
+                       id=saved["id"] if saved else None,
+                       lines=len(saved["lines"]) if saved else 0,
+                       files=len(saved["files"]) if saved else 0)  # fmt: skip
         return {
             "answer": r.text, "attempts": attempt, "accepted": ok, "problems": problems,
             "citations": {"total": report.total, "valid": report.valid,
@@ -392,6 +425,10 @@ def totals(state: dict[str, Any]) -> dict[str, Any]:
             "total_tokens", "turns", "tool_calls")  # fmt: skip
     out: dict[str, Any] = {k: sum(int(r.get(k, 0)) for r in runs) for k in keys}
     out["loops_blocked"] = sum(int(r.get("loops_blocked", 0)) for r in runs)
+    out["skills_loaded"] = sorted({
+        str(c.get("args", {}).get("name")) for c in state.get("tool_calls", [])
+        if c.get("tool") == "load_skill" and not c.get("error")})  # fmt: skip
+    out["memory_lines"] = sum(int(m.get("lines", 0)) for m in state.get("memory", []))
     out["stopped"] = sorted({r["stop_reason"] for r in runs
                              if r.get("stop_reason", "end_turn") != "end_turn"})  # fmt: skip
     out["cost_usd"] = round(sum(float(r.get("cost_usd", 0.0)) for r in runs), 4)
