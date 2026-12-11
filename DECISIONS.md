@@ -769,3 +769,39 @@ memory between questions (05).
   runs and both full runs of this week). Memory recalled 12 lines for a reworded question; the second answer cost the same.
 - Not done: skills for the migration workers; recall by meaning (the embeddings exist);
   a full golden-set run with the corrected skills; per-file incremental graph re-index.
+
+## D31 · 2026-12-11 · Harness gaps closed: incremental graph update, recall by meaning, worker skills, trace export
+
+Context: the four items D30 listed as not done, plus live proof for guards that were only
+unit-tested.
+
+- **Incremental graph update** (`lma/graph/sync.py`, `GraphStore.sync_project`). Every node
+  and edge ingest writes carries `ingest_hash`. Re-ingest builds the graph as before, compares
+  hashes with Neo4j and writes the difference; a changed file rewrites all nodes and edges
+  that belong to it. `lma ingest --full` keeps the delete-and-reload path, and the first load
+  of a project without hashes falls back to it. Rejected: skipping the parse of unchanged
+  files now. Cross-file links (calls, HTTP, tables) are resolved over the whole project, so a
+  partial parse needs a stored IR per file first; that is the next step for large solutions.
+- **Question memory by meaning** (`lma/memory/qa.py`). Measured before building: paraphrases
+  0.75-0.82 cosine, the same question about another table 0.89-0.91. A threshold alone would
+  recall the wrong table's answer, so recall requires the same tables (planner lookup), then
+  word overlap 0.6 or cosine 0.74. Vectors of a different embedding model are never compared.
+  No embedding model on disk: word overlap only.
+- **Skills for the migration workers.** One library, a `scope` per skill (`qa`, `dotnet`,
+  `modeb`); `ClaudeFixWorker` adds the index and a `load_skill` tool for its profile. Skills
+  loaded are recorded per attempt in the unit's evidence. The `sql` and `f1` profiles have no
+  skills and are unchanged.
+- **Trace export** (`lma/agents/otlp.py`, `lma trace-export`). OTLP/JSON built by hand and
+  posted with httpx, no OpenTelemetry SDK dependency. The JSONL file stays the source of
+  truth. Answer text and tool results are not exported; nothing is sent without an endpoint.
+  Rejected: emitting live spans from the workflow. It would put a network call inside the run
+  for no gain at one operator.
+- **Measured** (each once; `docs/evidence/{graph-sync,skills-memory,worker-skills,
+  trace-export,harness}/`): sync gave 0 differences against a fresh build after an append, an
+  edit and a delete, and kept a note on an unchanged node. A reworded question was recalled
+  by meaning at 0.75 and the invoices question was not; no cost saving. A PHP port loaded
+  `php-loose-comparison` and verified 16/16, as it had without skills. A 10-span trace was
+  accepted by Jaeger and read back. Live: third identical tool call blocked; all graph tools
+  timing out did not crash the run; 3 stale memory lines dropped after a file change.
+- Not done: incremental parsing; a Mode A run with the .NET skills; live spans; spans per
+  model turn.

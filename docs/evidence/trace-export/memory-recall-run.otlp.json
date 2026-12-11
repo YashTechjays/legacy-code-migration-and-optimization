@@ -1,0 +1,814 @@
+{
+ "resourceSpans": [
+  {
+   "resource": {
+    "attributes": [
+     {
+      "key": "service.name",
+      "value": {
+       "stringValue": "lma"
+      }
+     },
+     {
+      "key": "lma.project",
+      "value": {
+       "stringValue": "demo"
+      }
+     }
+    ]
+   },
+   "scopeSpans": [
+    {
+     "scope": {
+      "name": "lma.agents.trace"
+     },
+     "spans": [
+      {
+       "traceId": "319f80ebdf16e110865973c958bb069d",
+       "spanId": "3eff5ce771117d35",
+       "name": "lma run",
+       "kind": 1,
+       "startTimeUnixNano": "1796993366095000064",
+       "endTimeUnixNano": "1796993388344999936",
+       "attributes": [
+        {
+         "key": "lma.run_id",
+         "value": {
+          "stringValue": "20261211T124925467811Z"
+         }
+        },
+        {
+         "key": "lma.project",
+         "value": {
+          "stringValue": "demo"
+         }
+        },
+        {
+         "key": "lma.checkpointer",
+         "value": {
+          "stringValue": "memory"
+         }
+        },
+        {
+         "key": "lma.max_cost_usd_per_question",
+         "value": {
+          "doubleValue": 2.0
+         }
+        },
+        {
+         "key": "lma.nodes",
+         "value": {
+          "stringValue": "{\"planner\": \"deterministic\", \"cartographer\": \"deterministic\", \"contract\": \"deterministic\", \"answerer\": \"claude_sdk:claude-opus-5-5\"}"
+         }
+        },
+        {
+         "key": "lma.questions",
+         "value": {
+          "intValue": "1"
+         }
+        },
+        {
+         "key": "lma.accepted",
+         "value": {
+          "intValue": "1"
+         }
+        }
+       ],
+       "events": [],
+       "status": {
+        "code": 1
+       }
+      },
+      {
+       "traceId": "319f80ebdf16e110865973c958bb069d",
+       "spanId": "19a9b9260f4f7e0f",
+       "name": "question 1",
+       "kind": 1,
+       "startTimeUnixNano": "1796993366098000128",
+       "endTimeUnixNano": "1796993388341000192",
+       "attributes": [
+        {
+         "key": "lma.question.index",
+         "value": {
+          "intValue": "1"
+         }
+        },
+        {
+         "key": "lma.question",
+         "value": {
+          "stringValue": "Which code reads or writes orders?"
+         }
+        },
+        {
+         "key": "lma.accepted",
+         "value": {
+          "boolValue": true
+         }
+        },
+        {
+         "key": "lma.attempts",
+         "value": {
+          "intValue": "2"
+         }
+        },
+        {
+         "key": "lma.path",
+         "value": {
+          "stringValue": "[\"planner\", \"cartographer\", \"contract\", \"answerer\", \"answerer\"]"
+         }
+        },
+        {
+         "key": "lma.answer.chars",
+         "value": {
+          "intValue": "2103"
+         }
+        },
+        {
+         "key": "lma.citations.total",
+         "value": {
+          "intValue": "22"
+         }
+        },
+        {
+         "key": "lma.citations.valid",
+         "value": {
+          "intValue": "22"
+         }
+        },
+        {
+         "key": "lma.prompt_version",
+         "value": {
+          "stringValue": "answerer-v8"
+         }
+        },
+        {
+         "key": "gen_ai.usage.input_tokens",
+         "value": {
+          "intValue": "8"
+         }
+        },
+        {
+         "key": "gen_ai.usage.output_tokens",
+         "value": {
+          "intValue": "2283"
+         }
+        },
+        {
+         "key": "lma.usage.cache_read_tokens",
+         "value": {
+          "intValue": "18109"
+         }
+        },
+        {
+         "key": "lma.usage.cache_write_tokens",
+         "value": {
+          "intValue": "10626"
+         }
+        },
+        {
+         "key": "lma.cost_usd",
+         "value": {
+          "doubleValue": 0.1351
+         }
+        },
+        {
+         "key": "lma.tool_calls",
+         "value": {
+          "intValue": "3"
+         }
+        },
+        {
+         "key": "lma.turns",
+         "value": {
+          "intValue": "5"
+         }
+        },
+        {
+         "key": "lma.models",
+         "value": {
+          "stringValue": "[\"claude_sdk:claude-opus-5-5\"]"
+         }
+        },
+        {
+         "key": "lma.skills_loaded",
+         "value": {
+          "stringValue": "[\"table-usage\"]"
+         }
+        },
+        {
+         "key": "lma.memory_lines",
+         "value": {
+          "intValue": "12"
+         }
+        },
+        {
+         "key": "lma.loops_blocked",
+         "value": {
+          "intValue": "0"
+         }
+        },
+        {
+         "key": "lma.stopped",
+         "value": {
+          "stringValue": "[]"
+         }
+        }
+       ],
+       "events": [
+        {
+         "name": "route",
+         "timeUnixNano": "1796993366122999808",
+         "attributes": [
+          {
+           "key": "lma.frm",
+           "value": {
+            "stringValue": "planner"
+           }
+          },
+          {
+           "key": "lma.to",
+           "value": {
+            "stringValue": "cartographer"
+           }
+          },
+          {
+           "key": "lma.reason",
+           "value": {
+            "stringValue": "plan approved"
+           }
+          }
+         ]
+        },
+        {
+         "name": "route",
+         "timeUnixNano": "1796993366163000064",
+         "attributes": [
+          {
+           "key": "lma.frm",
+           "value": {
+            "stringValue": "cartographer"
+           }
+          },
+          {
+           "key": "lma.to",
+           "value": {
+            "stringValue": "contract"
+           }
+          },
+          {
+           "key": "lma.reason",
+           "value": {
+            "stringValue": "cross-repo: tables orders"
+           }
+          }
+         ]
+        },
+        {
+         "name": "route",
+         "timeUnixNano": "1796993378147000064",
+         "attributes": [
+          {
+           "key": "lma.frm",
+           "value": {
+            "stringValue": "answerer"
+           }
+          },
+          {
+           "key": "lma.to",
+           "value": {
+            "stringValue": "answerer"
+           }
+          },
+          {
+           "key": "lma.reason",
+           "value": {
+            "stringValue": "citation check failed: retry once"
+           }
+          }
+         ]
+        },
+        {
+         "name": "route",
+         "timeUnixNano": "1796993388339000064",
+         "attributes": [
+          {
+           "key": "lma.frm",
+           "value": {
+            "stringValue": "answerer"
+           }
+          },
+          {
+           "key": "lma.to",
+           "value": {
+            "stringValue": "END"
+           }
+          },
+          {
+           "key": "lma.reason",
+           "value": {
+            "stringValue": "accepted"
+           }
+          }
+         ]
+        }
+       ],
+       "status": {
+        "code": 1
+       },
+       "parentSpanId": "3eff5ce771117d35"
+      },
+      {
+       "traceId": "319f80ebdf16e110865973c958bb069d",
+       "spanId": "d9a70a3fccbe725f",
+       "name": "planner",
+       "kind": 1,
+       "startTimeUnixNano": "1796993366100000000",
+       "endTimeUnixNano": "1796993366121999872",
+       "attributes": [
+        {
+         "key": "lma.node",
+         "value": {
+          "stringValue": "planner"
+         }
+        },
+        {
+         "key": "lma.worker",
+         "value": {
+          "stringValue": "deterministic"
+         }
+        },
+        {
+         "key": "lma.summary",
+         "value": {
+          "stringValue": "route cartographer -> contract -> answerer (cross-repo: tables orders); 12 lines recalled from memory"
+         }
+        }
+       ],
+       "events": [
+        {
+         "name": "memory_recall",
+         "timeUnixNano": "1796993366121999872",
+         "attributes": [
+          {
+           "key": "lma.hits",
+           "value": {
+            "stringValue": "[{\"id\": \"54a885410642\", \"question\": \"What touches the orders table across all repos?\", \"score\": 0.75, \"saved_at\": \"2026-12-11T12:49:23+00:00\", \"matched_by\": \"meaning\", \"lines\": 12, \"dropped_stale\": 0, \"dropped_suspect\": 0}]"
+           }
+          }
+         ]
+        }
+       ],
+       "status": {
+        "code": 1
+       },
+       "parentSpanId": "19a9b9260f4f7e0f"
+      },
+      {
+       "traceId": "319f80ebdf16e110865973c958bb069d",
+       "spanId": "21dc14b0174d8d78",
+       "name": "cartographer",
+       "kind": 1,
+       "startTimeUnixNano": "1796993366124000000",
+       "endTimeUnixNano": "1796993366161999872",
+       "attributes": [
+        {
+         "key": "lma.node",
+         "value": {
+          "stringValue": "cartographer"
+         }
+        },
+        {
+         "key": "lma.worker",
+         "value": {
+          "stringValue": "deterministic"
+         }
+        },
+        {
+         "key": "lma.summary",
+         "value": {
+          "stringValue": "7 facts for repos ['billing-api', 'reports', 'shop-web']"
+         }
+        }
+       ],
+       "events": [],
+       "status": {
+        "code": 1
+       },
+       "parentSpanId": "19a9b9260f4f7e0f"
+      },
+      {
+       "traceId": "319f80ebdf16e110865973c958bb069d",
+       "spanId": "900c290a2984cbaa",
+       "name": "contract",
+       "kind": 1,
+       "startTimeUnixNano": "1796993366163000064",
+       "endTimeUnixNano": "1796993366168999936",
+       "attributes": [
+        {
+         "key": "lma.node",
+         "value": {
+          "stringValue": "contract"
+         }
+        },
+        {
+         "key": "lma.worker",
+         "value": {
+          "stringValue": "deterministic"
+         }
+        },
+        {
+         "key": "lma.summary",
+         "value": {
+          "stringValue": "1 HTTP links, 2 shared tables, 1 unresolved"
+         }
+        }
+       ],
+       "events": [],
+       "status": {
+        "code": 1
+       },
+       "parentSpanId": "19a9b9260f4f7e0f"
+      },
+      {
+       "traceId": "319f80ebdf16e110865973c958bb069d",
+       "spanId": "9782d752ecdfc872",
+       "name": "answerer",
+       "kind": 1,
+       "startTimeUnixNano": "1796993366168999936",
+       "endTimeUnixNano": "1796993378145999872",
+       "attributes": [
+        {
+         "key": "lma.node",
+         "value": {
+          "stringValue": "answerer"
+         }
+        },
+        {
+         "key": "lma.worker",
+         "value": {
+          "stringValue": "claude_sdk:claude-opus-5-5"
+         }
+        },
+        {
+         "key": "lma.attempt",
+         "value": {
+          "intValue": "1"
+         }
+        },
+        {
+         "key": "lma.summary",
+         "value": {
+          "stringValue": "citations 20/20, rejected"
+         }
+        }
+       ],
+       "events": [
+        {
+         "name": "citation_check",
+         "timeUnixNano": "1796993378144999936",
+         "attributes": [
+          {
+           "key": "lma.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "lma.passed",
+           "value": {
+            "boolValue": false
+           }
+          },
+          {
+           "key": "lma.total",
+           "value": {
+            "intValue": "20"
+           }
+          },
+          {
+           "key": "lma.valid",
+           "value": {
+            "intValue": "20"
+           }
+          },
+          {
+           "key": "lma.invalid",
+           "value": {
+            "stringValue": "[]"
+           }
+          },
+          {
+           "key": "lma.uncited",
+           "value": {
+            "stringValue": "[\"- Static analysis can't see SQL built at run time, so there may be other users of `orders`.\"]"
+           }
+          },
+          {
+           "key": "lma.problems",
+           "value": {
+            "stringValue": "lines with claims but no citation: [\"- Static analysis can't see SQL built at run time, so there may be other users of `orders`.\"]"
+           }
+          }
+         ]
+        }
+       ],
+       "status": {
+        "code": 1
+       },
+       "parentSpanId": "19a9b9260f4f7e0f"
+      },
+      {
+       "traceId": "319f80ebdf16e110865973c958bb069d",
+       "spanId": "0b0e38bad9cd1eaf",
+       "name": "tool load_skill",
+       "kind": 3,
+       "startTimeUnixNano": "1796993368202000000",
+       "endTimeUnixNano": "1796993368212000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "execute_tool"
+         }
+        },
+        {
+         "key": "gen_ai.tool.name",
+         "value": {
+          "stringValue": "load_skill"
+         }
+        },
+        {
+         "key": "lma.tool.args",
+         "value": {
+          "stringValue": "{\"name\": \"table-usage\"}"
+         }
+        },
+        {
+         "key": "lma.tool.result_chars",
+         "value": {
+          "intValue": "1071"
+         }
+        },
+        {
+         "key": "lma.tool.evidence_spans",
+         "value": {
+          "intValue": "0"
+         }
+        },
+        {
+         "key": "lma.tool.redactions",
+         "value": {
+          "intValue": "0"
+         }
+        },
+        {
+         "key": "lma.worker",
+         "value": {
+          "stringValue": "claude_sdk:claude-opus-5-5"
+         }
+        }
+       ],
+       "events": [],
+       "status": {
+        "code": 1
+       },
+       "parentSpanId": "9782d752ecdfc872"
+      },
+      {
+       "traceId": "319f80ebdf16e110865973c958bb069d",
+       "spanId": "4c2a01ba6a42b988",
+       "name": "tool find_db_usage",
+       "kind": 3,
+       "startTimeUnixNano": "1796993368267999936",
+       "endTimeUnixNano": "1796993368296999936",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "execute_tool"
+         }
+        },
+        {
+         "key": "gen_ai.tool.name",
+         "value": {
+          "stringValue": "find_db_usage"
+         }
+        },
+        {
+         "key": "lma.tool.args",
+         "value": {
+          "stringValue": "{\"table\": \"orders\"}"
+         }
+        },
+        {
+         "key": "lma.tool.result_chars",
+         "value": {
+          "intValue": "1868"
+         }
+        },
+        {
+         "key": "lma.tool.evidence_spans",
+         "value": {
+          "intValue": "10"
+         }
+        },
+        {
+         "key": "lma.tool.redactions",
+         "value": {
+          "intValue": "0"
+         }
+        },
+        {
+         "key": "lma.worker",
+         "value": {
+          "stringValue": "claude_sdk:claude-opus-5-5"
+         }
+        }
+       ],
+       "events": [],
+       "status": {
+        "code": 1
+       },
+       "parentSpanId": "9782d752ecdfc872"
+      },
+      {
+       "traceId": "319f80ebdf16e110865973c958bb069d",
+       "spanId": "05dad4292ab0db4e",
+       "name": "tool find_cross_repo_links",
+       "kind": 3,
+       "startTimeUnixNano": "1796993369579999808",
+       "endTimeUnixNano": "1796993369602999808",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "execute_tool"
+         }
+        },
+        {
+         "key": "gen_ai.tool.name",
+         "value": {
+          "stringValue": "find_cross_repo_links"
+         }
+        },
+        {
+         "key": "lma.tool.args",
+         "value": {
+          "stringValue": "{}"
+         }
+        },
+        {
+         "key": "lma.tool.result_chars",
+         "value": {
+          "intValue": "1711"
+         }
+        },
+        {
+         "key": "lma.tool.evidence_spans",
+         "value": {
+          "intValue": "8"
+         }
+        },
+        {
+         "key": "lma.tool.redactions",
+         "value": {
+          "intValue": "0"
+         }
+        },
+        {
+         "key": "lma.worker",
+         "value": {
+          "stringValue": "claude_sdk:claude-opus-5-5"
+         }
+        }
+       ],
+       "events": [],
+       "status": {
+        "code": 1
+       },
+       "parentSpanId": "9782d752ecdfc872"
+      },
+      {
+       "traceId": "319f80ebdf16e110865973c958bb069d",
+       "spanId": "dee79511f9e6fde6",
+       "name": "answerer",
+       "kind": 1,
+       "startTimeUnixNano": "1796993378148000000",
+       "endTimeUnixNano": "1796993388338000128",
+       "attributes": [
+        {
+         "key": "lma.node",
+         "value": {
+          "stringValue": "answerer"
+         }
+        },
+        {
+         "key": "lma.worker",
+         "value": {
+          "stringValue": "claude_sdk:claude-opus-5-5"
+         }
+        },
+        {
+         "key": "lma.attempt",
+         "value": {
+          "intValue": "2"
+         }
+        },
+        {
+         "key": "lma.summary",
+         "value": {
+          "stringValue": "citations 22/22, accepted"
+         }
+        }
+       ],
+       "events": [
+        {
+         "name": "citation_check",
+         "timeUnixNano": "1796993388315000064",
+         "attributes": [
+          {
+           "key": "lma.attempt",
+           "value": {
+            "intValue": "2"
+           }
+          },
+          {
+           "key": "lma.passed",
+           "value": {
+            "boolValue": true
+           }
+          },
+          {
+           "key": "lma.total",
+           "value": {
+            "intValue": "22"
+           }
+          },
+          {
+           "key": "lma.valid",
+           "value": {
+            "intValue": "22"
+           }
+          },
+          {
+           "key": "lma.invalid",
+           "value": {
+            "stringValue": "[]"
+           }
+          },
+          {
+           "key": "lma.uncited",
+           "value": {
+            "stringValue": "[]"
+           }
+          },
+          {
+           "key": "lma.problems",
+           "value": {
+            "stringValue": ""
+           }
+          }
+         ]
+        },
+        {
+         "name": "memory_saved",
+         "timeUnixNano": "1796993388336999936",
+         "attributes": [
+          {
+           "key": "lma.saved",
+           "value": {
+            "boolValue": true
+           }
+          },
+          {
+           "key": "lma.id",
+           "value": {
+            "stringValue": "55e92b26575a"
+           }
+          },
+          {
+           "key": "lma.lines",
+           "value": {
+            "intValue": "12"
+           }
+          },
+          {
+           "key": "lma.files",
+           "value": {
+            "intValue": "8"
+           }
+          }
+         ]
+        }
+       ],
+       "status": {
+        "code": 1
+       },
+       "parentSpanId": "19a9b9260f4f7e0f"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

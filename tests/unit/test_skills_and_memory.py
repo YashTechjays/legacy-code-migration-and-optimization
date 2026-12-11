@@ -232,3 +232,79 @@ async def test_rejected_answers_and_memory_off_save_nothing(
     app, trace = _app(tmp_path, Worker([GOOD]), roots)  # memory=None, as in `lma eval`
     await run_question(app, "What touches the orders table?", project="demo", thread_id="r2")
     assert _events(trace, "memory_saved") == [] and _events(trace, "memory_recall") == []
+
+
+# ---- recall by meaning --------------------------------------------------------------------
+
+
+class FakeEmbedder:
+    """Vectors by topic word, so a paraphrase is close and another topic is not."""
+
+    TOPICS = ("orders", "invoices", "report")
+
+    def passages(self, texts: list[str]) -> list[list[float]]:
+        return [[1.0 if t in text.lower() else 0.05 for t in self.TOPICS] for text in texts]
+
+
+def test_recall_by_meaning_needs_the_same_tables(tmp_path: Path, roots: dict[str, Path]) -> None:
+    mem = QAMemory(tmp_path / "ws", "demo", FakeEmbedder(), "fake@1")
+    orders = {"tables": ["orders"], "symbols": ["DbTable:default:orders"]}
+    e = mem.remember("What touches the orders table?", ANSWER, roots, subject=orders)
+    assert e is not None and len(e["vector"]) == 3 and e["embed_model"] == "fake@1"
+    # no shared words beyond "orders", but the same meaning and the same table
+    hit = mem.recall("Which code reads or writes orders?", roots, subject=orders)[0]
+    assert hit.matched_by == "meaning" and hit.score >= 0.74
+    # an embedding close to "orders" is not enough when the table differs
+    invoices = {"tables": ["invoices"], "symbols": []}
+    assert mem.recall("Which code reads or writes orders and invoices?", roots,
+                      subject={"tables": ["invoices", "orders"], "symbols": []}) == []  # fmt: skip
+    assert mem.recall("What touches the invoices table?", roots, subject=invoices) == []
+    # without a plan there is no recall by meaning, only by words
+    assert mem.recall("Which code reads or writes orders?", roots) == []
+    assert mem.recall("What touches the orders table?", roots)[0].matched_by == "words"
+
+
+def test_vectors_of_another_model_are_not_compared(tmp_path: Path, roots: dict[str, Path]) -> None:
+    orders = {"tables": ["orders"], "symbols": []}
+    QAMemory(tmp_path / "ws", "demo", FakeEmbedder(), "fake@1").remember(
+        "What touches the orders table?", ANSWER, roots, subject=orders
+    )
+    other = QAMemory(tmp_path / "ws", "demo", FakeEmbedder(), "fake@2")
+    assert other.recall("Which code reads or writes orders?", roots, subject=orders) == []
+    plain = QAMemory(tmp_path / "ws", "demo")  # no embedder: words only, and still works
+    assert plain.recall("What touches the orders table?", roots, subject=orders)[0].score == 1.0
+
+
+# ---- skills for the migration workers -----------------------------------------------------
+
+
+def test_scopes_keep_each_agent_to_its_own_skills() -> None:
+    qa, dotnet, modeb = library(), library("dotnet"), library("modeb")
+    assert qa and dotnet and modeb and not (set(qa) & set(dotnet)) and not (set(qa) & set(modeb))
+    assert "nunit2-to-nunit3" in dotnet and "php-loose-comparison" in modeb
+    for lib in (dotnet, modeb):
+        for s in lib.values():
+            assert not scan(s.body), s.name
+    with pytest.raises(SkillError, match="scope"):
+        parse_skill("---\nname: ok-name\ndescription: x\nscope: everyone\n---\nbody")
+
+
+def test_fix_worker_gets_the_skill_tool_and_index_of_its_profile() -> None:
+    from lma.agents.workers.claude_fix import ClaudeFixWorker, skill_result
+    from lma.config import Settings
+    from lma.migrate.prompts import FIX_SYSTEM
+
+    s = Settings(_env_file=None)  # type: ignore[call-arg]
+    dotnet = ClaudeFixWorker(s, profile="dotnet")
+    assert dotnet.specs[-1][0] == "load_skill" and dotnet.system.startswith(FIX_SYSTEM)
+    assert "- nunit2-to-nunit3:" in dotnet.system and "php-loose-comparison" not in dotnet.system
+    modeb = ClaudeFixWorker(s, profile="modeb")
+    assert "- php-loose-comparison:" in modeb.system and "nunit2" not in modeb.system
+    sql = ClaudeFixWorker(s, profile="sql")  # no skills in this scope: nothing added
+    assert all(spec[0] != "load_skill" for spec in sql.specs) and "load_skill" not in sql.system
+
+    loaded: list[str] = []
+    got = skill_result("dotnet", "nunit2-to-nunit3", loaded)
+    assert "OneTimeSetUp" in got["instructions"] and loaded == ["nunit2-to-nunit3"]
+    wrong = skill_result("dotnet", "php-loose-comparison", loaded)  # another agent's skill
+    assert "no skill named" in wrong["error"] and loaded == ["nunit2-to-nunit3"]

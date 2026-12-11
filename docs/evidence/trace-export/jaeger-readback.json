@@ -1,0 +1,87 @@
+{
+  "traceID": "319f80ebdf16e110865973c958bb069d",
+  "spans": [
+    {
+      "operationName": "answerer",
+      "duration_us": 10190000,
+      "parent": "19a9b9260f4f7e0f",
+      "spanID": "dee79511f9e6fde6",
+      "events": [
+        "citation_check",
+        "memory_saved"
+      ]
+    },
+    {
+      "operationName": "tool find_db_usage",
+      "duration_us": 29000,
+      "parent": "9782d752ecdfc872",
+      "spanID": "4c2a01ba6a42b988",
+      "events": []
+    },
+    {
+      "operationName": "lma run",
+      "duration_us": 22249999,
+      "parent": null,
+      "spanID": "3eff5ce771117d35",
+      "events": []
+    },
+    {
+      "operationName": "question 1",
+      "duration_us": 22243000,
+      "parent": "3eff5ce771117d35",
+      "spanID": "19a9b9260f4f7e0f",
+      "events": [
+        "route",
+        "route",
+        "route",
+        "route"
+      ]
+    },
+    {
+      "operationName": "planner",
+      "duration_us": 21999,
+      "parent": "19a9b9260f4f7e0f",
+      "spanID": "d9a70a3fccbe725f",
+      "events": [
+        "memory_recall"
+      ]
+    },
+    {
+      "operationName": "answerer",
+      "duration_us": 11976999,
+      "parent": "19a9b9260f4f7e0f",
+      "spanID": "9782d752ecdfc872",
+      "events": [
+        "citation_check"
+      ]
+    },
+    {
+      "operationName": "cartographer",
+      "duration_us": 37999,
+      "parent": "19a9b9260f4f7e0f",
+      "spanID": "21dc14b0174d8d78",
+      "events": []
+    },
+    {
+      "operationName": "contract",
+      "duration_us": 5999,
+      "parent": "19a9b9260f4f7e0f",
+      "spanID": "900c290a2984cbaa",
+      "events": []
+    },
+    {
+      "operationName": "tool load_skill",
+      "duration_us": 10000,
+      "parent": "9782d752ecdfc872",
+      "spanID": "0b0e38bad9cd1eaf",
+      "events": []
+    },
+    {
+      "operationName": "tool find_cross_repo_links",
+      "duration_us": 23000,
+      "parent": "9782d752ecdfc872",
+      "spanID": "05dad4292ab0db4e",
+      "events": []
+    }
+  ]
+}

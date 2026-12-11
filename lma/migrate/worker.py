@@ -38,6 +38,7 @@ class FixResult:
     seconds: float = 0.0
     error: str | None = None
     model: str = ""
+    skills: list[str] = field(default_factory=list)  # skills the agent loaded (lma/skills)
 
 
 class FixWorker(Protocol):

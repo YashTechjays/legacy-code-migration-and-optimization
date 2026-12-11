@@ -129,7 +129,7 @@ def _with_tools(project: str, fn: Callable[[GraphTools], Awaitable[T]]) -> T:
     return asyncio.run(run())
 
 
-def _print_report(report: BuildReport, loaded: dict[str, int] | None) -> None:
+def _print_report(report: BuildReport, loaded: dict[str, Any] | None) -> None:
     t = Table(title=f"project {report.project}: static analysis")
     for col in ("repo", "files", "php", "parse errors", "calls resolved", "unresolved"):
         t.add_column(col)
@@ -148,21 +148,26 @@ def _print_report(report: BuildReport, loaded: dict[str, int] | None) -> None:
         console.print(f"[yellow]tables used in code but missing from schema: "
                       f"{report.tables_not_in_schema}[/]")  # fmt: skip
     if loaded:
-        console.print(f"[green]loaded into Neo4j:[/] {loaded}")
+        console.print(f"[green]{escape(_loaded_text(loaded))}[/]")
 
 
-async def _load(m: Manifest, load: bool) -> tuple[IRGraph, BuildReport, dict[str, int] | None]:
+async def _load(
+    m: Manifest, load: bool, full: bool = False
+) -> tuple[IRGraph, BuildReport, dict[str, Any] | None]:
+    """Parse the project and write it to Neo4j: only what changed, or everything (`full`)."""
     g, report = build_project(m)
     if not load:
         return g, report, None
     store = GraphStore.from_settings(get_settings())
     try:
-        return g, report, await store.replace_project(m.project, g)
+        if full:
+            return g, report, await store.replace_project(m.project, g)
+        return g, report, await store.sync_project(m.project, g)
     finally:
         await store.close()
 
 
-async def _analyse(manifest: Path, load: bool) -> tuple[BuildReport, dict[str, int] | None]:
+async def _analyse(manifest: Path, load: bool) -> tuple[BuildReport, dict[str, Any] | None]:
     _, report, loaded = await _load(load_manifest(manifest), load)
     return report, loaded
 
@@ -180,7 +185,25 @@ def analyse(
 MAX_LISTED = 12
 
 
-def _print_ingest(g: IRGraph, report: BuildReport, loaded: dict[str, int] | None) -> None:
+def _loaded_text(loaded: dict[str, Any]) -> str:
+    """One line on what the ingest wrote: a full load, or what an incremental one changed."""
+    base = f"Neo4j holds {loaded['nodes']} nodes, {loaded['edges']} edges"
+    sync = loaded.get("sync")
+    if sync is None:
+        return f"{base} (full reload)"
+    if sync.get("mode") == "full":
+        return f"{base} (full load: {sync.get('reason')})"
+    n = [sync[f"nodes_{k}"] for k in ("added", "changed", "removed")]
+    e = [sync[f"edges_{k}"] for k in ("added", "changed", "removed")]
+    files = sync.get("files_changed", [])
+    shown = ", ".join(files[:5]) + (f", +{len(files) - 5} more" if len(files) > 5 else "")
+    tail = f"; files: {shown}" if files else ""
+    return (f"{base}; incremental: nodes +{n[0]} ~{n[1]} -{n[2]} "
+            f"({sync['nodes_unchanged']} untouched), edges +{e[0]} ~{e[1]} -{e[2]} "
+            f"({sync['edges_unchanged']} untouched){tail}")  # fmt: skip
+
+
+def _print_ingest(g: IRGraph, report: BuildReport, loaded: dict[str, Any] | None) -> None:
     c = ingest_counts(g)
     t = Table(title=f"lma ingest: project {report.project!r}", show_header=False)
     rows = [
@@ -229,7 +252,7 @@ def _print_ingest(g: IRGraph, report: BuildReport, loaded: dict[str, int] | None
                       f"{st.get('calls_unresolved', 0)} unresolved, includes "
                       f"{st.get('includes_resolved', 0)} / {st.get('includes_unresolved', 0)}, "
                       f"SQL via constants {st.get('sql_tables_via_constants', 0)}[/]")  # fmt: skip
-    where = f"loaded into Neo4j {loaded}" if loaded else "not loaded (--no-load)"
+    where = _loaded_text(loaded) if loaded else "not loaded (--no-load)"
     console.print(f"[dim]parse+link {report.duration_s}s; {where}[/]")
 
 
@@ -237,12 +260,21 @@ def _print_ingest(g: IRGraph, report: BuildReport, loaded: dict[str, int] | None
 def ingest(
     root: Annotated[Path, typer.Argument(exists=True, file_okay=False)],
     load: Annotated[bool, typer.Option(help="write the graph to Neo4j")] = True,
+    full: Annotated[
+        bool,
+        typer.Option(
+            "--full",
+            help="delete and reload the project instead of writing only "
+            "what changed (also removes Feature nodes and verdicts)",
+        ),
+    ] = False,
 ) -> None:
-    """Parse every repo under ROOT (manifest.yaml if present) into the project graph."""
+    """Parse every repo under ROOT (manifest.yaml if present) into the project graph.
+    Neo4j gets only the nodes and edges that changed since the last ingest."""
     t0 = time.monotonic()
     try:
         manifest = discover_manifest(root, get_settings().lma_workspace_root)
-        g, report, loaded = asyncio.run(_load(manifest, load))
+        g, report, loaded = asyncio.run(_load(manifest, load, full))
     except ServiceUnavailable as e:
         console.print("[red]Neo4j is not reachable: run `make up`[/]")
         raise typer.Exit(2) from e
@@ -435,7 +467,8 @@ def _print_event(rec: dict[str, Any]) -> None:
     elif ev == "memory_recall":
         for h in rec["hits"]:
             stale = f", {h['dropped_stale']} stale dropped" if h["dropped_stale"] else ""
-            src = f'"{escape(h["question"])}" (similarity {h["score"]}{stale})'
+            how = f"by {h.get('matched_by', 'words')}, similarity {h['score']}{stale}"
+            src = f'"{escape(h["question"])}" ({how})'
             console.print(f"  [magenta]memory:[/] {h['lines']} lines from the answer to {src}")
     elif ev == "memory_saved":
         if rec["saved"]:
@@ -1133,6 +1166,41 @@ def tool(
     console.print(f"[dim]{name} via the MCP server: {len(text):,} chars, "
                   f"{len(result.get('evidence', [])) if isinstance(result, dict) else 0} "
                   f"evidence spans[/]" + (f" · [magenta]{n} redacted[/]" if n else ""))  # fmt: skip
+
+
+@app.command("trace-export")
+def trace_export(
+    run: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="runs/<id>.jsonl")],
+    out: Annotated[Path | None, typer.Option(help="write the OTLP JSON here")] = None,
+    endpoint: Annotated[
+        str | None,
+        typer.Option(
+            help="OTLP/HTTP endpoint to send it to, e.g. http://localhost:4318 "
+            "(default LMA_OTLP_ENDPOINT)"
+        ),
+    ] = None,
+) -> None:
+    """A run trace as OpenTelemetry spans (OTLP/JSON): to a file, to a collector, or both.
+    Answer text and tool results are not exported."""
+    import httpx
+
+    from lma.agents import otlp
+
+    payload = otlp.export_file(run)
+    spans = payload["resourceSpans"][0]["scopeSpans"][0]["spans"]
+    console.print(f"{len(spans)} spans, trace id {spans[0]['traceId']}")
+    if out is not None:
+        out.write_text(json.dumps(payload, indent=1), encoding="utf-8")
+        console.print(f"written to {out}")
+    target = endpoint or get_settings().lma_otlp_endpoint
+    if target:
+        try:
+            console.print(f"sent to {target}: HTTP {otlp.post(payload, target)}")
+        except httpx.HTTPError as e:
+            console.print(f"[red]could not send to {target}:[/] {escape(str(e))}")
+            raise typer.Exit(2) from e
+    elif out is None:
+        console.print("[yellow]nothing written: give --out or --endpoint[/]")
 
 
 @app.command("skills")

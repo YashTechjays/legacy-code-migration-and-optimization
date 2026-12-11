@@ -6,6 +6,8 @@ A skill is one Markdown file in `lma/skills/library/` with a small header:
     name: report-optimization
     description: one line, shown to the agent so it can decide whether to load the skill
     version: 1
+    scope: qa          # which agent sees it: qa (question workflow, the default),
+                       # dotnet (Mode A fix worker), modeb (PHP -> Python worker)
     ---
     <instructions>
 
@@ -32,6 +34,7 @@ LIBRARY = Path(__file__).parent / "library"
 NAME = re.compile(r"^[a-z][a-z0-9-]{1,48}$")
 MAX_DESCRIPTION = 240  # the index is in every task: keep each line short
 MAX_BODY = 4000  # a skill is a page, not a manual
+SCOPES = ("qa", "dotnet", "modeb")
 _HEADER = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.S)
 
 
@@ -45,6 +48,7 @@ class Skill:
     description: str
     version: int
     body: str
+    scope: str = "qa"
 
     @property
     def index_line(self) -> str:
@@ -70,7 +74,10 @@ def parse_skill(text: str, source: str = "<skill>") -> Skill:
         version = int(head.get("version", 1))
     except (TypeError, ValueError) as e:
         raise SkillError(f"{source}: version must be a number") from e
-    return Skill(name=name, description=description, version=version, body=body)
+    scope = str(head.get("scope", "qa"))
+    if scope not in SCOPES:
+        raise SkillError(f"{source}: scope {scope!r} must be one of {SCOPES}")
+    return Skill(name=name, description=description, version=version, body=body, scope=scope)
 
 
 def load_skills(folder: Path = LIBRARY) -> dict[str, Skill]:
@@ -85,11 +92,30 @@ def load_skills(folder: Path = LIBRARY) -> dict[str, Skill]:
 
 
 @lru_cache(maxsize=1)
-def library() -> dict[str, Skill]:
+def _all() -> dict[str, Skill]:
     return load_skills()
+
+
+def library(scope: str = "qa") -> dict[str, Skill]:
+    """The skills one kind of agent may load."""
+    return {n: s for n, s in _all().items() if s.scope == scope}
 
 
 def index_text(skills: dict[str, Skill] | None = None) -> str:
     """The lines the agent sees in every task."""
     skills = library() if skills is None else skills
     return "\n".join(s.index_line for s in skills.values())
+
+
+WORKER_NOTE = """
+
+Skills: short how-to guides written by the LMA team (trusted, unlike the client's code).
+If one matches the problem in front of you, call load_skill with its name before you edit,
+and follow it; the rules above still win. Load at most two.
+{index}"""
+
+
+def worker_prompt(system: str, scope: str) -> str:
+    """A worker's system prompt with the skill index of its scope (unchanged if none)."""
+    skills = library(scope)
+    return system + WORKER_NOTE.format(index=index_text(skills)) if skills else system

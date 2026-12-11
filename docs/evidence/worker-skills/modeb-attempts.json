@@ -1,0 +1,19 @@
+{
+  "unit": {
+    "name": "/api/invoice",
+    "repo": "billing-api",
+    "path": "api/invoice.php",
+    "kind": "endpoint"
+  },
+  "attempts": [
+    {
+      "skills": [
+        "php-loose-comparison"
+      ],
+      "turns": 13,
+      "tool_calls": 11,
+      "cost_usd": 0.266822,
+      "model": "claude-opus-5-5"
+    }
+  ]
+}

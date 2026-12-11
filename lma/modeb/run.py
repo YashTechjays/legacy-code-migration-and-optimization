@@ -436,6 +436,7 @@ async def migrate_endpoint(
                 "seconds": prev.seconds,
                 "model": prev.model,
                 "error": prev.error,
+                "skills": prev.skills,
                 "summary": prev.summary,
             }
         )

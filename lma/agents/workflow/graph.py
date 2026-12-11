@@ -143,6 +143,11 @@ def _usage(node: str, r: WorkerResult) -> dict[str, Any]:
     }  # fmt: skip
 
 
+def _subject(plan: dict[str, Any]) -> dict[str, list[str]]:
+    """What a question is about, from the planner's graph lookup (used by question memory)."""
+    return {"tables": sorted(plan.get("tables", [])), "symbols": sorted(plan.get("symbols", []))}
+
+
 def budget_left(cap: float | None, state: QAState) -> float | None:
     """What a question may still spend (None = no cap)."""
     if cap is None:
@@ -237,9 +242,11 @@ def build_workflow(
                                "_summary": f"route {route} ({reason})"}  # fmt: skip
         if deps.memory is not None and approved:
             # after the approval: this part runs once, also when the node is replayed
-            recalled = deps.memory.recall(question, await deps.tools.repo_roots())
+            recalled = deps.memory.recall(question, await deps.tools.repo_roots(),
+                                          subject=_subject(plan))  # fmt: skip
             trace.emit("memory_recall", hits=[
                 {"id": r.id, "question": r.question, "score": r.score, "saved_at": r.saved_at,
+                 "matched_by": r.matched_by,
                  "lines": len(r.lines), "dropped_stale": r.dropped_stale,
                  "dropped_suspect": r.dropped_suspect} for r in recalled])  # fmt: skip
             if recalled:
@@ -339,7 +346,8 @@ def build_workflow(
         if ok and deps.memory is not None:  # only an answer that passed the check is kept
             saved = deps.memory.remember(
                 state["question"], r.text, await deps.tools.repo_roots(), model=r.model,
-                prompt_version=ANSWERER_VERSION, run_id=trace.run_id)  # fmt: skip
+                prompt_version=ANSWERER_VERSION, run_id=trace.run_id,
+                subject=_subject(state.get("plan", {})))  # fmt: skip
             trace.emit("memory_saved", saved=saved is not None,
                        id=saved["id"] if saved else None,
                        lines=len(saved["lines"]) if saved else 0,

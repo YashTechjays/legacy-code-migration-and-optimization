@@ -49,6 +49,18 @@ def thread_id(run_id: str, project: str, index: int, tag: str = "") -> str:
     return f"{run_id}{'-' + tag if tag else ''}-{project}-q{index}"
 
 
+def _question_memory(settings: Settings, project: str) -> QAMemory:
+    """Question memory, with recall by meaning when the local embedding model is on disk
+    (`lma embed --download` fetches it once); otherwise recall by word overlap only."""
+    from lma.summarise.embed import EmbedderUnavailable, local_embedder
+
+    try:
+        emb = local_embedder(settings.lma_embed_model, settings.lma_embed_cache)
+    except EmbedderUnavailable:
+        return QAMemory(settings.lma_workspace_root, project)
+    return QAMemory(settings.lma_workspace_root, project, emb, emb.info.model_id)
+
+
 def resolve_workers(settings: Settings, opts: SessionOptions) -> dict[str, Worker | None]:
     """Worker per node (None = deterministic). Raises WorkerUnavailable to skip a run."""
     conf = node_workers(settings)
@@ -88,7 +100,7 @@ async def run_session(
         deps = WorkflowDeps(GraphTools(store, project), trace, workers.get,
                             max_turns=settings.lma_max_agent_turns,
                             max_cost_usd=cap if cap > 0 else None, skills=opts.skills,
-                            memory=QAMemory(settings.lma_workspace_root, project)
+                            memory=_question_memory(settings, project)
                             if opts.memory else None)  # fmt: skip
         kind = opts.checkpointer or settings.lma_checkpointer
         async with open_checkpointer(settings, kind) as saver:

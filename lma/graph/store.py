@@ -9,6 +9,7 @@ from typing import Any, LiteralString
 from neo4j import AsyncDriver, AsyncGraphDatabase
 
 from lma.config import Settings
+from lma.graph.sync import HASH, plan_sync, stamped
 from lma.ir import Edge, EdgeKind, IRGraph, Node, NodeKind
 from lma.log import get_logger
 
@@ -107,19 +108,22 @@ class GraphStore:
             await result.consume()
 
     async def replace_project(self, project_id: str, g: IRGraph) -> dict[str, int]:
-        """Full reload of one project (incremental per-file updates come in Week 2)."""
+        """Full reload of one project: everything is deleted and written again, including
+        what other commands added (Feature nodes, verdicts). `sync_project` is the
+        incremental way."""
         await self.ensure_schema()
         await self.delete_project(project_id)
         by_kind: dict[NodeKind, list[dict[str, Any]]] = defaultdict(list)
         for n in g.nodes.values():
-            by_kind[n.kind].append(node_row(project_id, n))
+            by_kind[n.kind].append(stamped(node_row(project_id, n)))
         for kind, rows in by_kind.items():
             cypher = _q(f"UNWIND $rows AS r CREATE (n:Node:{kind.value}) SET n = r")
             for chunk in _chunks(rows):
                 await self.driver.execute_query(cypher, {"rows": chunk})
         by_rel: dict[EdgeKind, list[dict[str, Any]]] = defaultdict(list)
         for e in g.edges.values():
-            by_rel[e.kind].append(edge_row(project_id, e))
+            row = edge_row(project_id, e)
+            by_rel[e.kind].append({**row, "props": stamped(row["props"])})
         for rel, rows in by_rel.items():
             cypher = _q(
                 "UNWIND $rows AS r MATCH (a:Node {uid: r.src}) MATCH (b:Node {uid: r.dst}) "
@@ -127,13 +131,75 @@ class GraphStore:
             )
             for chunk in _chunks(rows):
                 await self.driver.execute_query(cypher, {"rows": chunk})
+        counts = await self._counts(project_id)
+        log.info("graph_loaded", project=project_id, **counts)
+        return counts
+
+    async def _counts(self, project_id: str) -> dict[str, int]:
         counts = await self.query(
             "MATCH (n:Node {project_id: $p}) OPTIONAL MATCH (n)-[e]->() "
             "RETURN count(DISTINCT n) AS nodes, count(e) AS edges",
             p=project_id,
         )
-        log.info("graph_loaded", project=project_id, **counts[0])
         return {"nodes": int(counts[0]["nodes"]), "edges": int(counts[0]["edges"])}
+
+    async def sync_project(self, project_id: str, g: IRGraph) -> dict[str, Any]:
+        """Incremental update: write only the nodes and edges that changed since the last
+        ingest (lma/graph/sync.py). Unchanged ones keep what other commands put on them.
+        A project that is not in Neo4j yet, or was loaded before hashes were written, gets
+        a full load. Returns node / edge counts plus `sync` (what was written)."""
+        await self.ensure_schema()
+        rows = await self.query(
+            "MATCH (n:Node {project_id: $p}) RETURN n.uid AS uid, n.ingest_hash AS hash, "
+            "n.kind AS kind, n.repo AS repo, n.path AS path",
+            p=project_id,
+        )
+        if not any(r["hash"] for r in rows):
+            counts = await self.replace_project(project_id, g)
+            return {**counts, "sync": {"mode": "full", "reason": "first load with hashes"}}
+        stored_nodes = {str(r["uid"]): dict(r) for r in rows}
+        erows = await self.query(
+            "MATCH (a:Node {project_id: $p})-[e]->(b:Node) "
+            "RETURN a.uid AS src, type(e) AS type, b.uid AS dst, e.ingest_hash AS hash",
+            p=project_id,
+        )
+        stored_edges = {(str(r["src"]), str(r["type"]), str(r["dst"])): r["hash"] for r in erows}
+        plan = plan_sync(
+            [node_row(project_id, n) for n in g.nodes.values()],
+            [(e.kind.value, edge_row(project_id, e)) for e in g.edges.values()],
+            stored_nodes,
+            stored_edges,
+        )
+        run = self.driver.execute_query
+        for rel, drows in plan.delete_edges.items():
+            cypher = _q(
+                f"UNWIND $rows AS r MATCH (a:Node {{uid: r.src}})-[e:{EdgeKind(rel).value}]->"
+                f"(b:Node {{uid: r.dst}}) WHERE e.{HASH} IS NOT NULL DELETE e"
+            )
+            for chunk in _chunks(drows):
+                await run(cypher, {"rows": list(chunk)})
+        for chunk in _chunks([{"uid": u} for u in plan.delete_nodes]):
+            await run("UNWIND $rows AS r MATCH (n:Node {uid: r.uid}) DETACH DELETE n",
+                      {"rows": list(chunk)})  # fmt: skip
+        for kind, nrows in plan.create_nodes.items():
+            cypher = _q(f"UNWIND $rows AS r CREATE (n:Node:{NodeKind(kind).value}) SET n = r")
+            for chunk in _chunks(nrows):
+                await run(cypher, {"rows": list(chunk)})
+        for chunk in _chunks(plan.update_nodes):
+            await run("UNWIND $rows AS r MATCH (n:Node {uid: r.uid}) SET n = r",
+                      {"rows": list(chunk)})  # fmt: skip
+        for rel, wrows in plan.write_edges.items():
+            cypher = _q(
+                "UNWIND $rows AS r MATCH (a:Node {uid: r.src}) MATCH (b:Node {uid: r.dst}) "
+                f"MERGE (a)-[e:{EdgeKind(rel).value}]->(b) SET e = r.props"
+            )
+            for chunk in _chunks(wrows):
+                await run(cypher, {"rows": list(chunk)})
+        counts = await self._counts(project_id)
+        stats = {"mode": "incremental", **plan.stats}
+        log.info("graph_synced", project=project_id, **counts,
+                 **{k: v for k, v in stats.items() if k != "files_changed"})  # fmt: skip
+        return {**counts, "sync": stats}
 
     async def set_node_props(self, project_id: str, rows: list[dict[str, Any]]) -> int:
         """rows: {id, props}. Adds/overwrites those properties; returns nodes matched."""

@@ -54,3 +54,33 @@ Two questions on the demo project, one after the other (`uv run lma ask -p demo 
 jq -c 'select(.event|test("memory"))' docs/evidence/skills-memory/ask-2-memory-recalled.jsonl
 uv run lma memory -p demo              # list; --forget ID, --clear
 ```
+
+## Added 11 Dec (D31): recall by meaning, stale lines live
+
+Recall by meaning. Measured first with the local model (BAAI/bge-small-en-v1.5) against "What
+touches the orders table across all repos?": real paraphrases scored 0.75 to 0.82, unrelated
+questions 0.53 to 0.74, and the same question about another table 0.89 (invoices) and 0.91
+(customers). So an embedding cannot tell "orders" from "invoices", and a threshold alone would
+hand back the wrong table's answer. The rule built: recall needs the two questions to be about
+the same tables (from the planner's graph lookup), and then either word overlap of 0.6 or a
+cosine of 0.74.
+
+Three live questions on the demo project, in this order, once:
+
+| Question | Recalled | Result |
+|---|---|---|
+| What touches the orders table across all repos? | nothing (empty memory) | accepted 18/18, $0.055 |
+| Which code reads or writes orders? | 12 lines, "by meaning", similarity 0.75 | accepted 22/22 on attempt 2, $0.135 |
+| Which code reads or writes invoices? | nothing | accepted 16/16 |
+
+The reworded question was recalled; the same question about another table was not. It did not
+make the answer cheaper: the second question cost more than the first (its first attempt
+failed the citation check on one uncited line). 0.74 is also the top of the "unrelated" range
+measured, so the tables rule does most of the work. Without the embedding model on disk,
+recall falls back to word overlap.
+
+Stale lines, live ([`stale-lines-dropped-live.jsonl`](stale-lines-dropped-live.jsonl)): an
+answer was saved on a scratch copy of the demo project (12 lines, 8 files hashed), one comment
+line was appended to `shop-web/checkout.php`, and the question was asked again. The
+`memory_recall` event shows 9 lines offered and 3 dropped as stale: the 3 that cited the
+changed file.

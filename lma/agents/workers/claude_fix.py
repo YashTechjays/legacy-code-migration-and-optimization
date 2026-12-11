@@ -41,8 +41,18 @@ from lma.modeb.prompts import B2_SYSTEM, MODEB_SYSTEM, MODEB_TASK
 from lma.modeb.tools import TOOL_SPECS as MODEB_TOOLS
 from lma.optimize.prompts import OPT_SYSTEM, OPT_TASK
 from lma.optimize.tools import TOOL_SPECS as OPT_TOOLS
+from lma.skills.registry import library, worker_prompt
 
 SERVER = "unit"
+SKILL_TOOL = (
+    "load_skill",
+    "Load one skill: step-by-step guidance for a known kind of migration problem. The "
+    "skills are listed in your instructions.",
+    {"name": {"type": "string"}},
+    ["name"],
+)
+# which skill scope each profile's worker sees (lma/skills/registry.py)
+SKILL_SCOPE = {"dotnet": "dotnet", "modeb": "modeb"}
 _STR = {"type": "string"}
 _INT = {"type": "integer"}
 _BOOL = {"type": "boolean"}
@@ -144,13 +154,27 @@ PROFILES: dict[str, tuple[list[tuple[str, str, dict[str, Any], list[str]]], str,
 }
 
 
+def skill_result(scope: str, name: str, loaded: list[str]) -> dict[str, Any]:
+    skill = library(scope).get(name)
+    if skill is None:
+        return {"error": f"no skill named {name!r}; skills: {', '.join(library(scope))}"}
+    loaded.append(skill.name)
+    return {"name": skill.name, "version": skill.version, "instructions": skill.body}
+
+
 def build_server(
-    tools: Any, specs: list[tuple[str, str, dict[str, Any], list[str]]] = TOOLS
-) -> Any:
+    tools: Any, specs: list[tuple[str, str, dict[str, Any], list[str]]] = TOOLS,
+    skill_scope: str = "", loaded: list[str] | None = None,
+) -> Any:  # fmt: skip
+    seen = loaded if loaded is not None else []
+
     def make(name: str, desc: str, props: dict[str, Any], req: list[str]) -> Any:
         @tool(name, desc, _schema(props, req))
         async def handler(args: dict[str, Any]) -> dict[str, Any]:
-            res = await asyncio.to_thread(tools.call, name, dict(args))
+            if name == SKILL_TOOL[0]:  # answered here: a skill is ours, not the unit's
+                res = skill_result(skill_scope, str(args.get("name", "")), seen)
+            else:
+                res = await asyncio.to_thread(tools.call, name, dict(args))
             text = json.dumps(res, default=str)
             return {"content": [{"type": "text", "text": text}], "is_error": bool(res.get("error"))}
 
@@ -174,6 +198,11 @@ class ClaudeFixWorker:
         self.effort = effort or settings.lma_effort
         self.profile = profile
         self.specs, self.system, self.render = PROFILES[profile]
+        self.skill_scope = SKILL_SCOPE.get(profile, "")
+        if self.skill_scope and library(self.skill_scope):
+            self.specs = [*self.specs, SKILL_TOOL]
+            self.system = worker_prompt(self.system, self.skill_scope)
+        self.skills_loaded: list[str] = []
         self._env: dict[str, str] | None = None
 
     def prepare(self) -> list[str]:
@@ -202,7 +231,9 @@ class ClaudeFixWorker:
             system_prompt=self.system,
             tools=[],
             allowed_tools=allowed,
-            mcp_servers={SERVER: build_server(tools, self.specs)},
+            mcp_servers={
+                SERVER: build_server(tools, self.specs, self.skill_scope, self.skills_loaded)
+            },
             strict_mcp_config=True,
             setting_sources=[],
             hooks={"PreToolUse": [HookMatcher(matcher=None, hooks=[pre])]},
@@ -216,6 +247,7 @@ class ClaudeFixWorker:
         res = FixResult(model=self.model)
         t0 = time.monotonic()
         calls0 = len(_calls(tools))
+        self.skills_loaded.clear()
         prompt = self.render(task, tools)
         texts: list[str] = []
         try:
@@ -249,6 +281,7 @@ class ClaudeFixWorker:
             res.error = f"{type(e).__name__}: {e}"[:500]
         res.summary = "\n".join(texts).strip()[:4000]
         res.tool_calls = len(_calls(tools)) - calls0
+        res.skills = sorted(set(self.skills_loaded))
         res.seconds = round(time.monotonic() - t0, 1)
         return res
 

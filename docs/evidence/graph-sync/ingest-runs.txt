@@ -1,0 +1,28 @@
+$ lma ingest <scratch copy of demo-targets> --full   # 1. full load
+parse+link 0.034s; Neo4j holds 72 nodes, 88 edges (full reload) total 0.30s 
+$ lma ingest <scratch copy of demo-targets>    # 2. nothing changed
+parse+link 0.026s; Neo4j holds 72 nodes, 88 edges; incremental: nodes +0 ~0 -0 (72 untouched), edges +0 ~0 -0 (88 untouched) total 0.14s 
+$ check: annotate
+annotated 2
+
+$ lma ingest <scratch copy of demo-targets>    # 3. one function appended to shop-web/lib/notify.php
+parse+link 0.031s; Neo4j holds 73 nodes, 90 edges; incremental: nodes +1 ~5 -0 (67 untouched), edges +2 ~1 -0 (87 untouched); files: shop-web/lib/notify.php total 0.17s 
+$ check: readback
+2026-12-11 18:28:35 [info     ] graph_built                    edges=90 nodes=73 project=syncev
+read-back differences vs a fresh build: 0
+annotation kept: Function:shop-web:place_order reuse
+
+$ lma ingest <scratch copy of demo-targets>    # 4. one line edited in place in the same file
+parse+link 0.025s; Neo4j holds 73 nodes, 90 edges; incremental: nodes +0 ~6 -0 (67 untouched), edges +0 ~2 -0 (88 untouched); files: shop-web/lib/notify.php total 0.16s 
+$ check: readback
+2026-12-11 18:28:37 [info     ] graph_built                    edges=90 nodes=73 project=syncev
+read-back differences vs a fresh build: 0
+annotation kept: Function:shop-web:place_order reuse
+
+$ lma ingest <scratch copy of demo-targets>    # 5. one file deleted (reports/cron/daily_revenue.php)
+parse+link 0.028s; Neo4j holds 70 nodes, 82 edges; incremental: nodes +0 ~1 -3 (69 untouched), edges +0 ~0 -8 (82 untouched); files: reports/cron/daily_revenue.php total 0.18s 
+$ check: readback
+2026-12-11 18:28:39 [info     ] graph_built                    edges=82 nodes=70 project=syncev
+read-back differences vs a fresh build: 0
+annotation kept: Function:shop-web:place_order reuse
+
