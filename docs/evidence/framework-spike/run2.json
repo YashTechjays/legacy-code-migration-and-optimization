@@ -1,0 +1,50 @@
+{
+ "model": "gemini-3.8-flash",
+ "results": [
+  {
+   "question": "What touches the orders table across all repos?",
+   "seconds": 30.8,
+   "tool_calls": [
+    "find_db_usage",
+    "get_neighbourhood",
+    "find_cross_repo_links",
+    "search_code"
+   ],
+   "evidence_spans": 73,
+   "citations_total": 6,
+   "citations_valid": 6,
+   "accepted": true,
+   "verdict": "",
+   "input_tokens": 22316,
+   "output_tokens": 324,
+   "answer": "The `orders` table is written by `shop-web` and read across multiple repositories [shop-web/checkout.php:L12-L12].\n\nshop-web:\n- `place_order` writes new records into `orders` [shop-web/checkout.php:L12-L12].\n\nbilling-api:\n- `create_invoice` reads order details from `orders` [billing-api/api/invoice.php:L6-L6].\n\nreports:\n- `cron/daily_revenue.php#main` reads from `orders` [reports/cron/daily_revenue.php:L5-L6].\n- Database view `v_monthly_revenue` reads from `orders` [reports/sql/v_monthly_revenue.sql:L10-L10].\n- Stored procedure `sp_monthly_revenue_report` reads from `orders` [reports/sql/sp_monthly_revenue_report.sql:L27-L27].\n\nUnknown / unresolved: none; all references touching the `orders` table resolve statically."
+  },
+  {
+   "question": "Which function does checkout call to send the notification, and is it resolvable?",
+   "seconds": 28.3,
+   "tool_calls": [
+    "search_code",
+    "get_neighbourhood",
+    "get_neighbourhood",
+    "search_code",
+    "search_code"
+   ],
+   "evidence_spans": 62,
+   "citations_total": 7,
+   "citations_valid": 7,
+   "accepted": true,
+   "verdict": "",
+   "input_tokens": 36967,
+   "output_tokens": 411,
+   "answer": "During checkout, `place_order` calls `notify_customer` to handle notifications [shop-web/checkout.php:L15-L15].\n\nshop-web\n- In `checkout.php`, `place_order` calls `notify_customer($order_id, $_SESSION['notify_channel'])` [shop-web/checkout.php:L15-L15].\n- In `lib/notify.php`, `notify_customer` constructs a handler name via `$handler = 'notify_by_' . $channel;` [shop-web/lib/notify.php:L4-L4].\n- The dynamic function invocation of `$handler` is not statically resolvable and is marked as an unresolved dynamic call in static analysis [shop-web/lib/notify.php:L5-L5].\n- Possible targets, not proven:\n  - `notify_by_email` [shop-web/lib/notify.php:L8-L10]\n  - `notify_by_sms` [shop-web/lib/notify.php:L12-L14]\n\nUnknown / unresolved: The final notification function invoked by `$handler` cannot be statically resolved because the target function name is constructed dynamically at runtime from `$_SESSION['notify_channel']` [shop-web/lib/notify.php:L5-L5]."
+  }
+ ],
+ "approval_probe": {
+  "paused_on": [
+   "find_db_usage"
+  ],
+  "state_json_chars": 13826,
+  "resumed_from_json": false,
+  "interruptions_after_resume": 1
+ }
+}

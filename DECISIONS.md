@@ -805,3 +805,28 @@ unit-tested.
   timing out did not crash the run; 3 stale memory lines dropped after a file change.
 - Not done: incremental parsing; a Mode A run with the .NET skills; live spans; spans per
   model turn.
+
+## D32 · 2026-12-11 · Week 1 feedback closed: framework spike, scorer wording for `osc-orders`, README sections
+
+- **Second-framework spike.** D4 said the OpenAI Agents SDK was judged on paper only. It is
+  now spiked (`docs/evidence/framework-spike/`): openai-agents 0.27.0 in a throwaway
+  environment, our MCP tools, our prompt, our citation check, Gemini flash, two demo
+  questions, two runs. Broke: wrapped tool results made our check reject two correct answers;
+  default tracing uploads to OpenAI; approve-once-then-run paused again on the next tool
+  call; no cost cap. Held: MCP stdio, a non-OpenAI model, the loop itself. The decision
+  stands; the reason "no approval pause, no saved state" was wrong and is corrected in
+  `docs/submission.md` section 2.4. The package is not a project dependency.
+- **`osc-orders` scorer.** The third required fact was the regex `config`, for the expected
+  caveat "which payment modules are active is configuration, not code". An answer that said
+  the graph "does not show which modules are enabled" stated the caveat and failed. The check
+  is now `config|modules? (are|is) (enabled|active|installed)`. Checked before changing:
+  re-scoring every stored answer flips one earlier run (11 Dec, skills v8) to pass; both
+  Week 1 runs and two other runs still fail, and the baseline still fails. Rejected: an LLM
+  judge for this one case (Week 3 measures judge agreement separately), and leaving it, which
+  kept failing a correct answer.
+- **Golden set, run 3** (one run, skills v2, memory off): 12/13, baseline 1/13, $2.88, 281 s.
+  `osc-orders` passes and would also pass the old check. `demo-report-slow` fails on the
+  missing word "correlated", as it did in run 1.
+- **README** now holds five example inputs with expected behaviour, the architecture sketch,
+  the raw-loop-to-criterion table, the failures-to-tests table and a reflection section.
+- `make demo` rehearsed after all of the above: 4/4 verified, 69.1 s.

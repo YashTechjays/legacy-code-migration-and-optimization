@@ -10,6 +10,14 @@
 |---|---|---|---|---|---|---|---|---|---|
 | [run 1](2026-12-04-run1-answerer-v6.json) | answerer-v6 | **10/13** | 1/13 | 11/13 | 285/285 | 248 s | 20.1 s | 563k | $1.87 |
 | [run 2](2026-12-04-run2-answerer-v7.json) | answerer-v7 | **12/13** | 1/13 | 12/13 | 306/306 | 240 s | 17.4 s | 511k | $2.03 |
+| [run 3](2026-12-11-run3-answerer-v8-skills-v2.json) (11 Dec) | answerer-v8, skills v2 | **12/13** | 1/13 | 11/13 | precision 0.824 | 281 s | 19.4 s | not summed | $2.88 |
+
+Run 3 is one run, with skills on and question memory off. It fails `demo-report-slow` (the
+answer describes a subquery that "runs once per order" but never says "correlated": the known
+wording flake) and passes `osc-orders` for the first time in a full run. That answer contains
+the word "configuration", so it passes under the old check as well as the widened one (D32).
+A skill was loaded in 12 of 13 cases. Runs 1 and 2 re-scored with the widened check still
+fail `osc-orders`.
 
 \*The runs use the Claude Code login (subscription). The cost is what the same tokens would cost on the API.
 

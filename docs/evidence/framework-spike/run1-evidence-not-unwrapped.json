@@ -1,0 +1,42 @@
+{
+ "model": "gemini-3.8-flash",
+ "results": [
+  {
+   "question": "What touches the orders table across all repos?",
+   "seconds": 28.0,
+   "tool_calls": [
+    "find_db_usage",
+    "find_cross_repo_links",
+    "search_code",
+    "get_neighbourhood"
+   ],
+   "evidence_spans": 0,
+   "citations_total": 5,
+   "citations_valid": 0,
+   "accepted": false,
+   "verdict": "citations not backed by any tool result: ['[shop-web/checkout.php:L12-L12]', '[billing-api/api/invoice.php:L6-L6]', '[reports/cron/daily_revenue.php:L5-L6]', '[reports/sql/v_monthly_revenue.sql:L10-L10]', '[reports/sql/sp_monthly_revenue_report.sql:L27-L27]']",
+   "input_tokens": 23075,
+   "output_tokens": 285,
+   "answer": "`orders` table usage by repository:\n\nshop-web:\n- `place_order` writes to the `orders` table [shop-web/checkout.php:L12-L12].\n\nbilling-api:\n- `create_invoice` reads from the `orders` table [billing-api/api/invoice.php:L6-L6].\n\nreports:\n- `cron/daily_revenue.php#main` reads from the `orders` table [reports/cron/daily_revenue.php:L5-L6].\n- View `v_monthly_revenue` reads from the `orders` table [reports/sql/v_monthly_revenue.sql:L10-L10].\n- Stored procedure `sp_monthly_revenue_report` reads from the `orders` table [reports/sql/sp_monthly_revenue_report.sql:L27-L27].\n\nUnknown / unresolved: none."
+  },
+  {
+   "question": "Which function does checkout call to send the notification, and is it resolvable?",
+   "seconds": 28.2,
+   "tool_calls": [
+    "search_code",
+    "get_neighbourhood",
+    "get_neighbourhood",
+    "search_code",
+    "search_code"
+   ],
+   "evidence_spans": 0,
+   "citations_total": 7,
+   "citations_valid": 0,
+   "accepted": false,
+   "verdict": "citations not backed by any tool result: ['[shop-web/checkout.php:L15-L15]', '[shop-web/checkout.php:L15-L15]', '[shop-web/lib/notify.php:L4-L4]', '[shop-web/lib/notify.php:L5-L5]', '[shop-web/lib/notify.php:L8-L10]']",
+   "input_tokens": 41863,
+   "output_tokens": 386,
+   "answer": "Checkout calls `notify_customer` to send notifications, but the final notification function is not statically resolvable [shop-web/checkout.php:L15-L15].\n\nshop-web:\n- During order processing, `place_order` calls `notify_customer` with `$_SESSION['notify_channel']` [shop-web/checkout.php:L15-L15].\n- Inside `notify_customer`, the handler name is constructed dynamically as `'notify_by_' . $channel` [shop-web/lib/notify.php:L4-L4].\n- The notification handler is invoked via a dynamic call (`?$handler`) and cannot be resolved statically [shop-web/lib/notify.php:L5-L5].\n- Possible targets, not proven:\n  - `notify_by_email` [shop-web/lib/notify.php:L8-L10]\n  - `notify_by_sms` [shop-web/lib/notify.php:L12-L14]\n\nUnknown / unresolved: the dynamic target function called by `$handler` in `notify_customer` is not statically resolvable [shop-web/lib/notify.php:L5-L5]."
+  }
+ ]
+}

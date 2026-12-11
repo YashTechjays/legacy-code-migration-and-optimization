@@ -104,7 +104,11 @@ cases:
     project: oscommerce
     question: What touches the orders table, across all repos?
     tags: [real, cross-repo]
-    must_include: [checkout_process, tep_remove_order, 'config']
+    # Third fact = the expected caveat "which payment modules are active is configuration,
+    # not code". Since 11 Dec (D32) the same statement in other words also counts: that the
+    # code does not show which modules are enabled / active / installed. Nothing else changed.
+    must_include: [checkout_process, tep_remove_order,
+                   'config|modules? (are|is) (enabled|active|installed)']
     must_cite: [storefront/checkout_process.php, admin/orders.php]
     may_cite: [storefront/account_history.php, storefront/account_history_info.php,
                storefront/checkout_success.php, storefront/download.php,

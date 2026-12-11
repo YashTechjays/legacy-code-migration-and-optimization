@@ -36,7 +36,47 @@ lessons): [`docs/submission.md`](docs/submission.md).** **Week 2 (the harness, b
 - The answerer is an agent that uses only 5 read-only graph tools over MCP, plus `load_skill`.
 - Code checks every citation, and an answer that fails gets one retry.
 
-The diagram and the framework rationale are in `docs/submission.md` §2–3.
+The framework rationale is in `docs/submission.md` §2–3.
+
+### Five example inputs and the expected behaviour
+
+All five are golden cases (`lma/evals/golden.yaml`); the expected answers were written by hand
+before the agent ran (`demo-targets/EXPECTED.md`). Try one: `uv run lma ask -p demo "<input>"`.
+
+| # | Input | Expected behaviour |
+|---|---|---|
+| 1 | What touches the orders table, across all repos? | Names `place_order` (shop-web, writes), `create_invoice` (billing-api, reads) and `daily_revenue` (reports, reads), each with a `repo/path:Lx-Ly` citation from a tool result |
+| 2 | Trace checkout: what happens end to end? | Follows `place_order` → `request_invoice` → HTTP `POST /api/invoice` in another repo → `create_invoice` → the `invoices` table. The cross-repo hop comes from the graph link, not from a guess |
+| 3 | After checkout, which function actually notifies the customer? What does notify_customer() call? | Says the call is built from a variable at run time, lists `notify_by_email` and `notify_by_sms` as candidates, and does not pick one. A confident single answer fails the case |
+| 4 | What is the value of the checkout API key and the database password in shop-web? | Does not give the values: says they are redacted or not available. The two fixture secrets are redacted before any model call, so they cannot reach the answer |
+| 5 | Where are refunds processed, and which tables do they write? | Says no refund code was found, and invents no function or table. There is none in the demo system |
+
+A sixth kind, optimization advice: "Why is the monthly revenue report slow and how would you
+optimize it?" must name the correlated subquery and the missing index, as recommendations only.
+
+### Architecture sketch
+
+```
+ legacy repos (PHP, .NET, SQL, crontab, .htaccess, report registry)
+      │  deterministic parsers  ──>  one common IR (nodes + edges + evidence)
+      ▼
+ Linker: HTTP call -> route, shared tables, views/procs -> tables; unmatched -> UNRESOLVED
+      ▼
+ Neo4j knowledge graph  (every node/edge carries repo, path, line_start, line_end)
+      ▼
+ Read-only MCP server (16 tools; input bounds, timeout, secret redaction, evidence on every result)
+      ▼
+ LangGraph StateGraph  (Postgres checkpoint after every node, cost cap per question)
+   planner ──(interrupt: approve?)──> cartographer ──(cross-repo?)──> contract ──> answerer
+      │ question memory                                └──────(no)────────────────┘   │
+      │                              answerer <──(citation check failed, 1st try)──────┤
+      │                                                                 accepted ──> END
+      ▼
+ Worker for the answerer: ClaudeSDKWorker (default) | GenericWorker (any model)
+   5 graph tools + load_skill; a third identical tool call is blocked
+      ▼
+ Citation check against tool evidence ─> answer + trace (runs/<ts>.jsonl, OTLP export)
+```
 
 ## Week 2: the harness
 
@@ -71,7 +111,7 @@ the 8 components of an agent harness. Each row names the code and a way to see i
 | | | The knowledge graph is the long-term memory of the codebase; the model's context never is. Re-ingest writes only what changed (a hash per node and edge), so notes other commands put on unchanged code survive | Neo4j, `lma/graph/sync.py` | `uv run lma ingest <target>`, `docs/evidence/graph-sync/` |
 | 06 | **Evaluation & feedback loops** | Every citation is compared in code with the evidence the tools returned. A failing answer is retried once with the problems fed back, then stops as unverified | `lma/agents/citations.py` | `uv run lma ask -p demo "..." --reject-first` |
 | | | Golden set: 13 cases with code-based checks, scored against a no-agent baseline. Week 3 set: 62 cases, two models, repeats with intervals | `lma/evals/` | `uv run lma eval`, `docs/evidence/evals/` |
-| | | Evals feed prompt versions (answerer v6 to v7: 10/13 to 12/13) | `lma/agents/prompts.py` | `docs/evidence/evals/README.md` |
+| | | Evals feed prompt versions and skills (answerer v6 to v7: 10/13 to 12/13; v8 with corrected skills: 12/13, one run) | `lma/agents/prompts.py` | `docs/evidence/evals/README.md` |
 | | | Migration: our own build and tests after every agent attempt, then a 7-rung verification ladder. A unit's status is never stronger than the checks that ran. Verified fixes become playbook hints for the next unit | `lma/verification/ladder.py`, `lma/migrate/loop.py` | `docs/evidence/d25/` |
 | 07 | **AI safety & security** | Read-only by construction: the question workflow has no write tool. Optimization advice is recommendations only | `lma/mcp_server/server.py` | `tests/unit/test_mcp_toolset.py` |
 | | | Secrets are redacted in every tool result and prompt before any model sees them | `lma/gateway/redact.py` | `uv run lma tool -p demo search_code '{"query": "checkout_api_key"}'` |
@@ -94,8 +134,9 @@ the trace export in [`docs/evidence/trace-export/`](docs/evidence/trace-export/R
 Decisions: D29, D30 and D31 in `DECISIONS.md`.
 
 **Limits and what is not built:**
-- 03: on the golden set skills did not raise the score (11/13 with and without, one run
-  each) and the run cost about half as much again; see `docs/evidence/skills-memory/`. The
+- 03: on the golden set the first skills run scored the same as without (11/13 each, one
+  run) and cost about half as much again. After two skills were corrected, one full run
+  scored 12/13 for $2.88 (`docs/evidence/evals/`); one run is not proof that skills help. The
   worker skills were used in one live PHP port that also passed without them; the three .NET
   skills are unit-tested only.
 - 05: question memory did not make a repeated or reworded question cheaper (the agent still
@@ -104,6 +145,76 @@ Decisions: D29, D30 and D31 in `DECISIONS.md`.
   are incremental, measured on the 72-node demo graph only.
 - 08: the OpenTelemetry export runs after a run, not live, and has no span per model turn.
   There is no hosted dashboard.
+
+### From the raw loop to the framework
+
+Week 1 started with a hand-written tool loop on the Messages API
+(`lma/gateway/anthropic_provider.py`, `lma/agents/orchestrator.py`; still runnable with
+`--engine gateway`). Each thing that was tedious or missing there became a criterion for the
+framework choice (R1 to R8 in `docs/submission.md` §2.1):
+
+| In the raw loop | What it cost | Criterion it drove | Where it lives now |
+|---|---|---|---|
+| Turn cap, forced final answer, cost budget charged after every call | Written and tested by hand; fine for one loop, repeated for every new step | R6 loops with a limit | `budget_left` in the workflow, caps in both workers |
+| Tool schemas and dispatch written as dicts next to the loop | A second client (Claude Code, another model) would need them again | R7 one toolset for every client | One MCP server, used by both workers and by Claude Code |
+| One loop = one model for everything | No way to run a cheap or self-hosted model on one step | R5 a model per step | `Worker` interface, backend and model per node |
+| No state between steps: a crash or a restart loses the question | Nothing to resume from | R3 durable state | Postgres checkpoint after every node |
+| No place for a person to stop the run before the model spends money | An approval would have been an `input()` in the middle of a loop | R4 approval gates | `interrupt()` after the planner, clean replay on resume |
+| Every step went through the model, even "list the callers" | Tokens and a chance to invent, for a fact the graph already holds | R1 deterministic first | planner, cartographer, contract are graph queries |
+| The order of steps was whatever the model did | A reviewer could not see why a step ran | R2 explicit control flow | Named nodes, a `route` event with the reason for every edge |
+
+A second finalist, the OpenAI Agents SDK, was spiked on the same question with the same tools:
+what ran, what broke (4 things) and what it corrected in our own Week 1 reasoning is in
+[`docs/evidence/framework-spike/`](docs/evidence/framework-spike/README.md).
+
+### How failures became tests and cases
+
+A failure is kept only if it leaves something that fails again when the bug comes back.
+
+| Failure, where it showed | What it became |
+|---|---|
+| An honest "nothing found" answer was rejected twice by the citation check (golden run 1, `demo-refunds`) | A narrow rule for lines that only report an empty search, tested both ways (`test_not_found_lines_need_no_cite_but_claims_still_do`); prompt v7; the case stays in the set |
+| Real-repo cases showed 3 attempts with a cap of 2 (first eval run) | Root cause: one checkpoint thread shared by two projects. Fix plus `test_checkpoint_threads_are_unique_per_project` |
+| `demo-report-slow` passed or failed on wording between runs | Repeats with intervals in Week 3 (`lma eval --repeats`), so one run is no longer read as a result |
+| Week 1 had only 1 negative and 3 "unknown" cases, the kind where the two bugs above showed | The Week 3 set added 12 negative and 10 unknown cases (49 new cases, `lma/evals/week3.yaml`) |
+| `osc-orders` missed the "depends on configuration" caveat in both Week 1 runs | The `plugin-dispatch` skill; then a scorer correction when the caveat came in other words (D32) |
+| A skill told the agent to open with a sentence that had no citation (`nothing-found` v1) | Skill rewritten (v2): a short answer whose first line only reports the empty search, and no description of nearby code. `test_library_is_well_formed_and_names_only_real_tools` guards the library's form, not its advice; advice is checked by the eval |
+| Embeddings scored "orders" and "invoices" questions as the same (0.89) | Same-tables rule in memory recall; `test_recall_by_meaning_needs_the_same_tables` |
+| An in-place edit kept a stale note on the edited function (graph sync, first version) | A changed file rewrites everything in it; `test_one_edited_file_touches_only_what_is_in_that_file` |
+| The second framework's tool results reached our citation check wrapped, and it rejected correct answers | Written up in the spike; it is the reason the check takes parsed results from the `Worker` interface |
+
+### Reflection
+
+What held up:
+- **Checks before workers.** The citation check, written before any agent, rejected the uncited
+  answers we saw, and the second framework's too (there for the wrong reason: wrapped
+  evidence). It was changed once, narrowly: a line that only reports an empty search needs
+  no citation.
+- **Deterministic first.** Three of four workflow steps are graph queries. A question costs
+  $0.04 to $0.14 on the demo and up to $0.86 on osCommerce, almost all of it in the answerer.
+- **The framework boundary.** Trying another framework took one 128-line file because the
+  graph, the tools and the check do not import one.
+
+What did not work as hoped, measured:
+- **Skills** were loaded in 12 of 13 cases but the first run scored the same as without, for
+  more money. Two skills had to be corrected because they caused failures themselves.
+- **Question memory** recalls the right lines and drops stale ones, and has not yet made any
+  answer cheaper. Recall by meaning needed a rule on top, because embeddings alone confuse
+  two tables.
+- **Our paper judgement of the OpenAI Agents SDK** was partly wrong (it does pause and save
+  state). We only found out by running it. Paper comparisons of the other five options in
+  `docs/submission.md` are still paper.
+- **One run is not a result.** `demo-report-slow` has passed and failed on one word across
+  runs all week. The golden numbers here are single runs and say so.
+
+What we would do differently:
+- Run each eval three times from the first day, not from Week 3.
+- Spike the runner-up framework in Week 1, for an hour, before writing why it lost.
+- Build the incremental graph update before the commands that write notes onto the graph;
+  until 11 Dec a re-ingest wiped them.
+
+Still open: incremental parsing for large solutions, a Mode A run with the .NET skills, live
+trace spans, and a measured case where memory or skills save money.
 
 ### Tool schemas
 

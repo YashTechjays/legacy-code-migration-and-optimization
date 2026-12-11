@@ -89,7 +89,7 @@ These are judged against *our* requirements, not as general rankings.
 | Option | Why it didn't fit LMA as the top level |
 |---|---|
 | **CrewAI** | It's built around role-based agent "crews" that delegate to each other. Our steps are mostly deterministic queries (R1) with explicit routing (R2). We would have spent effort working against its agent-centric design. |
-| **OpenAI Agents SDK** | A good agent loop built on handoffs between agents. It can reach other models through adapters, but checkpointed state and approval pauses inside an explicit graph (R3, R4) are LangGraph's core. Its defaults also lean toward one vendor (R5). |
+| **OpenAI Agents SDK** | A good agent loop built on handoffs between agents. Spiked on 11 Dec (`docs/evidence/framework-spike/`): our MCP tools and a Gemini model worked on the first try, and it can pause for approval and save the paused run. What did not fit: approval is per tool call, not one approval of a plan (R4); there is no explicit graph with routing reasons and a retry edge (R2, R6); tracing uploads to OpenAI by default and there is no cost cap (R5). The Week 1 version of this row said it had no saved state or approval pause; that was a paper judgement and was wrong. |
 | **Google ADK** | Strong on Gemini and Google Cloud. Our clients deploy on Azure, AWS and self-hosted infrastructure. We wanted orchestration that is neutral about vendors (R5). |
 | **LlamaIndex** | Best at retrieval over documents. Our "retrieval" is a code graph we build ourselves with parsers (R1), so its retrieval layer would duplicate Neo4j. |
 | **Mastra** | TypeScript first. Our analysis stack is Python (R8). |
