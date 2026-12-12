@@ -50,7 +50,9 @@ Built:
 - Golden set: 13 cases over the 3 targets (lma/evals/golden.yaml), code-based scoring
   against a no-agent baseline, `lma eval`. Results in docs/evidence/evals/.
 - Demo web page (`make ui`, FastAPI in lma/api, static page in lma/ui/demo): live
-  workflow trace, cited source, scorecard, graph view. Binds to 127.0.0.1 only.
+  workflow trace, cited source, scorecard, graph view, and a Guards tab that triggers each
+  harness guard for real (lma/api/guards.py; verdict computed from trace events). Binds to
+  127.0.0.1 only.
 - lma/paths: catalogue of the 5 migration paths; B1 has a triage rule pack only.
 - Decision log: DECISIONS.md (D18-D24 cover the items below).
 - Environment resolver (lma/envresolver): runtime per repo from code, catalogue + Docker

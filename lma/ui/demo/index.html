@@ -167,6 +167,30 @@ details.brief ul{font-family:var(--mono);font-size:11.5px;color:var(--ink);paddi
 .cell.y{background:var(--ok-bg);color:var(--ok)} .cell.n{background:var(--bad-bg);color:var(--bad)}
 .foot{margin-top:26px;color:var(--faint);font-size:12px}
 .hidden{display:none!important}
+
+/* guards */
+.glist{display:flex;flex-direction:column;gap:10px}
+.guard{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 14px;display:grid;
+  grid-template-columns:1fr auto;gap:4px 12px;align-items:start}
+.guard.sel{border-color:var(--ink)}
+.guard .comp{font:11px var(--mono);color:var(--muted);letter-spacing:.3px}
+.guard h3{margin:1px 0 3px;font-size:14.5px}
+.guard p{margin:0;font-size:12.5px;color:var(--muted)}
+.guard .how{margin-top:5px;font-size:12px;color:var(--ink)}
+.guard .side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:118px}
+.guard .kind{font:11px var(--mono);color:var(--faint)}
+.gstate{font:600 11.5px var(--mono);border-radius:999px;padding:2px 9px;background:var(--paper);color:var(--muted)}
+.gstate.ok{background:var(--ok-bg);color:var(--ok)} .gstate.bad{background:var(--bad-bg);color:var(--bad)}
+.gstate.run{background:var(--tool-bg);color:var(--tool)}
+.banner.ok{background:var(--ok-bg);color:var(--ok)}
+.tl li.hit{background:var(--base-bg);border-radius:6px;box-shadow:-6px 0 0 var(--base),6px 0 0 var(--base-bg)}
+.tl li.hit .k::before{content:"◀ ";color:var(--base)}
+.gout{font:11.5px/1.45 var(--mono);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px;
+  max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:0}
+.gright{position:sticky;top:86px;max-height:calc(100vh - 100px);overflow:auto}
+.gright .tl{max-height:340px}
+.gtop{display:flex;align-items:center;gap:12px;margin:22px 0 14px}
+.gtop p{margin:0;color:var(--muted);font-size:13px;max-width:900px}
 .gwrap{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:22px;align-items:start}
 .gwrap>div{min-width:0}
 .gwrap.side{grid-template-columns:minmax(0,1fr) 340px}
@@ -201,7 +225,7 @@ details.brief ul{font-family:var(--mono);font-size:11.5px;color:var(--ink);paddi
 <header>
   <div class="mark">LMA</div>
   <div class="brand"><h1>Legacy Migration Agent</h1><p>Ask a legacy system a question. Every claim is cited, and every citation is checked.</p></div>
-  <nav><button class="on" data-view="ask">Ask</button><button data-view="graph">Graph</button><button data-view="scoreboard">Golden set</button></nav>
+  <nav><button class="on" data-view="ask">Ask</button><button data-view="graph">Graph</button><button data-view="scoreboard">Golden set</button><button data-view="guards">Guards</button></nav>
   <div class="health" id="health"><span><span class="dot"></span>checking…</span></div>
 </header>
 
@@ -249,6 +273,34 @@ details.brief ul{font-family:var(--mono);font-size:11.5px;color:var(--ink);paddi
   </div>
 </section>
 
+<section id="view-guards" class="hidden">
+  <div class="gtop">
+    <p>Each button triggers one guard for real on the demo project: a normal run with one setting changed, or one tool call with no model.
+       The verdict is computed from the trace events, and the rows that prove it are marked ◀.</p>
+    <div class="spacer" style="flex:1"></div>
+    <span class="timer" id="gtimer"></span>
+    <button class="ghost" id="gall" title="Runs every guard in order. The model runs take about 10 to 30 s each.">Run all ▸</button>
+  </div>
+  <div class="grid" style="margin-top:0">
+    <div class="glist" id="glist"></div>
+    <div class="gright">
+      <div class="panel">
+        <h2>Verdict <span class="r" id="gtrace"></span></h2>
+        <div id="gbanner"><div class="empty">Pick a guard and press <b>Run live</b>.</div></div>
+        <div class="metrics hidden" id="gmetrics" style="grid-template-columns:repeat(4,1fr)"></div>
+      </div>
+      <div class="panel" style="margin-top:18px">
+        <h2>Trace <span class="r">rows marked ◀ are the guard firing</span></h2>
+        <ul class="tl" id="gtl"><li class="empty" style="display:block">The live trace of the run appears here.</li></ul>
+      </div>
+      <div class="panel hidden" style="margin-top:18px" id="goutpanel">
+        <h2 id="gouttitle">What the model receives</h2>
+        <div id="gout"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="view-graph" class="hidden">
   <div class="gwrap" id="gwrap">
     <div>
@@ -283,7 +335,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const NODES = ["planner","cartographer","contract","answerer"];
 const ROLE = {planner:"plans the route", cartographer:"repo facts", contract:"cross-repo links", answerer:"answers with tools"};
-const S = {visits:{ids:[], tables:[]}, last:null, project:"demo", cases:[], caseId:null, running:false, t0:0, timer:null, maxMs:1, status:null};
+const S = {visits:{ids:[], tables:[]}, last:null, project:"demo", cases:[], caseId:null, running:false, t0:0, timer:null, maxMs:1, status:null, tl:"#tl"};
 
 /* ---------- markdown (escape first, then a small safe subset) ---------- */
 const CITE = /\[([A-Za-z0-9._-]+)\/([^\]\s:]+):L(\d+)(?:-L(\d+))?\]/g;
@@ -368,7 +420,7 @@ function rel(ts){ return S.t0 ? ((Date.parse(ts) - S.t0)/1000).toFixed(2)+"s" : 
 function addRow(cls, ts, html){
   const li = document.createElement("li"); li.className = cls;
   li.innerHTML = `<span class="t">${rel(ts)}</span><div>${html}</div>`;
-  const tl = $("#tl"); tl.appendChild(li); tl.scrollTop = tl.scrollHeight;
+  const tl = $(S.tl); tl.appendChild(li); tl.scrollTop = tl.scrollHeight; return li;
 }
 function onEvent(r){
   const ev = r.event;
@@ -382,15 +434,19 @@ function onEvent(r){
   if (ev === "node_end"){ const n = $("#n-"+r.node); if (n){ n.classList.remove("active"); n.classList.add("done"); $("#ms-"+r.node).textContent = fmtMs(r.ms); }
     addRow("nd", r.ts, `<span class="sub">✓ ${esc(r.node)} in ${fmtMs(r.ms)}: ${esc(r.summary)}</span>`); return; }
   if (ev === "route"){ addRow("route", r.ts, `<span class="k">→ ${esc(r.to)}</span> <span class="sub">${esc(r.reason)}</span>`); return; }
-  if (ev === "tool_call"){ S.maxMs = Math.max(S.maxMs, r.latency_ms);
+  if (ev === "tool_call"){ S.maxMs = Math.max(S.maxMs, r.latency_ms || 0);
     if (r.args?.node_id) S.visits.ids.push(String(r.args.node_id)); if (r.args?.table) S.visits.tables.push(String(r.args.table));
-    const w = Math.max(2, Math.round(160 * r.latency_ms / Math.max(S.maxMs, 50)));
+    const w = Math.max(2, Math.round(160 * (r.latency_ms || 0) / Math.max(S.maxMs, 50)));
     addRow("tool", r.ts, `<span class="k">${esc(r.tool)}</span> <span class="args">${esc(JSON.stringify(r.args))}</span>
-      <div class="ms"><span class="msbar" style="width:${w}px"></span>${r.latency_ms} ms · ${Number(r.result_chars).toLocaleString()} chars · ${r.evidence} evidence spans${r.redactions?` · <b style="color:var(--tool)">${r.redactions} redacted</b>`:""}${r.error?` · <b style="color:var(--bad)">${esc(r.error)}</b>`:""}</div>`); return; }
+      <div class="ms"><span class="msbar" style="width:${w}px"></span>${r.latency_ms == null ? "not run" : r.latency_ms + " ms · " + Number(r.result_chars || 0).toLocaleString() + " chars · " + (r.evidence || 0) + " evidence spans"}${r.redactions?` · <b style="color:var(--tool)">${r.redactions} redacted</b>`:""}${r.error?` · <b style="color:var(--bad)">${esc(r.error)}</b>`:""}</div>`); return; }
   if (ev === "citation_check"){
     if (r.passed) addRow("pass", r.ts, `<span class="k">citation check passed</span> <span class="sub">${r.valid}/${r.total} citations match tool evidence</span>`);
     else addRow("fail", r.ts, `<span class="k">citation check rejected attempt ${r.attempt}</span><div class="sub">${esc(r.problems)}</div>`);
     return; }
+  if (ev === "worker_stopped"){ addRow("fail", r.ts, `<span class="k">worker stopped: ${esc(r.reason)}</span> <span class="sub">${r.turns} turns · $${Number(r.cost_usd).toFixed(3)} spent of $${Number(r.budget_usd).toFixed(2)}</span>`); return; }
+  if (ev === "approval_requested"){ const p = r.plan || {};
+    addRow("route", r.ts, `<span class="k" style="color:var(--base)">⏸ paused for approval</span> <span class="sub">plan: tables ${esc((p.tables||[]).join(", ")||"none")} · ${(p.symbols||[]).length} symbols · state saved</span>`); return; }
+  if (ev === "approval"){ addRow(r.approved?"pass":"fail", r.ts, `<span class="k">${r.approved?"approved, run resumed":"not approved"}</span>`); return; }
   if (ev === "result") return renderResult(r);
   if (ev === "skipped"){ $("#banner").innerHTML = `<div class="banner warn">Skipped: ${esc(r.reason)}</div>`; return; }
   if (ev === "error"){ $("#banner").innerHTML = `<div class="banner bad"><b>${esc(r.kind)}</b>: ${esc(r.message)}<br>Check <code>uv run lma doctor</code>, or show the recorded run.</div>`; return; }
@@ -678,10 +734,70 @@ document.addEventListener("click", e => {
   const sb = e.target.closest("[data-src]"); if (sb){ const o = JSON.parse(sb.dataset.src); openSourceAt(o.repo, o.path, o.a, o.b); return; }
   if (e.target.closest("#gclose") || (e.target.closest("#gcanvas") && G.sel && !e.target.closest(".gn"))){ G.sel = null; drawGraph(); showNode(null); }
 });
+/* ---------- harness guards ---------- */
+const GU = {list:[], state:{}, sel:null, running:false, timer:null};
+async function loadGuards(){
+  if (!GU.list.length) GU.list = (await (await fetch("/api/guards")).json()).guards;
+  renderGuards();
+}
+function renderGuards(){
+  $("#glist").innerHTML = GU.list.map(g => { const st = GU.state[g.id];
+    const pill = !st ? `<span class="gstate">not run</span>` : st.running ? `<span class="gstate run">running…</span>`
+      : st.error ? `<span class="gstate bad">error</span>` : st.fired ? `<span class="gstate ok">fired ✓</span>` : `<span class="gstate bad">did not fire</span>`;
+    return `<div class="guard ${GU.sel===g.id?"sel":""}">
+      <div><div class="comp">${esc(g.component)}</div><h3>${esc(g.title)}</h3><p>${esc(g.what)}</p>
+        <p class="how"><b>Trigger:</b> ${esc(g.trigger)}</p><p class="how"><b>Watch for:</b> ${esc(g.expect)}</p></div>
+      <div class="side">${pill}<button class="primary" data-guard="${esc(g.id)}" ${GU.running?"disabled":""}>Run live ▸</button>
+        <span class="kind">${g.kind==="tool"?"no model · under 1 s":"live model run"}</span></div></div>`; }).join("");
+  $("#gall").disabled = GU.running;
+}
+async function runGuard(id){
+  if (GU.running || S.running) return false;
+  const g = GU.list.find(x => x.id === id); if (!g) return false;
+  GU.running = true; GU.sel = id; GU.state[id] = {running:true}; renderGuards();
+  S.tl = "#gtl"; S.t0 = 0; S.maxMs = 1; $("#gtl").innerHTML = ""; $("#gtrace").textContent = "";
+  $("#gmetrics").classList.add("hidden"); $("#goutpanel").classList.add("hidden");
+  $("#gbanner").innerHTML = `<div class="banner warn"><b>${esc(g.title)}</b>: running. ${esc(g.trigger)}</div>`;
+  const t = Date.now(); clearInterval(GU.timer); GU.timer = setInterval(()=>{ $("#gtimer").textContent = ((Date.now()-t)/1000).toFixed(1)+" s"; }, 100);
+  let ok = false;
+  const fail = (kind, message) => { GU.state[id] = {error:true};
+    $("#gbanner").innerHTML = `<div class="banner bad"><b>${esc(kind)}</b>: ${esc(message)}<br>Check <code>uv run lma doctor</code>.</div>`; };
+  const handle = r => {
+    if (r.event === "accepted"){ $("#gtrace").textContent = r.trace; return; }
+    if (r.event === "error") return fail(r.kind, r.message);
+    if (r.event === "skipped") return fail("skipped", r.reason);
+    if (r.event === "guard_result"){ ok = r.fired; GU.state[id] = {fired:r.fired};
+      $("#gbanner").innerHTML = `<div class="banner ${r.fired?"ok":"bad"}"><b>${r.fired?"Guard fired":"Guard did not fire in this run"}</b>: ${esc(r.detail)}</div>`;
+      const m = [metric(r.seconds+" s","wall time")];
+      if (r.cost_usd != null) m.push(metric("$"+Number(r.cost_usd).toFixed(3),"API-equivalent cost"));
+      if (r.tool_calls != null) m.push(metric(r.tool_calls,"tool calls"));
+      if (r.accepted != null) m.push(metric(r.accepted?"accepted":"not accepted","answer"));
+      $("#gmetrics").innerHTML = m.join(""); $("#gmetrics").classList.remove("hidden");
+      if (r.answer){ $("#gouttitle").textContent = "Answer the run ended with"; $("#gout").innerHTML = `<div class="md">${md(r.answer)}</div>`; $("#goutpanel").classList.remove("hidden"); }
+      return; }
+    if (r.event === "tool_call" && !S.t0) S.t0 = Date.parse(r.ts);
+    const before = $("#gtl").children.length; onEvent(r);
+    if (r.guard_hit && $("#gtl").children.length > before) $("#gtl").lastElementChild.classList.add("hit");
+    if (r.output){ $("#gouttitle").textContent = "What the model receives"; $("#gout").innerHTML = `<pre class="gout">${esc(r.output)}</pre>`; $("#goutpanel").classList.remove("hidden"); }
+  };
+  try {
+    const res = await fetch("/api/guards/run", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({id})});
+    if (!res.ok){ const e = await res.json().catch(()=>({})); fail(`HTTP ${res.status}`, e.error || e.detail || res.statusText); }
+    else { const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+      for (;;){ const {value, done} = await reader.read(); if (done) break;
+        buf += dec.decode(value, {stream:true}); let k;
+        while ((k = buf.indexOf("\n")) >= 0){ const line = buf.slice(0,k); buf = buf.slice(k+1); if (line.trim()) handle(JSON.parse(line)); } } }
+  } catch(e){ fail("network", String(e)); }
+  finally { clearInterval(GU.timer); GU.running = false; S.tl = "#tl"; if (GU.state[id]?.running) GU.state[id] = {error:true}; renderGuards(); }
+  return ok;
+}
+async function runAllGuards(){ for (const g of GU.list){ await runGuard(g.id); if (GU.state[g.id]?.error) break; } }
+document.addEventListener("click", e => { const b = e.target.closest("[data-guard]"); if (b) runGuard(b.dataset.guard); });
+
 function showView(v){
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on", x.dataset.view===v));
-  ["ask","graph","scoreboard"].forEach(k => $("#view-"+k).classList.toggle("hidden", k!==v));
-  if (v==="scoreboard") loadScoreboard(); if (v==="graph") loadGraph();
+  ["ask","graph","scoreboard","guards"].forEach(k => $("#view-"+k).classList.toggle("hidden", k!==v));
+  if (v==="scoreboard") loadScoreboard(); if (v==="graph") loadGraph(); if (v==="guards") loadGuards();
 }
 document.addEventListener("change", e => {
   const t = e.target.closest("[data-etype]"); if (t){ t.checked ? G.hidden.delete(t.dataset.etype) : G.hidden.add(t.dataset.etype); renderLegend(); drawGraph(); return; }
@@ -689,7 +805,7 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("mouseover", e => { const g = e.target.closest(".gn"); const id = g ? g.dataset.id : null;
   if (id !== G.hover && (id || G.hover) && !G.sel){ G.hover = id; drawGraph(); } });
-$("#ask").onclick = ask; $("#recorded").onclick = showRecorded;
+$("#ask").onclick = ask; $("#recorded").onclick = showRecorded; $("#gall").onclick = runAllGuards;
 $("#dclose").onclick = () => $("#drawer").classList.remove("open");
 document.addEventListener("keydown", e => { if (e.key==="Escape") $("#drawer").classList.remove("open");
   if (e.key==="Enter" && (e.metaKey||e.ctrlKey)) ask(); });

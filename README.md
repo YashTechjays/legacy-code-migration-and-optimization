@@ -123,6 +123,7 @@ the 8 components of an agent harness. Each row names the code and a way to see i
 | | | Tokens (input, output, cache read, cache write) and USD per worker run and per question, from a price table per model | `lma/gateway/pricing.py`, `graph.py` (`totals`) | the "question totals" line of `lma ask` |
 | | | Cost cap per question (`LMA_MAX_COST_USD_PER_RUN`, default $2, or `--max-cost`): each worker run gets what is left, and no retry starts once it is spent. Migrate, Mode B, frontend, optimize and summarise have per-unit and per-run caps; evals have `--max-cost` | `graph.py` (`budget_left`), `lma/cli_migrate.py` | `uv run lma ask -p demo "..." --max-cost 0.03` |
 | | | Live view of a run: nodes, tool calls, the citation check and the scorecard | `lma/api/demo.py` | `make ui` |
+| | | Guards tab: one button per guard (input validation, redaction, cost cap, loop detection, tool timeout, citation retry, approval pause). Each triggers the guard for real and marks the trace rows that prove it | `lma/api/guards.py`, `lma/ui/demo/index.html` | `make ui`, Guards tab; `docs/evidence/guards-demo/` |
 | | | A run trace can be exported as OpenTelemetry spans (OTLP/JSON) to a file or a collector. Answer text and tool results are left out; nothing is sent unless an endpoint is set | `lma/agents/otlp.py` | `uv run lma trace-export runs/<id>.jsonl --out trace.json`, `docs/evidence/trace-export/` |
 | | | The core never imports an agent framework, so the trace and caps do not depend on one; a test enforces it | `tests/unit/test_framework_boundary.py` | `make test` |
 
@@ -256,6 +257,13 @@ make ui                            # http://127.0.0.1:8420 (localhost only, no a
   highlights what an answer cited. Click a box to list its connections with file:line.
   Large projects (osCommerce) show only the part around the answer.
 - **Golden set** tab: the committed eval runs (12/13 vs 1/13 baseline).
+- **Guards** tab: the Week 2 harness, one button per guard. Two need no model (input
+  validation, secret redaction) and answer in under a second; five are live runs with one
+  setting changed (a $0.03 cost cap, a 0.001 s tool timeout, a forced first rejection, a
+  repeated tool call, an approval pause). The verdict comes from the trace events, and the
+  rows that prove it are highlighted. All seven take about 105 s and $0.51
+  ([`docs/evidence/guards-demo/`](docs/evidence/guards-demo/README.md)). **Run all** runs
+  them in order.
 - Same workflow, workers and guardrails as `lma ask`. Code: `lma/api/demo.py`, `lma/ui/demo/index.html`.
 
 ## Run the evals

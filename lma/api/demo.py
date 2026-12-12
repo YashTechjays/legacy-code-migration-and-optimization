@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
+import time
 from collections.abc import AsyncIterator
 from dataclasses import asdict
 from pathlib import Path
@@ -27,6 +29,7 @@ from lma.agents.prompts import ANSWERER_VERSION
 from lma.agents.trace import RunTrace
 from lma.agents.workers import WorkerUnavailable
 from lma.agents.workflow.session import QuestionOutcome, SessionOptions, run_session
+from lma.api import guards
 from lma.api.graph_view import graph_payload
 from lma.config import Settings, postgres_dsn
 from lma.evals.golden import Case, checks, load_cases, pretty
@@ -65,6 +68,10 @@ class RunRequest(BaseModel):
     model: str | None = Field(default=None, max_length=80)
 
 
+class GuardRequest(BaseModel):
+    id: str = Field(max_length=40)
+
+
 def _rel(path: Path) -> str:
     return str(path.relative_to(REPO_ROOT)) if path.is_relative_to(REPO_ROOT) else str(path)
 
@@ -90,7 +97,7 @@ def _check_dicts(case: Case, text: str, accepted: bool | None) -> list[dict[str,
 
 # Event fields that can carry repository or model text; the rest are ids, numbers, paths.
 TEXT_FIELDS = ("answer", "briefing", "problems", "summary", "reason", "message", "args",
-               "question", "invalid", "uncited")  # fmt: skip
+               "question", "invalid", "uncited", "output", "error", "plan", "detail")  # fmt: skip
 
 
 def shown(rec: dict[str, Any]) -> dict[str, Any]:
@@ -287,6 +294,108 @@ def create_app(settings: Settings) -> FastAPI:
         async def stream() -> AsyncIterator[str]:
             yield json.dumps({"event": "accepted", "trace": _rel(trace.path),
                               "case_id": case.id if case else None}) + "\n"  # fmt: skip
+            while (rec := await queue.get()) is not None:
+                yield json.dumps(rec, default=str) + "\n"
+
+        return StreamingResponse(stream(), media_type="application/x-ndjson")
+
+    @app.get("/api/guards")
+    async def list_guards() -> dict[str, Any]:
+        return {"project": guards.PROJECT, "guards": [g.public() for g in guards.GUARDS]}
+
+    @app.post("/api/guards/run", response_model=None)
+    async def run_guard(req: GuardRequest) -> StreamingResponse | JSONResponse:
+        """Trigger one harness guard for real and stream its trace, then a verdict that is
+        computed from those trace events."""
+        guard = guards.BY_ID.get(req.id)
+        if guard is None:
+            raise HTTPException(404, "unknown guard")
+        if busy["run"]:
+            return JSONResponse({"error": "a run is already in progress"}, status_code=409)
+        busy["run"] = True
+
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+        seen: list[dict[str, Any]] = []
+        secrets = cases["demo-secret"].must_not_include if "demo-secret" in cases else ()
+
+        def push(rec: dict[str, Any] | None) -> None:  # called from the worker thread
+            if rec is not None:
+                rec = shown(rec)
+                if guards.is_hit(guard, rec):
+                    rec = {**rec, "guard_hit": True}
+                seen.append(rec)
+            loop.call_soon_threadsafe(queue.put_nowait, rec)
+
+        trace = RunTrace(RUNS_DIR, push)
+        t0 = time.monotonic()
+
+        def done(finished: bool, **extra: Any) -> None:
+            fired, detail = guards.verdict(guard, seen, finished, secrets)
+            push({"event": "guard_result", "id": guard.id, "fired": fired, "detail": detail,
+                  "seconds": round(time.monotonic() - t0, 1), "trace": _rel(trace.path),
+                  **extra})  # fmt: skip
+
+        def work() -> QuestionOutcome:
+            opts = SessionOptions(
+                cwd=RUNS_DIR,
+                max_cost_usd=guard.max_cost_usd,
+                reject_first=guard.reject_first,
+                require_approval=guard.require_approval,
+                approve=(lambda _plan: True) if guard.require_approval else None,
+            )
+            # The MCP server is a child process and reads its timeout from the environment.
+            # One run at a time (`busy`), so setting it for this run only is safe.
+            old = os.environ.get("LMA_TOOL_TIMEOUT_S")
+            if guard.tool_timeout_s is not None:
+                os.environ["LMA_TOOL_TIMEOUT_S"] = str(guard.tool_timeout_s)
+            try:
+                return asyncio.run(
+                    run_session(settings, guards.PROJECT, [guard.question], trace, opts)
+                )[0]
+            finally:
+                if guard.tool_timeout_s is not None:
+                    if old is None:
+                        os.environ.pop("LMA_TOOL_TIMEOUT_S", None)
+                    else:
+                        os.environ["LMA_TOOL_TIMEOUT_S"] = old
+
+        async def tool_call() -> None:
+            store = GraphStore.from_settings(settings)
+            try:
+                rec = await guards.run_tool_guard(guard, store)
+            finally:
+                await store.close()
+            trace.emit(rec.pop("event"), **rec)
+            done(True)
+
+        async def runner() -> None:
+            try:
+                if guard.kind == "tool":
+                    await tool_call()
+                else:
+                    o = await asyncio.to_thread(work)
+                    answer, _ = redact_obj(o.state.get("answer") or "")
+                    done(True, answer=answer, accepted=bool(o.state.get("accepted")),
+                         attempts=o.state.get("attempts"),
+                         cost_usd=o.totals.get("cost_usd"),
+                         tool_calls=o.totals.get("tool_calls"))  # fmt: skip
+            except WorkerUnavailable as e:
+                push({"event": "skipped", "reason": redact(str(e)).text})
+            except Exception as e:
+                push({"event": "error", "kind": type(e).__name__,
+                      "message": redact(str(e)).text[:400]})  # fmt: skip
+            finally:
+                busy["run"] = False
+                push(None)
+
+        task = asyncio.create_task(runner())
+        tasks.add(task)
+        task.add_done_callback(tasks.discard)
+
+        async def stream() -> AsyncIterator[str]:
+            yield json.dumps({"event": "accepted", "trace": _rel(trace.path),
+                              "guard": guard.id}) + "\n"  # fmt: skip
             while (rec := await queue.get()) is not None:
                 yield json.dumps(rec, default=str) + "\n"
 
