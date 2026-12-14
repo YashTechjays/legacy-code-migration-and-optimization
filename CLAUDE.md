@@ -33,7 +33,8 @@ Built:
   to 5 of them (DEMO_TOOLS). Every result carries repo/path/lines.
 - LangGraph workflow (planner -> cartographer -> contract -> answerer) with Postgres
   checkpoints and an interrupt() approval gate; ClaudeSDKWorker and GenericWorker.
-- Guardrails: read-only tools, citation check (uncited answer rejected, retried once),
+- Guardrails: read-only tools, citation check (uncited answer rejected, retried once; after
+  the retry lines that still have no citation are dropped, an invalid citation still rejects, D33),
   secret redaction before any model call, trace per run in runs/<timestamp>.jsonl.
 - Targets with expected answers: demo-targets/ (3 synthetic PHP repos),
   real-targets/oscommerce, real-targets/eshop-legacy, real-targets/orchard (88-project
@@ -49,6 +50,12 @@ Built:
   docs/evidence/graph-verification/.
 - Golden set: 13 cases over the 3 targets (lma/evals/golden.yaml), code-based scoring
   against a no-agent baseline, `lma eval`. Results in docs/evidence/evals/.
+- Week 3 evals (D33, 14 Dec): dev set lma/evals/week3.yaml (62 cases; tune here) and held-out
+  set lma/evals/heldout.yaml (25 cases; measure only, never tune on it; add new held-out
+  cases before the next prompt or check change). Every case has a `truth` field.
+  `make eval-heldout`, `lma eval-failures` (rule-based failure categories + cost per step),
+  `lma eval-judge` (LLM judge on saved answers, agreement with the code checks),
+  `lma eval-labels` (blind human label sheet). Results: docs/evidence/evals/week3-heldout/.
 - Demo web page (`make ui`, FastAPI in lma/api, static page in lma/ui/demo): live
   workflow trace, cited source, scorecard, graph view, and a Guards tab that triggers each
   harness guard for real (lma/api/guards.py; verdict computed from trace events). Binds to

@@ -34,7 +34,7 @@ lessons): [`docs/submission.md`](docs/submission.md).** **Week 2 (the harness, b
 - Parsers build a knowledge graph (Neo4j).
 - A LangGraph workflow runs `planner → cartographer → contract → answerer`.
 - The answerer is an agent that uses only 5 read-only graph tools over MCP, plus `load_skill`.
-- Code checks every citation, and an answer that fails gets one retry.
+- Code checks every citation, and an answer that fails gets one retry. After the retry, a line that still has no citation is removed, not shown.
 
 The framework rationale is in `docs/submission.md` §2–3.
 
@@ -279,6 +279,40 @@ uv run lma eval --only demo        # one project, a tag (unknown, guardrail, rea
 - Cases: `lma/evals/golden.yaml`.
 - The scorer's own tests run offline: `pytest tests/unit/test_golden_eval.py`.
 - Committed results: `docs/evidence/evals/`.
+
+### Week 3: a held-out set, three passes, four models, a judge
+
+```bash
+make eval-heldout MODEL=claude-sonnet-5-5 REPEATS=3      # 25 held-out cases, 3 passes
+uv run lma eval-repeats  <result.json>...                # spread and 95% intervals
+uv run lma eval-failures <result.json>...                # failure categories, cost per step
+uv run lma eval-judge    <result.json>...                # LLM judge + agreement with the checks
+```
+- **Two golden sets.** `lma/evals/week3.yaml` (62 cases) is the dev set that prompts and
+  checks are tuned on. `lma/evals/heldout.yaml` (25 cases) only measures: it was committed
+  before any agent ran on it.
+- **Held-out set, 3 passes, first run (14 Dec 2026):**
+
+  | Model | Trials passed | Right in all 3 passes | Cost per trial |
+  |---|---|---|---|
+  | claude-opus-5-5 | 75/75 | 25/25 | $0.222 |
+  | gemini-3.8-flash (other vendor, other worker) | 75/75 | 25/25 | $0.086 |
+  | claude-haiku-5-5 | 68/75 | 20/25 | $0.009 |
+  | claude-sonnet-5-5 | 58/75 | 13/25 | $0.127 |
+  | no-agent baseline | 15/75 | 5/25 | 0 |
+
+  GPT was not run (no key here). Claude costs are API-equivalent, not money charged.
+- **Top failure category, and its fix:** 19 of the 24 failures were one thing, an answer
+  rejected twice for a single line without a citation. Fix 1 (a checker bug with paths that
+  hold a space, plus a rule for self-report lines) did not move Sonnet live: 58 to 59 of 75.
+  Fix 2 (after the one retry, drop the lines that still have no citation) did: 74 of 75.
+- **The swap broke the harness once:** Gemini's first run crashed after 9 cases because the
+  generic worker had no clean stop at the step limit. Fixed and tested.
+- **The judge barely agrees with the code checks** (62%, kappa 0.01), and it found five
+  answers the regex checks passed that state something false. A blind sheet of 30 answers
+  is ready for human labels.
+- Full write-up, with what it does not show: `docs/evidence/evals/week3-heldout/README.md`
+  (decision D33).
 
 ## Quick start
 

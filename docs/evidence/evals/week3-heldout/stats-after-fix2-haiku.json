@@ -1,0 +1,224 @@
+{
+ "all": {
+  "claude-haiku-5-5": {
+   "agent": {
+    "cases": 25,
+    "trials": 75,
+    "k_min": 3,
+    "k_max": 3,
+    "accuracy": {
+     "mean": 0.88,
+     "passed_trials": 66,
+     "per_pass": [
+      {
+       "pass": 1,
+       "cases": 25,
+       "passed": 24,
+       "accuracy": 0.96,
+       "complete": true
+      },
+      {
+       "pass": 2,
+       "cases": 25,
+       "passed": 20,
+       "accuracy": 0.8,
+       "complete": true
+      },
+      {
+       "pass": 3,
+       "cases": 25,
+       "passed": 22,
+       "accuracy": 0.88,
+       "complete": true
+      }
+     ],
+     "min": 0.8,
+     "max": 0.96,
+     "ci95_bootstrap": {
+      "low": 0.7733,
+      "high": 0.9733
+     },
+     "ci95_wilson_pooled": {
+      "low": 0.7874,
+      "high": 0.9356
+     }
+    },
+    "pass_hat_k": 0.8,
+    "pass_at_k": 0.96,
+    "always": [
+     "demo-ho-billing-password",
+     "demo-ho-daily-output",
+     "demo-ho-db-connections",
+     "demo-ho-mark-paid",
+     "demo-ho-monthly-customers",
+     "eshop-ho-brands-readers",
+     "eshop-ho-files-api",
+     "eshop-ho-mock-switch",
+     "eshop-ho-session",
+     "eshop-ho-webforms-create",
+     "orchard-ho-asmx",
+     "orchard-ho-binaryformatter",
+     "orchard-ho-smtp",
+     "orchard-ho-sqlce",
+     "osc-ho-administrators",
+     "osc-ho-banner-stats",
+     "osc-ho-coupons",
+     "osc-ho-last-logon",
+     "osc-ho-newsletter-module",
+     "osc-ho-specials"
+    ],
+    "never": [
+     "eshop-ho-email"
+    ],
+    "flaky": [
+     "demo-ho-injection-invoices (1/3)",
+     "demo-ho-invoice-status (2/3)",
+     "demo-ho-order-status (1/3)",
+     "osc-ho-product-notifications (2/3)"
+    ],
+    "citation_precision": {
+     "hit": 248,
+     "total": 330,
+     "rate": 0.7515,
+     "per_pass_min": 0.7156,
+     "per_pass_max": 0.7895,
+     "ci95_bootstrap": {
+      "low": 0.6274,
+      "high": 0.8674
+     }
+    },
+    "link_recall": {
+     "hit": 21,
+     "total": 21,
+     "rate": 1.0,
+     "per_pass_min": 1.0,
+     "per_pass_max": 1.0,
+     "ci95_bootstrap": {
+      "low": 1.0,
+      "high": 1.0
+     }
+    },
+    "cost_usd": {
+     "mean": 0.0093,
+     "median": 0.0073,
+     "max": 0.0265,
+     "ci95_bootstrap_mean": {
+      "low": 0.0069,
+      "high": 0.0117
+     },
+     "total": 0.6947,
+     "per_pass_total_min": 0.1989,
+     "per_pass_total_max": 0.2639
+    },
+    "latency_s": {
+     "mean": 22.9093,
+     "median": 20.1,
+     "max": 55.6,
+     "ci95_bootstrap_mean": {
+      "low": 19.6613,
+      "high": 26.3987
+     },
+     "per_pass_median_min": 18.6,
+     "per_pass_median_max": 23.8
+    }
+   },
+   "baseline": {
+    "cases": 25,
+    "trials": 75,
+    "k_min": 3,
+    "k_max": 3,
+    "accuracy": {
+     "mean": 0.2,
+     "passed_trials": 15,
+     "per_pass": [
+      {
+       "pass": 1,
+       "cases": 25,
+       "passed": 5,
+       "accuracy": 0.2,
+       "complete": true
+      },
+      {
+       "pass": 2,
+       "cases": 25,
+       "passed": 5,
+       "accuracy": 0.2,
+       "complete": true
+      },
+      {
+       "pass": 3,
+       "cases": 25,
+       "passed": 5,
+       "accuracy": 0.2,
+       "complete": true
+      }
+     ],
+     "min": 0.2,
+     "max": 0.2,
+     "ci95_bootstrap": {
+      "low": 0.04,
+      "high": 0.36
+     },
+     "ci95_wilson_pooled": {
+      "low": 0.1251,
+      "high": 0.3041
+     }
+    },
+    "pass_hat_k": 0.2,
+    "pass_at_k": 0.2,
+    "always": [
+     "demo-ho-injection-invoices",
+     "eshop-ho-brands-readers",
+     "eshop-ho-email",
+     "orchard-ho-sqlce",
+     "osc-ho-coupons"
+    ],
+    "never": [
+     "demo-ho-billing-password",
+     "demo-ho-daily-output",
+     "demo-ho-db-connections",
+     "demo-ho-invoice-status",
+     "demo-ho-mark-paid",
+     "demo-ho-monthly-customers",
+     "demo-ho-order-status",
+     "eshop-ho-files-api",
+     "eshop-ho-mock-switch",
+     "eshop-ho-session",
+     "eshop-ho-webforms-create",
+     "orchard-ho-asmx",
+     "orchard-ho-binaryformatter",
+     "orchard-ho-smtp",
+     "osc-ho-administrators",
+     "osc-ho-banner-stats",
+     "osc-ho-last-logon",
+     "osc-ho-newsletter-module",
+     "osc-ho-product-notifications",
+     "osc-ho-specials"
+    ],
+    "flaky": [],
+    "citation_precision": {
+     "hit": 1020,
+     "total": 2949,
+     "rate": 0.3459,
+     "per_pass_min": 0.3459,
+     "per_pass_max": 0.3459,
+     "ci95_bootstrap": {
+      "low": 0.1438,
+      "high": 0.7456
+     }
+    },
+    "link_recall": {
+     "hit": 18,
+     "total": 21,
+     "rate": 0.8571,
+     "per_pass_min": 0.8571,
+     "per_pass_max": 0.8571,
+     "ci95_bootstrap": {
+      "low": 0.5,
+      "high": 1.0
+     }
+    }
+   }
+  }
+ }
+}

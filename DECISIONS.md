@@ -830,3 +830,43 @@ unit-tested.
 - **README** now holds five example inputs with expected behaviour, the architecture sketch,
   the raw-loop-to-criterion table, the failures-to-tests table and a reflection section.
 - `make demo` rehearsed after all of the above: 4/4 verified, 69.1 s.
+
+## D33 · 2026-12-14 · Week 3 evals: a held-out set, failure categories, an LLM judge, and two fixes they forced
+
+- **Two golden sets, two jobs.** `week3.yaml` (62 cases) is the dev set: prompts, skills and
+  checks may be tuned on it. `heldout.yaml` (25 new cases, 4 projects) only measures. It was
+  committed (`4a1b75f`) before any agent ran on it; a test forbids shared ids or questions.
+  Options considered: split the 62 cases (rejected: all 62 were already used for tuning);
+  write new ones (chosen).
+- **Measured, 3 passes each, held-out set** (`docs/evidence/evals/week3-heldout/`): Opus
+  75/75, Gemini 3.8 Flash 75/75, Haiku 68/75, Sonnet 58/75, no-agent baseline 15/75. GPT not
+  run: no key on this machine; route and price are in place.
+- **Failure categories are rules, not a model** (`lma/evals/failures.py`): hallucinated,
+  uncited_claim, looped, bad_arguments, gave_up, wrong_tool, left_out. First run: 19 of 24
+  failures were `uncited_claim`; no trial looped, sent bad arguments or used the wrong tool.
+- **Fix 1 (checker).** The citation pattern refused paths with a space, and a line where the
+  agent reports on its own search was treated as a claim. Both corrected. Designed on saved
+  dev-set answers (Sonnet 51 to 66 of 76 on a recount). Live on the held-out set it did not
+  move Sonnet: 58 to 59 of 75. Kept, because both were wrong behaviour.
+- **Fix 2 (policy change).** Until now an answer with one uncited line after the retry was
+  rejected whole. Now those lines are removed, the rest is checked again, and the trace
+  records what was dropped (`uncited_dropped`). An invalid citation still rejects the
+  answer. Why: the rule "no claim reaches the reader without a checked citation" holds
+  either way, and rejecting a correct, cited answer for its summary sentence gave the reader
+  nothing. Measured: Sonnet 58 to 74 of 75, live, 3 passes; 13 lines dropped in 12 trials.
+  Cost: the reader loses those lines, and a dropped heading leaves its bullets untitled.
+  Not rerun with fix 2: Opus and Gemini (both 75/75 before).
+- **Step limit in the generic worker.** Gemini's first run crashed after 9 cases with
+  LangGraph's recursion error. The worker now gives the model a last turn without tools at
+  `max_turns`; in the full run that fired in 39 of 75 trials.
+- **LLM judge: built, measured, not trusted yet.** claude-opus-5-5 grades saved answers
+  against the case's `truth`. Agreement with the code checks on 150 answers: 62%, kappa
+  0.01 (55% and 0.09 with the first prompt). It found 5 answers that pass the regex checks
+  and state something false, and it confirmed the 15 `uncited_claim` rejections as correct
+  answers. The code checks stay the pass/fail of record. The judge prompt was revised once
+  and then frozen; a 30-answer blind sheet waits for human labels (`lma eval-labels`).
+- **Noise.** Haiku scored 68/75 and then 63/75 on code that could not lower its score. A
+  difference of five trials on this set is not evidence.
+- **Held-out is no longer clean.** Fix 2 was chosen after seeing held-out failures. The next
+  change to prompts or checks needs new held-out cases first.
+

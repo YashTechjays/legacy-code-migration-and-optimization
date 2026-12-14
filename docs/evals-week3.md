@@ -1,5 +1,9 @@
 # Week 3 evals: 62 cases, two models
 
+> Update 14 Dec 2026: a held-out set (25 cases), three passes on four models, failure
+> categories and an LLM judge were added. Results: `docs/evidence/evals/week3-heldout/README.md`.
+> The 62 cases below are now the dev set.
+
 Run on 7 Dec 2026. Cases: `lma/evals/week3.yaml`. Raw results and tables:
 `docs/evidence/evals/week3/`. Every number below comes from those files.
 

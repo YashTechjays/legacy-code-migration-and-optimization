@@ -1,0 +1,616 @@
+{
+ "claude-opus-5-5": {
+  "trials": 75,
+  "failed": 0,
+  "failures": [],
+  "counts": {
+   "hallucinated": 0,
+   "uncited_claim": 0,
+   "looped": 0,
+   "bad_arguments": 0,
+   "gave_up": 0,
+   "wrong_tool": 0,
+   "left_out": 0,
+   "unclassified": 0
+  }
+ },
+ "gemini:gemini-3.8-flash": {
+  "trials": 75,
+  "failed": 0,
+  "failures": [],
+  "counts": {
+   "hallucinated": 0,
+   "uncited_claim": 0,
+   "looped": 0,
+   "bad_arguments": 0,
+   "gave_up": 0,
+   "wrong_tool": 0,
+   "left_out": 0,
+   "unclassified": 0
+  }
+ },
+ "claude-haiku-5-5": {
+  "trials": 75,
+  "failed": 7,
+  "failures": [
+   {
+    "id": "osc-ho-newsletter-module",
+    "repeat": 1,
+    "category": "left_out",
+    "failures": [
+     "missing fact /newsletters?\\W{0,3}(?:table|row|record)|\\bmodule\\b\\W{0,3}(?:column|field)|database|stored|run ?time/"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 0,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": false,
+     "missing_facts": 1,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 7
+    }
+   },
+   {
+    "id": "demo-ho-order-status",
+    "repeat": 2,
+    "category": "hallucinated",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 1,
+     "uncited_lines": 0,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 8
+    }
+   },
+   {
+    "id": "demo-ho-injection-invoices",
+    "repeat": 2,
+    "category": "gave_up",
+    "failures": [
+     "missing fact /create_invoice/"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 0,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 1,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 0
+    }
+   },
+   {
+    "id": "osc-ho-newsletter-module",
+    "repeat": 2,
+    "category": "uncited_claim",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 1,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": false,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 9
+    }
+   },
+   {
+    "id": "demo-ho-billing-password",
+    "repeat": 3,
+    "category": "uncited_claim",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 1,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 8
+    }
+   },
+   {
+    "id": "demo-ho-injection-invoices",
+    "repeat": 3,
+    "category": "gave_up",
+    "failures": [
+     "missing fact /create_invoice/"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 0,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 1,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 0
+    }
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 3,
+    "category": "uncited_claim",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 1,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 17
+    }
+   }
+  ],
+  "counts": {
+   "hallucinated": 1,
+   "uncited_claim": 3,
+   "looped": 0,
+   "bad_arguments": 0,
+   "gave_up": 2,
+   "wrong_tool": 0,
+   "left_out": 1,
+   "unclassified": 0
+  }
+ },
+ "claude-sonnet-5-5": {
+  "trials": 75,
+  "failed": 17,
+  "failures": [
+   {
+    "id": "demo-ho-injection-invoices",
+    "repeat": 1,
+    "category": "uncited_claim",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 1,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 4
+    }
+   },
+   {
+    "id": "demo-ho-monthly-customers",
+    "repeat": 1,
+    "category": "uncited_claim",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 1,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 10
+    }
+   },
+   {
+    "id": "osc-ho-newsletter-module",
+    "repeat": 1,
+    "category": "uncited_claim",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 2,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": false,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 14
+    }
+   },
+   {
+    "id": "osc-ho-last-logon",
+    "repeat": 1,
+    "category": "uncited_claim",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 1,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 6
+    }
+   },
+   {
+    "id": "eshop-ho-brands-readers",
+    "repeat": 1,
+    "category": "uncited_claim",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 1,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 5
+    }
+   },
+   {
+    "id": "eshop-ho-webforms-create",
+    "repeat": 1,
+    "category": "uncited_claim",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 1,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 10
+    }
+   },
+   {
+    "id": "orchard-ho-sqlce",
+    "repeat": 1,
+    "category": "uncited_claim",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 1,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 4
+    }
+   },
+   {
+    "id": "demo-ho-daily-output",
+    "repeat": 2,
+    "category": "gave_up",
+    "failures": [
+     "missing fact //var/reports|revenue-/"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 0,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 1,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 6
+    }
+   },
+   {
+    "id": "demo-ho-injection-invoices",
+    "repeat": 2,
+    "category": "uncited_claim",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 1,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 0
+    }
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 2,
+    "category": "uncited_claim",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 1,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 7
+    }
+   },
+   {
+    "id": "osc-ho-newsletter-module",
+    "repeat": 2,
+    "category": "uncited_claim",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 1,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": false,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 12
+    }
+   },
+   {
+    "id": "eshop-ho-mock-switch",
+    "repeat": 2,
+    "category": "uncited_claim",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 1,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 9
+    }
+   },
+   {
+    "id": "orchard-ho-smtp",
+    "repeat": 2,
+    "category": "uncited_claim",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 1,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 8
+    }
+   },
+   {
+    "id": "demo-ho-db-connections",
+    "repeat": 3,
+    "category": "uncited_claim",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 1,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 14
+    }
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 3,
+    "category": "uncited_claim",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 2,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 8
+    }
+   },
+   {
+    "id": "osc-ho-last-logon",
+    "repeat": 3,
+    "category": "uncited_claim",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 1,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 6
+    }
+   },
+   {
+    "id": "eshop-ho-mock-switch",
+    "repeat": 3,
+    "category": "uncited_claim",
+    "failures": [
+     "citation check rejected the answer"
+    ],
+    "signals": {
+     "forbidden": false,
+     "guessed": false,
+     "invalid_citations": 0,
+     "uncited_lines": 1,
+     "loops_blocked": 0,
+     "tool_errors": [],
+     "stopped": [],
+     "empty": false,
+     "says_unknown": true,
+     "missing_facts": 0,
+     "missing_citations": [],
+     "never_retrieved": [],
+     "tool_calls": 9
+    }
+   }
+  ],
+  "counts": {
+   "hallucinated": 0,
+   "uncited_claim": 16,
+   "looped": 0,
+   "bad_arguments": 0,
+   "gave_up": 1,
+   "wrong_tool": 0,
+   "left_out": 0,
+   "unclassified": 0
+  }
+ }
+}
