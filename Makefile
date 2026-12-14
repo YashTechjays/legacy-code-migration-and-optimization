@@ -1,7 +1,7 @@
 COMPOSE = docker compose -f infra/docker-compose.yml --env-file .env
 ROSLYN_IMAGE ?= lma-roslyn:2
 
-.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan rector yarp-check opt-image ui-sidecar eval-week3 eval-gemini
+.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan rector yarp-check opt-image ui-sidecar eval-week3 eval-gemini eval-heldout
 
 install:   ## Create .venv and install all deps
 	uv sync
@@ -45,6 +45,9 @@ eval-week3: ## Week 3 eval set, 62 cases (MODEL=claude-sonnet-5-5 MAX_COST=12; A
 
 eval-gemini: ## Week 3 set on Gemini (generic worker, pinned gemini-4-neon; needs GEMINI_API_KEY, else skipped). REPEATS=2 MAX_COST=10 ARGS=...
 	uv run lma eval --cases lma/evals/week3.yaml --checkpointer memory --worker generic --model $(or $(MODEL),gemini) --repeats $(or $(REPEATS),1) --max-cost $(or $(MAX_COST),10) --out runs/eval-gemini.json $(ARGS)
+
+eval-heldout: ## Held-out set, 25 cases, 3 passes (MODEL=claude-sonnet-5-5 WORKER=claude_sdk|generic REPEATS=3 MAX_COST=8)
+	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases lma/evals/heldout.yaml --checkpointer memory --worker $(or $(WORKER),claude_sdk) --model $(or $(MODEL),claude-sonnet-5-5) --repeats $(or $(REPEATS),3) --max-cost $(or $(MAX_COST),8) $(ARGS)
 
 roslyn:    ## Build the .NET (Roslyn) parser sidecar image, $(ROSLYN_IMAGE) (Docker only; protocol 2 = one node per overload)
 	docker build -t $(ROSLYN_IMAGE) infra/sidecars/roslyn

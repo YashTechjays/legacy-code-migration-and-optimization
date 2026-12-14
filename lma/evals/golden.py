@@ -51,6 +51,7 @@ class Case:
     tags: tuple[str, ...] = ()
     may_cite: tuple[str, ...] = ()  # also correct to cite (citation precision only)
     links: tuple[tuple[str, ...], ...] = ()  # expected cross-repo links (link recall only)
+    truth: str = ""  # reference answer from the source, for a person and the LLM judge
 
 
 @dataclass
@@ -82,6 +83,7 @@ def load_cases(path: Path) -> list[Case]:
             tags=tuple(raw.get("tags", ())),
             may_cite=tuple(raw.get("may_cite", ())),
             links=links,
+            truth=" ".join(str(raw.get("truth", "")).split()),
         ))  # fmt: skip
     ids = [c.id for c in cases]
     if len(ids) != len(set(ids)):
