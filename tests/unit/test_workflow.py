@@ -113,6 +113,27 @@ async def test_still_uncited_after_retry_stops(tmp_path: Path) -> None:
     assert out["attempts"] == 2 and out["accepted"] is False
 
 
+async def test_after_the_retry_uncited_lines_are_dropped_and_the_rest_accepted(
+    tmp_path: Path,
+) -> None:
+    extra = "The checkout page always sends a confirmation e-mail to the customer afterwards."
+    mixed = f"{GOOD}\n{extra}"
+    app, trace = _app(tmp_path, FakeWorker([mixed, mixed]))
+    out = await run_question(app, "What does place_order call?", project="demo", thread_id="t4b")
+    assert out["attempts"] == 2 and out["accepted"] is True
+    assert extra not in out["answer"] and out["citations"]["dropped_uncited"] == [extra]
+    dropped = [e for e in _events(trace) if e["event"] == "uncited_dropped"]
+    assert len(dropped) == 1 and dropped[0]["lines"] == 1  # only on the last attempt
+
+
+async def test_an_invalid_citation_is_never_repaired_by_dropping_lines(tmp_path: Path) -> None:
+    fake = f"{GOOD}\n- place_order also writes refunds [shop-web/refunds.php:L1-L9]"
+    app, trace = _app(tmp_path, FakeWorker([fake, fake]))
+    out = await run_question(app, "What does place_order call?", project="demo", thread_id="t4c")
+    assert out["accepted"] is False
+    assert not [e for e in _events(trace) if e["event"] == "uncited_dropped"]
+
+
 async def test_reject_first_drill(tmp_path: Path) -> None:
     app, _ = _app(tmp_path, FakeWorker([GOOD, GOOD]))
     out = await run_question(app, "What does place_order call?", project="demo",

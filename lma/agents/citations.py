@@ -67,19 +67,35 @@ def check_citations(answer: str, seen: list[dict[str, Any]]) -> CitationReport:
         else:
             report.invalid.append(m.group(0))
     for line in answer.splitlines():
-        text = line.strip()
-        if (
-            len(text) >= 50
-            and _CLAIM_LINE.match(line)
-            and not text.startswith("#")
-            and not text.endswith(":")
-            and not CITE.search(text)
-            and "unknown" not in text.lower()
-            and not _NOT_FOUND.search(text)
-            and not _SELF_REPORT.search(text)
-        ):
-            report.uncited_claims.append(text[:120])
+        if is_uncited_claim(line):
+            report.uncited_claims.append(line.strip()[:120])
     return report
+
+
+def is_uncited_claim(line: str) -> bool:
+    """A line that states something about the code and carries no citation."""
+    text = line.strip()
+    return bool(
+        len(text) >= 50
+        and _CLAIM_LINE.match(line)
+        and not text.startswith("#")
+        and not text.endswith(":")
+        and not CITE.search(text)
+        and "unknown" not in text.lower()
+        and not _NOT_FOUND.search(text)
+        and not _SELF_REPORT.search(text)
+    )
+
+
+def drop_uncited(answer: str) -> tuple[str, list[str]]:
+    """The answer without its uncited claim lines, and the lines that were removed. Used
+    after the one retry: a line that still has no citation is not shown to the reader,
+    instead of the whole answer being rejected for it (D33)."""
+    kept: list[str] = []
+    dropped: list[str] = []
+    for line in answer.splitlines():
+        (dropped if is_uncited_claim(line) else kept).append(line)
+    return "\n".join(kept).strip(), [d.strip() for d in dropped]
 
 
 def iter_evidence(obj: Any) -> Iterator[dict[str, Any]]:
