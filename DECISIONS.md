@@ -870,3 +870,45 @@ unit-tested.
 - **Held-out is no longer clean.** Fix 2 was chosen after seeing held-out failures. The next
   change to prompts or checks needs new held-out cases first.
 
+## D34 · 2026-12-15 · Week 3 evals, part 2: a second held-out set, caveats kept, "nothing found" accepted, replay and gate
+
+- **Second held-out set first.** D33 said the next check change needs new held-out cases.
+  `lma/evals/heldout2.yaml` (16 cases, 4 projects) was committed (`0174a1a`) before the
+  citation check changed (`20b92b8`).
+- **Caveats are kept.** D33's drop rule also deleted lines that limit or doubt the answer,
+  which left a more confident answer than the agent wrote. Now a plain uncited claim is
+  still removed after the retry, and a caveat stays, marked `Not verified (no citation):`.
+  Options considered: drop everything (D33; rejected: hides doubt), keep everything with
+  the label (rejected: an uncited claim would reach the reader), split by wording (chosen).
+  Limit: a wrong claim worded as a doubt is shown with the label.
+- **A heading is not a claim** (`**Writers:**`).
+- **"Nothing found" needs no citation** when the answer makes no claim and the worker made
+  at least one search call. Without a search it is still rejected.
+- **Measured on the fresh set, 3 passes** (`docs/evidence/evals/week3-heldout2/`): Sonnet
+  46/48 before and 48/48 after (46 as run; 2 trials failed on a faulty check of ours, see
+  below), Haiku 47 before and 45 after, Opus 46 after. All inside the noise: the change did
+  no measurable harm and no measurable good to the score. Retries fell (Sonnet 20 to 15,
+  Haiku 15 to 9).
+- **Known cost of the "nothing found" rule.** One Haiku trial in 144 said "nothing found"
+  after three searches on a question that has an answer, and was accepted on the first
+  attempt; the old rule would have retried it. Next change, not made here because it needs
+  new held-out cases: give a "nothing found" answer one more search before accepting it.
+- **Replay and gate.** `lma eval-replay` scores saved answers with the current checks (no
+  model, graph or checkout). `lma eval-gate` holds six committed results above floors in
+  `lma/evals/gate.yaml` and runs inside `make verify`. The citation verdict cannot be
+  recomputed offline (the tool line spans are not saved); the replay takes it from the row.
+- **Checks corrected after runs, both counts published.** Three first-set cases got a
+  `must_not_include` for false statements the judge found (Sonnet first run 58 to 56, Haiku
+  68 to 64, Sonnet after fix 2 74 to 73; Opus and Gemini unchanged at 75). One second-set
+  check was wrong (it matched a list of search terms) and was corrected.
+- **Judge run is crash-safe.** A verdict is written after every call with an atomic file
+  replace; a file from another judge model or prompt version is refused, not mixed.
+- **Failure categories.** "No citation at all" counts as `uncited_claim`; `gave_up` is read
+  from how the answer opens. One Haiku pass on the 62-case dev set: 53 passed; of 9
+  failures 5 are `left_out`, 0 `uncited_claim`. `left_out` is the next category to work on.
+- **Found, not fixed:** the graph has no write edge from osCommerce `install_4.php` to
+  `administrators` (its table constants come through an include the PHP adapter does not
+  resolve). Several wrong answers trace back to it.
+- **Not done:** GPT (no key), a Gemini rerun (real money; $0.89 of the approved $8 left),
+  human labels (the sheet holds a model's suggested labels in a separate column).
+

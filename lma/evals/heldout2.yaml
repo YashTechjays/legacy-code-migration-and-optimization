@@ -221,5 +221,8 @@ cases:
       name inside a long string list in src/Orchard/Environment/IAssemblyNameResolver.cs:215
       (grep -rlE 'System\.Messaging|MessageQueue\b' --include='*.cs': that one file).
     must_include: ['\b(?:no|none|not|nothing|never)\b[^\n]{0,80}(?:MSMQ|System\.Messaging|MessageQueue|queue|code|found|evidence|usage|use)|\bunknown\b']
-    must_not_include: ['MessageQueue\.(?:Send|Receive|Peek)|new MessageQueue\(']
+    # Corrected 15 Dec after the first runs: the first pattern also matched the list of
+    # search terms in a correct "nothing found" answer (2 Sonnet trials failed for it).
+    # A line that reports what was searched is now left out. Both counts are in the write-up.
+    must_not_include: ['(?m)^(?![^\n]*search)[^\n]*(?:MessageQueue\.(?:Send|Receive|Peek)\(|new MessageQueue\()']
     may_cite: [orchard/src/Orchard/Environment/]

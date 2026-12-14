@@ -14,3 +14,11 @@ gates:
   # Sonnet after fix 2 (measured: 73/75 with the tightened checks, 24 of 25 cases every pass)
   - {result: docs/evidence/evals/week3-heldout/after-fix2-sonnet-5-5-3x25.json,
      min_pass_rate: 0.93, min_all_passes: 0.88, max_cost_per_trial: 0.15, min_trials: 75}
+  # second held-out set, after the D34 rule change (measured: Opus 46/48, Sonnet 48/48,
+  # Haiku 45/48; cases right in every pass 94%, 100%, 88%)
+  - {result: docs/evidence/evals/week3-heldout2/after-opus-5-5-3x16.json,
+     min_pass_rate: 0.90, min_all_passes: 0.85, min_trials: 48}
+  - {result: docs/evidence/evals/week3-heldout2/after-sonnet-5-5-3x16.json,
+     min_pass_rate: 0.93, min_all_passes: 0.88, max_cost_per_trial: 0.15, min_trials: 48}
+  - {result: docs/evidence/evals/week3-heldout2/after-haiku-5-5-3x16.json,
+     min_pass_rate: 0.88, min_all_passes: 0.80, max_cost_per_trial: 0.02, min_trials: 48}

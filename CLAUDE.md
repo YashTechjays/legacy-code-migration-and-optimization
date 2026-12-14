@@ -34,7 +34,8 @@ Built:
 - LangGraph workflow (planner -> cartographer -> contract -> answerer) with Postgres
   checkpoints and an interrupt() approval gate; ClaudeSDKWorker and GenericWorker.
 - Guardrails: read-only tools, citation check (uncited answer rejected, retried once; after
-  the retry lines that still have no citation are dropped, an invalid citation still rejects, D33),
+  the retry plain uncited lines are dropped and caveats kept with a label, "nothing found"
+  after a real search needs no citation, an invalid citation still rejects, D33 / D34),
   secret redaction before any model call, trace per run in runs/<timestamp>.jsonl.
 - Targets with expected answers: demo-targets/ (3 synthetic PHP repos),
   real-targets/oscommerce, real-targets/eshop-legacy, real-targets/orchard (88-project
@@ -56,6 +57,12 @@ Built:
   `make eval-heldout`, `lma eval-failures` (rule-based failure categories + cost per step),
   `lma eval-judge` (LLM judge on saved answers, agreement with the code checks),
   `lma eval-labels` (blind human label sheet). Results: docs/evidence/evals/week3-heldout/.
+- Week 3 part 2 (D34, 15 Dec): lma/evals/heldout2.yaml (16 fresh cases; the first held-out
+  set is no longer clean). `lma eval-replay` (saved answers scored with the current checks,
+  offline), `lma eval-gate` + lma/evals/gate.yaml (floors on committed results; also a unit
+  test in `make verify`), `make eval-smoke`. A prompt, skill, tool or check change needs new
+  held-out cases committed first. Next planned change: one more search before a "nothing
+  found" answer is accepted. Results: docs/evidence/evals/week3-heldout2/.
 - Demo web page (`make ui`, FastAPI in lma/api, static page in lma/ui/demo): live
   workflow trace, cited source, scorecard, graph view, and a Guards tab that triggers each
   harness guard for real (lma/api/guards.py; verdict computed from trace events). Binds to

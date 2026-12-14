@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import Any
 
 from lma.evals.golden import Case, score
+from lma.evals.metrics import case_metrics
 
 REJECTED = "citation check rejected the answer"
 
@@ -26,8 +27,12 @@ def accepted_then(row: dict[str, Any]) -> bool:
 
 def rescore_row(case: Case, row: dict[str, Any]) -> dict[str, Any]:
     """The row with `agent_pass` / `agent_failures` from the checks as they are now."""
-    s = score(case, str(row.get("answer") or ""), accepted_then(row))
-    return {**row, "agent_pass": s.passed, "agent_failures": s.failures}
+    answer, accepted = str(row.get("answer") or ""), accepted_then(row)
+    s = score(case, answer, accepted)
+    out = {**row, "agent_pass": s.passed, "agent_failures": s.failures}
+    if "agent" in row:  # the per-answer metrics the statistics read (lma/evals/metrics.py)
+        out["agent"] = case_metrics(case, answer, accepted)
+    return out
 
 
 def rescore_rows(rows: list[dict[str, Any]], cases: dict[str, Case]) -> list[dict[str, Any]]:

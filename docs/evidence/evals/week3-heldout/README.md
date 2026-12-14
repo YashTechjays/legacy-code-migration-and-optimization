@@ -2,6 +2,12 @@
 
 Every number here comes from a file in this folder. Commands are at the end.
 
+> **Part 2 (15 Dec): [../week3-heldout2/README.md](../week3-heldout2/README.md).** It adds a
+> fresh held-out set, a rule change measured on it, an offline replay and a regression
+> gate. Three checks of this set were tightened afterwards; the numbers below are the
+> counts as run, and part 2 gives the counts with the tightened checks
+> ([replay-tightened-checks.md](replay-tightened-checks.md)).
+
 ## What was asked and what was built
 
 "Prove it works, and that it survives a model swap." Before this run the repo had a

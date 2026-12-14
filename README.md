@@ -34,7 +34,7 @@ lessons): [`docs/submission.md`](docs/submission.md).** **Week 2 (the harness, b
 - Parsers build a knowledge graph (Neo4j).
 - A LangGraph workflow runs `planner → cartographer → contract → answerer`.
 - The answerer is an agent that uses only 5 read-only graph tools over MCP, plus `load_skill`.
-- Code checks every citation, and an answer that fails gets one retry. After the retry, a line that still has no citation is removed, not shown.
+- Code checks every citation, and an answer that fails gets one retry. After the retry, a plain line that still has no citation is removed, and a caveat is kept with the label `Not verified (no citation):`.
 
 The framework rationale is in `docs/submission.md` §2–3.
 
@@ -313,6 +313,29 @@ uv run lma eval-judge    <result.json>...                # LLM judge + agreement
   is ready for human labels.
 - Full write-up, with what it does not show: `docs/evidence/evals/week3-heldout/README.md`
   (decision D33).
+
+**Part 2 (15 Dec, decision D34): reproduce it offline, and a second held-out set.**
+
+```bash
+make eval-replay     # every committed held-out answer scored again with today's checks
+make eval-gate       # fails when a committed result is below its floor (also in make verify)
+make eval-smoke      # live: 5 demo questions on Haiku, about 2 minutes (needs make up)
+```
+- `make eval-replay` and `make eval-gate` need no model, no graph and no checkout.
+- **Third golden set:** `lma/evals/heldout2.yaml`, 16 fresh cases, committed before the
+  citation check changed again. On it, three passes: Sonnet 46/48 before the change and
+  48/48 after, Haiku 47 and 45, Opus 46 after, no-agent baseline 18/48. All inside the
+  noise: the change did no measurable harm.
+- **What changed in the check:** after the retry a caveat without a citation is kept with
+  the label `Not verified (no citation):` (a plain uncited claim is still removed); a bold
+  heading is not a claim; an honest "nothing found" is accepted without a citation when the
+  agent did search.
+- **Checks corrected, both counts shown:** three checks the judge proved too loose were
+  tightened (first run: Sonnet 58 to 56, Haiku 68 to 64; Opus and Gemini stay at 75/75), and
+  one new check of ours was wrong and was fixed.
+- **Failure categories on the 62-case set** (one Haiku pass, 53 passed): 5 of 9 failures
+  are `left_out`, none is `uncited_claim` any more.
+- Write-up: `docs/evidence/evals/week3-heldout2/README.md`.
 
 ## Quick start
 

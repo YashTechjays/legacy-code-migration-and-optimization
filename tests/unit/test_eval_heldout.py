@@ -385,6 +385,8 @@ def test_replay_reproduces_saved_results_and_shows_what_a_new_check_changes(
                   must_not_include=("does not write",))  # fmt: skip
     r = replay.replay(rows, {"x": strict})
     assert r["now_pass"] == 1 and [c["repeat"] for c in r["changed"]] == [2]
+    old = {**rows[1], "agent": {"pass": True, "failures": []}}
+    assert replay.rescore_row(strict, old)["agent"]["pass"] is False  # the statistics read this
     assert "pass -> fail" in replay.markdown([("run.json", "m", r)])
     spec = "{id: x, project: demo, question: q, must_include: [place_order], "
     cases, res = _files(tmp_path, rows, spec + "must_not_include: [does not write]}")

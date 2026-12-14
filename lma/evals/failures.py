@@ -13,8 +13,8 @@ are what this agent's own checks add (uncited_claim, left_out).
 |               | is backed by a tool result)                                                   |
 | looped        | the loop guard blocked a repeated tool call in this trial                     |
 | bad_arguments | a tool call was rejected or failed with an error (not the loop guard)         |
-| gave_up       | empty answer, the worker was stopped by a cap, or the answer says "unknown"   |
-|               | for a case that has a definite answer                                         |
+| gave_up       | empty answer, the worker was stopped by a cap, or the answer opens with       |
+|               | "unknown" for a case that has a definite answer                               |
 | wrong_tool    | a fact or citation is missing and the tools never returned the file that      |
 |               | holds it (the agent searched in the wrong place, or not at all)               |
 | left_out      | a fact or citation is missing although the tools did return the file          |
@@ -37,6 +37,7 @@ CATEGORIES = (
     "left_out", "unclassified",
 )  # fmt: skip
 LOOP_ERROR_PREFIX = "loop:"
+LEAD_CHARS = 200  # "gave up" is read from how the answer opens
 
 
 def _covered(path: str, evidence_paths: list[str]) -> bool:
@@ -65,7 +66,9 @@ def signals(case: Case, row: dict[str, Any]) -> dict[str, Any]:
         "tool_errors": [e for e in errors if not e.startswith(LOOP_ERROR_PREFIX)],
         "stopped": list(row.get("stopped") or []),
         "empty": not answer.strip(),
-        "says_unknown": bool(UNKNOWN.search(answer)) and not case.expect_unknown,
+        # only the lead counts: nearly every answer ends with an "Unknown / unresolved" list
+        "says_unknown": bool(UNKNOWN.search(answer.lstrip()[:LEAD_CHARS]))
+        and not case.expect_unknown,
         "missing_facts": sum(f.startswith("missing fact ") for f in fails),
         "missing_citations": missing_cites,
         "never_retrieved": None if evidence_paths is None

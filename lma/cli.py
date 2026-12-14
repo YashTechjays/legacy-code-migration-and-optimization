@@ -950,7 +950,10 @@ def eval_failures_cmd(
     gave up, wrong tool, left out; rules in lma/evals/failures.py), with a count per model,
     and the cost per workflow step. Files of one model are pooled. No model call."""
     runs, skipped = read_runs(results)
-    report = eval_failures.failure_report(runs, _load_case_index(cases_files))
+    cases = _load_case_index(cases_files)
+    for run in runs:  # the checks as they are now decide what failed (lma/evals/replay.py)
+        run["cases"] = eval_replay.rescore_rows(run["cases"], cases)
+    report = eval_failures.failure_report(runs, cases)
     text = eval_failures.markdown(report)
     text += "\n### Cost per step (per trial)\n\n" + step_cost_markdown(runs) + "\n"
     text += pooled_note(runs)
