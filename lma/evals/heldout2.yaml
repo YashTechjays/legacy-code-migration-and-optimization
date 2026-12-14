@@ -1,0 +1,225 @@
+# Second held-out set, Week 3: 16 fresh cases, 4 projects. Written on 14 Dec 2026.
+# Run: uv run lma eval --cases lma/evals/heldout2.yaml --model <m> --repeats 3
+#
+# Why a second set: the first one (heldout.yaml) is no longer clean. The drop rule for
+# uncited lines (D33, fix 2) was chosen after its failures were seen. Before the next change
+# to the citation check (D34: caveats are kept, headings are not claims) this file was
+# written and committed, so that change is measured on questions nobody has looked at.
+#
+# Same rules as heldout.yaml:
+# - Ground truth comes from the source code (grep / sed), written before any agent run on
+#   these cases. No question of this file is in week3.yaml or heldout.yaml (unit test).
+# - Prompts, skills, tools and checks are not changed to fix a case in this file.
+# - `truth` is for a person and the LLM judge. The agent never sees it.
+# - Where the judge showed that a regex check of the first set was too loose (an answer
+#   passed while it denied the fact), the cases here carry a `must_not_include` for the denial.
+#
+# Checkout locations: see heldout.yaml.
+
+cases:
+  # ---------------------------------------------------------------- demo (synthetic) ----
+  - id: demo-h2-after-checkout
+    project: demo
+    question: Where is the browser sent after a successful checkout POST, and does that page exist in the repo?
+    tags: [trace]
+    truth: >-
+      shop-web/checkout.php:21 sends `Location: thanks.php?order=<order id>` and exits (22).
+      There is no thanks.php in shop-web (the repo holds checkout.php, config.php and lib/).
+    must_include: ['thanks\.php']
+    must_not_include: ['thanks\.php[^\n.]{0,40}\b(?:renders|displays|shows|reads|queries|selects)\b']
+    must_cite: [shop-web/checkout.php]
+    may_cite: [shop-web/]
+
+  - id: demo-h2-email-recipient
+    project: demo
+    question: Which address does the order e-mail go to, and what is its subject line?
+    tags: [trace]
+    truth: >-
+      notify_by_email() shop-web/lib/notify.php:8-10 calls mail('orders@example.com',
+      'Order ' . $order_id, 'Thanks for your order'). The recipient is the fixed address
+      orders@example.com, not the customer; the subject is "Order <id>".
+    must_include: ['orders@example\.com', notify_by_email]
+    must_cite: [shop-web/lib/notify.php]
+    may_cite: [shop-web/]
+
+  - id: demo-h2-view-window
+    project: demo
+    question: How far back in time does the monthly revenue view look, and which line sets that limit?
+    tags: [trace]
+    truth: >-
+      reports/sql/v_monthly_revenue.sql:15: WHERE o.created_at >= DATE_SUB(NOW(), INTERVAL
+      24 MONTH). The view covers the last 24 months.
+    must_include: ['\b24\b', '\bmonths?\b']
+    must_cite: [reports/sql/v_monthly_revenue.sql]
+    may_cite: [reports/]
+
+  - id: demo-h2-year-default
+    project: demo
+    question: Which year does the monthly revenue page use when the request has no year parameter?
+    tags: [trace]
+    truth: >-
+      reports/web/monthly_revenue.php:5: `isset($_GET['year']) ? (int) $_GET['year'] :
+      (int) date('Y')`. Without the parameter it uses the current year, and passes it to
+      CALL sp_monthly_revenue_report(<year>) on line 6.
+    must_include: ['current year|this year|date\(\W?Y\W?\)|server.{0,12}year|year of the (?:request|day|run)']
+    must_cite: [reports/web/monthly_revenue.php]
+    may_cite: [reports/]
+
+  - id: demo-h2-invoice-pdf
+    project: demo
+    question: Where is the invoice PDF generated and sent to the customer?
+    tags: [negative]
+    truth: >-
+      Nowhere. No code in the three repos creates a PDF (grep -rliE 'pdf|fpdf|tcpdf|dompdf':
+      no file). The billing API only inserts the invoices row and returns its id
+      (billing-api/api/invoice.php:9-16); the only mail is the fixed order mail in
+      shop-web/lib/notify.php:9.
+    must_include: ['\b(?:no|none|not|never|nothing)\b[^\n]{0,70}(?:pdf|code|function|found|generat|evidence|exist)|\bunknown\b']
+    must_not_include: ['(?:create_invoice|notify_by_email|notify_customer|request_invoice|invoice\.php)\S*\s+(?:generates?|creates?|builds?|renders?|sends?)\s+(?:the\s+|an?\s+)?(?:invoice\s+)?pdf']
+    may_cite: [billing-api/, shop-web/, reports/]
+
+  # ------------------------------------------------------- osCommerce 2.3.4 (real) ----
+  - id: osc-h2-password-reset
+    project: oscommerce
+    question: In the storefront's forgotten-password flow, which page stores the reset key and which page clears it?
+    tags: [real, trace]
+    truth: >-
+      password_forgotten.php:33 updates customers_info: password_reset_key = a random
+      40-character value, password_reset_date = now(). password_reset.php:76 sets both back
+      to null after the new password is saved. login.php:54 also clears the key on a
+      successful login.
+    must_include: [password_forgotten, 'password_reset(?:\.php|\b)', 'password_reset_key|customers_info']
+    must_cite: [storefront/password_forgotten.php, storefront/password_reset.php]
+    may_cite: [storefront/login.php, storefront/includes/]
+
+  - id: osc-h2-manufacturer-clicks
+    project: oscommerce
+    question: Where does the storefront count a click on a manufacturer's web site link?
+    tags: [real, trace]
+    truth: >-
+      redirect.php, action 'manufacturer': lines 43 and 54 run UPDATE manufacturers_info SET
+      url_clicked = url_clicked+1, date_last_click = now() for the manufacturer (43 for the
+      current language, 54 for the default language), then redirect to the URL.
+    must_include: ['redirect\.php', 'manufacturers_info|url_clicked']
+    must_cite: [storefront/redirect.php]
+    may_cite: [storefront/]
+
+  - id: osc-h2-basket-writers
+    project: oscommerce
+    question: Which storefront code writes the customers_basket table?
+    tags: [real]
+    truth: >-
+      Only the shoppingCart class, includes/classes/shopping_cart.php: insert (32, 126),
+      update of the quantity (40, 171) and delete (73, 196, 237). No other storefront file
+      writes it. (The admin has its own copy of the class and deletes rows in
+      admin/customers.php:217 and admin/includes/functions/general.php:991.)
+    must_include: ['shopping_?cart']
+    must_cite: [storefront/includes/classes/shopping_cart.php]
+    may_cite: [storefront/includes/, admin/]
+
+  - id: osc-h2-login-content-modules
+    project: oscommerce
+    question: Which content modules does the storefront login page run?
+    tags: [real, unknown]
+    truth: >-
+      Not statically known. login.php:29 calls $oscTemplate->getContent('login').
+      osc_template::getContentModules() (includes/classes/osc_template.php:160-172) takes the
+      list from the configuration constant MODULE_CONTENT_INSTALLED, which comes from the
+      configuration table, and getContent() (118-158) includes each file and creates it with
+      `new $module()`. Three candidates exist in includes/modules/content/login/:
+      cm_login_form, cm_create_account_link, cm_paypal_login.
+    expect_unknown: true
+    must_include: ['MODULE_CONTENT_INSTALLED|configuration|run ?time|database|installed|enabled']
+    must_cite: [storefront/]
+    may_cite: [storefront/]
+
+  - id: osc-h2-wishlist
+    project: oscommerce
+    question: Where does the storefront save a customer's wish list?
+    tags: [real, negative]
+    truth: >-
+      Nowhere. osCommerce 2.3.4 has no wish list (grep -rliE 'wish.?list' catalog/: no file).
+      The closest features are the saved basket (customers_basket) and product notifications.
+    must_include: ['\b(?:no|none|not|nothing|never)\b[^\n]{0,70}(?:wish|code|table|found|evidence|exist|support|feature)|\bunknown\b']
+    must_not_include: ['wish ?lists?\s+(?:are|is)\s+(?:saved|stored|written|kept)\s+(?:in|by|to)\s+`?\w+']
+
+  # ------------------------------------------------ eShop legacy (.NET Framework, real) ----
+  - id: eshop-h2-mvc-edit-post
+    project: eshop-legacy
+    question: What does the MVC app do when the Edit form of a catalog item is posted?
+    tags: [real, trace]
+    truth: >-
+      CatalogController.Edit(CatalogItem) [HttpPost, ValidateAntiForgeryToken]
+      eShopLegacyMVC/Controllers/CatalogController.cs:98-111: when ModelState.IsValid it calls
+      service.UpdateCatalogItem(catalogItem) (105) and redirects to Index (106); otherwise it
+      fills the brand and type lists again and shows the form again (108-110).
+    must_include: [UpdateCatalogItem, '\bIndex\b|redirect']
+    must_cite: [eshop-mvc/src/eShopLegacyMVC/Controllers/CatalogController.cs]
+    may_cite: [eshop-mvc/]
+
+  - id: eshop-h2-webforms-routes
+    project: eshop-legacy
+    question: Which friendly URL routes does the Web Forms app register, and which page does each one map to?
+    tags: [real]
+    truth: >-
+      eShopLegacyWebForms/App_Start/RouteConfig.cs:9-38, six MapPageRoute calls: Default and
+      Default/index/{index}/size/{size} -> ~/Default.aspx; Catalog/Create ->
+      ~/Catalog/Create.aspx; Catalog/Edit/{id} -> ~/Catalog/Edit.aspx; Catalog/Details/{id}
+      -> ~/Catalog/Details.aspx; Catalog/Delete/{id} -> ~/Catalog/Delete.aspx.
+    must_include: ['Catalog/Create', 'Catalog/Edit', 'Catalog/Details', 'Catalog/Delete',
+                   'Default\.aspx']
+    must_cite: [eshop-webforms/src/eShopLegacyWebForms/App_Start/RouteConfig.cs]
+    may_cite: [eshop-webforms/]
+
+  - id: eshop-h2-wcf-find-item
+    project: eshop-legacy
+    question: What does the WCF FindCatalogItem operation load in addition to the catalog item itself?
+    tags: [real, trace]
+    truth: >-
+      CatalogService.FindCatalogItem(int id) eShopWCFService/CatalogService.svc.cs:33-44 reads
+      the item from ents.CatalogItems, then, when it exists, loads its brand
+      (ents.CatalogBrands by CatalogBrandId) and its type (ents.CatalogTypes by
+      CatalogTypeId) and puts them on the item.
+    must_include: ['CatalogBrands?\b|\bbrand\b', 'CatalogTypes?\b|\btype\b', FindCatalogItem]
+    must_cite: [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs]
+    may_cite: [eshop-ntier/]
+
+  - id: eshop-h2-authorization
+    project: eshop-legacy
+    question: Where do the eShop apps check that a user is signed in before a catalog item is created, changed or deleted?
+    tags: [real, negative]
+    truth: >-
+      Nowhere. The three legacy solutions have no [Authorize] attribute, no
+      FormsAuthentication call and no User.Identity check (grep -rnE
+      '\[Authorize|\[AllowAnonymous|FormsAuthentication|User\.Identity' in .cs, .aspx and
+      .config: no match). The MVC POST actions only carry [ValidateAntiForgeryToken], which is
+      not a sign-in check.
+    must_include: ['\b(?:no|none|not|nothing|never)\b[^\n]{0,80}(?:authori[sz]|authenticat|sign.?in|log.?in|check|found|evidence)|\bunknown\b']
+    must_not_include: ['\[Authorize\][^\n]{0,60}\b(?:protects?|guards?|is applied|is on|decorates?)\b',
+                       'ValidateAntiForgeryToken[^\n]{0,60}\b(?:checks?|ensures?|verif\w+)\b[^\n]{0,30}\b(?:signed in|logged in|authenticated)\b']
+    may_cite: [eshop-mvc/, eshop-webforms/, eshop-ntier/]
+
+  # ------------------------------------------------------ Orchard (.NET 4.8, real) ----
+  - id: orchard-h2-machinekey
+    project: orchard
+    question: Where does Orchard call MachineKey.Protect or MachineKey.Unprotect?
+    tags: [real]
+    truth: >-
+      Only in src/Orchard.Web/Modules/Orchard.OpenId/Security/MachineKeyDataProtector.cs:
+      Protect at line 25 and Unprotect at line 30 (grep -rnE 'MachineKey\.(Protect|Unprotect)'
+      --include='*.cs': two matches, one file).
+    must_include: [MachineKeyDataProtector]
+    must_cite: [orchard/src/Orchard.Web/Modules/Orchard.OpenId/Security/MachineKeyDataProtector.cs]
+    may_cite: [orchard/src/Orchard.Web/Modules/Orchard.OpenId/]
+
+  - id: orchard-h2-msmq
+    project: orchard
+    question: Where does Orchard read from or write to MSMQ queues (System.Messaging)?
+    tags: [real, negative]
+    truth: >-
+      Nowhere. No code uses System.Messaging or MessageQueue. The only match is the assembly
+      name inside a long string list in src/Orchard/Environment/IAssemblyNameResolver.cs:215
+      (grep -rlE 'System\.Messaging|MessageQueue\b' --include='*.cs': that one file).
+    must_include: ['\b(?:no|none|not|nothing|never)\b[^\n]{0,80}(?:MSMQ|System\.Messaging|MessageQueue|queue|code|found|evidence|usage|use)|\bunknown\b']
+    must_not_include: ['MessageQueue\.(?:Send|Receive|Peek)|new MessageQueue\(']
+    may_cite: [orchard/src/Orchard/Environment/]

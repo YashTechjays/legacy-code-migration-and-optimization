@@ -20,6 +20,7 @@ from tests.unit.test_week3_eval import REPOS, TAGS
 
 ROOT = Path(__file__).resolve().parents[2]
 HELDOUT = load_cases(ROOT / "lma" / "evals" / "heldout.yaml")
+HELDOUT2 = load_cases(ROOT / "lma" / "evals" / "heldout2.yaml")
 DEV = load_cases(ROOT / "lma" / "evals" / "week3.yaml")
 
 
@@ -29,8 +30,10 @@ def _words(q: str) -> str:
 
 def test_heldout_set_shape() -> None:
     assert len(HELDOUT) == 25
-    assert {c.project for c in HELDOUT} == {"demo", "oscommerce", "eshop-legacy", "orchard"}
-    for c in HELDOUT:
+    assert len(HELDOUT2) == 16
+    for cases in (HELDOUT, HELDOUT2):
+        assert {c.project for c in cases} == {"demo", "oscommerce", "eshop-legacy", "orchard"}
+    for c in (*HELDOUT, *HELDOUT2):
         assert c.truth, c.id  # the judge and a human reader need the reference
         assert c.tags and set(c.tags) <= TAGS, c.id
         assert c.must_include or c.must_cite or c.expect_unknown, c.id
@@ -39,13 +42,16 @@ def test_heldout_set_shape() -> None:
 
 
 def test_heldout_shares_no_case_with_the_dev_set() -> None:
-    assert not {c.id for c in HELDOUT} & {c.id for c in DEV}
-    assert not {_words(c.question) for c in HELDOUT} & {_words(c.question) for c in DEV}
+    sets = (HELDOUT, HELDOUT2, DEV)
+    for i, a in enumerate(sets):
+        for b in sets[i + 1 :]:
+            assert not {c.id for c in a} & {c.id for c in b}
+            assert not {_words(c.question) for c in a} & {_words(c.question) for c in b}
 
 
 def test_heldout_ground_truth_paths_exist_in_the_source() -> None:
     checked = 0
-    for c in HELDOUT:
+    for c in (*HELDOUT, *HELDOUT2):
         roots = REPOS[c.project]
         for p in (*c.must_cite, *c.may_cite):
             repo, _, rel = p.partition("/")
