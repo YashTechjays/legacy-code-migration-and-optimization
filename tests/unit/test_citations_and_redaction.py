@@ -70,3 +70,30 @@ def test_not_found_lines_need_no_cite_but_claims_still_do() -> None:
     assert not check_citations(ok, seen).uncited_claims
     claim = "There is no index on orders.created_at, so the date filter scans the table."
     assert check_citations(claim, seen).uncited_claims  # a claim, not a search result
+
+
+def test_a_citation_path_may_hold_a_space() -> None:
+    # .NET "Connected Services/..." folders: the citation was not recognised before D33
+    ev = [{"repo": "eshop-ntier", "path": "src/Connected Services/Reference.cs",
+           "line_start": 20, "line_end": 40}]  # fmt: skip
+    line = ("- The proxy class derives from ClientBase and exposes the catalog operations "
+            "[eshop-ntier/src/Connected Services/Reference.cs:L26-L30]")  # fmt: skip
+    report = check_citations(line, ev)
+    assert (report.total, report.valid, report.uncited_claims) == (1, 1, [])
+    two_lines = "[eshop-ntier/src/Connected\nServices/Reference.cs:L26-L30]"
+    assert check_citations(two_lines, ev).total == 0  # never across a line break
+
+
+def test_a_line_reporting_on_the_agents_own_search_needs_no_citation() -> None:
+    cited = "- place_order() inserts the order row [shop-web/checkout.php:L12-L12]"
+    ev = [{"repo": "shop-web", "path": "checkout.php", "line_start": 10, "line_end": 17}]
+    for line in (
+        "I did not confirm that the constructor picks up the App.config endpoint address.",
+        "- The graph doesn't show which payment module is selected for this checkout request.",
+        "I'm not giving out either value, because the graph redacts both of the secrets here.",
+        "- The search returned no lines for the dispatch call, so I can't say which class runs.",
+    ):
+        assert check_citations(f"{cited}\n{line}", ev).uncited_claims == [], line
+    # a plain claim without a citation is still rejected
+    claim = "- The notify_customer() function always sends an e-mail to the shop's customer."
+    assert check_citations(f"{cited}\n{claim}", ev).uncited_claims == [claim]

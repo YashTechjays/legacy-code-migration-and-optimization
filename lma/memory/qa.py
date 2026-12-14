@@ -35,7 +35,7 @@ from lma.gateway.injection import scan
 from lma.gateway.redact import redact
 from lma.memory.playbook import _load, _save
 
-CITE = re.compile(r"\[([A-Za-z0-9._-]+)/([^\]\s:]+):L(\d+)(?:-L(\d+))?\]")
+CITE = re.compile(r"\[([A-Za-z0-9._-]+)/([^\]\n:]+):L(\d+)(?:-L(\d+))?\]")
 MAX_ENTRIES = 200  # per project; the least recently used entry goes first
 MAX_LINES = 12  # remembered lines per answer
 MAX_LINE_CHARS = 400

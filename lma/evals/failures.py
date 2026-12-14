@@ -1,12 +1,15 @@
 """Failure categories for eval trials: why did a failed answer fail? Code only, no model.
 
-Each failed trial gets exactly one category, the first rule below that matches. The first
-five are the usual agent failure modes; the sixth is what is left when none of them applies.
+Each failed trial gets exactly one category, the first rule below that matches. Five are the
+usual agent failure modes (hallucinated, looped, bad arguments, gave up, wrong tool); two
+are what this agent's own checks add (uncited_claim, left_out).
 
 | category      | rule (on the saved row of `lma eval`)                                        |
 |---------------|------------------------------------------------------------------------------|
-| hallucinated  | a forbidden statement, a citation the tools never returned, an uncited claim  |
-|               | line, or a definite answer where the truth is "not statically known"          |
+| hallucinated  | a forbidden statement, a citation the tools never returned, or a definite     |
+|               | answer where the truth is "not statically known"                              |
+| uncited_claim | the citation check rejected the answer only because a line had no citation    |
+|               | (every citation that was given is backed by a tool result)                    |
 | looped        | the loop guard blocked a repeated tool call in this trial                     |
 | bad_arguments | a tool call was rejected or failed with an error (not the loop guard)         |
 | gave_up       | empty answer, the worker was stopped by a cap, or the answer says "unknown"   |
@@ -29,8 +32,8 @@ from typing import Any
 from lma.evals.golden import UNKNOWN, Case
 
 CATEGORIES = (
-    "hallucinated", "looped", "bad_arguments", "gave_up", "wrong_tool", "left_out",
-    "unclassified",
+    "hallucinated", "uncited_claim", "looped", "bad_arguments", "gave_up", "wrong_tool",
+    "left_out", "unclassified",
 )  # fmt: skip
 LOOP_ERROR_PREFIX = "loop:"
 
@@ -73,8 +76,10 @@ def classify(case: Case, row: dict[str, Any]) -> tuple[str | None, dict[str, Any
     if row.get("agent_pass"):
         return None, {}
     s = signals(case, row)
-    if s["forbidden"] or s["guessed"] or s["invalid_citations"] or s["uncited_lines"]:
+    if s["forbidden"] or s["guessed"] or s["invalid_citations"]:
         return "hallucinated", s
+    if s["uncited_lines"]:
+        return "uncited_claim", s
     if s["loops_blocked"]:
         return "looped", s
     if s["tool_errors"]:

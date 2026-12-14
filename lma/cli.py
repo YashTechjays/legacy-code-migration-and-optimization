@@ -13,6 +13,7 @@ lma eval-report <run.json>...        Markdown tables from eval results (per mode
 lma eval-repeats <run.json>...       spread over repeats: CIs, pass^k, flaky cases
 lma eval-failures <run.json>...      failed trials sorted into failure categories, with counts
 lma eval-judge <run.json>...         LLM judge on saved answers + agreement with the code checks
+lma eval-labels <sheet.csv>          human label sheet for the judge (--make), then the agreement
 lma ui                               demo web page on http://127.0.0.1:8420 (live runs + evidence)
 lma fetch <dir> [--packages]         clone the manifest's git repos (+ NuGet packages)
 lma triage <dir> --solution <sln>    .NET triage: reuse/refactor/rewrite per project + hotspots
@@ -1139,6 +1140,71 @@ def eval_judge_cmd(
         console.print(f"[yellow]stopped: {escape(stopped)}[/]")
     console.print(f"[dim]{len(verdicts)} verdicts, {no_truth} answers without a reference "
                   f"skipped, ${spent:.2f} API-equivalent · {dest}[/]")  # fmt: skip
+
+
+@app.command("eval-labels")
+def eval_labels_cmd(
+    sheet: Annotated[Path, typer.Argument(help="CSV sheet to write (--make) or to read")],
+    judged: Annotated[
+        Path, typer.Option("--judge", exists=True, dir_okay=False, help="`lma eval-judge` JSON")
+    ],
+    results: Annotated[
+        list[Path] | None,
+        typer.Option("--results", exists=True, dir_okay=False, help="`lma eval` JSONs (--make)"),
+    ] = None,
+    make: Annotated[bool, typer.Option("--make", help="write an empty sheet to fill in")] = False,
+    n: Annotated[int, typer.Option(help="answers on the sheet (--make)")] = 30,
+    seed: Annotated[int, typer.Option(help="seed of the sample (--make)")] = 1,
+    cases_files: CasesOpt = None,
+) -> None:
+    """Human labels for the judge. `--make` writes a CSV of N saved answers (half where the
+    judge and the code checks disagree, half where they agree; seeded) with the question,
+    the reference and the answer, and an empty `human` column: fill in correct / partial /
+    incorrect. It does not show the judge's or the code checks' verdict. Without `--make`
+    it reads the filled sheet and prints human vs judge and human vs code checks."""
+    import csv
+    import random
+
+    data = json.loads(judged.read_text(encoding="utf-8"))
+    verdicts = {v["key"]: v for v in data["verdicts"] if v["pass"] is not None}
+    if make:
+        cases = _load_case_index(cases_files)
+        answers = {f"{run['source']}:{eval_judge.trial_key(r)}": r
+                   for run in _read_runs(results or [])[0] for r in run["cases"]}  # fmt: skip
+        keys = sorted(k for k in verdicts if k in answers)
+        rng = random.Random(seed)  # noqa: S311 (a sample, not a secret)
+        split = [k for k in keys if verdicts[k]["pass"] != verdicts[k]["code_pass"]]
+        same = [k for k in keys if verdicts[k]["pass"] == verdicts[k]["code_pass"]]
+        rng.shuffle(split)
+        rng.shuffle(same)
+        half = min(len(split), n // 2)
+        picked = split[:half] + same[: n - half]
+        rng.shuffle(picked)
+        with sheet.open("w", newline="", encoding="utf-8") as fh:
+            w = csv.writer(fh)
+            w.writerow(["key", "question", "reference", "answer", "human"])
+            for k in picked:
+                c = cases[answers[k]["id"]]
+                w.writerow([k, c.question.strip(), c.truth, answers[k]["answer"], ""])
+        console.print(f"[dim]wrote {len(picked)} answers to {sheet}; fill in the `human` "
+                      "column with correct, partial or incorrect[/]")  # fmt: skip
+        return
+    with sheet.open(newline="", encoding="utf-8") as fh:
+        rows = [r for r in csv.DictReader(fh) if (r.get("human") or "").strip()]
+    bad = [r["key"] for r in rows if r["human"].strip().lower() not in eval_judge.VERDICTS]
+    if bad or not rows:
+        console.print(f"[red]no usable labels, or labels that are not one of "
+                      f"{eval_judge.VERDICTS}: {bad[:5]}[/]")  # fmt: skip
+        raise typer.Exit(1)
+    human = {r["key"]: r["human"].strip().lower() == "correct" for r in rows}
+    for title, other in (
+        ("Human vs judge", {k: bool(v["pass"]) for k, v in verdicts.items()}),
+        ("Human vs code checks", {k: bool(v["code_pass"]) for k, v in verdicts.items()}),
+    ):
+        stats, split_keys = eval_judge.compare(human, other)
+        console.print(eval_judge.agreement_markdown(title, "human", title.split()[-1], stats),
+                      markup=False, highlight=False)  # fmt: skip
+        console.print(f"  split on: {', '.join(split_keys) or 'none'}", markup=False)
 
 
 @app.command()

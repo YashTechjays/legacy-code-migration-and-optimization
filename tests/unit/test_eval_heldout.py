@@ -88,6 +88,8 @@ def test_a_passed_trial_has_no_category() -> None:
               citations={"invalid": ["a/b.php:L1-L2"], "uncited": []}), "hallucinated"),
         (_row(agent_failures=["does not say it is unknown / not statically determinable"]),
          "hallucinated"),
+        (_row(agent_failures=["citation check rejected the answer"],
+              citations={"invalid": [], "uncited": ["a long line"]}), "uncited_claim"),
         (_row(agent_failures=["missing fact /place_order/"], loops_blocked=1), "looped"),
         (_row(agent_failures=["missing fact /place_order/"],
               tools=[{"tool": "get_neighbourhood", "error": "depth: must be <= 3"}]),
@@ -246,3 +248,33 @@ def test_eval_failures_command_reads_result_files(tmp_path: Path) -> None:
                                  "--out", str(out)])  # fmt: skip
     assert r.exit_code == 0, r.output
     assert "| left_out | 1 (100% of failures) |" in out.read_text(encoding="utf-8")
+
+
+def test_eval_labels_makes_a_blind_sheet_and_scores_it(tmp_path: Path) -> None:
+    cases = tmp_path / "cases.yaml"
+    cases.write_text(
+        "cases:\n  - {id: j, project: demo, question: What writes invoices, truth: T}\n",
+        encoding="utf-8",
+    )
+    rows = [{"id": "j", "repeat": i, "agent_pass": True, "answer": f"a{i}"} for i in (1, 2, 3)]
+    res = tmp_path / "run.json"
+    res.write_text(json.dumps({"model": "m", "cases": rows}), encoding="utf-8")
+    verdicts = [{"key": f"run.json:j#{i}", "pass": i != 2, "code_pass": True} for i in (1, 2, 3)]
+    judged = tmp_path / "judge.json"
+    judged.write_text(json.dumps({"verdicts": verdicts}), encoding="utf-8")
+    sheet = tmp_path / "sheet.csv"
+    base = ["eval-labels", str(sheet), "--judge", str(judged)]
+    r = CliRunner().invoke(
+        app, [*base, "--make", "--results", str(res), "--cases", str(cases), "--n", "3"]
+    )
+    assert r.exit_code == 0, r.output
+    text = sheet.read_text(encoding="utf-8")
+    assert text.splitlines()[0] == "key,question,reference,answer,human"
+    assert "code_pass" not in text and text.count("run.json:j#") == 3
+    assert CliRunner().invoke(app, base).exit_code == 1  # nothing filled in yet
+    filled = [ln + ("incorrect" if "j#2" in ln else "correct") for ln in text.splitlines()[1:]]
+    sheet.write_text("key,question,reference,answer,human\n" + "\n".join(filled), encoding="utf-8")
+    r = CliRunner().invoke(app, base)
+    assert r.exit_code == 0, r.output
+    assert "Human vs judge" in r.output and "Agreement 100% (3/3)" in r.output
+    assert "Agreement 67% (2/3)" in r.output  # the code checks passed the one a person failed

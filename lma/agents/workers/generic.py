@@ -47,6 +47,10 @@ BUDGET_NOTICE = (
     "[LMA notice: the cost budget for this run is spent. No more tool calls are possible. "
     'Write your final answer now from what you already have; mark the rest "unknown".]'
 )
+STEP_NOTICE = (
+    "[LMA notice: the step limit for this run is reached. No more tool calls are possible. "
+    'Write your final answer now from what you already have; mark the rest "unknown".]'
+)
 
 
 def build_chat_model(route: ModelRoute, **client: Any) -> BaseChatModel:
@@ -72,16 +76,21 @@ def build_chat_model(route: ModelRoute, **client: Any) -> BaseChatModel:
 def build_react_graph(
     model: BaseChatModel, tools: list[BaseTool], system_prompt: str,
     over_budget: Callable[[Sequence[BaseMessage]], bool] | None = None,
+    max_turns: int | None = None,
 ) -> CompiledStateGraph[Any]:  # fmt: skip
     """ReAct loop as a LangGraph StateGraph: model -> (tool calls?) -> tools -> model.
     Once `over_budget(messages)` is true the model is called without tools, so the turn
-    after the budget is spent is the final answer (same rule as the gateway loop)."""
+    after the budget is spent is the final answer (same rule as the gateway loop). The
+    same happens on model turn number `max_turns`: the run ends with an answer instead of
+    LangGraph's recursion error (found by the Gemini run of the held-out set, 14 Dec 2026)."""
     bound = model.bind_tools(tools)
 
     async def call_model(state: MessagesState) -> dict[str, list[BaseMessage]]:
         messages = [SystemMessage(system_prompt), *state["messages"]]
         if over_budget is not None and over_budget(state["messages"]):
             reply = await model.ainvoke([*messages, HumanMessage(BUDGET_NOTICE)])
+        elif max_turns is not None and model_turns(state["messages"]) >= max_turns - 1:
+            reply = await model.ainvoke([*messages, HumanMessage(STEP_NOTICE)])
         else:
             reply = await bound.ainvoke(messages)
         return {"messages": [reply]}
@@ -175,7 +184,7 @@ class GenericWorker:
             tools = [t for t in tools if t.name in DEMO_TOOLS]
             agent = build_react_graph(
                 self.chat_model, tools, task.system_prompt,
-                self._over_budget(task.budget_usd),
+                self._over_budget(task.budget_usd), task.max_turns,
             )  # fmt: skip
             out: dict[str, Any] = await agent.ainvoke(
                 {"messages": [("user", task.prompt)]},
@@ -184,9 +193,15 @@ class GenericWorker:
         account(out.get("messages", []), res, self.price_model)
         if task.budget_usd is not None and res.cost_usd >= task.budget_usd:
             res.stop_reason = "budget_exceeded"
+        elif res.turns >= task.max_turns:
+            res.stop_reason = "max_turns"
         res.tool_calls, res.evidence = rec.calls, rec.evidence
         res.seconds = round(time.monotonic() - t0, 2)
         return res
+
+
+def model_turns(messages: Sequence[BaseMessage]) -> int:
+    return sum(isinstance(m, AIMessage) for m in messages)
 
 
 def spent_usd(messages: Sequence[BaseMessage], price_model: str) -> float | None:

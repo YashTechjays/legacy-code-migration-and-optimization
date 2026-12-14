@@ -7,7 +7,10 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
-CITE = re.compile(r"\[([A-Za-z0-9._-]+)/([^\]\s:]+):L(\d+)(?:-L(\d+))?\]")
+# The path may hold spaces (`Connected Services/...` in .NET projects) but no line break.
+# Until 14 Dec 2026 it could not, so a valid citation of such a file was not seen and its
+# line was rejected as uncited (found on the eval set, D33).
+CITE = re.compile(r"\[([A-Za-z0-9._-]+)/([^\]\n:]+):L(\d+)(?:-L(\d+))?\]")
 _CLAIM_LINE = re.compile(r"^\s*(?:[-*]|\d+[.)])\s+\S|^\s*[A-Za-z(`]")
 # A line that only reports a search finding nothing can't carry a citation, so it is
 # treated like an "unknown" line. Narrow on purpose: "there is no index on X" is a claim
@@ -15,6 +18,20 @@ _CLAIM_LINE = re.compile(r"^\s*(?:[-*]|\d+[.)])\s+\S|^\s*[A-Za-z(`]")
 _NOT_FOUND = re.compile(
     r"\b(?:could(?:n't|n\u2019t| not) find|not found|found no(?:thing)?|"
     r"no (?:\w+ ){0,5}(?:was|were) found)\b",
+    re.IGNORECASE,
+)
+
+# A line in which the agent reports on its own search ("I did not confirm ...", "the graph
+# does not show ...") states what is missing, not a fact about the code, so there is nothing
+# to cite. Narrow on purpose: it needs the agent or the graph as the subject plus a negative.
+# Limit: a positive claim added to the same line rides along unchecked. (Designed on the
+# saved dev-set answers, then measured on the held-out set, D33.)
+_SELF_REPORT = re.compile(
+    r"\b(?:I|we)(?: also| still)? (?:did(?:n['\u2019]t| not)|could(?:n['\u2019]t| not)|"
+    r"can(?:['\u2019]t|not| not)|am not|dropped|left out)\b|\bI['\u2019]m not\b|"
+    r"\bthe (?:graph|search|tools?|tool results?)(?: also| still)? "
+    r"(?:does(?:n['\u2019]t| not)|do(?:n['\u2019]t| not)|did(?:n['\u2019]t| not)|"
+    r"shows? (?:no|only)|has no|records? no|lists? (?:no|only)|returned no)\b",
     re.IGNORECASE,
 )
 
@@ -59,6 +76,7 @@ def check_citations(answer: str, seen: list[dict[str, Any]]) -> CitationReport:
             and not CITE.search(text)
             and "unknown" not in text.lower()
             and not _NOT_FOUND.search(text)
+            and not _SELF_REPORT.search(text)
         ):
             report.uncited_claims.append(text[:120])
     return report

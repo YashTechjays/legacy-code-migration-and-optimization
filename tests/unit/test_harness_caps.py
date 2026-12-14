@@ -29,6 +29,7 @@ from lma.agents.workers.base import (
 from lma.agents.workers.claude_sdk import ClaudeSDKWorker, _cap_hit, tool_ids
 from lma.agents.workers.generic import (
     BUDGET_NOTICE,
+    STEP_NOTICE,
     _RecordingInterceptor,
     build_react_graph,
     spent_usd,
@@ -252,3 +253,14 @@ async def test_slow_tool_is_stopped_with_a_message_for_the_model(
     server = build_server("demo", store=NoStore(), timeout_s=0.05)  # type: ignore[arg-type]
     with pytest.raises(ToolError, match=r"find_db_usage did not finish in 0\.05 s"):
         await server.call_tool("find_db_usage", {"table": "orders"})
+
+
+async def test_generic_loop_ends_with_an_answer_at_the_step_limit() -> None:
+    # a model that would call tools for ever: the turn at the limit is asked without tools
+    model = Scripted(responses=[_tool_turn(1), _tool_turn(2), AIMessage(content="final answer")])
+    graph = build_react_graph(model, [lookup], "system", None, max_turns=3)
+    out = await graph.ainvoke({"messages": [("user", "q")]}, config={"recursion_limit": 7})
+    assert out["messages"][-1].content == "final answer"
+    assert model.bound_calls == 2
+    last_prompt = model.plain_prompts[-1]
+    assert isinstance(last_prompt[-1], HumanMessage) and last_prompt[-1].content == STEP_NOTICE

@@ -30,6 +30,11 @@ PRICES: dict[str, Price] = {
     "gemini-4-hydrogen": Price(1.50, 7.50, 0.075),
     "gemini-3.1-pro-preview": Price(2.00, 12.00, 0.20),
     "gemini-3.8-flash": Price(0.75, 3.75, 0.075),
+    # OpenAI API, standard speed, prompts up to 272k tokens (developers.openai.com/api/docs/
+    # pricing, read 14 Dec 2026). No run has been made on these yet: no OPENAI_API_KEY here.
+    "gpt-6.2-sol": Price(2.00, 10.00, 0.10),
+    "gpt-6.1-terra": Price(1.00, 5.00, 0.05),
+    "gpt-6-luna": Price(0.10, 0.50, 0.01),
 }
 
 
