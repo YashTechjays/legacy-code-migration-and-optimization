@@ -21,6 +21,19 @@ _NOT_FOUND = re.compile(
     re.IGNORECASE,
 )
 
+# Label of a caveat that is kept without a citation (see drop_uncited).
+UNVERIFIED = "Not verified (no citation): "
+_BULLET = re.compile(r"^\s*(?:[-*]|\d+[.)])\s+")
+# Words that limit or doubt a statement. A line with one of them is a caveat, not a finding.
+_CAVEAT = re.compile(
+    r"\b(?:possibl[ey]|not proven|unproven|may|might|could|unclear|uncertain|unconfirmed|"
+    r"not (?:confirmed|verified|established|shown|resolved|traced|checked)|"
+    r"only (?:holds|when|if|applies)|depends on|assum\w+|likely|probably|appears to|seems|"
+    r"low confidence|inferred|caveat|however|unless|except (?:when|if|for)|"
+    r"(?:can|could|would) not be|at run ?time|dynamic(?:ally)?)\b",
+    re.IGNORECASE,
+)
+
 # A line in which the agent reports on its own search ("I did not confirm ...", "the graph
 # does not show ...") states what is missing, not a fact about the code, so there is nothing
 # to cite. Narrow on purpose: it needs the agent or the graph as the subject plus a negative.
@@ -42,6 +55,9 @@ class CitationReport:
     valid: int = 0
     invalid: list[str] = field(default_factory=list)
     uncited_claims: list[str] = field(default_factory=list)
+    # no citation, no claim line, and at least one line that says "unknown" or "not found":
+    # an honest "I searched and found nothing" answer (D34)
+    nothing_found: bool = False
 
     @property
     def precision(self) -> float:
@@ -69,7 +85,17 @@ def check_citations(answer: str, seen: list[dict[str, Any]]) -> CitationReport:
     for line in answer.splitlines():
         if is_uncited_claim(line):
             report.uncited_claims.append(line.strip()[:120])
+    report.nothing_found = (
+        report.total == 0
+        and not report.uncited_claims
+        and any("unknown" in ln.lower() or _NOT_FOUND.search(ln) for ln in answer.splitlines())
+    )
     return report
+
+
+def _is_heading(text: str) -> bool:
+    """`Writers:` and `**Writers:**` introduce what follows; they state nothing themselves."""
+    return text.startswith("#") or text.rstrip("*_` ").endswith(":")
 
 
 def is_uncited_claim(line: str) -> bool:
@@ -78,8 +104,8 @@ def is_uncited_claim(line: str) -> bool:
     return bool(
         len(text) >= 50
         and _CLAIM_LINE.match(line)
-        and not text.startswith("#")
-        and not text.endswith(":")
+        and not _is_heading(text)
+        and UNVERIFIED not in text
         and not CITE.search(text)
         and "unknown" not in text.lower()
         and not _NOT_FOUND.search(text)
@@ -87,15 +113,30 @@ def is_uncited_claim(line: str) -> bool:
     )
 
 
-def drop_uncited(answer: str) -> tuple[str, list[str]]:
-    """The answer without its uncited claim lines, and the lines that were removed. Used
-    after the one retry: a line that still has no citation is not shown to the reader,
-    instead of the whole answer being rejected for it (D33)."""
+def drop_uncited(answer: str) -> tuple[str, list[str], list[str]]:
+    """After the one retry: the answer without its uncited claim lines, the lines that were
+    removed, and the lines that were kept with a label.
+
+    A plain claim without a citation is removed (D33). A caveat is kept: a line that limits
+    or doubts what the answer says ("possible, not proven", "only when the flag is on")
+    makes the reader more careful, and removing it would leave a more confident answer than
+    the agent wrote. It stays, marked `Not verified (no citation):` so nobody reads it as a
+    checked fact (D34). Limit: a wrong claim worded as a doubt is shown with that label.
+    """
     kept: list[str] = []
     dropped: list[str] = []
+    labelled: list[str] = []
     for line in answer.splitlines():
-        (dropped if is_uncited_claim(line) else kept).append(line)
-    return "\n".join(kept).strip(), [d.strip() for d in dropped]
+        if not is_uncited_claim(line):
+            kept.append(line)
+        elif _CAVEAT.search(line):
+            m = _BULLET.match(line)
+            head, body = (m.group(0), line[m.end() :]) if m else ("", line.lstrip())
+            kept.append(f"{head}{UNVERIFIED}{body}")
+            labelled.append(line.strip())
+        else:
+            dropped.append(line.strip())
+    return "\n".join(kept).strip(), dropped, labelled
 
 
 def iter_evidence(obj: Any) -> Iterator[dict[str, Any]]:
@@ -118,10 +159,15 @@ def iter_evidence(obj: Any) -> Iterator[dict[str, Any]]:
             yield from iter_evidence(v)
 
 
-def judge(report: CitationReport) -> tuple[bool, str]:
-    """Accept only answers with citations, none invalid, no uncited claim lines."""
+def judge(report: CitationReport, searched: bool = False) -> tuple[bool, str]:
+    """Accept only answers with citations, none invalid, no uncited claim lines.
+
+    One exception (D34): an answer with no citation and no claim, which says that nothing
+    was found, is accepted when the worker did search (`searched`: at least one tool call).
+    "Nothing found" has nothing to cite; without a search it is a refusal, not a finding.
+    """
     problems = []
-    if report.total == 0:
+    if report.total == 0 and not (report.nothing_found and searched):
         problems.append("the answer has no citations")
     if report.invalid:
         problems.append(f"citations not backed by any tool result: {report.invalid[:5]}")

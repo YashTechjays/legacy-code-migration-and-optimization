@@ -97,3 +97,43 @@ def test_a_line_reporting_on_the_agents_own_search_needs_no_citation() -> None:
     # a plain claim without a citation is still rejected
     claim = "- The notify_customer() function always sends an e-mail to the shop's customer."
     assert check_citations(f"{cited}\n{claim}", ev).uncited_claims == [claim]
+
+
+def test_a_heading_in_bold_is_not_a_claim() -> None:
+    from lma.agents.citations import is_uncited_claim
+
+    assert not is_uncited_claim(
+        "**Writers of the specials table in both repos, storefront first:**"
+    )
+    assert not is_uncited_claim("- **Storefront functions that write the table, in file order:**")
+    assert is_uncited_claim(
+        "The storefront writes the specials table from three different functions."
+    )
+
+
+def test_drop_uncited_removes_claims_and_keeps_caveats_with_a_label() -> None:
+    from lma.agents.citations import UNVERIFIED, check_citations, drop_uncited, judge
+
+    cited = "- `create_invoice` inserts the invoice row [billing-api/api/invoice.php:L9-L9]."
+    claim = "The billing service also e-mails a copy of every invoice to the finance team."
+    caveat = "Note that this only holds when the feature flag is switched on in production."
+    text, dropped, labelled = drop_uncited("\n".join([cited, claim, caveat]))
+    assert dropped == [claim] and labelled == [caveat]
+    assert text.splitlines() == [cited, UNVERIFIED + caveat]
+    ev = [{"repo": "billing-api", "path": "api/invoice.php", "line_start": 4, "line_end": 12}]
+    assert judge(check_citations(text, ev))[0]  # the labelled line no longer blocks the answer
+
+
+def test_nothing_found_is_only_an_answer_without_claims() -> None:
+    from lma.agents.citations import check_citations, judge
+
+    honest = check_citations("Unknown: no coupon code was found (searched: coupon, voucher).", [])
+    assert honest.nothing_found and judge(honest, searched=True)[0]
+    assert not judge(honest, searched=False)[0]  # no search, no finding
+    assert not judge(honest)[0]
+    mixed = check_citations(
+        "Unknown for vouchers.\nCoupons are redeemed by the order total module at checkout time.",
+        [],
+    )
+    assert not mixed.nothing_found and not judge(mixed, searched=True)[0]
+    assert not check_citations("It is probably somewhere in checkout.", []).nothing_found

@@ -126,6 +126,44 @@ async def test_after_the_retry_uncited_lines_are_dropped_and_the_rest_accepted(
     assert len(dropped) == 1 and dropped[0]["lines"] == 1  # only on the last attempt
 
 
+async def test_a_caveat_without_a_citation_is_kept_with_a_label(tmp_path: Path) -> None:
+    claim = "The checkout page always sends a confirmation e-mail to the customer afterwards."
+    caveat = "- This is possible but not proven, because the handler call was never traced."
+    mixed = f"{GOOD}\n{claim}\n{caveat}"
+    app, trace = _app(tmp_path, FakeWorker([mixed, mixed]))
+    out = await run_question(app, "What does place_order call?", project="demo", thread_id="t4d")
+    assert out["accepted"] is True and claim not in out["answer"]
+    assert "- Not verified (no citation): This is possible but not proven" in out["answer"]
+    assert out["citations"]["dropped_uncited"] == [claim]
+    assert out["citations"]["kept_unverified"] == [caveat]
+    ev = [e for e in _events(trace) if e["event"] == "uncited_dropped"]
+    assert ev[0]["lines"] == 1 and ev[0]["kept_as_unverified"] == 1
+
+
+NOTHING = (
+    "Unknown: no refund code was found in the graph (searched: refund, credit note, chargeback)."
+)
+
+
+async def test_nothing_found_after_a_search_needs_no_citation(tmp_path: Path) -> None:
+    app, _ = _app(tmp_path, FakeWorker([NOTHING]))
+    out = await run_question(app, "Where are refunds processed?", project="demo", thread_id="t4e")
+    assert out["accepted"] is True and out["attempts"] == 1
+    assert out["citations"]["nothing_found"] is True and out["citations"]["total"] == 0
+
+
+async def test_nothing_found_without_any_search_is_rejected(tmp_path: Path) -> None:
+    class NoSearch(FakeWorker):
+        async def run(self, task: WorkerTask, on_tool: ToolCallback | None = None) -> WorkerResult:
+            r = await super().run(task, None)
+            r.tool_calls, r.evidence = [], []
+            return r
+
+    app, _ = _app(tmp_path, NoSearch([NOTHING, NOTHING]))
+    out = await run_question(app, "Where are refunds processed?", project="demo", thread_id="t4f")
+    assert out["accepted"] is False and "no citations" in out["problems"]
+
+
 async def test_an_invalid_citation_is_never_repaired_by_dropping_lines(tmp_path: Path) -> None:
     fake = f"{GOOD}\n- place_order also writes refunds [shop-web/refunds.php:L1-L9]"
     app, trace = _app(tmp_path, FakeWorker([fake, fake]))

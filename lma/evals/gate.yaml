@@ -1,0 +1,16 @@
+# Regression gate (lma/evals/gate.py, `make eval-gate`, and a unit test inside `make verify`).
+# Each entry names a committed result file and the floors it must stay above when its saved
+# answers are scored with the checks as they are now. A floor sits a little under the
+# measured value, so the gate catches a real drop and not run-to-run noise.
+#
+# When a new run replaces a result file here, the gate decides whether it may: a prompt,
+# skill, tool or check change that lowers a held-out score below its floor fails `make verify`.
+gates:
+  # first held-out set, first run (measured: 75/75, 75/75)
+  - {result: docs/evidence/evals/week3-heldout/opus-5-5-3x25.json,
+     min_pass_rate: 0.96, min_all_passes: 0.92, min_trials: 75}
+  - {result: docs/evidence/evals/week3-heldout/gemini-3.8-flash-3x25.json,
+     min_pass_rate: 0.96, min_all_passes: 0.92, min_trials: 75}
+  # Sonnet after fix 2 (measured: 73/75 with the tightened checks, 24 of 25 cases every pass)
+  - {result: docs/evidence/evals/week3-heldout/after-fix2-sonnet-5-5-3x25.json,
+     min_pass_rate: 0.93, min_all_passes: 0.88, max_cost_per_trial: 0.15, min_trials: 75}

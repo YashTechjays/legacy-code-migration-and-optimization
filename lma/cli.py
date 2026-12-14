@@ -14,6 +14,8 @@ lma eval-repeats <run.json>...       spread over repeats: CIs, pass^k, flaky cas
 lma eval-failures <run.json>...      failed trials sorted into failure categories, with counts
 lma eval-judge <run.json>...         LLM judge on saved answers + agreement with the code checks
 lma eval-labels <sheet.csv>          human label sheet for the judge (--make), then the agreement
+lma eval-replay <run.json>...        saved answers scored again with the checks now (offline)
+lma eval-gate                        regression gate: floors of lma/evals/gate.yaml (offline)
 lma ui                               demo web page on http://127.0.0.1:8420 (live runs + evidence)
 lma fetch <dir> [--packages]         clone the manifest's git repos (+ NuGet packages)
 lma triage <dir> --solution <sln>    .NET triage: reuse/refactor/rewrite per project + hotspots
@@ -48,7 +50,9 @@ from lma.agents.workers import WorkerUnavailable
 from lma.agents.workflow.session import QuestionOutcome, SessionOptions, run_session
 from lma.config import get_settings
 from lma.evals import failures as eval_failures
+from lma.evals import gate as eval_gate
 from lma.evals import judge as eval_judge
+from lma.evals import replay as eval_replay
 from lma.evals.golden import Case, CaseScore, load_cases, summarise
 from lma.evals.metrics import (
     case_metrics,
@@ -916,11 +920,12 @@ def eval_repeats(
 CasesOpt = Annotated[
     list[Path] | None,
     typer.Option("--cases", exists=True, dir_okay=False,
-                 help="case files the results belong to (default: week3.yaml + heldout.yaml)"),
+                 help="case files the results belong to (default: week3 + heldout + heldout2)"),
 ]  # fmt: skip
 EVAL_SETS = (
     REPO_ROOT / "lma" / "evals" / "week3.yaml",
     REPO_ROOT / "lma" / "evals" / "heldout.yaml",
+    REPO_ROOT / "lma" / "evals" / "heldout2.yaml",
 )
 
 
@@ -934,14 +939,32 @@ def _load_case_index(files: list[Path] | None) -> dict[str, Case]:
 def _read_runs(results: list[Path]) -> tuple[list[dict[str, Any]], list[str]]:
     """Result files as `{"label", "cases", "source"}` runs, plus a line per skipped run."""
     runs, skipped = [], []
+    names = [f.name for f in results]
     for f in results:
         data = json.loads(f.read_text(encoding="utf-8"))
         label = data.get("model") or f.stem
         if data.get("skipped"):
             skipped.append(f"- {label}: skipped ({data['skipped']})")
             continue
-        runs.append({"label": label, "cases": data.get("cases", []), "source": f.name})
+        # two files with one name (in different folders) keep apart by their folder
+        source = f.name if names.count(f.name) == 1 else f"{f.parent.name}/{f.name}"
+        runs.append({"label": label, "cases": data.get("cases", []), "source": source})
     return runs, skipped
+
+
+def _pooled_note(runs: list[dict[str, Any]]) -> str:
+    """Says which result files were added together under one model name, if any were."""
+    by_label: dict[str, list[str]] = {}
+    for run in runs:
+        by_label.setdefault(run["label"], []).append(run["source"])
+    lines = [f"- {label}: {' + '.join(files)}" for label, files in by_label.items()
+             if len(files) > 1]  # fmt: skip
+    if not lines:
+        return ""
+    return (
+        "\n### Pooled files\n\nThese files have the same model name and are counted "
+        "together. Pass them one at a time to compare them.\n\n" + "\n".join(lines) + "\n"
+    )
 
 
 def step_cost_markdown(runs: list[dict[str, Any]]) -> str:
@@ -994,6 +1017,7 @@ def eval_failures_cmd(
     report = eval_failures.failure_report(runs, _load_case_index(cases_files))
     text = eval_failures.markdown(report)
     text += "\n### Cost per step (per trial)\n\n" + step_cost_markdown(runs) + "\n"
+    text += _pooled_note(runs)
     if skipped:
         text += "\n### Skipped runs\n\n" + "\n".join(skipped) + "\n"
     if json_out:
@@ -1059,8 +1083,16 @@ def eval_judge_cmd(
     done: dict[str, dict[str, Any]] = {}
     if dest.exists():
         prev = json.loads(dest.read_text(encoding="utf-8"))
-        if prev.get("judge_model") == judge_model:
-            done = {v["key"]: v for v in prev.get("verdicts", [])}
+        same = (prev.get("judge_model"), prev.get("judge_version")) == (
+            judge_model, eval_judge.JUDGE_VERSION)  # fmt: skip
+        if not same:
+            # never mix verdicts of two judges or two prompt versions in one file
+            console.print(
+                f"[red]{escape(str(dest))} holds verdicts of {prev.get('judge_model')} / "
+                f"{prev.get('judge_version')}, not {escape(judge_model)} / "
+                f"{eval_judge.JUDGE_VERSION}. Choose another --out.[/]")  # fmt: skip
+            raise typer.Exit(2)
+        done = {v["key"]: v for v in prev.get("verdicts", [])}
     todo, no_truth = [], 0
     for run in runs:
         for row in run["cases"]:
@@ -1070,7 +1102,7 @@ def eval_judge_cmd(
                 continue
             key = f"{run['source']}:{eval_judge.trial_key(row)}"
             if key not in done:
-                todo.append((key, run, row, case))
+                todo.append(eval_judge.Todo(key, run["source"], run["label"], case, row))
     if limit is not None:
         todo = todo[:limit]
     try:
@@ -1081,65 +1113,39 @@ def eval_judge_cmd(
     except GatewayError as e:
         console.print(f"[yellow]judge {escape(judge_model)} not available: {escape(str(e))}[/]")
         raise typer.Exit(0) from e
-    spent = sum(float(v.get("cost_usd") or 0) for v in done.values())
-    stopped = None
 
-    async def _run() -> None:
-        nonlocal spent, stopped
-        for key, run, row, case in todo:
-            if spent > max_cost:
-                stopped = f"spent ${spent:.2f} > --max-cost ${max_cost:.2f}"
-                return
-            try:
-                verdict, comp = await eval_judge.judge_answer(completer, case, row["answer"])
-            except GatewayError as e:
-                stopped = f"judge call failed: {str(e)[:200]}"
-                return
-            cost = float(getattr(comp, "cost_usd", None) or 0.0)
-            spent += cost
-            done[key] = {"key": key, "source": run["source"], "label": run["label"],
-                         "id": row["id"], "repeat": row.get("repeat", 1),
-                         "code_pass": bool(row["agent_pass"]), **verdict.as_dict(),
-                         "cost_usd": round(cost, 5),
-                         "seconds": getattr(comp, "seconds", None)}  # fmt: skip
-            mark = {True: "[green]agree[/]", False: "[yellow]DIFFER[/]"}[
-                verdict.passed == bool(row["agent_pass"])]  # fmt: skip
-            console.print(f"  {mark} {escape(key)}: judge {verdict.verdict}, code "
-                          f"{'pass' if row['agent_pass'] else 'fail'} (${spent:.2f})")  # fmt: skip
+    def _save(verdicts_by_key: dict[str, dict[str, Any]], stopped: str | None) -> None:
+        verdicts = list(verdicts_by_key.values())
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dest.with_suffix(dest.suffix + ".tmp")
+        tmp.write_text(json.dumps({
+            "judge_model": judge_model, "judge_version": eval_judge.JUDGE_VERSION,
+            "results": [f.name for f in results], "skipped_no_truth": no_truth,
+            "stopped": stopped, **eval_judge.summarise(verdicts), "verdicts": verdicts,
+        }, indent=1), encoding="utf-8")  # fmt: skip
+        tmp.replace(dest)  # a crash while writing leaves the previous file whole
 
-    asyncio.run(_run())
-    verdicts = list(done.values())
-    rated = [v for v in verdicts if v["pass"] is not None]
-    stats = eval_judge.agreement([(v["code_pass"], bool(v["pass"])) for v in rated])
-    per_label: dict[str, Any] = {}
-    for label in dict.fromkeys(v["label"] for v in rated):
-        sub = [v for v in rated if v["label"] == label]
-        per_label[label] = {
-            "answers": len(sub), "code_pass": sum(v["code_pass"] for v in sub),
-            "judge_pass": sum(bool(v["pass"]) for v in sub),
-            "judge_partial": sum(v["verdict"] == "partial" for v in sub),
-            "judge_incorrect": sum(v["verdict"] == "incorrect" for v in sub),
-            "agreement": eval_judge.agreement([(v["code_pass"], bool(v["pass"])) for v in sub]),
-        }  # fmt: skip
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(json.dumps({
-        "judge_model": judge_model, "judge_version": eval_judge.JUDGE_VERSION,
-        "results": [f.name for f in results], "skipped_no_truth": no_truth,
-        "errors": sum(v["pass"] is None for v in verdicts), "stopped": stopped,
-        "cost_usd": round(spent, 4), "agreement_with_code_checks": stats,
-        "by_model": per_label, "verdicts": verdicts,
-    }, indent=1), encoding="utf-8")  # fmt: skip
+    def _show(item: eval_judge.Todo, verdict: eval_judge.Verdict, spent: float) -> None:
+        code = bool(item.row["agent_pass"])
+        mark = "[green]agree[/]" if verdict.passed == code else "[yellow]DIFFER[/]"
+        console.print(f"  {mark} {escape(item.key)}: judge {verdict.verdict}, code "
+                      f"{'pass' if code else 'fail'} (${spent:.2f})")  # fmt: skip
+
+    stopped = asyncio.run(eval_judge.run_judge(
+        completer, todo, done, max_cost=max_cost, checkpoint=_save,
+        stop_on=(GatewayError,), on_verdict=_show))  # fmt: skip
+    summary = eval_judge.summarise(list(done.values()))
     console.print(eval_judge.agreement_markdown(
-        f"Judge {judge_model} vs code checks", "code checks", "judge", stats),
-        markup=False, highlight=False)  # fmt: skip
-    for label, m in per_label.items():
+        f"Judge {judge_model} vs code checks", "code checks", "judge",
+        summary["agreement_with_code_checks"]), markup=False, highlight=False)  # fmt: skip
+    for label, m in summary["by_model"].items():
         console.print(f"  {label}: code {m['code_pass']}/{m['answers']}, judge "
                       f"{m['judge_pass']}/{m['answers']} correct, {m['judge_partial']} partial, "
                       f"{m['judge_incorrect']} incorrect")  # fmt: skip
     if stopped:
         console.print(f"[yellow]stopped: {escape(stopped)}[/]")
-    console.print(f"[dim]{len(verdicts)} verdicts, {no_truth} answers without a reference "
-                  f"skipped, ${spent:.2f} API-equivalent · {dest}[/]")  # fmt: skip
+    console.print(f"[dim]{len(done)} verdicts, {no_truth} answers without a reference "
+                  f"skipped, ${summary['cost_usd']:.2f} API-equivalent · {dest}[/]")  # fmt: skip
 
 
 @app.command("eval-labels")
@@ -1205,6 +1211,89 @@ def eval_labels_cmd(
         console.print(eval_judge.agreement_markdown(title, "human", title.split()[-1], stats),
                       markup=False, highlight=False)  # fmt: skip
         console.print(f"  split on: {', '.join(split_keys) or 'none'}", markup=False)
+    # the sheet over-samples the trials where judge and code checks disagree; weight back
+    strata = {k: "differ" if v["pass"] != v["code_pass"] else "same" for k, v in verdicts.items()}
+    sizes = {name: sum(1 for x in strata.values() if x == name) for name in ("differ", "same")}
+    judge_pass = {k: bool(v["pass"]) for k, v in verdicts.items()}
+    est = eval_judge.weighted_agreement(
+        {k: (human[k], judge_pass[k]) for k in human if k in judge_pass}, strata, sizes
+    )
+    if est is not None:
+        console.print(
+            f"Human vs judge, weighted back to all {sum(sizes.values())} judged answers "
+            f"({sizes['differ']} where judge and checks differ, {sizes['same']} where they "
+            f"agree): {est * 100:.0f}% estimated agreement.",
+            markup=False,
+            highlight=False,
+        )
+
+
+@app.command("eval-replay")
+def eval_replay_cmd(
+    results: Annotated[
+        list[Path], typer.Argument(exists=True, dir_okay=False, help="`lma eval` result JSONs")
+    ],
+    cases_files: CasesOpt = None,
+    out: Annotated[Path | None, typer.Option(help="write the Markdown here")] = None,
+    strict: Annotated[
+        bool, typer.Option("--strict", help="exit 1 when any trial's result changed")
+    ] = False,
+) -> None:
+    """Score the saved answers of result files again with the code checks as they are now
+    (lma/evals/replay.py). Needs no model, no graph and no checkout: it reproduces the pass
+    counts of a committed run, and shows what a changed check does to existing answers.
+    The workflow's citation verdict is taken from the saved row."""
+    cases = _load_case_index(cases_files)
+    reports = []
+    for f in results:
+        data = json.loads(f.read_text(encoding="utf-8"))
+        if data.get("skipped"):
+            continue
+        reports.append((f.name, str(data.get("model") or f.stem),
+                        eval_replay.replay(data.get("cases", []), cases)))  # fmt: skip
+    text = eval_replay.markdown(reports)
+    if out:
+        out.write_text(text, encoding="utf-8")
+        console.print(f"[dim]wrote {out}[/]")
+    else:
+        console.print(text, markup=False, highlight=False)
+    changed = sum(len(r["changed"]) for _, _, r in reports)
+    if strict and changed:
+        console.print(f"[red]{changed} trial(s) score differently with the current checks[/]")
+        raise typer.Exit(1)
+
+
+@app.command("eval-gate")
+def eval_gate_cmd(
+    config: Annotated[
+        Path, typer.Option(exists=True, dir_okay=False, help="floors per result file")
+    ] = REPO_ROOT / "lma" / "evals" / "gate.yaml",
+    cases_files: CasesOpt = None,
+) -> None:
+    """Regression gate (lma/evals/gate.py): every result file named in the config must stay
+    above its floors (pass rate, cases right in every pass, cost per trial), scored with the
+    checks as they are now. Exit 1 when a floor is broken. No model call."""
+    cases = _load_case_index(cases_files)
+    failed = 0
+    for floor in eval_gate.load_floors(config):
+        path = REPO_ROOT / floor.result
+        if not path.exists():
+            console.print(f"[red]FAIL[/] {escape(floor.result)}: file not found")
+            failed += 1
+            continue
+        rows = json.loads(path.read_text(encoding="utf-8")).get("cases", [])
+        m = eval_gate.measure(rows, cases)
+        bad = eval_gate.violations(floor, m)
+        failed += bool(bad)
+        mark = "[red]FAIL[/]" if bad else "[green]ok[/]  "
+        console.print(
+            f"{mark} {escape(floor.result)}: {m['passed']}/{m['trials']} ({m['pass_rate']:.0%}), "
+            f"right in every pass {m['all_passes']:.0%}, ${m['cost_per_trial']:.3f} per trial"
+        )
+        for b in bad:
+            console.print(f"       {escape(b)}")
+    if failed:
+        raise typer.Exit(1)
 
 
 @app.command()

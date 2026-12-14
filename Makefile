@@ -1,7 +1,7 @@
 COMPOSE = docker compose -f infra/docker-compose.yml --env-file .env
 ROSLYN_IMAGE ?= lma-roslyn:2
 
-.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan rector yarp-check opt-image ui-sidecar eval-week3 eval-gemini eval-heldout
+.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan rector yarp-check opt-image ui-sidecar eval-week3 eval-gemini eval-heldout eval-heldout2 eval-smoke eval-replay eval-gate
 
 install:   ## Create .venv and install all deps
 	uv sync
@@ -48,6 +48,18 @@ eval-gemini: ## Week 3 set on Gemini (generic worker, pinned gemini-4-neon; need
 
 eval-heldout: ## Held-out set, 25 cases, 3 passes (MODEL=claude-sonnet-5-5 WORKER=claude_sdk|generic REPEATS=3 MAX_COST=8)
 	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases lma/evals/heldout.yaml --checkpointer memory --worker $(or $(WORKER),claude_sdk) --model $(or $(MODEL),claude-sonnet-5-5) --repeats $(or $(REPEATS),3) --max-cost $(or $(MAX_COST),8) $(ARGS)
+
+eval-heldout2: ## Second held-out set, 16 fresh cases, 3 passes (same variables as eval-heldout)
+	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases lma/evals/heldout2.yaml --checkpointer memory --worker $(or $(WORKER),claude_sdk) --model $(or $(MODEL),claude-sonnet-5-5) --repeats $(or $(REPEATS),3) --max-cost $(or $(MAX_COST),8) $(ARGS)
+
+eval-smoke: ## Live smoke eval: the 5 demo cases of the second held-out set on Haiku, about 2 minutes (needs `make up` + `lma ingest demo-targets`)
+	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases lma/evals/heldout2.yaml --only demo --checkpointer memory --model $(or $(MODEL),claude-haiku-5-5) --max-cost $(or $(MAX_COST),0.5) $(ARGS)
+
+eval-replay: ## Offline: score every committed held-out answer again with the checks as they are now (no model, no graph, no checkout)
+	uv run lma eval-replay $(or $(RESULTS),$(wildcard docs/evidence/evals/week3-heldout/*3x25.json) $(wildcard docs/evidence/evals/week3-heldout2/*3x16.json))
+
+eval-gate: ## Offline regression gate: floors in lma/evals/gate.yaml; exit 1 when one is broken
+	uv run lma eval-gate
 
 roslyn:    ## Build the .NET (Roslyn) parser sidecar image, $(ROSLYN_IMAGE) (Docker only; protocol 2 = one node per overload)
 	docker build -t $(ROSLYN_IMAGE) infra/sidecars/roslyn

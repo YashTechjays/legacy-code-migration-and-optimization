@@ -8,8 +8,9 @@ are what this agent's own checks add (uncited_claim, left_out).
 |---------------|------------------------------------------------------------------------------|
 | hallucinated  | a forbidden statement, a citation the tools never returned, or a definite     |
 |               | answer where the truth is "not statically known"                              |
-| uncited_claim | the citation check rejected the answer only because a line had no citation    |
-|               | (every citation that was given is backed by a tool result)                    |
+| uncited_claim | the citation check rejected the answer only because a line had no citation,   |
+|               | or because the answer had no citation at all (every citation that was given   |
+|               | is backed by a tool result)                                                   |
 | looped        | the loop guard blocked a repeated tool call in this trial                     |
 | bad_arguments | a tool call was rejected or failed with an error (not the loop guard)         |
 | gave_up       | empty answer, the worker was stopped by a cap, or the answer says "unknown"   |
@@ -57,6 +58,8 @@ def signals(case: Case, row: dict[str, Any]) -> dict[str, Any]:
         "guessed": any(f.startswith("does not say it is unknown") for f in fails),
         "invalid_citations": len(cites.get("invalid") or []),
         "uncited_lines": len(cites.get("uncited") or []),
+        "no_citations": bool(answer.strip()) and not cites.get("total")
+        and any(f.startswith("citation check rejected") for f in fails),
         "loops_blocked": int(row.get("loops_blocked") or 0)
         + sum(e.startswith(LOOP_ERROR_PREFIX) for e in errors),
         "tool_errors": [e for e in errors if not e.startswith(LOOP_ERROR_PREFIX)],
@@ -78,7 +81,7 @@ def classify(case: Case, row: dict[str, Any]) -> tuple[str | None, dict[str, Any
     s = signals(case, row)
     if s["forbidden"] or s["guessed"] or s["invalid_citations"]:
         return "hallucinated", s
-    if s["uncited_lines"]:
+    if s["uncited_lines"] or s["no_citations"]:
         return "uncited_claim", s
     if s["loops_blocked"]:
         return "looped", s

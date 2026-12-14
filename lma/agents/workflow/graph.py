@@ -338,16 +338,22 @@ def build_workflow(
             max_turns=deps.max_turns, node="answerer"), state)  # fmt: skip
         seen = [*state.get("evidence", []), *r.evidence]
         report = check_citations(r.text, seen)
-        ok, problems = judge(report)
+        # "nothing found" needs no citation, but only after a real search (D34)
+        searched = any(not c.get("error") and c.get("tool") != "load_skill"
+                       for c in (*state.get("tool_calls", []), *r.tool_calls))  # fmt: skip
+        ok, problems = judge(report, searched)
         dropped: list[str] = []
+        labelled: list[str] = []
         if attempt >= MAX_ANSWER_ATTEMPTS and not ok and report.total and not report.invalid:
-            # after the one retry, lines that still carry no citation are removed, and the
-            # rest is checked again; an invalid citation still rejects the answer (D33)
-            r.text, dropped = drop_uncited(r.text)
+            # after the one retry, plain lines that still carry no citation are removed and
+            # caveats are kept with a label; the rest is checked again. An invalid citation
+            # still rejects the answer (D33, D34)
+            r.text, dropped, labelled = drop_uncited(r.text)
             report = check_citations(r.text, seen)
-            ok, problems = judge(report)
+            ok, problems = judge(report, searched)
             trace.emit("uncited_dropped", attempt=attempt, lines=len(dropped),
-                       text=[d[:120] for d in dropped])  # fmt: skip
+                       text=[d[:120] for d in dropped],
+                       kept_as_unverified=len(labelled))  # fmt: skip
         if state.get("reject_first") and attempt == 1 and ok:
             ok, problems = False, "guardrail drill (--reject-first): first answer rejected"
         trace.emit("citation_check", attempt=attempt, passed=ok, total=report.total,
@@ -367,6 +373,8 @@ def build_workflow(
             "citations": {"total": report.total, "valid": report.valid,
                           "invalid": report.invalid, "uncited": report.uncited_claims,
                           "dropped_uncited": [d[:120] for d in dropped],
+                          "kept_unverified": [d[:120] for d in labelled],
+                          "nothing_found": report.nothing_found,
                           "prompt_version": ANSWERER_VERSION},
             "evidence": r.evidence, "tool_calls": r.tool_calls,
             "worker_runs": [_usage("answerer", r)],

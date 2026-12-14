@@ -12,6 +12,10 @@
 # - `truth` is the reference a person (and the LLM judge, lma/evals/judge.py) reads. The
 #   agent never sees it.
 #
+# Checks changed after the first runs (14 Dec, D34): three cases got a `must_not_include`
+# because the LLM judge found answers that passed while stating something false. The saved
+# answers were scored again with `lma eval-replay`; both counts are in the write-up.
+#
 # Same format and checks as week3.yaml (lma/evals/golden.py). Checkout locations:
 #   demo          demo-targets/ (this repo)
 #   oscommerce    workspaces/oscommerce/oscommerce2@v2.3.4/catalog/
@@ -164,6 +168,11 @@ cases:
       Admin: admin/administrators.php:60 (insert), 124 and 142 (update), 188 (delete);
       admin/login.php:47 (update password hash) and 108 (insert the first administrator).
     must_include: ['install_4', 'administrators\.php', 'login\.php']
+    # added 14 Dec after the judge: an answer that names install_4.php only to say the
+    # installer does not write the table passed the three checks above (3 trials)
+    must_not_include: ['\bno install\w*(?: function| writer| code)?[^\n]{0,40}(?:writ|record)',
+                       'not found in the graph: any install\w* function',
+                       'written only by the admin']
     must_cite: [install/templates/pages/install_4.php, admin/administrators.php, admin/login.php]
     may_cite: [install/, admin/includes/]
     links:
@@ -195,6 +204,10 @@ cases:
       candidates in the repo are newsletter and product_notification.
     expect_unknown: true
     must_include: ['newsletters?\W{0,3}(?:table|row|record)|\bmodule\b\W{0,3}(?:column|field)|database|stored|run ?time']
+    # added 14 Dec after the judge: one answer said "unknown" for a wrong reason (the name
+    # comes from the POST field of the update action, and no line calls send())
+    must_not_include: ['module name (?:is |comes )?(?:read |taken )?from (?:the )?POST',
+                       'takes the module name from POST']
     must_cite: [admin/newsletters.php]
     may_cite: [admin/includes/modules/newsletters/, admin/includes/]
 
@@ -311,6 +324,8 @@ cases:
       and 203 (grep -rl BinaryFormatter --include='*.cs').
     must_include: [SessionConfigurationCache, FileSystemOutputCacheProvider,
                    RedisOutputCacheStorageProvider]
+    # added 14 Dec after the judge: one answer listed the three files and called them four
+    must_not_include: ['\b(?:four|five|six|[4-9]) (?:source |code |C# )?files\b']
     must_cite: [orchard/src/Orchard/Data/SessionConfigurationCache.cs,
                 orchard/src/Orchard.Web/Modules/Orchard.OutputCache/Services/FileSystemOutputCacheProvider.cs,
                 orchard/src/Orchard.Web/Modules/Orchard.Redis/OutputCache/RedisOutputCacheStorageProvider.cs]

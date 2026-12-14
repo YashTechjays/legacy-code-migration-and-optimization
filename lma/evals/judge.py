@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -134,6 +135,106 @@ async def judge_answer(completer: Completer, case: Case, answer: str) -> tuple[V
     """One judge call. Returns the verdict and the completion (cost, seconds, model)."""
     done = await completer.complete(SYSTEM, build_prompt(case, answer))
     return parse_verdict(str(done.text)), done
+
+
+@dataclass
+class Todo:
+    """One saved answer waiting for a verdict."""
+
+    key: str  # "<result file>:<case id>#<repeat>"
+    source: str
+    label: str
+    case: Case
+    row: dict[str, Any]
+
+
+async def run_judge(
+    completer: Completer,
+    todo: list[Todo],
+    done: dict[str, dict[str, Any]],
+    *,
+    max_cost: float,
+    checkpoint: Callable[[dict[str, dict[str, Any]], str | None], None],
+    stop_on: tuple[type[BaseException], ...] = (),
+    on_verdict: Callable[[Todo, Verdict, float], None] | None = None,
+) -> str | None:
+    """Judge every answer in `todo`, adding to `done` (key -> verdict row).
+
+    `checkpoint(done, stopped)` is called after every verdict and once more at the end, also
+    when the run is interrupted or a call raises: a verdict that was paid for is never
+    lost, and a rerun continues from the file. Returns why the run stopped early (cost cap,
+    or an error of a type in `stop_on`), or None when every answer was judged.
+    """
+    spent = sum(float(v.get("cost_usd") or 0) for v in done.values())
+    stopped: str | None = None
+    try:
+        for item in todo:
+            if spent > max_cost:
+                stopped = f"spent ${spent:.2f} > --max-cost ${max_cost:.2f}"
+                break
+            try:
+                verdict, comp = await judge_answer(completer, item.case, item.row["answer"])
+            except stop_on as e:
+                stopped = f"judge call failed: {str(e)[:200]}"
+                break
+            cost = float(getattr(comp, "cost_usd", None) or 0.0)
+            spent += cost
+            done[item.key] = {
+                "key": item.key, "source": item.source, "label": item.label,
+                "id": item.row["id"], "repeat": item.row.get("repeat", 1),
+                "code_pass": bool(item.row["agent_pass"]), **verdict.as_dict(),
+                "cost_usd": round(cost, 5), "seconds": getattr(comp, "seconds", None),
+            }  # fmt: skip
+            checkpoint(done, None)
+            if on_verdict:
+                on_verdict(item, verdict, spent)
+    finally:
+        checkpoint(done, stopped)
+    return stopped
+
+
+def summarise(verdicts: list[dict[str, Any]]) -> dict[str, Any]:
+    """Agreement with the code checks over all rated verdicts, and the counts per model."""
+    rated = [v for v in verdicts if v["pass"] is not None]
+    per_label: dict[str, Any] = {}
+    for label in dict.fromkeys(v["label"] for v in rated):
+        sub = [v for v in rated if v["label"] == label]
+        per_label[label] = {
+            "answers": len(sub), "code_pass": sum(v["code_pass"] for v in sub),
+            "judge_pass": sum(bool(v["pass"]) for v in sub),
+            "judge_partial": sum(v["verdict"] == "partial" for v in sub),
+            "judge_incorrect": sum(v["verdict"] == "incorrect" for v in sub),
+            "agreement": agreement([(v["code_pass"], bool(v["pass"])) for v in sub]),
+        }  # fmt: skip
+    return {
+        "errors": sum(v["pass"] is None for v in verdicts),
+        "cost_usd": round(sum(float(v.get("cost_usd") or 0) for v in verdicts), 4),
+        "agreement_with_code_checks": agreement(
+            [(v["code_pass"], bool(v["pass"])) for v in rated]),
+        "by_model": per_label,
+    }  # fmt: skip
+
+
+def weighted_agreement(
+    sample: dict[str, tuple[bool, bool]], strata: dict[str, str], sizes: dict[str, int]
+) -> float | None:
+    """Agreement of two raters in the whole population, from a sample that was drawn
+    unevenly from strata (the label sheet takes half its answers from the trials where the
+    judge and the code checks disagree, which are a minority). Each stratum's agreement
+    rate is weighted by the stratum's size in the population. None when a stratum that
+    exists in the population has no sampled answer."""
+    total = sum(sizes.values())
+    if not total:
+        return None
+    out = 0.0
+    for name, size in sizes.items():
+        pairs = [sample[k] for k in sample if strata.get(k) == name]
+        if not size:
+            continue
+        if not pairs:
+            return None
+        out += size / total * (sum(a == b for a, b in pairs) / len(pairs))
+    return round(out, 3)
 
 
 # ---- agreement ------------------------------------------------------------------------------
