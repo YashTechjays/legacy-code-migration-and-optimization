@@ -13,9 +13,10 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from lma.cli import app, step_cost_markdown
+from lma.cli import app
 from lma.evals import failures, judge
 from lma.evals.golden import Case, load_cases
+from lma.evals.results import pooled_note, read_runs, step_cost_markdown
 from tests.unit.test_week3_eval import REPOS, TAGS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -439,18 +440,16 @@ def test_an_answer_rejected_for_having_no_citation_at_all_is_an_uncited_claim() 
 
 
 def test_result_files_with_one_name_in_two_folders_keep_apart(tmp_path: Path) -> None:
-    from lma.cli import _pooled_note, _read_runs
-
     paths = []
     for folder in ("before", "after"):
         (tmp_path / folder).mkdir()
         p = tmp_path / folder / "run.json"
         p.write_text(json.dumps({"model": "m", "cases": []}), encoding="utf-8")
         paths.append(p)
-    runs, _ = _read_runs(paths)
+    runs, _ = read_runs(paths)
     assert [r["source"] for r in runs] == ["before/run.json", "after/run.json"]
-    assert "before/run.json + after/run.json" in _pooled_note(runs)
-    assert _pooled_note(runs[:1]) == ""
+    assert "before/run.json + after/run.json" in pooled_note(runs)
+    assert pooled_note(runs[:1]) == ""
 
 
 def test_committed_results_stay_above_the_gate() -> None:

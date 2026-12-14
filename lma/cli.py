@@ -64,6 +64,7 @@ from lma.evals.metrics import (
 )
 from lma.evals.repeats import markdown as repeats_markdown
 from lma.evals.repeats import repeat_report, stratified_sample
+from lma.evals.results import pooled_note, read_runs, step_cost_markdown
 from lma.gateway.base import GatewayError
 from lma.gateway.claude_code import AuthError, claude_login_status
 from lma.gateway.gateway import ModelGateway
@@ -936,71 +937,6 @@ def _load_case_index(files: list[Path] | None) -> dict[str, Case]:
     return out
 
 
-def _read_runs(results: list[Path]) -> tuple[list[dict[str, Any]], list[str]]:
-    """Result files as `{"label", "cases", "source"}` runs, plus a line per skipped run."""
-    runs, skipped = [], []
-    names = [f.name for f in results]
-    for f in results:
-        data = json.loads(f.read_text(encoding="utf-8"))
-        label = data.get("model") or f.stem
-        if data.get("skipped"):
-            skipped.append(f"- {label}: skipped ({data['skipped']})")
-            continue
-        # two files with one name (in different folders) keep apart by their folder
-        source = f.name if names.count(f.name) == 1 else f"{f.parent.name}/{f.name}"
-        runs.append({"label": label, "cases": data.get("cases", []), "source": source})
-    return runs, skipped
-
-
-def _pooled_note(runs: list[dict[str, Any]]) -> str:
-    """Says which result files were added together under one model name, if any were."""
-    by_label: dict[str, list[str]] = {}
-    for run in runs:
-        by_label.setdefault(run["label"], []).append(run["source"])
-    lines = [f"- {label}: {' + '.join(files)}" for label, files in by_label.items()
-             if len(files) > 1]  # fmt: skip
-    if not lines:
-        return ""
-    return (
-        "\n### Pooled files\n\nThese files have the same model name and are counted "
-        "together. Pass them one at a time to compare them.\n\n" + "\n".join(lines) + "\n"
-    )
-
-
-def step_cost_markdown(runs: list[dict[str, Any]]) -> str:
-    """Mean cost, seconds and model turns per trial, split by workflow step: the answerer's
-    first attempt and its retry after a rejected citation check. Rows without `steps`
-    (result files from before 14 Dec 2026) are left out and counted."""
-    lines = [
-        "| Model | Trials | Step | Trials with this step | Mean USD | Mean seconds "
-        "| Mean turns | Share of the model's cost |",
-        "|---|---|---|---|---|---|---|---|",
-    ]
-    by_label: dict[str, list[dict[str, Any]]] = {}
-    for run in runs:
-        by_label.setdefault(run["label"], []).extend(run["cases"])
-    for label, rows in by_label.items():
-        with_steps = [r for r in rows if r.get("steps") is not None]
-        total = sum(float(s.get("cost_usd") or 0) for r in with_steps for s in r["steps"])
-        groups: dict[str, list[dict[str, Any]]] = {}
-        for r in with_steps:
-            for i, s in enumerate(r["steps"], start=1):
-                name = f"{s.get('node')} attempt {i}" if i == 1 else f"{s.get('node')} retry"
-                groups.setdefault(name, []).append(s)
-        for name, steps in groups.items():
-            n = len(steps)
-            cost = sum(float(s.get("cost_usd") or 0) for s in steps)
-            secs = sum(float(s.get("seconds") or 0) for s in steps)
-            turns = sum(int(s.get("turns") or 0) for s in steps)
-            share = f"{cost / total * 100:.0f}%" if total else "n/a"
-            lines.append(f"| {label} | {len(with_steps)} | {name} | {n} | {cost / n:.4f} "
-                         f"| {secs / n:.1f} | {turns / n:.1f} | {share} |")  # fmt: skip
-        if len(with_steps) < len(rows):
-            lines.append(f"| {label} | {len(rows) - len(with_steps)} | (no step data) "
-                         "| - | - | - | - | - |")  # fmt: skip
-    return "\n".join(lines)
-
-
 @app.command("eval-failures")
 def eval_failures_cmd(
     results: Annotated[
@@ -1013,11 +949,11 @@ def eval_failures_cmd(
     """Failed trials sorted into failure categories (hallucinated, looped, bad arguments,
     gave up, wrong tool, left out; rules in lma/evals/failures.py), with a count per model,
     and the cost per workflow step. Files of one model are pooled. No model call."""
-    runs, skipped = _read_runs(results)
+    runs, skipped = read_runs(results)
     report = eval_failures.failure_report(runs, _load_case_index(cases_files))
     text = eval_failures.markdown(report)
     text += "\n### Cost per step (per trial)\n\n" + step_cost_markdown(runs) + "\n"
-    text += _pooled_note(runs)
+    text += pooled_note(runs)
     if skipped:
         text += "\n### Skipped runs\n\n" + "\n".join(skipped) + "\n"
     if json_out:
@@ -1078,7 +1014,7 @@ def eval_judge_cmd(
     verdict. Cases without `truth` are skipped and counted. Rerun with the same --out to
     continue: answers already judged there are kept."""
     cases = _load_case_index(cases_files)
-    runs, _ = _read_runs(results)
+    runs, _ = read_runs(results)
     dest = out or RUNS_DIR / f"judge-{time.strftime('%Y%m%dT%H%M%S')}.json"
     done: dict[str, dict[str, Any]] = {}
     if dest.exists():
@@ -1176,7 +1112,7 @@ def eval_labels_cmd(
     if make:
         cases = _load_case_index(cases_files)
         answers = {f"{run['source']}:{eval_judge.trial_key(r)}": r
-                   for run in _read_runs(results or [])[0] for r in run["cases"]}  # fmt: skip
+                   for run in read_runs(results or [])[0] for r in run["cases"]}  # fmt: skip
         keys = sorted(k for k in verdicts if k in answers)
         rng = random.Random(seed)  # noqa: S311 (a sample, not a secret)
         split = [k for k in keys if verdicts[k]["pass"] != verdicts[k]["code_pass"]]
