@@ -301,7 +301,7 @@ uv run lma eval-judge    <result.json>...                # LLM judge + agreement
   | claude-sonnet-5-5 | 58/75 | 13/25 | $0.127 |
   | no-agent baseline | 15/75 | 5/25 | 0 |
 
-  GPT was not run (no key here). Claude costs are API-equivalent, not money charged.
+  GPT (gpt-6.2-sol) was run on 16 Dec with the tightened checks: 70/74 on this set, 45/48 on the fresh set (see part 2). Claude costs are API-equivalent, not money charged.
 - **Top failure category, and its fix:** 19 of the 24 failures were one thing, an answer
   rejected twice for a single line without a citation. Fix 1 (a checker bug with paths that
   hold a space, plus a rule for self-report lines) did not move Sonnet live: 58 to 59 of 75.

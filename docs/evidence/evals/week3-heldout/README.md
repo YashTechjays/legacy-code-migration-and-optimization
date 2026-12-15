@@ -42,15 +42,23 @@ Tables: [tables-first-run-4-models.md](tables-first-run-4-models.md).
 | claude-haiku-5-5 | Claude Agent SDK | 68/75 (91%) | 81-97% | 20/25 | $0.009 | 20.4 |
 | claude-sonnet-5-5 | Claude Agent SDK | 58/75 (77%) | 67-87% | 13/25 | $0.127 | 19.2 |
 | no-agent baseline | none | 15/75 (20%) | 4-36% | 5/25 | 0 | - |
-| gpt-6.2-sol | generic | not run | | | | |
+| gpt-6.2-sol (run 16 Dec, current checks) | generic (LangGraph ReAct) | 70/74 (95%) | 85-100% | 23/25 | $0.083 | 21.4 |
 
 - The interval is a bootstrap over cases (the three trials of a case stay together).
 - Claude costs are API-equivalent through the local Claude Code login, not money charged.
   Gemini is real money: $6.44 for this run and $0.67 for the first attempt that crashed,
   $7.11 against a cap of $8.
-- GPT was not run: there is no `OPENAI_API_KEY` on this machine
-  ([gpt-6.2-sol-skipped.json](gpt-6.2-sol-skipped.json)). The route and the price are in
-  place; `make eval-heldout WORKER=generic MODEL=openai:gpt-6.2-sol` runs it.
+- GPT was run later, on 16 Dec, after this set had been used for tuning, and it is scored
+  with the tightened checks, so its row is not a like-for-like part of the first run. With
+  the same checks the other rows are Opus 75/75, Gemini 75/75 (see
+  [replay-tightened-checks.md](replay-tightened-checks.md)). The run stopped at its $4.50 cap
+  after 57 trials ([gpt-6.2-sol-3x25-capped.json](gpt-6.2-sol-3x25-capped.json)); a second
+  run did 17 of the 18 missing trials before its own cap
+  ([gpt-6.2-sol-rest-1x18.json](gpt-6.2-sol-rest-1x18.json)), so one trial of
+  `orchard-ho-asmx` is missing. All four failures are on two demo cases:
+  `demo-ho-daily-output` 0/3 (never says the job writes no table) and
+  `demo-ho-invoice-status` 2/3. Real money: $6.16. Tables:
+  [tables-with-gpt.md](tables-with-gpt.md).
 - Cross-repo link recall was 21/21 for every model. Citation precision: Gemini 91%,
   Haiku 79%, Sonnet 78%, Opus 76% (share of cited files that the ground truth lists).
 - A caution on the two 100% rows: 25 cases is a small set, and the checks are regexes. The
@@ -209,7 +217,7 @@ it still retried in 35 of 75 trials; the retry is now followed by the drop rule.
   new held-out cases.
 - The judge is one model from the same vendor as three of the four answerers, and it has
   no human labels yet.
-- GPT was not run. Gemini ran on its cheaper tier only; the frontier tier (gemini-4-neon)
+- GPT ran only later (16 Dec, see the table note above). Gemini ran on its cheaper tier only; the frontier tier (gemini-4-neon)
   has only the partial 8 Dec run on the dev set (24/25, `../week3-repeats/`).
 - Claude and Gemini ran through different worker backends, so the comparison mixes the
   model and the loop around it.

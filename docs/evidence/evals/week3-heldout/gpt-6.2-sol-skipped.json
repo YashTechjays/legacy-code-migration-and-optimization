@@ -1,7 +1,0 @@
-{
- "cases_file": "lma/evals/heldout.yaml",
- "model": "openai:gpt-6.2-sol",
- "worker": "generic",
- "skipped": "OPENAI_API_KEY not found in .env or the shell; skipping openai:gpt-6.2-sol",
- "cases": []
-}

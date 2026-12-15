@@ -163,16 +163,48 @@ the suggested labels the judge agrees on 22 of 30 (kappa 0.47) and the code chec
 30 (kappa 0.13). The sheet over-samples disagreements, so `lma eval-labels` now also prints
 the agreement weighted back to all judged answers.
 
+## Model swap to another vendor: GPT (16 Dec 2026)
+
+`gpt-6.2-sol` through the generic worker (LangGraph ReAct), same tools, same prompts, same
+checks, nothing tuned for it. Tables: [tables-after-4-models.md](tables-after-4-models.md).
+
+| Model | Worker | Trials passed | 95% interval | Right in all 3 passes | Citation precision | Cost per trial | Median seconds |
+|---|---|---|---|---|---|---|---|
+| claude-sonnet-5-5 | Claude Agent SDK | 48/48 (46 as run) | 100-100% | 16/16 | 78% | $0.105 | 11.4 |
+| claude-opus-5-5 | Claude Agent SDK | 46/48 | 88-100% | 15/16 | 82% | $0.231 | 14.6 |
+| claude-haiku-5-5 | Claude Agent SDK | 45/48 | 83-100% | 14/16 | 86% | $0.009 | 16.4 |
+| gpt-6.2-sol | generic | 45/48 | 81-100% | 15/16 | 97% | $0.079 | 19.2 |
+| no-agent baseline | none | 18/48 | 19-62% | 6/16 | - | 0 | - |
+
+- **The agent survives the swap.** GPT lands inside the interval of every Claude model on
+  this set, and on the first set it passes 70 of 74 (details in
+  [../week3-heldout/README.md](../week3-heldout/README.md)).
+- **Its three failures are one case, three times:** `eshop-h2-mvc-edit-post`. The answer
+  never cites `CatalogController.cs`. This is the same case on which Opus failed twice, so
+  it is the hardest case of the set and not a GPT quirk.
+- **No retry in 122 trials on the two sets.** GPT's first answer always passed the citation
+  check, and it cites fewer files per answer (108 cited files in 48 answers against 170-181
+  for the Claude models), which is why its citation precision is the highest.
+- **All 7 failures on the two sets are `left_out`**, the same top category as on the dev
+  set ([failures-gpt.md](failures-gpt.md)).
+- **Judge on GPT's 48 answers** ([judge-v2-opus-5-5-gpt.json](judge-v2-opus-5-5-gpt.json)):
+  42 correct, 5 partial, 1 incorrect; agreement with the code checks 85% (41/48), kappa
+  0.15. Here the judge and the answerer are from different vendors. In 2 of the 3
+  `eshop-h2-mvc-edit-post` trials the judge passed an answer the citation check failed.
+- **Limits:** GPT ran through a different worker than Claude, so model and loop are not
+  separated. The first set was no longer clean when GPT ran on it.
+- Regression floor added to `lma/evals/gate.yaml`.
+
 ## What this still does not show
 
-- GPT was not run (no `OPENAI_API_KEY`). Gemini was not rerun on this set: it costs real
-  money and $7.11 of the approved $8 was spent in part 1.
+- Gemini was not rerun on this set: it costs real money and $7.11 of the approved $8 was
+  spent in part 1. GPT has no "before" run either, so its row is a level, not a comparison.
 - Opus has no "before" run on this set, so its row is a level, not a comparison.
 - The judge and the suggested labels come from the same vendor as the answering models. No
   person has labelled a sample yet.
 - 16 cases, three passes. An interval of 88-100% is the honest size of what is known.
 - Claude runs through the Agent SDK worker and Gemini through the generic worker. A Claude
-  model cannot run through the generic worker here (no API key, login only), so model and
+  model cannot run through the generic worker here, and GPT only through it (no API key, login only), so model and
   loop are not separated.
 
 ## Spend (this part)
@@ -184,7 +216,11 @@ the agreement weighted back to all judged answers.
 | Haiku on the 62-case dev set | 62 | 0.83 |
 | Judge on the fresh set | 144 verdicts | 2.71 |
 
-Total $27.13 API-equivalent through the Claude Code login. No real money was spent in part 2.
+Total $27.13 API-equivalent through the Claude Code login, plus $0.78 for the judge on GPT's
+answers.
+
+Real money, OpenAI, 16 Dec: $10.06 ($0.11 smoke run, $3.79 fresh set, $4.50 + $1.66 first
+set; both first-set runs stopped at their cost cap).
 
 ## Commands
 
