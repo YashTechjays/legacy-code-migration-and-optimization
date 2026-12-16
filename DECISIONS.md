@@ -912,5 +912,7 @@ unit-tested.
 - **Added 16 Dec:** GPT (gpt-6.2-sol, generic worker) on both held-out sets: 45/48 on the fresh
   set, 70/74 on the first set (one trial lost to the cost cap), $10.06 of real money in all.
 - **Not done:** a Gemini rerun (real money; $0.89 of the approved $8 left),
-  human labels (the sheet holds a model's suggested labels in a separate column).
+  blind human labels. On 16 Dec the project owner reviewed the model's 30 suggested labels and
+  confirmed all of them (not blind): judge vs review 22/30, kappa 0.47; checks vs review 23/30,
+  kappa 0.13.
 

@@ -152,16 +152,30 @@ three "after" runs ([judge-v2-opus-5-5.json](judge-v2-opus-5-5.json)).
   lookups). So the remaining disagreement is one-sided and has a known cause: the checks of
   those three cases accept an answer that is right but incomplete.
 - Agreement is still not validation. Kappa 0.24 is low, the judge shares a vendor with the
-  answerers, and no person has labelled a sample.
+  answerers, and the only human check is the non-blind review below.
 
-## Label sheet
+## Label sheet: human review (16 Dec, not blind)
 
-[../week3-heldout/human-labels-30.csv](../week3-heldout/human-labels-30.csv) has a
-`suggested_by_claude` column with a reason per row. Those are a model's labels, not a
-person's: the `human` column is empty and `lma eval-labels` reads only that column. Against
-the suggested labels the judge agrees on 22 of 30 (kappa 0.47) and the code checks on 23 of
-30 (kappa 0.13). The sheet over-samples disagreements, so `lma eval-labels` now also prints
-the agreement weighted back to all judged answers.
+Sheet: [../week3-heldout/human-labels-30.csv](../week3-heldout/human-labels-30.csv), on first-set answers.
+
+**Human review, 16 Dec 2026 (not blind).** The 30 answers were first labelled by a model
+(column `suggested_by_claude`, with a reason per row). The project owner then reviewed the
+30 suggestions and confirmed all of them without a change; those are the `human` column.
+The reviewer saw the suggestion while deciding, so this is weaker than blind labelling and
+it leans towards the model's view.
+
+| Compared with the reviewed labels | Agreement | Cohen's kappa | Where they split |
+|---|---|---|---|
+| Judge (claude-opus-5-5, judge-v2) | 73% (22/30) | 0.47 | 8 answers the reviewer passed and the judge failed; none the other way |
+| Code checks | 77% (23/30) | 0.13 | 6 answers the checks passed and the reviewer failed; 1 the other way |
+
+- The judge never passed an answer the reviewer failed: it is the stricter rater. All 7
+  answers the reviewer failed, the judge failed too.
+- The code checks passed 6 of those 7. So the regex checks are the lenient rater, and they
+  are what overstates a score.
+- The sheet over-samples disagreements (15 of 30). Weighted back to all 150 judged answers
+  (57 where judge and checks differ, 93 where they agree), the estimated human-judge
+  agreement is 80%.
 
 ## Model swap to another vendor: GPT (16 Dec 2026)
 
@@ -200,8 +214,9 @@ checks, nothing tuned for it. Tables: [tables-after-4-models.md](tables-after-4-
 - Gemini was not rerun on this set: it costs real money and $7.11 of the approved $8 was
   spent in part 1. GPT has no "before" run either, so its row is a level, not a comparison.
 - Opus has no "before" run on this set, so its row is a level, not a comparison.
-- The judge and the suggested labels come from the same vendor as the answering models. No
-  person has labelled a sample yet.
+- The judge and the suggested labels come from the same vendor as the answering models. The
+  human check is one person confirming a model's suggestions, not blind labels, and it covers
+  first-set answers only.
 - 16 cases, three passes. An interval of 88-100% is the honest size of what is known.
 - Claude runs through the Agent SDK worker and Gemini through the generic worker. A Claude
   model cannot run through the generic worker here, and GPT only through it (no API key, login only), so model and

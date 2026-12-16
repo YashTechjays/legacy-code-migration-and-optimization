@@ -186,9 +186,29 @@ The agreement is poor, and the write-up should not hide it. What the disagreemen
   prove nothing.
 
 Kappa is near zero because both raters pass most answers and differ on which ones fail.
-Neither is validated until a person labels a sample. That sheet is ready:
 [human-labels-30.csv](human-labels-30.csv) holds 30 answers (15 where judge and checks
-differ, 15 where they agree; no verdict shown). Fill in the `human` column and run:
+differ, 15 where they agree; no verdict shown).
+
+**Human review, 16 Dec 2026 (not blind).** The 30 answers were first labelled by a model
+(column `suggested_by_claude`, with a reason per row). The project owner then reviewed the
+30 suggestions and confirmed all of them without a change; those are the `human` column.
+The reviewer saw the suggestion while deciding, so this is weaker than blind labelling and
+it leans towards the model's view.
+
+| Compared with the reviewed labels | Agreement | Cohen's kappa | Where they split |
+|---|---|---|---|
+| Judge (claude-opus-5-5, judge-v2) | 73% (22/30) | 0.47 | 8 answers the reviewer passed and the judge failed; none the other way |
+| Code checks | 77% (23/30) | 0.13 | 6 answers the checks passed and the reviewer failed; 1 the other way |
+
+- The judge never passed an answer the reviewer failed: it is the stricter rater. All 7
+  answers the reviewer failed, the judge failed too.
+- The code checks passed 6 of those 7. So the regex checks are the lenient rater, and they
+  are what overstates a score.
+- The sheet over-samples disagreements (15 of 30). Weighted back to all 150 judged answers
+  (57 where judge and checks differ, 93 where they agree), the estimated human-judge
+  agreement is 80%.
+
+Reproduce:
 
     uv run lma eval-labels docs/evidence/evals/week3-heldout/human-labels-30.csv \
       --judge docs/evidence/evals/week3-heldout/judge-v2-opus-5-5.json
@@ -215,8 +235,8 @@ it still retried in 35 of 75 trials; the retry is now followed by the drop rule.
 - The held-out set is no longer untouched: fix 2 was chosen after seeing held-out failures,
   even though it was designed and first measured on dev-set answers. The next change needs
   new held-out cases.
-- The judge is one model from the same vendor as three of the four answerers, and it has
-  no human labels yet.
+- The judge is one model from the same vendor as three of the four answerers, and its only human check
+  is a non-blind review of 30 answers by one person.
 - GPT ran only later (16 Dec, see the table note above). Gemini ran on its cheaper tier only; the frontier tier (gemini-4-neon)
   has only the partial 8 Dec run on the dev set (24/25, `../week3-repeats/`).
 - Claude and Gemini ran through different worker backends, so the comparison mixes the

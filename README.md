@@ -309,8 +309,9 @@ uv run lma eval-judge    <result.json>...                # LLM judge + agreement
 - **The swap broke the harness once:** Gemini's first run crashed after 9 cases because the
   generic worker had no clean stop at the step limit. Fixed and tested.
 - **The judge barely agrees with the code checks** (62%, kappa 0.01), and it found five
-  answers the regex checks passed that state something false. A blind sheet of 30 answers
-  is ready for human labels.
+  answers the regex checks passed that state something false. A person reviewed 30 answers (labels suggested by a model, all
+  confirmed, not blind): the judge agrees with that review on 22 of 30 (kappa 0.47), the code
+  checks on 23 of 30 (kappa 0.13); the judge is the stricter rater, the checks the lenient one.
 - Full write-up, with what it does not show: `docs/evidence/evals/week3-heldout/README.md`
   (decision D33).
 
