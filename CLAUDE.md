@@ -63,6 +63,11 @@ Built:
   test in `make verify`), `make eval-smoke`. A prompt, skill, tool or check change needs new
   held-out cases committed first. Next planned change: one more search before a "nothing
   found" answer is accepted. Results: docs/evidence/evals/week3-heldout2/.
+- Week 3 part 3 (D35, 17 Dec): lma/evals/heldout3.yaml (16 fresh multi-part cases, strict
+  checks; `make eval-heldout3`). A completeness rule in the answerer prompt (v9) was measured
+  on it and rejected (no gain, 33-64% more cost); the prompt stays at answerer-v8. Root
+  cause of the `left_out` failures: one write edge per function and table, no columns in the
+  graph, no read_source for the answerer. Results: docs/evidence/evals/week3-heldout3/.
 - Demo web page (`make ui`, FastAPI in lma/api, static page in lma/ui/demo): live
   workflow trace, cited source, scorecard, graph view, and a Guards tab that triggers each
   harness guard for real (lma/api/guards.py; verdict computed from trace events). Binds to

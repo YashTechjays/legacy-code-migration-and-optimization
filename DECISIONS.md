@@ -916,3 +916,28 @@ unit-tested.
   confirmed all of them (not blind): judge vs review 22/30, kappa 0.47; checks vs review 23/30,
   kappa 0.13.
 
+
+## D35 · 2026-12-17 · Week 3 evals, part 3: a completeness rule in the answerer prompt, rejected by a third held-out set
+
+- **Context:** `left_out` was the top failure category on the dev set (5 of 9 Haiku failures).
+  The planned fix was a prompt rule: cover every part of the question.
+- **Held-out cases first:** `lma/evals/heldout3.yaml`, 16 fresh multi-part cases with strict
+  checks, committed (12ce022) before the prompt changed. No-agent baseline 3/48.
+- **Measured, three passes:** prompt v8 Sonnet 43/48, Haiku 42/48; prompt v9 Sonnet 43/48,
+  Haiku 43/48. Retries 25 to 45 of 96 trials; cost per trial Sonnet $0.138 to $0.184, Haiku
+  $0.011 to $0.018. On the dev set (one Haiku pass) v9 looked better: 53 to 56, `left_out` 5
+  to 2.
+- **Decision:** rejected and reverted; the code stays at `answerer-v8`. No gain on held-out
+  data and a 33-64% higher cost is not a trade to make. The v9 runs are kept as evidence
+  (`docs/evidence/evals/week3-heldout3/rejected-v9-*`).
+- **Root cause, found in the failed trials:** not the prompt. The graph keeps one write edge
+  per function and table (a second write to the same table is lost), has no column names or
+  statement text, and the answerer has no tool that reads a source line. The answers said
+  "unknown" for exactly those parts, as the prompt asks.
+- **Consequence for the failure categories:** `left_out` is decided per file, so it also
+  counts trials where the file was returned without the fact. It overstates "the model
+  skipped it". Splitting it needs tool result text in the saved row.
+- **Judge on the v8 answers of this set:** 42 of 96 correct, 53 partial, 1 incorrect, against
+  85 of 96 passed by the code checks (agreement 53%, kappa 0.14). The checks overstate this set.
+- **Next (each needs new held-out cases first):** one edge per statement with columns, or
+  `read_source` for the answerer limited to cited lines.

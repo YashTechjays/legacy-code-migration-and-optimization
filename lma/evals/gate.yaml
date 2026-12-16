@@ -25,3 +25,9 @@ gates:
   # GPT on the second held-out set, 16 Dec (measured: 45/48, 15 of 16 cases every pass, $0.079)
   - {result: docs/evidence/evals/week3-heldout2/after-gpt-6-2-sol-3x16.json,
      min_pass_rate: 0.88, min_all_passes: 0.85, max_cost_per_trial: 0.13, min_trials: 48}
+  # third held-out set, prompt v8, 17 Dec (measured: Sonnet 43/48, 13 of 16 cases every pass;
+  # Haiku 42/48, 12 of 16). The hardest set: multi-part questions, strict checks.
+  - {result: docs/evidence/evals/week3-heldout3/before-sonnet-5-5-3x16.json,
+     min_pass_rate: 0.83, min_all_passes: 0.70, max_cost_per_trial: 0.19, min_trials: 48}
+  - {result: docs/evidence/evals/week3-heldout3/before-haiku-5-5-3x16.json,
+     min_pass_rate: 0.80, min_all_passes: 0.65, max_cost_per_trial: 0.02, min_trials: 48}

@@ -1,0 +1,152 @@
+key,question,reference,answer,human
+before-sonnet-5-5-3x16.json:orchard-h3-javascriptserializer#2,Which source files use JavaScriptSerializer?,"One file: src/Orchard.Web/Modules/Orchard.ContentTypes/Extensions/MetadataExtensions.cs, which creates a JavaScriptSerializer at lines 22, 61 and 90 (grep -rn JavaScriptSerializer --include='*.cs': three matches, one file).","- One source file uses `JavaScriptSerializer`: `orchard/src/Orchard.Web/Modules/Orchard.ContentTypes/Extensions/MetadataExtensions.cs`. It has `var serializer = new JavaScriptSerializer();` in three places:
+  - [orchard/src/Orchard.Web/Modules/Orchard.ContentTypes/Extensions/MetadataExtensions.cs:L22-L22]
+  - [orchard/src/Orchard.Web/Modules/Orchard.ContentTypes/Extensions/MetadataExtensions.cs:L61-L61]
+  - [orchard/src/Orchard.Web/Modules/Orchard.ContentTypes/Extensions/MetadataExtensions.cs:L90-L90]
+- The `JavaScriptSerializer` search returned only those three lines. It returned no class or function symbols. [orchard/src/Orchard.Web/Modules/Orchard.ContentTypes/Extensions/MetadataExtensions.cs:L22-L22]
+- The search for the namespace `System.Web.Script.Serialization` found no `using` line for it. It returned only fuzzy matches, such as the `JavaScriptAntiSpamPartDriver` class name and `System.*` lines in the NHibernate.Linq library. [orchard/src/Orchard.Web/Modules/Orchard.AntiSpam/Drivers/JavaScriptAntiSpamPartDriver.cs:L8-L37] [orchard/src/Libraries/NHibernate/NHibernate.Linq/AssemblyInfo.cs:L1-L4]
+
+Unknown / unresolved: The search is text-based, so it cannot rule out other files that use a fully qualified or aliased `JavaScriptSerializer`. The graph has no symbol for `JavaScriptSerializer`, so I can't name the functions that contain these three lines. The namespace search returned at most 50 results, and I can't tell whether it was cut off. Only the `orchard` repo appeared in the results.",
+before-haiku-5-5-3x16.json:osc-h3-action-recorder-pages#1,"Which storefront pages create an actionRecorder, and which module name does each one pass?","Three pages: tell_a_friend.php:69 ('ar_tell_a_friend'), contact_us.php:30 ('ar_contact_us') and password_forgotten.php:26 ('ar_reset_password'). The storefront login.php does not use it; 'ar_admin_login' is used by admin/login.php:36.","Three storefront pages create an `actionRecorder`, each passing a different module name as the first constructor argument:
+
+- **storefront `contact_us.php`** passes `'ar_contact_us'` [storefront/contact_us.php:L30-L30]
+- **storefront `password_forgotten.php`** passes `'ar_reset_password'` [storefront/password_forgotten.php:L26-L26]
+- **storefront `tell_a_friend.php`** passes `'ar_tell_a_friend'` [storefront/tell_a_friend.php:L69-L69]
+
+Each page then calls `canPerform()` and `record()` on that object [storefront/contact_us.php:L31-L34] [storefront/password_forgotten.php:L28-L29] [storefront/tell_a_friend.php:L70-L73]. The constructor signature is `actionRecorder($module, $user_id, $user_name)` [storefront/includes/classes/action_recorder.php:L18-L18]. The three modules are defined as `ar_contact_us`, `ar_reset_password` and `ar_tell_a_friend` under the storefront `includes/modules/action_recorder/` folder [storefront/includes/modules/action_recorder/ar_contact_us.php:L13-L64] [storefront/includes/modules/action_recorder/ar_reset_password.php:L13-L67] [storefront/includes/modules/action_recorder/ar_tell_a_friend.php:L13-L64].
+
+Admin-side, not storefront: `admin/login.php` creates an `actionRecorderAdmin` with `'ar_admin_login'` [admin/login.php:L36-L36].
+
+Unknown / unresolved: the graph does not show how the constructor turns the module name into a loaded class. The admin copy of the constructor has dynamic includes built from the module name [admin/includes/classes/action_recorder.php:L25-L26], and I did not confirm the storefront one does the same. Searches for `actionRecorder(` and `ar_` in the graph found no other storefront call sites.",
+before-haiku-5-5-3x16.json:osc-h3-change-password#3,What does the storefront update in the database when a signed-in customer changes their password?,"account_password.php: after checking the current password (41), it updates customers.customers_password with tep_encrypt_password() of the new one (45) and sets customers_info.customers_info_date_account_last_modified = now() (47).","When a signed-in customer changes their password, the storefront's `account_password.php` page writes to two tables: `customers` and `customers_info`. [storefront/account_password.php:L1-L113]
+
+**Storefront (`account_password.php#main`):**
+- It reads the stored hash with `select customers_password from customers where customers_id = ...` [storefront/account_password.php:L41-L41].
+- It checks the submitted current password with `tep_validate_password` [storefront/account_password.php:L44-L44]. On mismatch it adds the ""current password not matching"" message [storefront/account_password.php:L55-L55].
+- Update 1, `customers`: sets `customers_password` to `tep_encrypt_password(new password)` for that `customers_id` [storefront/account_password.php:L45-L45]. The column is `varchar(60)` in the install schema [install/oscommerce.sql:L192-L192].
+- Update 2, `customers_info`: sets `customers_info_date_account_last_modified = now()` for that `customers_info_id` [storefront/account_password.php:L47-L47].
+
+A separate set-password module performs the same two updates [storefront/ext/modules/content/account/set_password.php:L51-L53]. That is a different path, not the change-password page.
+
+**Tables written (for migration):**
+- `customers`: `customers_password` [storefront/account_password.php:L45-L45]
+- `customers_info`: `customers_info_date_account_last_modified` [storefront/account_password.php:L47-L47]
+
+**HTTP hop:** none. The depth-2 neighbourhood of `account_password.php#main` shows no HTTP call out [storefront/account_password.php:L1-L113]. The Braintree `Customer` functions in the briefing do not connect to this page in the graph.
+
+Unknown / unresolved: the language include is a dynamic include and is not statically resolvable [storefront/account_password.php:L21-L21]. It only supplies messages, so it does not change the writes. The cross-repo link query exceeded the output limit, so I could not confirm that no other repo is called after the update. The graph also does not show the signed-in check for this page.",
+before-haiku-5-5-3x16.json:demo-h3-billing-retry#3,Where does shop-web retry the invoice request when the billing API does not answer?,"Nowhere. request_invoice() shop-web/lib/billing.php:2-10 makes one curl call with no timeout, no retry loop and no check of the result: it returns json_decode() of whatever curl_exec() returned. No other code in shop-web calls the billing API.","**Not found in the graph.** Nothing in shop-web retries the invoice request. The only invoice call is a single HTTP request in `request_invoice` [shop-web/lib/billing.php:L2-L10].
+
+- **shop-web:** `request_invoice` opens a cURL handle to `BILLING_URL` plus `/api/invoice` [shop-web/lib/billing.php:L3-L3]. `BILLING_URL` is `http://billing.internal` [shop-web/config.php:L5-L5].
+- **shop-web:** `place_order` calls `request_invoice` once [shop-web/checkout.php:L14-L14]. The graph lists its external calls as `curl_init`, `curl_setopt`, `curl_exec`, `curl_close`, and `json_decode` [shop-web/lib/billing.php:L2-L10].
+- **billing-api:** the endpoint is served by `api/invoice.php#main` [billing-api/.htaccess:L2-L2].
+- I searched the graph for ""retry"", ""attempt"", and ""sleep"" and found no matches. I also found no retry-related function or config key.
+
+Unknown / unresolved: the graph has no control-flow data, so a loop or timeout inside lines 2-10 cannot be ruled out, and the `curl_setopt` arguments (such as timeouts) are not recorded. No tool in this session returns source text, so I could not read the function body directly.",
+before-haiku-5-5-3x16.json:eshop-h3-wcf-create-stock#2,"What does the WCF CreateAvailableStock operation do when a stock row already exists for that item and date, and what does it do when none exists?","CreateAvailableStock(), eShopWCFService/CatalogService.svc.cs:99-118. It looks for a CatalogItemsStocks row with the same CatalogItemId and the same date. If one exists it overwrites AvailableStock, marks the entity Modified and saves (105-110). If none exists it takes the highest StockId, adds one, adds the new row and saves (111-117).","Summary: `CreateAvailableStock` looks up the stock row for the item and date, then either updates `AvailableStock` on that row or inserts a new row. The line that chooses between the two was not returned by the graph, so I can't confirm which branch runs when no row exists [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L99-L118].
+
+**eshop-ntier (WCF service)**
+- Signature: `public void CreateAvailableStock(CatalogItemsStock catalogItemsStock)` [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L99-L99].
+- Lookup: loads `CatalogItemsStocks` rows whose `CatalogItemId` matches the request [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L101-L101], keeps rows whose `Date.Date` matches the request date, and takes the first one with `FirstOrDefault` [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L102-L102].
+- Update code: sets `AvailableStock` on the looked-up row to the requested value [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L107-L107], then calls `SaveChanges` [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L109-L109]. Whether this runs only when a row exists is unconfirmed, because the guard is not in the returned evidence.
+- Insert code: takes `Max(StockId)` [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L113-L113], assigns `StockId = ++maxId` [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L114-L114], adds the new row to `CatalogItemsStocks` [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L115-L115], then calls `SaveChanges` [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L116-L116].
+- Table access: the graph lists this function as the only writer of `catalogitemsstock` in this path, at L115 [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L115-L115], and as a reader at L101 [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L101-L101].
+- In-memory mock: uses the same lookup pattern at L102 [eshop-ntier/src/eShopWCFService/CatalogServiceMock.cs:L102-L102] and adds to an in-memory list at L114 [eshop-ntier/src/eShopWCFService/CatalogServiceMock.cs:L114-L114]. Its external calls listed by the graph include no `SaveChanges` [eshop-ntier/src/eShopWCFService/CatalogServiceMock.cs:L100-L116].
+
+Unknown / unresolved: the `if` condition that selects the update or insert path (lines L103-L106 were never returned) [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L99-L118]; what happens when the lookup returns null, since no null check is in the evidence; whether more than one row can match the same item and date, since only `FirstOrDefault` is shown [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs:L102-L102]; and the mock's update path, which was not returned [eshop-ntier/src/eShopWCFService/CatalogServiceMock.cs:L100-L116].",
+before-haiku-5-5-3x16.json:eshop-h3-webforms-delete#1,"What happens when a user confirms the Delete page in the Web Forms app, and where does the item to delete come from?","Catalog/Delete.aspx.cs: Page_Load (17-25) reads the id from the route data and loads productToDelete with CatalogService.FindCatalogItem(productId). Delete_Click (27-32) calls CatalogService.RemoveCatalogItem(productToDelete) and redirects to the site root (Response.Redirect(""~"")).","**Summary:** Confirming Delete runs `Delete_Click`, which removes the `productToDelete` item through the WebForms `CatalogService` and then redirects. The item comes from the route `id` read in `Page_Load` [eshop-webforms/src/eShopLegacyWebForms/Catalog/Delete.aspx.cs:L17-L32].
+
+**eshop-webforms (execution order):**
+- The endpoint `ANY /Catalog/Delete.aspx` is exposed by `Page_Load` and `Delete_Click` [eshop-webforms/src/eShopLegacyWebForms/Catalog/Delete.aspx.cs:L17-L17], [eshop-webforms/src/eShopLegacyWebForms/Catalog/Delete.aspx.cs:L27-L27].
+- Item source: `Page_Load` reads `Page.RouteData.Values[""id""]` and converts it to an int [eshop-webforms/src/eShopLegacyWebForms/Catalog/Delete.aspx.cs:L20-L20].
+- `Page_Load` calls `CatalogService.FindCatalogItem(productId)` and stores the result in the `productToDelete` field [eshop-webforms/src/eShopLegacyWebForms/Catalog/Delete.aspx.cs:L22-L22], [eshop-webforms/src/eShopLegacyWebForms/Catalog/Delete.aspx.cs:L13-L13].
+- The `.aspx` markup binds the item's fields (for example `productToDelete.Name`) to the confirm page [eshop-webforms/src/eShopLegacyWebForms/Catalog/Delete.aspx:L16-L16].
+- On confirm, `Delete_Click` calls `CatalogService.RemoveCatalogItem(productToDelete)` [eshop-webforms/src/eShopLegacyWebForms/Catalog/Delete.aspx.cs:L29-L29]. The handler spans L27-L32 and lists an external `Redirect` call [eshop-webforms/src/eShopLegacyWebForms/Catalog/Delete.aspx.cs:L27-L32].
+- The graph resolves the call to `ICatalogService::RemoveCatalogItem` [eshop-webforms/src/eShopLegacyWebForms/Services/ICatalogService.cs:L16-L16].
+- The read side, `FindCatalogItem`, uses `FirstOrDefault` and `Include` [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogService.cs:L38-L41] and reads `catalog` [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogService.cs:L40-L40].
+- The `CatalogService` implementation of `RemoveCatalogItem` calls `Remove` and `SaveChanges` [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogService.cs:L65-L69] and writes `catalog` [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogService.cs:L67-L67].
+
+**Tables (what a migration must preserve):**
+- `catalog`: read by `FindCatalogItem` [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogService.cs:L40-L40] and deleted by `RemoveCatalogItem` [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogService.cs:L67-L67].
+- No outgoing HTTP call on this path: `find_cross_repo_links` (repo `eshop-webforms`) returned an empty `http_links` list. Not found in the graph as a cited edge.
+
+**Other repos (not on this path):**
+- `eshop-mvc` also writes `catalog` in its own `RemoveCatalogItem` [eshop-mvc/eShopPorted/Services/CatalogService.cs:L65-L65]. The graph does not connect it to the WebForms delete.
+
+**Unknown / unresolved:** The graph lists two `ICatalogService` implementations, `CatalogService.cs` (Remove + SaveChanges) [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogService.cs:L65-L69] and `CatalogServiceMock.cs` (Remove only) [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogServiceMock.cs:L64-L67]. The graph does not show which one is bound at runtime. The redirect target after delete is not in the graph. The graph does not show whether `Page_Load` is guarded by `IsPostBack`, so whether it re-reads the item on postback is unverified.",
+before-haiku-5-5-3x16.json:eshop-h3-webforms-delete#2,"What happens when a user confirms the Delete page in the Web Forms app, and where does the item to delete come from?","Catalog/Delete.aspx.cs: Page_Load (17-25) reads the id from the route data and loads productToDelete with CatalogService.FindCatalogItem(productId). Delete_Click (27-32) calls CatalogService.RemoveCatalogItem(productToDelete) and redirects to the site root (Response.Redirect(""~"")).","Clicking the Delete button calls `Delete_Click`, which passes the item loaded earlier by `Page_Load` to `RemoveCatalogItem`. The item comes from the `id` route value, looked up through `CatalogService.FindCatalogItem` [eshop-webforms/src/eShopLegacyWebForms/Catalog/Delete.aspx.cs:L17-L32].
+
+**Entry and confirm (eshop-webforms)**
+- The Delete button's `OnClick` is wired to `Delete_Click` [eshop-webforms/src/eShopLegacyWebForms/Catalog/Delete.aspx:L79-L79].
+- `Delete_Click` calls `ICatalogService::RemoveCatalogItem` with `productToDelete` [eshop-webforms/src/eShopLegacyWebForms/Catalog/Delete.aspx.cs:L29-L29].
+- `Delete_Click` spans lines 27 to 32 and its only external call is `Redirect` [eshop-webforms/src/eShopLegacyWebForms/Catalog/Delete.aspx.cs:L27-L32].
+
+**Where the item comes from (eshop-webforms)**
+- `Page_Load` reads the id with `Convert.ToInt32(Page.RouteData.Values[""id""])` [eshop-webforms/src/eShopLegacyWebForms/Catalog/Delete.aspx.cs:L20-L20].
+- `Page_Load` assigns `productToDelete = CatalogService.FindCatalogItem(productId)` [eshop-webforms/src/eShopLegacyWebForms/Catalog/Delete.aspx.cs:L22-L22].
+- The concrete `FindCatalogItem` reads the `catalog` table [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogService.cs:L40-L40].
+
+**Database effect (eshop-webforms)**
+- The concrete `RemoveCatalogItem` calls `Remove` and `SaveChanges` [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogService.cs:L65-L69].
+- It writes the `catalog` table [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogService.cs:L67-L67].
+- The mock `RemoveCatalogItem` calls only `Remove` [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogServiceMock.cs:L64-L67].
+
+**Shared table**
+- The `catalog` table is read and written by both eshop-webforms and eshop-mvc [eshop-webforms/src/eShopLegacyWebForms/Services/CatalogService.cs:L67-L67].
+- In eshop-mvc, `RemoveCatalogItem` writes `catalog` [eshop-mvc/src/eShopLegacyMVC/Services/CatalogService.cs:L66-L66].
+
+Unknown / unresolved: which `ICatalogService` implementation (real or mock) is bound at runtime, since no binding source was found in the graph; how `productToDelete` is declared, and whether it survives a postback or `Page_Load` re-runs before `Delete_Click`; the `Redirect` target; and whether any HTTP hop exists, because `find_cross_repo_links` returned an empty `http_links` list for eshop-webforms but that result has no citable line.",
+before-haiku-5-5-3x16.json:orchard-h3-javascriptserializer#1,Which source files use JavaScriptSerializer?,"One file: src/Orchard.Web/Modules/Orchard.ContentTypes/Extensions/MetadataExtensions.cs, which creates a JavaScriptSerializer at lines 22, 61 and 90 (grep -rn JavaScriptSerializer --include='*.cs': three matches, one file).","Only one source file in the graph uses `JavaScriptSerializer`: `MetadataExtensions.cs` in the orchard repo [orchard/src/Orchard.Web/Modules/Orchard.ContentTypes/Extensions/MetadataExtensions.cs:L22-L22].
+
+- **orchard:** `src/Orchard.Web/Modules/Orchard.ContentTypes/Extensions/MetadataExtensions.cs` contains `var serializer = new JavaScriptSerializer();` at [orchard/src/Orchard.Web/Modules/Orchard.ContentTypes/Extensions/MetadataExtensions.cs:L22-L22], [orchard/src/Orchard.Web/Modules/Orchard.ContentTypes/Extensions/MetadataExtensions.cs:L61-L61] and [orchard/src/Orchard.Web/Modules/Orchard.ContentTypes/Extensions/MetadataExtensions.cs:L90-L90].
+
+Unknown / unresolved: The graph search was a text match for ""JavaScriptSerializer"" (search_code, source matches), so it shows where the name appears, not what each call does. The graph does not say which functions contain these three lines. A search for ""Web.Script.Serialization"" found no further `JavaScriptSerializer` users; it returned only unrelated matches such as [orchard/src/Orchard/Commands/Builtin/HelpCommand.cs:L24-L24].",
+before-haiku-5-5-3x16.json:eshop-h3-webforms-startup#3,"What does the Web Forms app do in Application_Start, step by step?","eShopLegacyWebForms/Global.asax.cs:29-36, four calls in this order: RouteConfig.RegisterRoutes(RouteTable.Routes), BundleConfig.RegisterBundles( BundleTable.Bundles), ConfigureContainer() (Autofac container with ApplicationModule, 50-57) and ConfigDataBase() (sets the CatalogDBInitializer when UseMockData is false, 59-67).","Application_Start in eshop-webforms makes four calls, in this order, and nothing else in the graph (the method spans lines 29-36) [eshop-webforms/src/eShopLegacyWebForms/Global.asax.cs:L29-L36].
+
+1. **Routes (line 32):** calls `RouteConfig.RegisterRoutes(RouteTable.Routes)` [eshop-webforms/src/eShopLegacyWebForms/Global.asax.cs:L32-L32]. `RegisterRoutes` is defined at [eshop-webforms/src/eShopLegacyWebForms/App_Start/RouteConfig.cs:L7-L39], and its only external call in the graph is `MapPageRoute` [eshop-webforms/src/eShopLegacyWebForms/App_Start/RouteConfig.cs:L7-L39].
+2. **Bundles (line 33):** calls `BundleConfig.RegisterBundles(BundleTable.Bundles)` [eshop-webforms/src/eShopLegacyWebForms/Global.asax.cs:L33-L33]. It is defined at [eshop-webforms/src/eShopLegacyWebForms/App_Start/BundleConfig.cs:L9-L46], with external calls `Add`, `AddDefinition` and `Include` [eshop-webforms/src/eShopLegacyWebForms/App_Start/BundleConfig.cs:L9-L46].
+3. **Container (line 34):** calls `ConfigureContainer()` [eshop-webforms/src/eShopLegacyWebForms/Global.asax.cs:L34-L34]. It is defined at [eshop-webforms/src/eShopLegacyWebForms/Global.asax.cs:L50-L57], with external calls `Build`, `Parse` and `RegisterModule` [eshop-webforms/src/eShopLegacyWebForms/Global.asax.cs:L50-L57].
+4. **Database config (line 35):** calls `ConfigDataBase()` [eshop-webforms/src/eShopLegacyWebForms/Global.asax.cs:L35-L35]. It is defined at [eshop-webforms/src/eShopLegacyWebForms/Global.asax.cs:L59-L67], with external calls `Parse`, `Resolve` and `SetInitializer` [eshop-webforms/src/eShopLegacyWebForms/Global.asax.cs:L59-L67].
+
+Unknown / unresolved: the graph lists only the external call names, not what is registered (which routes, bundles, container modules or database initializer). I did not read the method bodies, and no UNRESOLVED edges were reported for these calls. The graph also has no call edge from Application_Start to `Modules.ApplicationModule` [eshop-webforms/src/eShopLegacyWebForms/Modules/ApplicationModule.cs:L16-L39], so I could not establish whether that module is involved at startup.",
+before-sonnet-5-5-3x16.json:eshop-h3-webforms-startup#2,"What does the Web Forms app do in Application_Start, step by step?","eShopLegacyWebForms/Global.asax.cs:29-36, four calls in this order: RouteConfig.RegisterRoutes(RouteTable.Routes), BundleConfig.RegisterBundles( BundleTable.Bundles), ConfigureContainer() (Autofac container with ApplicationModule, 50-57) and ConfigDataBase() (sets the CatalogDBInitializer when UseMockData is false, 59-67).","`Application_Start` makes four calls in order [eshop-webforms/src/eShopLegacyWebForms/Global.asax.cs:L29-L36]:
+
+1. **`RouteConfig.RegisterRoutes`** [eshop-webforms/src/eShopLegacyWebForms/Global.asax.cs:L32-L32]
+   - It maps the page routes. The only external call the graph records is `MapPageRoute` [eshop-webforms/src/eShopLegacyWebForms/App_Start/RouteConfig.cs:L7-L39].
+2. **`BundleConfig.RegisterBundles`** [eshop-webforms/src/eShopLegacyWebForms/Global.asax.cs:L33-L33]
+   - It sets up the script and style bundles. The recorded external calls are `Add`, `AddDefinition` and `Include` [eshop-webforms/src/eShopLegacyWebForms/App_Start/BundleConfig.cs:L9-L46].
+3. **`Global.ConfigureContainer`** [eshop-webforms/src/eShopLegacyWebForms/Global.asax.cs:L34-L34]
+   - The graph records the external calls `Build`, `Parse` and `RegisterModule`. These suggest it builds a dependency-injection container and registers a module [eshop-webforms/src/eShopLegacyWebForms/Global.asax.cs:L50-L57].
+   - `ApplicationModule::Load` is a module class in the repo [eshop-webforms/src/eShopLegacyWebForms/Modules/ApplicationModule.cs:L16-L39]. The graph has no edge from `ConfigureContainer` to it, so I can't say which module is registered (possible, not proven).
+4. **`Global.ConfigDataBase`** [eshop-webforms/src/eShopLegacyWebForms/Global.asax.cs:L35-L35]
+   - The graph records the external calls `Parse`, `Resolve` and `SetInitializer`. These suggest it sets an Entity Framework database initializer, but that is an inference [eshop-webforms/src/eShopLegacyWebForms/Global.asax.cs:L59-L67].
+
+Unknown / unresolved: I did not read the source bodies of `ConfigureContainer` and `ConfigDataBase`. The graph gives only their external-call names, so the container contents, the initializer type and the config keys parsed are unknown. The graph shows no database table reads or writes from `Application_Start`, and no HTTP calls to other repos.",
+before-sonnet-5-5-3x16.json:demo-h3-invoice-request#1,"How does shop-web ask the billing API for an invoice? Name the function, the HTTP method, the URL and the field it sends.",request_invoice($order_id) shop-web/lib/billing.php:2-10 makes a curl POST (line 4) to BILLING_URL . '/api/invoice' (line 3) with the body 'order_id=<id>' (line 5) and returns the JSON-decoded response (9). BILLING_URL is 'http://billing.internal' (shop-web/config.php:5).,"shop-web asks the billing API for an invoice with the function `request_invoice`, which sends a POST to `http://billing.internal/api/invoice` with one field, `order_id`. [shop-web/lib/billing.php:L2-L2]
+
+**shop-web**
+- The function is `request_invoice($order_id)` in `lib/billing.php`. [shop-web/lib/billing.php:L2-L2]
+- It makes an HTTP POST call to `http://billing.internal/api/invoice`. This is the graph's CALLS_HTTP edge to the billing-api endpoint `ANY /api/invoice`. [shop-web/lib/billing.php:L3-L3]
+- The only field it sends is `order_id`, built as `'order_id=' . $order_id` and passed to `CURLOPT_POSTFIELDS`. [shop-web/lib/billing.php:L5-L5]
+- `place_order` calls `request_invoice($order_id)` after setting `$order_id = mysql_insert_id()`. [shop-web/checkout.php:L13-L13] [shop-web/checkout.php:L14-L14]
+
+**billing-api**
+- The endpoint `ANY /api/invoice` is handled by `api/invoice.php`. [billing-api/.htaccess:L2-L2]
+- That script calls `create_invoice((int) $_POST['order_id'])`. [billing-api/api/invoice.php:L15-L15]
+- `create_invoice` inserts into `invoices` with `order_id`, `user_id`, `amount` and status 'open'. [billing-api/api/invoice.php:L9-L9]
+
+Unknown / unresolved: nothing is unresolved for this invoice call. The graph lists one unrelated unresolved edge: `notify_customer` calls `$handler` dynamically, so its target is not statically resolvable. [shop-web/lib/notify.php:L5-L5]",
+before-sonnet-5-5-3x16.json:osc-h3-change-password#3,What does the storefront update in the database when a signed-in customer changes their password?,"account_password.php: after checking the current password (41), it updates customers.customers_password with tep_encrypt_password() of the new one (45) and sets customers_info.customers_info_date_account_last_modified = now() (47).","- **Entry point:** `/account_password.php` is handled by `account_password.php#main`. [storefront/account_password.php:L1-L113]
+- **Reads `customers`:** the page runs a query on `customers` through `tep_db_query` and fetches the row with `tep_db_fetch_array`. [storefront/account_password.php:L41-L41] [storefront/account_password.php:L42-L42]
+- **Checks the current password:** the page calls `tep_validate_password`. The graph shows the call but not what it compares against. [storefront/account_password.php:L44-L44]
+- **Writes `customers`:** the write is on the same line as the call to `tep_encrypt_password`. [storefront/account_password.php:L45-L45]
+- **Writes `customers_info`:** the page also writes this table. [storefront/account_password.php:L47-L47]
+- **Feedback:** the page then calls `messageStack::add_session`. This edge is dynamic and low-confidence. [storefront/account_password.php:L49-L49]
+- **Messages:** the language file defines a success message and a ""current password did not match"" error. [storefront/includes/languages/english/account_password.php:L20-L20] [storefront/includes/languages/english/account_password.php:L21-L21]
+- **Braintree functions:** the `Braintree_Customer::update*` matches in the briefing are payment-gateway SDK functions. [storefront/includes/modules/payment/braintree_cc/Braintree/Customer.php:L328-L337] The graph has no edge from `account_password.php#main` to them. [storefront/account_password.php:L1-L113]
+
+Tables written, which a migration must preserve:
+- `customers` [storefront/account_password.php:L45-L45]
+- `customers_info` [storefront/account_password.php:L47-L47]
+
+Unknown / unresolved: The graph only has table-level edges. The exact columns updated are unknown, for example the password column in `customers` or a date column in `customers_info`. The language-file include is a dynamic include and is not statically resolvable. [storefront/account_password.php:L21-L21]",

@@ -59,7 +59,7 @@ eval-smoke: ## Live smoke eval: the 5 demo cases of the second held-out set on H
 	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases lma/evals/heldout2.yaml --only demo --checkpointer memory --model $(or $(MODEL),claude-haiku-5-5) --max-cost $(or $(MAX_COST),0.5) $(ARGS)
 
 eval-replay: ## Offline: score every committed held-out answer again with the checks as they are now (no model, no graph, no checkout)
-	uv run lma eval-replay $(or $(RESULTS),$(wildcard docs/evidence/evals/week3-heldout/*3x25.json) $(wildcard docs/evidence/evals/week3-heldout2/*3x16.json))
+	uv run lma eval-replay $(or $(RESULTS),$(wildcard docs/evidence/evals/week3-heldout/*3x25.json) $(wildcard docs/evidence/evals/week3-heldout2/*3x16.json) $(wildcard docs/evidence/evals/week3-heldout3/before-*3x16.json))
 
 eval-gate: ## Offline regression gate: floors in lma/evals/gate.yaml; exit 1 when one is broken
 	uv run lma eval-gate

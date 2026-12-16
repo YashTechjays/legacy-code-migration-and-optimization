@@ -341,6 +341,14 @@ make eval-smoke      # live: 5 demo questions on Haiku, about 2 minutes (needs m
   Claude costs are API-equivalent; GPT is real money ($10.06 over both sets). Gemini is not
   in the table: its run on this set stopped after 17 of 48 trials (all 17 passed) when the
   API returned a billing error (HTTP 402).
+- **Part 3 (17 Dec, D35): a fix the held-out set rejected.** The top failure category was
+  `left_out`. A completeness rule in the answerer prompt improved the dev set (53 to 56 of
+  62) but not a third, fresh held-out set written first (`lma/evals/heldout3.yaml`, 16
+  multi-part cases; Sonnet 43/48 to 43/48, Haiku 42/48 to 43/48) and cost 33-64% more per
+  answer, so it was reverted. The failed trials showed the real cause: the graph keeps one
+  write edge per function and table and no column names, and the answerer cannot read a
+  source line. The judge agrees: it rates 42 of those 96 answers correct and 53 partial,
+  where the regex checks pass 85. Write-up: `docs/evidence/evals/week3-heldout3/README.md`.
 - **What changed in the check:** after the retry a caveat without a citation is kept with
   the label `Not verified (no citation):` (a plain uncited claim is still removed); a bold
   heading is not a claim; an honest "nothing found" is accepted without a citation when the

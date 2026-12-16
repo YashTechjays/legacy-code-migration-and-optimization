@@ -461,7 +461,7 @@ def test_committed_results_stay_above_the_gate() -> None:
     lma/evals/gate.yaml, scored with the checks as they are now, stays above its floors."""
     from lma.evals import gate
 
-    cases = {c.id: c for c in (*HELDOUT, *HELDOUT2, *DEV)}
+    cases = {c.id: c for c in (*HELDOUT, *HELDOUT2, *HELDOUT3, *DEV)}
     floors = gate.load_floors(ROOT / "lma" / "evals" / "gate.yaml")
     assert floors
     for floor in floors:
