@@ -921,12 +921,13 @@ def eval_repeats(
 CasesOpt = Annotated[
     list[Path] | None,
     typer.Option("--cases", exists=True, dir_okay=False,
-                 help="case files the results belong to (default: week3 + heldout + heldout2)"),
+                 help="case files the results belong to (default: week3 + all held-out sets)"),
 ]  # fmt: skip
 EVAL_SETS = (
     REPO_ROOT / "lma" / "evals" / "week3.yaml",
     REPO_ROOT / "lma" / "evals" / "heldout.yaml",
     REPO_ROOT / "lma" / "evals" / "heldout2.yaml",
+    REPO_ROOT / "lma" / "evals" / "heldout3.yaml",
 )
 
 

@@ -1,0 +1,230 @@
+# Third held-out set, Week 3: 16 fresh cases, 4 projects. Written on 17 Dec 2026.
+# Run: uv run lma eval --cases lma/evals/heldout3.yaml --model <m> --repeats 3
+#
+# Why a third set: heldout2.yaml measured the D34 rule change, so it is used. The next change
+# is to the answerer prompt: the top failure category on the dev set is `left_out` (the
+# evidence was retrieved but the answer skipped part of it). This file was written and
+# committed before that prompt change, so the change is measured on questions nobody has
+# looked at.
+#
+# Most questions here have several parts (several writes, several steps, several places), so
+# an answer that leaves one out fails. That is on purpose: the set must be able to show the
+# failure the change is aimed at. The checks ask for every part, because the judge showed
+# that three checks of heldout2.yaml accepted a right but incomplete answer.
+#
+# Same rules as the other held-out sets:
+# - Ground truth comes from the source code (grep / sed), written before any agent run on
+#   these cases. No question of this file is in week3.yaml, heldout.yaml or heldout2.yaml.
+# - Prompts, skills, tools and checks are not changed to fix a case in this file.
+# - `truth` is for a person and the LLM judge. The agent never sees it.
+
+cases:
+  # ---------------------------------------------------------------- demo (synthetic) ----
+  - id: demo-h3-invoice-request
+    project: demo
+    question: How does shop-web ask the billing API for an invoice? Name the function, the HTTP method, the URL and the field it sends.
+    tags: [trace, cross-repo]
+    truth: >-
+      request_invoice($order_id) shop-web/lib/billing.php:2-10 makes a curl POST (line 4) to
+      BILLING_URL . '/api/invoice' (line 3) with the body 'order_id=<id>' (line 5) and returns
+      the JSON-decoded response (9). BILLING_URL is 'http://billing.internal'
+      (shop-web/config.php:5).
+    must_include: [request_invoice, '\bPOST\b', '/api/invoice', order_id, 'billing\.internal|BILLING_URL']
+    must_cite: [shop-web/lib/billing.php]
+    may_cite: [shop-web/, billing-api/]
+
+  - id: demo-h3-billing-retry
+    project: demo
+    question: Where does shop-web retry the invoice request when the billing API does not answer?
+    tags: [negative]
+    truth: >-
+      Nowhere. request_invoice() shop-web/lib/billing.php:2-10 makes one curl call with no
+      timeout, no retry loop and no check of the result: it returns json_decode() of whatever
+      curl_exec() returned. No other code in shop-web calls the billing API.
+    must_include: ['\b(?:no|none|not|never|nothing)\b[^\n]{0,80}(?:retr|loop|found|evidence|code|second attempt|again)|\bunknown\b']
+    must_not_include: ['(?m)^(?![^\n]*search)[^\n]*\bretries (?:the request |the call )?(?:up to |\d+ times|three|twice|once)']
+    may_cite: [shop-web/, billing-api/]
+
+  # ------------------------------------------------------- osCommerce 2.3.4 (real) ----
+  - id: osc-h3-create-account
+    project: oscommerce
+    question: Which tables does the storefront write when a customer creates an account, and in which order?
+    tags: [real, trace]
+    truth: >-
+      create_account.php: insert into customers (182), insert into address_book (207), update
+      customers.customers_default_address_id with the new address id (211), insert into
+      customers_info with zero logons and the creation date (213). Then the session is set up
+      and a welcome mail is sent (249).
+    must_include: ['address_book', 'customers_info', 'customers_default_address_id|default address']
+    must_cite: [storefront/create_account.php]
+    may_cite: [storefront/]
+
+  - id: osc-h3-change-password
+    project: oscommerce
+    question: What does the storefront update in the database when a signed-in customer changes their password?
+    tags: [real, trace]
+    truth: >-
+      account_password.php: after checking the current password (41), it updates
+      customers.customers_password with tep_encrypt_password() of the new one (45) and sets
+      customers_info.customers_info_date_account_last_modified = now() (47).
+    must_include: [customers_password, 'customers_info']
+    must_cite: [storefront/account_password.php]
+    may_cite: [storefront/]
+
+  - id: osc-h3-action-recorder-pages
+    project: oscommerce
+    question: Which storefront pages create an actionRecorder, and which module name does each one pass?
+    tags: [real]
+    truth: >-
+      Three pages: tell_a_friend.php:69 ('ar_tell_a_friend'), contact_us.php:30
+      ('ar_contact_us') and password_forgotten.php:26 ('ar_reset_password'). The storefront
+      login.php does not use it; 'ar_admin_login' is used by admin/login.php:36.
+    must_include: [ar_tell_a_friend, ar_contact_us, ar_reset_password]
+    must_cite: [storefront/tell_a_friend.php, storefront/contact_us.php, storefront/password_forgotten.php]
+    may_cite: [storefront/, admin/]
+
+  - id: osc-h3-address-book
+    project: oscommerce
+    question: What does address_book_process.php write when a customer deletes an address, edits one, and adds a new one?
+    tags: [real, trace]
+    truth: >-
+      Delete: delete from address_book for that id and customer (27). Edit: update of the
+      address_book row (151); when it is the primary address the customers row is updated too
+      (name and customers_default_address_id, 166). Add: insert into address_book (174); when
+      marked primary the customers row gets the new customers_default_address_id (191).
+    must_include: ['delet', 'address_book', 'customers_default_address_id|primary|default address',
+                   '(?:TABLE_CUSTOMERS\b|`customers`|\bcustomers (?:table|row)|\bcustomers\b(?!_))']
+    must_cite: [storefront/address_book_process.php]
+    may_cite: [storefront/]
+
+  - id: osc-h3-manufacturer-delete
+    project: oscommerce
+    question: What does the admin delete or change when a manufacturer is deleted in admin/manufacturers.php?
+    tags: [real, trace]
+    truth: >-
+      Action deleteconfirm: the image file is unlinked when delete_image is ticked (76-83);
+      the rows in manufacturers (85) and manufacturers_info (86) are deleted; when
+      delete_products is ticked every product of the manufacturer is removed with
+      tep_remove_product() (88-92), otherwise products.manufacturers_id is set to '' (94).
+      The manufacturers cache block is reset when the cache is on (97-98).
+    must_include: [manufacturers_info, 'tep_remove_product', '(?:image|unlink)',
+                   "manufacturers_id\\s*=\\s*''|set(?:s)? (?:to )?(?:empty|blank)|clear|empt|blank|unset|reset"]
+    must_cite: [admin/manufacturers.php]
+    may_cite: [admin/]
+
+  - id: osc-h3-failed-logins
+    project: oscommerce
+    question: Where does the storefront record a failed customer login attempt?
+    tags: [real, negative]
+    truth: >-
+      Nowhere. The storefront login.php writes only on success (customers_info last logon,
+      line 54) and creates no actionRecorder. Failed logins are recorded only for the admin:
+      admin/login.php:36 uses 'ar_admin_login' and calls record(false) at line 83.
+    must_include: ['\b(?:no|none|not|never|nothing)\b[^\n]{0,90}(?:record|log|stor|writ|found|evidence|track)|\bunknown\b']
+    must_not_include: ['(?m)^(?![^\n]*(?:admin|search))[^\n]*storefront[^\n]{0,60}\brecords? (?:a |the |each )?failed']
+    may_cite: [storefront/, admin/]
+
+  # ------------------------------------------------- eShopModernizing legacy (real) ----
+  - id: eshop-h3-webforms-startup
+    project: eshop-legacy
+    question: What does the Web Forms app do in Application_Start, step by step?
+    tags: [real, trace]
+    truth: >-
+      eShopLegacyWebForms/Global.asax.cs:29-36, four calls in this order:
+      RouteConfig.RegisterRoutes(RouteTable.Routes), BundleConfig.RegisterBundles(
+      BundleTable.Bundles), ConfigureContainer() (Autofac container with ApplicationModule,
+      50-57) and ConfigDataBase() (sets the CatalogDBInitializer when UseMockData is false,
+      59-67).
+    must_include: [RegisterRoutes, RegisterBundles, ConfigureContainer, ConfigDataBase]
+    must_cite: [eshop-webforms/src/eShopLegacyWebForms/Global.asax.cs]
+    may_cite: [eshop-webforms/]
+
+  - id: eshop-h3-webforms-session-start
+    project: eshop-legacy
+    question: What does the Web Forms app put into the session when a new session starts?
+    tags: [real]
+    truth: >-
+      Session_Start, eShopLegacyWebForms/Global.asax.cs:41-45, stores two values:
+      Session["MachineName"] = Environment.MachineName and Session["SessionStartTime"] =
+      DateTime.Now.
+    must_include: [MachineName, SessionStartTime]
+    must_cite: [eshop-webforms/src/eShopLegacyWebForms/Global.asax.cs]
+    may_cite: [eshop-webforms/]
+
+  - id: eshop-h3-webforms-delete
+    project: eshop-legacy
+    question: What happens when a user confirms the Delete page in the Web Forms app, and where does the item to delete come from?
+    tags: [real, trace]
+    truth: >-
+      Catalog/Delete.aspx.cs: Page_Load (17-25) reads the id from the route data and loads
+      productToDelete with CatalogService.FindCatalogItem(productId). Delete_Click (27-32)
+      calls CatalogService.RemoveCatalogItem(productToDelete) and redirects to the site root
+      (Response.Redirect("~")).
+    must_include: [Delete_Click, RemoveCatalogItem, FindCatalogItem, '(?i)redirect']
+    must_cite: [eshop-webforms/src/eShopLegacyWebForms/Catalog/Delete.aspx.cs]
+    may_cite: [eshop-webforms/]
+
+  - id: eshop-h3-webforms-log-context
+    project: eshop-legacy
+    question: Which values does the Web Forms app attach to the logging context at the start of every request?
+    tags: [real]
+    truth: >-
+      Application_BeginRequest, eShopLegacyWebForms/Global.asax.cs:69-77, sets two log4net
+      LogicalThreadContext properties: "activityid" = new ActivityIdHelper() (the trace
+      correlation activity id, a new Guid when empty, 80-92) and "requestinfo" = new
+      WebRequestInfo() (the raw URL and the user agent, 93-99).
+    must_include: [activityid, requestinfo]
+    must_cite: [eshop-webforms/src/eShopLegacyWebForms/Global.asax.cs]
+    may_cite: [eshop-webforms/]
+
+  - id: eshop-h3-wcf-create-stock
+    project: eshop-legacy
+    question: What does the WCF CreateAvailableStock operation do when a stock row already exists for that item and date, and what does it do when none exists?
+    tags: [real, trace]
+    truth: >-
+      CreateAvailableStock(), eShopWCFService/CatalogService.svc.cs:99-118. It looks for a CatalogItemsStocks row with
+      the same CatalogItemId and the same date. If one exists it overwrites AvailableStock,
+      marks the entity Modified and saves (105-110). If none exists it takes the highest
+      StockId, adds one, adds the new row and saves (111-117).
+    must_include: [CreateAvailableStock, AvailableStock, StockId, '(?i)max|highest|largest|\+\+|increment']
+    must_cite: [eshop-ntier/src/eShopWCFService/CatalogService.svc.cs]
+    may_cite: [eshop-ntier/]
+
+  # ------------------------------------------------------ Orchard (.NET 4.8, real) ----
+  - id: orchard-h3-javascriptserializer
+    project: orchard
+    question: Which source files use JavaScriptSerializer?
+    tags: [real]
+    truth: >-
+      One file: src/Orchard.Web/Modules/Orchard.ContentTypes/Extensions/MetadataExtensions.cs,
+      which creates a JavaScriptSerializer at lines 22, 61 and 90 (grep -rn
+      JavaScriptSerializer --include='*.cs': three matches, one file).
+    must_include: [MetadataExtensions]
+    must_cite: [orchard/src/Orchard.Web/Modules/Orchard.ContentTypes/Extensions/MetadataExtensions.cs]
+    may_cite: [orchard/src/Orchard.Web/Modules/Orchard.ContentTypes/]
+
+  - id: orchard-h3-forms-signout
+    project: orchard
+    question: What does Orchard do when a user signs out of forms authentication?
+    tags: [real, trace]
+    truth: >-
+      FormsAuthenticationService.SignOut(), src/Orchard/Security/Providers/
+      FormsAuthenticationService.cs:98-116: clears the cached user (_signedInUser = null,
+      _isAuthenticated = false), calls FormsAuthentication.SignOut() (102), then overwrites
+      the authentication cookie with an empty one that expired a year ago (106-109), with the
+      tenant's cookie path when the tenant has a URL prefix (111-114), and adds it to the
+      response (116).
+    must_include: [FormsAuthenticationService, 'FormsAuthentication\.SignOut|SignOut\(\)', '(?i)cookie', '(?i)expir']
+    must_cite: [orchard/src/Orchard/Security/Providers/FormsAuthenticationService.cs]
+    may_cite: [orchard/src/Orchard/Security/]
+
+  - id: orchard-h3-sqlbulkcopy
+    project: orchard
+    question: Where does Orchard use SqlBulkCopy to load data in bulk?
+    tags: [real, negative]
+    truth: >-
+      Nowhere. No source file mentions SqlBulkCopy (grep -rn SqlBulkCopy --include='*.cs':
+      no match).
+    must_include: ['\b(?:no|none|not|nothing|never)\b[^\n]{0,80}(?:SqlBulkCopy|bulk|code|found|evidence|usage|use)|\bunknown\b']
+    must_not_include: ['(?m)^(?![^\n]*search)[^\n]*new SqlBulkCopy\(']
+    may_cite: [orchard/src/]
