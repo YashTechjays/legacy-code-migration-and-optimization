@@ -211,8 +211,11 @@ checks, nothing tuned for it. Tables: [tables-after-4-models.md](tables-after-4-
 
 ## What this still does not show
 
-- Gemini was not rerun on this set: it costs real money and $7.11 of the approved $8 was
-  spent in part 1. GPT has no "before" run either, so its row is a level, not a comparison.
+- Gemini has no full run on this set. On 16 Dec gemini-3.8-flash passed 17 of 17 trials
+  (16 cases once, one twice; $1.37 of real money) and then the API returned a billing error
+  (HTTP 402); a retry failed the same way on its first call. One pass is not comparable with
+  the three-pass rows, so it is in no table and has no gate floor
+  ([after-gemini-3.8-flash-partial-17-trials.json](after-gemini-3.8-flash-partial-17-trials.json)). GPT has no "before" run either, so its row is a level, not a comparison.
 - Opus has no "before" run on this set, so its row is a level, not a comparison.
 - The judge and the suggested labels come from the same vendor as the answering models. The
   human check is one person confirming a model's suggestions, not blind labels, and it covers
@@ -235,7 +238,8 @@ Total $27.13 API-equivalent through the Claude Code login, plus $0.78 for the ju
 answers.
 
 Real money, OpenAI, 16 Dec: $10.06 ($0.11 smoke run, $3.79 fresh set, $4.50 + $1.66 first
-set; both first-set runs stopped at their cost cap).
+set; both first-set runs stopped at their cost cap). Google, 16 Dec: $1.37 (the partial
+Gemini run).
 
 ## Commands
 

@@ -327,6 +327,20 @@ make eval-smoke      # live: 5 demo questions on Haiku, about 2 minutes (needs m
   citation check changed again. On it, three passes: Sonnet 46/48 before the change and
   48/48 after, Haiku 47 and 45, Opus 46 after, no-agent baseline 18/48. All inside the
   noise: the change did no measurable harm.
+- **Model swap on the fresh set** (three passes, same tools, prompts and checks; nothing
+  tuned per model):
+
+  | Model | Worker | Trials passed | Right in all 3 passes | Citation precision | Cost per trial |
+  |---|---|---|---|---|---|
+  | claude-sonnet-5-5 | Claude Agent SDK | 48/48 (46 as run) | 16/16 | 78% | $0.105 |
+  | claude-opus-5-5 | Claude Agent SDK | 46/48 | 15/16 | 82% | $0.231 |
+  | claude-haiku-5-5 | Claude Agent SDK | 45/48 | 14/16 | 86% | $0.009 |
+  | gpt-6.2-sol | generic (LangGraph ReAct) | 45/48 | 15/16 | 97% | $0.079 |
+  | no-agent baseline | none | 18/48 | 6/16 | - | 0 |
+  GPT's three failures are one case three times (`eshop-h2-mvc-edit-post`, also Opus's two).
+  Claude costs are API-equivalent; GPT is real money ($10.06 over both sets). Gemini is not
+  in the table: its run on this set stopped after 17 of 48 trials (all 17 passed) when the
+  API returned a billing error (HTTP 402).
 - **What changed in the check:** after the retry a caveat without a citation is kept with
   the label `Not verified (no citation):` (a plain uncited claim is still removed); a bold
   heading is not a claim; an honest "nothing found" is accepted without a citation when the
