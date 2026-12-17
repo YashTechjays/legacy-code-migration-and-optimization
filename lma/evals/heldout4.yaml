@@ -1,0 +1,235 @@
+# Fourth held-out set, Week 3: 16 fresh cases, 4 projects. Written on 17 Dec 2026.
+# Run: uv run lma eval --cases lma/evals/heldout4.yaml --model <m> --repeats 3
+#
+# Why a fourth set: heldout3.yaml measured the completeness prompt (answerer-v9, rejected,
+# D35), so it is used. D35 traced the `left_out` failures to what the answerer can see: the
+# graph keeps one write per function and table and no column names, and the answerer has no
+# tool to read a source line. The next change gives the answerer a bounded source-reading
+# tool. This file was written and committed before that change.
+#
+# Many questions here ask for a detail that is in the statement text and not in the graph
+# (a column, a configuration key, a second write to the same table, a constant), because
+# that is the failure the change is aimed at. Some do not (lists of files, negatives), so
+# the set can also show what the new tool costs where it is not needed.
+#
+# Same rules as the other held-out sets:
+# - Ground truth comes from the source code (grep / sed), written before any agent run on
+#   these cases. No question of this file is in week3.yaml or heldout{,2,3}.yaml.
+# - Prompts, skills, tools and checks are not changed to fix a case in this file.
+# - `truth` is for a person and the LLM judge. The agent never sees it.
+
+cases:
+  # ---------------------------------------------------------------- demo (synthetic) ----
+  - id: demo-h4-daily-job-schedule
+    project: demo
+    question: At what time does the daily revenue job run, and which orders does its query select?
+    tags: [trace]
+    truth: >-
+      reports/crontab:2 runs `php /srv/reports/cron/daily_revenue.php` at 01:15 every day
+      (15 1 * * *). The query in reports/cron/daily_revenue.php:5-6 selects o.id, o.total and
+      the invoice status (LEFT JOIN invoices) of the orders created since yesterday:
+      WHERE o.created_at >= CURDATE() - INTERVAL 1 DAY.
+    must_include: ['01:15|1:15|15 1 \* \* \*', 'INTERVAL 1 DAY|1 day|one day|yesterday|24 hours|last day', 'invoice']
+    must_cite: [reports/crontab, reports/cron/daily_revenue.php]
+    may_cite: [reports/]
+
+  - id: demo-h4-checkout-total
+    project: demo
+    question: Where does the order total come from in the shop-web checkout, and is it checked before it goes into the INSERT statement?
+    tags: [trace]
+    truth: >-
+      shop-web/checkout.php:20 passes $_POST['total'] (and $_SESSION['user_id']) to
+      place_order(). place_order() puts $total straight into the SQL string of the INSERT
+      INTO orders at line 12: no validation, no cast, no escaping, no quotes. That is an SQL
+      injection risk.
+    must_include: ['_POST|\bPOST\b|form', 'place_order',
+                   '\bno (?:validation|check|escap|sanit|cast)|\bnot (?:validated|checked|escaped|sanitis|sanitiz|cast)|without (?:any )?(?:validation|check|escap|sanit)|unvalidated|unescaped|unchecked|unsanit|injection|\bunknown\b']
+    must_cite: [shop-web/checkout.php]
+    may_cite: [shop-web/]
+
+  # ------------------------------------------------------- osCommerce 2.3.4 (real) ----
+  - id: osc-h4-account-edit
+    project: oscommerce
+    question: Which tables does the storefront update when a signed-in customer saves the account edit form, and what changes in each?
+    tags: [real, trace]
+    truth: >-
+      account_edit.php, when there is no validation error: update of the customers row (first
+      name, last name, e-mail, telephone, fax, optionally gender and date of birth; line 98),
+      customers_info.customers_info_date_account_last_modified = now() (100), and the first
+      and last name of the default address in address_book (entry_firstname, entry_lastname;
+      105).
+    must_include: ['customers_info', 'address_book', 'last_modified|last modified',
+                   'entry_firstname|entry_lastname|first ?name|last ?name|\bname\b']
+    must_cite: [storefront/account_edit.php]
+    may_cite: [storefront/]
+
+  - id: osc-h4-currency-default
+    project: oscommerce
+    question: What does admin/currencies.php write to the configuration table when a currency is saved as the default, and when the default currency is deleted?
+    tags: [real, trace]
+    truth: >-
+      Insert or save with the "default" box ticked: update configuration set
+      configuration_value = <the currency code> where configuration_key = 'DEFAULT_CURRENCY'
+      (line 51). Action deleteconfirm: when the deleted currency is the one whose code equals
+      DEFAULT_CURRENCY (59-62), configuration_value of DEFAULT_CURRENCY is set to '' (63),
+      then the currencies row is deleted (66).
+    must_include: ['DEFAULT_CURRENCY', "''|empty|blank|cleared|clears", '\bcode\b']
+    must_cite: [admin/currencies.php]
+    may_cite: [admin/]
+
+  - id: osc-h4-banner-delete
+    project: oscommerce
+    question: What does the admin remove when a banner is deleted in admin/banner_manager.php? List every table and file.
+    tags: [real, trace]
+    truth: >-
+      Action deleteconfirm: when delete_image is ticked the banner image file is unlinked
+      (118-131); the rows in banners (133) and banners_history (134) are deleted; the graph
+      images of that banner (banner_infobox-, banner_yearly-, banner_monthly-, banner_daily-
+      files under images/graphs) are unlinked when GD is available (136 onwards).
+    must_include: ['banners_history', '(?:image|unlink)', 'graph|banner_infobox|banner_yearly|banner_monthly|banner_daily']
+    must_cite: [admin/banner_manager.php]
+    may_cite: [admin/]
+
+  - id: osc-h4-language-delete
+    project: oscommerce
+    question: Which tables lose rows when the admin deletes a language in admin/languages.php?
+    tags: [real, trace]
+    truth: >-
+      Action deleteconfirm, lines 96-102: categories_description, products_description,
+      products_options, products_options_values, manufacturers_info, orders_status and
+      languages, each for that language id. Before that the DEFAULT_CURRENCY configuration
+      value is cleared when the language found by code = DEFAULT_CURRENCY is the one deleted
+      (89-94; the code compares with the currency constant).
+    must_include: ['categories_description', 'products_description', 'products_options_values',
+                   'manufacturers_info', 'orders_status', 'products_options(?!_values)']
+    must_cite: [admin/languages.php]
+    may_cite: [admin/]
+
+  - id: osc-h4-product-viewed
+    project: oscommerce
+    question: Which column counts how often a product page was viewed, where is it increased, and which admin page reports it?
+    tags: [real, trace]
+    truth: >-
+      products_description.products_viewed. storefront/product_info.php:44 runs "update
+      products_description set products_viewed = products_viewed+1" for the product id and
+      the current language. admin/stats_products_viewed.php:39 reads it for the "most viewed
+      products" report.
+    must_include: ['products_viewed', 'products_description', 'stats_products_viewed']
+    must_cite: [storefront/product_info.php, admin/stats_products_viewed.php]
+    may_cite: [storefront/, admin/]
+
+  - id: osc-h4-customer-self-delete
+    project: oscommerce
+    question: Where can a customer delete their own account in the storefront?
+    tags: [real, negative]
+    truth: >-
+      Nowhere. No storefront page deletes from the customers table. The only delete of a
+      customers row is in the admin panel, admin/customers.php:215 (action deleteconfirm).
+    must_include: ['\b(?:no|none|not|never|nothing|nowhere|cannot|can not)\b[^\n]{0,120}(?:storefront|customer|account|delete|found|evidence|page|code)|\bunknown\b']
+    must_not_include: ['(?m)^(?![^\n]*(?:\bno\b|\bnot\b|none|never|nowhere|admin|unknown|search))[^\n]*storefront/[a-z_]+\.php[^\n]*delet\w* (?:the |a |their )?(?:customer|account)']
+    may_cite: [storefront/, admin/]
+
+  # ------------------------------------------------------------ eShop legacy (real) ----
+  - id: eshop-h4-webforms-edit-save
+    project: eshop-legacy
+    question: What happens when Save is clicked on the Edit page of the Web Forms app, and where does the id of the item come from?
+    tags: [real, trace]
+    truth: >-
+      Save_Click, eShopLegacyWebForms/Catalog/Edit.aspx.cs:47-68: when ModelState is valid it
+      builds a CatalogItem whose Id is Convert.ToInt32(Page.RouteData.Values["id"]) (53) and
+      whose other fields come from the form controls (54-62), calls
+      CatalogService.UpdateCatalogItem (64) and redirects to "~" (66).
+    must_include: ['Save_Click', 'UpdateCatalogItem', 'RouteData|route', 'redirect']
+    must_cite: [eshop-webforms/src/eShopLegacyWebForms/Catalog/Edit.aspx.cs]
+    may_cite: [eshop-webforms/]
+
+  - id: eshop-h4-webforms-paging
+    project: eshop-legacy
+    question: How does the catalog list page of the Web Forms app decide which page of items to load, and what are its defaults?
+    tags: [real, trace]
+    truth: >-
+      Page_Load, eShopLegacyWebForms/Default.aspx.cs:22-41: when the route data has both
+      "size" and "index" (PaginationParamsAreSet, 43-46) it calls
+      CatalogService.GetCatalogItemsPaginated(size, index) (26-28); otherwise it uses
+      DefaultPageSize = 10 and DefaultPageIndex = 0 (15-16, 33).
+    must_include: ['GetCatalogItemsPaginated', '\b10\b', 'size', 'index', 'RouteData|route']
+    must_cite: [eshop-webforms/src/eShopLegacyWebForms/Default.aspx.cs]
+    may_cite: [eshop-webforms/]
+
+  - id: eshop-h4-winforms-upload-image
+    project: eshop-legacy
+    question: Which file types can the WinForms client pick as a catalog picture, and where does it save the picked file?
+    tags: [real, trace]
+    truth: >-
+      UploadImageHelper.UploadImageAsync, eShopWinForms/Helpers/UploadImageHelper.cs:11-24: a
+      FileOpenPicker filtered to .jpg, .bmp, .gif, .jpeg and .png (16-20). SaveImageAsync
+      (26-39) copies the file into the "Assets" folder of the app's installed location under a
+      unique name (33-37) and returns the path; an empty string when nothing was picked (30).
+    must_include: ['\.jpg', '\.png', '\.gif', '\.bmp', 'Assets']
+    must_cite: [eshop-ntier/src/eShopWinForms/Helpers/UploadImageHelper.cs]
+    may_cite: [eshop-ntier/]
+
+  - id: eshop-h4-wcf-seed
+    project: eshop-legacy
+    question: Which data does the n-tier WCF service seed when it creates its database, and in which order?
+    tags: [real, trace]
+    truth: >-
+      CatalogDBInitializer (CreateDatabaseIfNotExists<EntityModel>),
+      eShopWCFService/Models/Infrastructure/CatalogDBInitializer.cs:13-20, Seed(): catalog
+      types, catalog brands, catalog items, catalog items stock, discount items, in that
+      order. Each step adds the rows from PreconfiguredData and calls SaveChanges().
+    must_include: ['CatalogType|catalog types', 'CatalogBrand|catalog brands', 'Stock', 'Discount', 'Seed']
+    must_cite: [eshop-ntier/src/eShopWCFService/Models/Infrastructure/CatalogDBInitializer.cs]
+    may_cite: [eshop-ntier/]
+
+  # ------------------------------------------------------------- Orchard (real) ----
+  - id: orchard-h4-webclient
+    project: orchard
+    question: Which source files create a System.Net.WebClient (new WebClient)?
+    tags: [real]
+    truth: >-
+      Four files, all modules: Orchard.MediaProcessing/Services/ImageProfileManager.cs (266,
+      273), Orchard.MediaLibrary/Services/OEmbedService.cs (14),
+      Orchard.MediaLibrary.WebSearch/Controllers/WebSearchController.cs (96, 140) and
+      Orchard.ImageEditor/Controllers/AdminController.cs (144).
+    must_include: ['ImageProfileManager', 'OEmbedService', 'WebSearchController', 'ImageEditor']
+    must_cite: [orchard/src/Orchard.Web/Modules/Orchard.MediaProcessing/Services/ImageProfileManager.cs,
+                orchard/src/Orchard.Web/Modules/Orchard.MediaLibrary/Services/OEmbedService.cs,
+                orchard/src/Orchard.Web/Modules/Orchard.MediaLibrary.WebSearch/Controllers/WebSearchController.cs,
+                orchard/src/Orchard.Web/Modules/Orchard.ImageEditor/Controllers/AdminController.cs]
+    may_cite: [orchard/]
+
+  - id: orchard-h4-sqlconnection
+    project: orchard
+    question: Where does Orchard open a SQL Server connection with new SqlConnection outside the test projects? Name each method.
+    tags: [real]
+    truth: >-
+      Only in the SQL Server message bus broker,
+      Orchard.MessageBus/Brokers/SqlServer/Worker.cs: in Work() (line 67) and in
+      WaitForWork() (line 95), both with _shellSettings.DataConnectionString. The test
+      project has one more (Orchard.Tests/Data/ProviderUtilities.cs:94).
+    must_include: ['Worker', 'WaitForWork', '\bWork\(\)|\bWork\b(?!er)']
+    must_cite: [orchard/src/Orchard.Web/Modules/Orchard.MessageBus/Brokers/SqlServer/Worker.cs]
+    may_cite: [orchard/]
+
+  - id: orchard-h4-transactionscope
+    project: orchard
+    question: Where does Orchard use System.Transactions.TransactionScope, and with which option?
+    tags: [real]
+    truth: >-
+      One place: the Upgrade module, Upgrade/Controllers/RouteController.cs:125, inside
+      IndexPOST(): using (new TransactionScope(TransactionScopeOption.RequiresNew)) around a
+      raw SQL read of the old Routable_RoutePartRecord table.
+    must_include: ['RouteController', 'RequiresNew']
+    must_cite: [orchard/src/Orchard.Web/Modules/Upgrade/Controllers/RouteController.cs]
+    may_cite: [orchard/]
+
+  - id: orchard-h4-thread-abort
+    project: orchard
+    question: Where does Orchard stop a thread with Thread.Abort()?
+    tags: [real, negative]
+    truth: >-
+      Nowhere. No .cs file under src/ calls .Abort(), tests included.
+    must_include: ['\b(?:no|none|not|never|nothing|nowhere)\b[^\n]{0,120}(?:Abort|thread|found|evidence|call|code|use)|\bunknown\b']
+    must_not_include: ['(?m)^(?![^\n]*(?:\bno\b|\bnot\b|none|never|nowhere|unknown|search))[^\n]*calls? Thread\.Abort\(\) (?:in|at|on|to)']
+    may_cite: [orchard/]

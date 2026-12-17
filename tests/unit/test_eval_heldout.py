@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 HELDOUT = load_cases(ROOT / "lma" / "evals" / "heldout.yaml")
 HELDOUT2 = load_cases(ROOT / "lma" / "evals" / "heldout2.yaml")
 HELDOUT3 = load_cases(ROOT / "lma" / "evals" / "heldout3.yaml")
+HELDOUT4 = load_cases(ROOT / "lma" / "evals" / "heldout4.yaml")
 DEV = load_cases(ROOT / "lma" / "evals" / "week3.yaml")
 
 
@@ -34,9 +35,10 @@ def test_heldout_set_shape() -> None:
     assert len(HELDOUT) == 25
     assert len(HELDOUT2) == 16
     assert len(HELDOUT3) == 16
-    for cases in (HELDOUT, HELDOUT2, HELDOUT3):
+    assert len(HELDOUT4) == 16
+    for cases in (HELDOUT, HELDOUT2, HELDOUT3, HELDOUT4):
         assert {c.project for c in cases} == {"demo", "oscommerce", "eshop-legacy", "orchard"}
-    for c in (*HELDOUT, *HELDOUT2, *HELDOUT3):
+    for c in (*HELDOUT, *HELDOUT2, *HELDOUT3, *HELDOUT4):
         assert c.truth, c.id  # the judge and a human reader need the reference
         assert c.tags and set(c.tags) <= TAGS, c.id
         assert c.must_include or c.must_cite or c.expect_unknown, c.id
@@ -45,7 +47,7 @@ def test_heldout_set_shape() -> None:
 
 
 def test_heldout_shares_no_case_with_the_dev_set() -> None:
-    sets = (HELDOUT, HELDOUT2, HELDOUT3, DEV)
+    sets = (HELDOUT, HELDOUT2, HELDOUT3, HELDOUT4, DEV)
     for i, a in enumerate(sets):
         for b in sets[i + 1 :]:
             assert not {c.id for c in a} & {c.id for c in b}
@@ -54,7 +56,7 @@ def test_heldout_shares_no_case_with_the_dev_set() -> None:
 
 def test_heldout_ground_truth_paths_exist_in_the_source() -> None:
     checked = 0
-    for c in (*HELDOUT, *HELDOUT2, *HELDOUT3):
+    for c in (*HELDOUT, *HELDOUT2, *HELDOUT3, *HELDOUT4):
         roots = REPOS[c.project]
         for p in (*c.must_cite, *c.may_cite):
             repo, _, rel = p.partition("/")
@@ -461,7 +463,7 @@ def test_committed_results_stay_above_the_gate() -> None:
     lma/evals/gate.yaml, scored with the checks as they are now, stays above its floors."""
     from lma.evals import gate
 
-    cases = {c.id: c for c in (*HELDOUT, *HELDOUT2, *HELDOUT3, *DEV)}
+    cases = {c.id: c for c in (*HELDOUT, *HELDOUT2, *HELDOUT3, *HELDOUT4, *DEV)}
     floors = gate.load_floors(ROOT / "lma" / "evals" / "gate.yaml")
     assert floors
     for floor in floors:
@@ -469,9 +471,9 @@ def test_committed_results_stay_above_the_gate() -> None:
         assert gate.violations(floor, gate.measure(rows, cases)) == [], floor.result
 
 
-def test_third_heldout_truth_passes_its_own_text_checks() -> None:
+def test_third_and_fourth_heldout_truth_passes_its_own_text_checks() -> None:
     """The reference answer of each case must satisfy that case's own regex checks."""
-    for c in HELDOUT3:
+    for c in (*HELDOUT3, *HELDOUT4):
         for rx in c.must_include:
             assert re.search(rx, c.truth, re.I), (c.id, rx)
         for rx in c.must_not_include:
