@@ -186,4 +186,5 @@ precision numbers count them as off-list. The fix belongs in
 3. Fix the text-search `exclude` bug above.
 4. Give the answerer `read_source` (or statement text on READS/WRITES edges) for the
    column-level misses.
+   Done on 17 Dec as `read_cited_source` (D36, docs/evidence/evals/week3-heldout4/).
 5. Repeat each case 3 times when the budget allows.

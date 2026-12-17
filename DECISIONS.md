@@ -941,3 +941,35 @@ unit-tested.
   85 of 96 passed by the code checks (agreement 53%, kappa 0.14). The checks overstate this set.
 - **Next (each needs new held-out cases first):** one edge per statement with columns, or
   `read_source` for the answerer limited to cited lines.
+
+## D36 · 2026-12-17 · Week 3 evals, part 4: `read_cited_source` for the answerer, kept
+
+- **Context:** D35 found that the `left_out` failures come from what the answerer can see
+  (one write edge per function and table, no statement text, no source tool). Yash approved
+  giving the answerer a source-reading tool and a fourth question set (17 Dec).
+- **Held-out cases first:** `lma/evals/heldout4.yaml`, 16 fresh cases, most about a detail
+  that is only in the statement text, committed (3d1b8db) before the tool was in the main
+  checkout. No-agent baseline 9/48. The tool was written in a separate worktree while the
+  "before" runs were going.
+- **Change (a deviation from the layout in CLAUDE.md, approved):** a seventh workflow tool,
+  `read_cited_source`: at most 60 lines per call, only files in which the graph holds a
+  function, class or endpoint, path-jailed, redacted, scanned for injected instructions.
+  Prompt `answerer-v10` adds rule 9 (when to read). `read_source` (200 lines, any file)
+  stays outside the workflow.
+- **Not built as proposed:** "limited to the lines the graph cites". A second write to the
+  same table is not in the graph, so that limit could not find it.
+- **Measured, three passes, fourth set:** judge (claude-opus-5-5, judge-v2, unchanged)
+  Sonnet 30 to 48 of 48 correct, Haiku 32 to 46; code checks Sonnet 47 to 48, Haiku 43 to 47;
+  cost per trial Sonnet $0.228 to $0.126, Haiku $0.012 to $0.008; tool calls per trial 8.2 to
+  5.7 and 7.7 to 5.5; retries 27 to 28 of 96.
+- **Regression check, third set (used, so not a clean measurement):** code checks Sonnet 43
+  to 47, Haiku 42 to 46; judge 42 to 95 of 96 correct. The four cases D35 named pass in all
+  six trials each.
+- **Decision:** kept. Gate floors added for the four new result files.
+- **Limits:** judge and answerer are both Claude models and no person labelled this set; GPT
+  and Gemini not run on it; 60 lines read makes every line in the range citable; the graph
+  itself still has one write edge per function and table, which matters for planning and
+  migration (they read the graph, not the source).
+- **Next:** one READS/WRITES edge per statement with columns in the graph (needs a re-ingest
+  of every target and new held-out cases); a person's blind labels on a sample of this set.
+

@@ -31,3 +31,14 @@ gates:
      min_pass_rate: 0.83, min_all_passes: 0.70, max_cost_per_trial: 0.19, min_trials: 48}
   - {result: docs/evidence/evals/week3-heldout3/before-haiku-5-5-3x16.json,
      min_pass_rate: 0.80, min_all_passes: 0.65, max_cost_per_trial: 0.02, min_trials: 48}
+  # fourth held-out set with read_cited_source and prompt v10, 17 Dec (measured: Sonnet 48/48,
+  # 16 of 16 cases every pass, $0.126; Haiku 47/48, 15 of 16, $0.008)
+  - {result: docs/evidence/evals/week3-heldout4/after-sonnet-5-5-3x16.json,
+     min_pass_rate: 0.93, min_all_passes: 0.88, max_cost_per_trial: 0.18, min_trials: 48}
+  - {result: docs/evidence/evals/week3-heldout4/after-haiku-5-5-3x16.json,
+     min_pass_rate: 0.90, min_all_passes: 0.85, max_cost_per_trial: 0.015, min_trials: 48}
+  # third held-out set rerun with the tool (measured: Sonnet 47/48, Haiku 46/48, 15 of 16 each)
+  - {result: docs/evidence/evals/week3-heldout4/heldout3-after-sonnet-5-5-3x16.json,
+     min_pass_rate: 0.90, min_all_passes: 0.85, max_cost_per_trial: 0.17, min_trials: 48}
+  - {result: docs/evidence/evals/week3-heldout4/heldout3-after-haiku-5-5-3x16.json,
+     min_pass_rate: 0.88, min_all_passes: 0.85, max_cost_per_trial: 0.015, min_trials: 48}

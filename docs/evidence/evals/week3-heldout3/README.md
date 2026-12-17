@@ -1,6 +1,7 @@
 # Week 3 evals, part 3: a prompt change the held-out set rejected (17 Dec 2026)
 
-Decision record: D35 in [DECISIONS.md](../../../DECISIONS.md). Parts 1 and 2:
+Decision record: D35 in [DECISIONS.md](../../../DECISIONS.md). Follow-up that fixed the cause:
+[../week3-heldout4/README.md](../week3-heldout4/README.md). Parts 1 and 2:
 [../week3-heldout/README.md](../week3-heldout/README.md),
 [../week3-heldout2/README.md](../week3-heldout2/README.md).
 

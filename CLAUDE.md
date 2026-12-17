@@ -30,7 +30,7 @@ Built:
 - Neo4j graph, cross-repo linking (HTTP call -> endpoint, shared tables), UNRESOLVED
   edges stored and surfaced.
 - Read-only MCP server, 11 tools (see Agent tools). The workflow workers are limited
-  to 5 of them (DEMO_TOOLS). Every result carries repo/path/lines.
+  to 7 of them (DEMO_TOOLS). Every result carries repo/path/lines.
 - LangGraph workflow (planner -> cartographer -> contract -> answerer) with Postgres
   checkpoints and an interrupt() approval gate; ClaudeSDKWorker and GenericWorker.
 - Guardrails: read-only tools, citation check (uncited answer rejected, retried once; after
@@ -68,6 +68,11 @@ Built:
   on it and rejected (no gain, 33-64% more cost); the prompt stays at answerer-v8. Root
   cause of the `left_out` failures: one write edge per function and table, no columns in the
   graph, no read_source for the answerer. Results: docs/evidence/evals/week3-heldout3/.
+- Week 3 part 4 (D36, 17 Dec): lma/evals/heldout4.yaml (16 fresh cases on statement details;
+  `make eval-heldout4`). The answerer got `read_cited_source` (60 lines per call, only files
+  with code the graph has parsed) and prompt answerer-v10 (rule 9). Kept: judge 62 to 94 of
+  96 correct, code checks 90 to 95, cost per answer down. The graph still has one write edge
+  per function and table. Results: docs/evidence/evals/week3-heldout4/.
 - Demo web page (`make ui`, FastAPI in lma/api, static page in lma/ui/demo): live
   workflow trace, cited source, scorecard, graph view, and a Guards tab that triggers each
   harness guard for real (lma/api/guards.py; verdict computed from trace events). Binds to
@@ -353,8 +358,9 @@ Built (lma/mcp_server): search_code, get_symbol, get_callers, get_callees,
 get_neighbourhood, trace_feature, find_db_usage, find_cross_repo_links, list_endpoints,
 read_source, analyze_report. Workflow workers get only DEMO_TOOLS (search_code,
 get_neighbourhood, find_db_usage, find_cross_repo_links, analyze_report).
-Also built: get_summary, list_features, semantic_search, list_skills, load_skill (16 tools;
-DEMO_TOOLS = the 5 above + load_skill, D30). A method-group id or
+Also built: get_summary, list_features, semantic_search, list_skills, load_skill,
+read_cited_source (17 tools; DEMO_TOOLS = the 5 above + load_skill, D30, + read_cited_source,
+D36). A method-group id or
 plain name returns every overload.
 All tools are read-only and return evidence (repo/path/lines) with every result.
 

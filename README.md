@@ -64,7 +64,7 @@ optimize it?" must name the correlated subquery and the missing index, as recomm
       ▼
  Neo4j knowledge graph  (every node/edge carries repo, path, line_start, line_end)
       ▼
- Read-only MCP server (16 tools; input bounds, timeout, secret redaction, evidence on every result)
+ Read-only MCP server (17 tools; input bounds, timeout, secret redaction, evidence on every result)
       ▼
  LangGraph StateGraph  (Postgres checkpoint after every node, cost cap per question)
    planner ──(interrupt: approve?)──> cartographer ──(cross-repo?)──> contract ──> answerer
@@ -94,7 +94,7 @@ the 8 components of an agent harness. Each row names the code and a way to see i
 | | | Bottom-up summaries (function, file, module, repo). A parent is built from its children's summaries, never from raw code | `lma/summarise/engine.py` | `uv run lma summarise <target>` |
 | | | Summary cache keyed on project + prompt version + model + input digest. Committed re-runs: 44/44 and 9/9 cache hits, 0 model calls, $0 | `lma/summarise/cache.py` | `docs/evidence/summaries/reruns.json` |
 | | | Search by meaning over summaries, with a local embedding model (nothing leaves the machine). Source reads return at most 200 lines | `lma/summarise/embed.py`, `vectors.py` | `uv run lma embed -p demo` |
-| 03 | **Tools & skills** | One read-only MCP server, 16 tools, every result with repo/path/lines. Workflow workers get 6 of them (5 graph tools and `load_skill`). Schemas are below | `lma/mcp_server/server.py` | `uv run lma tool -p demo search_code '{"query": "orders"}'` |
+| 03 | **Tools & skills** | One read-only MCP server, 17 tools, every result with repo/path/lines. Workflow workers get 7 of them (5 graph tools, `load_skill` and `read_cited_source`). Schemas are below | `lma/mcp_server/server.py` | `uv run lma tool -p demo search_code '{"query": "orders"}'` |
 | | | Inputs are validated against the schema before a tool runs; a bad value is an error result that names the field. Each call has a timeout (`LMA_TOOL_TIMEOUT_S`, default 60 s) | `lma/mcp_server/server.py` (`tool`) | `uv run lma tool -p demo get_neighbourhood '{"node_id": "x", "depth": 9}'` |
 | | | Fix workers get a separate tool set scoped to one unit: path-jailed files, build and test in the sandbox | `lma/migrate/tools.py`, `lma/modeb/tools.py` | `tests/unit/test_migrate_loop.py` |
 | | | Skills: 5 how-to guides for question types (report optimization, plug-in dispatch, table usage, feature trace, nothing found). Every task carries only the index (570 characters); the agent loads the one that fits with `load_skill`. On the golden set it loaded a fitting skill in 12 of 13 cases | `lma/skills/registry.py`, `lma/skills/library/` | `uv run lma skills`, `docs/evidence/skills-memory/` |
@@ -234,6 +234,7 @@ The full JSON schemas come from the server (`uv run lma mcp -p demo`, `tools/lis
 | `find_cross_repo_links` * | `repo` string (up to 200), optional |
 | `list_endpoints` | `repo` string (up to 200), optional |
 | `read_source` | `repo` string (1-200), required; `path` string (1-500), required; `start` from 1, default 1; `end` from 1, optional (at most 200 lines are returned) |
+| `read_cited_source` * | `repo` string (1-200), required; `path` string (1-500), required; `start` from 1, required; `end` from 1, optional (at most 60 lines; only files with code the graph has parsed) |
 | `analyze_report` * | `report_name` string (1-200), required |
 | `get_summary` | `node_id` string (1-400), required |
 | `list_features` | `repo`, `query` strings (up to 200), optional; `include_members` boolean; `limit` 1-200, default 50 |
@@ -349,6 +350,15 @@ make eval-smoke      # live: 5 demo questions on Haiku, about 2 minutes (needs m
   write edge per function and table and no column names, and the answerer cannot read a
   source line. The judge agrees: it rates 42 of those 96 answers correct and 53 partial,
   where the regex checks pass 85. Write-up: `docs/evidence/evals/week3-heldout3/README.md`.
+- **Part 4 (17 Dec, D36): the fix for that cause, kept.** The answerer got one bounded tool,
+  `read_cited_source` (60 lines per call, only files with code the graph has parsed), and one
+  prompt rule. On a fourth fresh set written first (`lma/evals/heldout4.yaml`, 16 cases on
+  statement details, three passes) the judge rates 94 of 96 answers correct against 62
+  before (Sonnet 30 to 48 of 48, Haiku 32 to 46), the regex checks pass 95 against 90, and
+  the cost per answer falls (Sonnet $0.228 to $0.126, Haiku $0.012 to $0.008) because one
+  read replaces several graph calls. Rerun on the third set as a regression check: 85 to 93
+  of 96 on the checks, 42 to 95 on the judge. Not run on GPT or Gemini; no human labels on
+  this set. Write-up: `docs/evidence/evals/week3-heldout4/README.md`.
 - **What changed in the check:** after the retry a caveat without a citation is kept with
   the label `Not verified (no citation):` (a plain uncited claim is still removed); a bold
   heading is not a claim; an honest "nothing found" is accepted without a citation when the
