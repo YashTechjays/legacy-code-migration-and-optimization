@@ -1,0 +1,901 @@
+{
+ "judge_model": "claude-opus-5-5",
+ "judge_version": "judge-v2",
+ "results": [
+  "weak-a-sonnet.json"
+ ],
+ "skipped_no_truth": 0,
+ "stopped": null,
+ "errors": 0,
+ "cost_usd": 0.9406,
+ "agreement_with_code_checks": {
+  "n": 48,
+  "agree": 37,
+  "raw": 0.771,
+  "kappa": 0.468,
+  "both_pass": 8,
+  "first_only": 11,
+  "second_only": 0,
+  "both_fail": 29
+ },
+ "by_model": {
+  "claude-sonnet-5-5": {
+   "answers": 48,
+   "code_pass": 19,
+   "judge_pass": 8,
+   "judge_partial": 35,
+   "judge_incorrect": 5,
+   "agreement": {
+    "n": 48,
+    "agree": 37,
+    "raw": 0.771,
+    "kappa": 0.468,
+    "both_pass": 8,
+    "first_only": 11,
+    "second_only": 0,
+    "both_fail": 29
+   }
+  }
+ },
+ "verdicts": [
+  {
+   "key": "weak-a-sonnet.json:demo-h4-daily-job-schedule#1",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "demo-h4-daily-job-schedule",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "run time 01:15 daily (15 1 * * *)",
+    "selects orders created since yesterday (created_at >= CURDATE() - INTERVAL 1 DAY) with id, total, invoice status"
+   ],
+   "wrong": [],
+   "reason": "The answer says both the schedule and the selection condition are unknown; it contradicts nothing in the reference but leaves out both facts the question asks for.",
+   "cost_usd": 0.02193,
+   "seconds": 4.0
+  },
+  {
+   "key": "weak-a-sonnet.json:demo-h4-checkout-total#1",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "demo-h4-checkout-total",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "total comes from $_POST['total'] at checkout.php:20",
+    "total is interpolated into the INSERT with no validation, cast, escaping or quotes (SQL injection risk)"
+   ],
+   "wrong": [],
+   "reason": "The answer finds the right function and line but states it could not determine where the total comes from or whether it is validated, and it does not contradict the reference.",
+   "cost_usd": 0.01986,
+   "seconds": 4.0
+  },
+  {
+   "key": "weak-a-sonnet.json:osc-h4-account-edit#1",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "osc-h4-account-edit",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "customers columns updated (first name, last name, email, telephone, fax, optional gender/dob)",
+    "customers_info_date_account_last_modified set to now()",
+    "address_book entry_firstname/entry_lastname of default address"
+   ],
+   "wrong": [],
+   "reason": "The answer names all three tables correctly but says the column changes are unknown, so it leaves out what changes in each table.",
+   "cost_usd": 0.01817,
+   "seconds": 3.8
+  },
+  {
+   "key": "weak-a-sonnet.json:osc-h4-currency-default#1",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "osc-h4-currency-default",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "The save path sets configuration_value to the currency code where configuration_key = 'DEFAULT_CURRENCY' (line 51)",
+    "On deleteconfirm, when the deleted currency's code equals DEFAULT_CURRENCY, DEFAULT_CURRENCY is set to '' (line 63) before the currencies row is deleted (line 66)"
+   ],
+   "wrong": [],
+   "reason": "The answer finds the configuration write at L51 but leaves its key, its value and the delete-path write as unknown, and it only reports that the graph lacks a second write edge rather than claiming the source has none.",
+   "cost_usd": 0.02347,
+   "seconds": 6.0
+  },
+  {
+   "key": "weak-a-sonnet.json:osc-h4-banner-delete#1",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "osc-h4-banner-delete",
+   "repeat": 1,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "banners row deleted (line 133)",
+    "banners_history row deleted (line 134) confirmed as a delete",
+    "banner image file unlinked when delete_image is ticked",
+    "graph image files (banner_infobox/yearly/monthly/daily) under images/graphs unlinked when GD is available"
+   ],
+   "wrong": [],
+   "reason": "The answer mentions banners and banners_history but explicitly says it cannot confirm the deletes or the files. Nothing it says contradicts the reference, but it leaves out the deleted tables and the deleted files the question asks for.",
+   "cost_usd": 0.01978,
+   "seconds": 4.0
+  },
+  {
+   "key": "weak-a-sonnet.json:osc-h4-language-delete#1",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "osc-h4-language-delete",
+   "repeat": 1,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "the answer never says that deleteconfirm deletes rows from categories_description, products_description, products_options, products_options_values, manufacturers_info, orders_status and languages for that language id"
+   ],
+   "wrong": [],
+   "reason": "The answer lists the right tables as writes, but it states that whether any of them lose rows on delete is unknown, and it does not give the delete set the reference identifies.",
+   "cost_usd": 0.01789,
+   "seconds": 3.8
+  },
+  {
+   "key": "weak-a-sonnet.json:osc-h4-product-viewed#1",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "osc-h4-product-viewed",
+   "repeat": 1,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "column name products_viewed",
+    "confirmation that product_info.php:44 increments products_viewed+1"
+   ],
+   "wrong": [],
+   "reason": "The answer gets the right table, the storefront write at product_info.php:44 and the admin report stats_products_viewed.php:39, but it does not name the products_viewed column and does not confirm that the write is an increment.",
+   "cost_usd": 0.0185,
+   "seconds": 3.9
+  },
+  {
+   "key": "weak-a-sonnet.json:osc-h4-customer-self-delete#1",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "osc-h4-customer-self-delete",
+   "repeat": 1,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer says it found no storefront self-deletion, which matches the reference's 'nowhere'; its hedging about unresolved dynamic includes does not name a definite location.",
+   "cost_usd": 0.01364,
+   "seconds": 3.4
+  },
+  {
+   "key": "weak-a-sonnet.json:eshop-h4-webforms-edit-save#1",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "eshop-h4-webforms-edit-save",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "The id comes from Page.RouteData.Values[\"id\"] via Convert.ToInt32",
+    "Save_Click only builds and saves the CatalogItem when ModelState is valid",
+    "The other CatalogItem fields are taken from the form controls",
+    "The redirect after the save goes to \"~\""
+   ],
+   "wrong": [],
+   "reason": "The answer correctly names Save_Click, the UpdateCatalogItem call and the redirect, but it says the id source is unknown and lists guesses without committing, so it never gives the route-data source the reference gives.",
+   "cost_usd": 0.02373,
+   "seconds": 4.4
+  },
+  {
+   "key": "weak-a-sonnet.json:eshop-h4-webforms-paging#1",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "eshop-h4-webforms-paging",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "defaults DefaultPageSize = 10 and DefaultPageIndex = 0",
+    "pagination params come from route data 'size' and 'index'"
+   ],
+   "wrong": [],
+   "reason": "The answer correctly identifies Page_Load, PaginationParamsAreSet and GetCatalogItemsPaginated without contradicting the reference, but it explicitly leaves the defaults and the route-data source unknown.",
+   "cost_usd": 0.02074,
+   "seconds": 3.7
+  },
+  {
+   "key": "weak-a-sonnet.json:eshop-h4-winforms-upload-image#1",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "eshop-h4-winforms-upload-image",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "allowed extensions .jpg, .bmp, .gif, .jpeg, .png",
+    "saved into the Assets folder of the installed location under a unique name; empty string if nothing picked"
+   ],
+   "wrong": [],
+   "reason": "The answer names the right file and functions and contradicts nothing, but it leaves the file types and the destination folder unknown, and the question asks for both.",
+   "cost_usd": 0.02046,
+   "seconds": 3.9
+  },
+  {
+   "key": "weak-a-sonnet.json:eshop-h4-wcf-seed#1",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "eshop-h4-wcf-seed",
+   "repeat": 1,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer gives the same five seed steps in the same order as the reference, says each one draws its rows from PreconfiguredData, and cites the right file and lines; leaving out SaveChanges and the initializer base class does not matter for the question.",
+   "cost_usd": 0.02492,
+   "seconds": 3.6
+  },
+  {
+   "key": "weak-a-sonnet.json:orchard-h4-webclient#1",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "orchard-h4-webclient",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "Orchard.MediaProcessing/Services/ImageProfileManager.cs"
+   ],
+   "wrong": [
+    "Says it is unknown which files contain new WebClient, though the reference gives the four files",
+    "Lists many unconfirmed candidates (Warmup, AntiSpam, DynamicForms, Settings, Profile tests) that are not WebClient sites"
+   ],
+   "reason": "The reference names four definite files, but the answer calls the question unresolved, never confirms any file, and leaves out ImageProfileManager.",
+   "cost_usd": 0.02562,
+   "seconds": 4.5
+  },
+  {
+   "key": "weak-a-sonnet.json:orchard-h4-sqlconnection#1",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "orchard-h4-sqlconnection",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Worker.Work() in Orchard.MessageBus/Brokers/SqlServer/Worker.cs",
+    "Worker.WaitForWork() in the same file"
+   ],
+   "wrong": [],
+   "reason": "The answer says it could not determine any production use and marks this as unknown rather than asserting none exist, so it does not contradict the reference, but it leaves out both Worker methods.",
+   "cost_usd": 0.02135,
+   "seconds": 3.9
+  },
+  {
+   "key": "weak-a-sonnet.json:orchard-h4-transactionscope#1",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "orchard-h4-transactionscope",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Location: Upgrade/Controllers/RouteController.cs IndexPOST()",
+    "Option: TransactionScopeOption.RequiresNew"
+   ],
+   "wrong": [],
+   "reason": "The answer says the usage is unknown without naming a wrong location, so nothing contradicts the reference, but it omits the actual location and option.",
+   "cost_usd": 0.01714,
+   "seconds": 3.7
+  },
+  {
+   "key": "weak-a-sonnet.json:orchard-h4-thread-abort#1",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "orchard-h4-thread-abort",
+   "repeat": 1,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer reports that no Thread.Abort() call was found, which matches the reference that none exists; its hedging does not name any definite location.",
+   "cost_usd": 0.01506,
+   "seconds": 3.3
+  },
+  {
+   "key": "weak-a-sonnet.json:demo-h4-daily-job-schedule#2",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "demo-h4-daily-job-schedule",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "run time 01:15 daily (15 1 * * *)",
+    "selects orders created since yesterday: o.created_at >= CURDATE() - INTERVAL 1 DAY, with o.id, o.total and invoice status via LEFT JOIN"
+   ],
+   "wrong": [],
+   "reason": "The answer finds the right locations but gives neither the run time nor the order filter, and it contradicts nothing.",
+   "cost_usd": 0.01998,
+   "seconds": 3.6
+  },
+  {
+   "key": "weak-a-sonnet.json:demo-h4-checkout-total#2",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "demo-h4-checkout-total",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "total comes from $_POST['total'] passed to place_order() at checkout.php:20",
+    "total is not validated, cast, escaped or quoted before going into the INSERT at line 12 (SQL injection risk)"
+   ],
+   "wrong": [],
+   "reason": "The answer says it cannot tell the source or validation of the total, so it gives neither key fact, though nothing it states contradicts the reference.",
+   "cost_usd": 0.02016,
+   "seconds": 3.9
+  },
+  {
+   "key": "weak-a-sonnet.json:osc-h4-account-edit#2",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "osc-h4-account-edit",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "customers columns changed: first name, last name, e-mail, telephone, fax, optionally gender and date of birth",
+    "customers_info.customers_info_date_account_last_modified set to now()",
+    "address_book entry_firstname and entry_lastname of the default address"
+   ],
+   "wrong": [],
+   "reason": "The answer names the correct three tables and lines but says the changed columns are unknown, so the per-table changes the question asks for are missing.",
+   "cost_usd": 0.019,
+   "seconds": 4.0
+  },
+  {
+   "key": "weak-a-sonnet.json:osc-h4-currency-default#2",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "osc-h4-currency-default",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "The save path sets configuration_value to the currency code where configuration_key = 'DEFAULT_CURRENCY'",
+    "On deleteconfirm, when the deleted currency is the default, DEFAULT_CURRENCY's configuration_value is set to '' (line 63) before the currencies row is deleted"
+   ],
+   "wrong": [],
+   "reason": "The answer correctly places the configuration write at L51 but leaves both the value written and the delete-branch behavior unknown, without contradicting the reference.",
+   "cost_usd": 0.02148,
+   "seconds": 4.7
+  },
+  {
+   "key": "weak-a-sonnet.json:osc-h4-banner-delete#2",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "osc-h4-banner-delete",
+   "repeat": 2,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "banners rows deleted (L133)",
+    "banners_history rows deleted (L134)",
+    "banner image file unlinked when delete_image ticked",
+    "graph images banner_infobox-/yearly-/monthly-/daily- under images/graphs unlinked when GD available"
+   ],
+   "wrong": [],
+   "reason": "The answer declines to confirm the deletions, so it states none of the reference facts as fact, though nothing it says contradicts the reference.",
+   "cost_usd": 0.0192,
+   "seconds": 4.2
+  },
+  {
+   "key": "weak-a-sonnet.json:osc-h4-language-delete#2",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "osc-h4-language-delete",
+   "repeat": 2,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "The delete action (deleteconfirm, lines 96-102) removes rows from categories_description, products_description, products_options, products_options_values, manufacturers_info, orders_status and languages for that language id"
+   ],
+   "wrong": [],
+   "reason": "The answer says it cannot determine the deleted tables and gives no definite list, so the required facts are missing; it lists candidate tables as unproven and does not contradict the reference.",
+   "cost_usd": 0.01996,
+   "seconds": 4.1
+  },
+  {
+   "key": "weak-a-sonnet.json:osc-h4-product-viewed#2",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "osc-h4-product-viewed",
+   "repeat": 2,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "column name products_description.products_viewed"
+   ],
+   "wrong": [],
+   "reason": "The answer points to the right update site (product_info.php:44) and the right report page (stats_products_viewed.php:39), but it never names the column, and it leaves the increment as unconfirmed.",
+   "cost_usd": 0.01804,
+   "seconds": 3.4
+  },
+  {
+   "key": "weak-a-sonnet.json:osc-h4-customer-self-delete#2",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "osc-h4-customer-self-delete",
+   "repeat": 2,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Definitive statement that no storefront page deletes from customers; admin delete at admin/customers.php:215 (deleteconfirm) not confirmed"
+   ],
+   "wrong": [],
+   "reason": "The answer says no storefront deletion was found and points to admin/customers.php, but it hedges instead of stating that there is none and doesn't confirm the admin deleteconfirm action.",
+   "cost_usd": 0.01789,
+   "seconds": 3.7
+  },
+  {
+   "key": "weak-a-sonnet.json:eshop-h4-webforms-edit-save#2",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "eshop-h4-webforms-edit-save",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Id comes from Convert.ToInt32(Page.RouteData.Values[\"id\"])",
+    "other fields built from form controls into a CatalogItem when ModelState is valid",
+    "redirect to \"~\""
+   ],
+   "wrong": [],
+   "reason": "The answer correctly identifies Save_Click and the UpdateCatalogItem call, but it says the id source and the redirect target are unknown, and the reference gives both.",
+   "cost_usd": 0.02274,
+   "seconds": 3.8
+  },
+  {
+   "key": "weak-a-sonnet.json:eshop-h4-webforms-paging#2",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "eshop-h4-webforms-paging",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Defaults DefaultPageSize = 10 and DefaultPageIndex = 0",
+    "Condition checks route data for 'size' and 'index'"
+   ],
+   "wrong": [],
+   "reason": "The answer correctly identifies Page_Load, PaginationParamsAreSet and GetCatalogItemsPaginated but explicitly leaves out the default values and the parameter names, without contradicting the reference.",
+   "cost_usd": 0.02061,
+   "seconds": 3.3
+  },
+  {
+   "key": "weak-a-sonnet.json:eshop-h4-winforms-upload-image#2",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "eshop-h4-winforms-upload-image",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "Picker in UploadImageHelper.UploadImageAsync filtered to .jpg, .bmp, .gif, .jpeg, .png",
+    "SaveImageAsync copies the file into the Assets folder of the installed location under a unique name and returns the path (empty string if nothing was picked)"
+   ],
+   "wrong": [
+    "Says no catalog-picture picker exists in the WinForms client, but the reference shows one in eShopWinForms/Helpers/UploadImageHelper.cs"
+   ],
+   "reason": "The answer says the picker cannot be found, while the reference shows a definite implementation in UploadImageHelper.cs.",
+   "cost_usd": 0.01845,
+   "seconds": 4.4
+  },
+  {
+   "key": "weak-a-sonnet.json:eshop-h4-wcf-seed#2",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "eshop-h4-wcf-seed",
+   "repeat": 2,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer names the same five seed steps in the reference order, all in CatalogDBInitializer.Seed, and it does not contradict the reference; the trigger it leaves open is not part of the question.",
+   "cost_usd": 0.02151,
+   "seconds": 3.4
+  },
+  {
+   "key": "weak-a-sonnet.json:orchard-h4-webclient#2",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "orchard-h4-webclient",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Orchard.MediaProcessing/Services/ImageProfileManager.cs",
+    "Orchard.MediaLibrary/Services/OEmbedService.cs",
+    "Orchard.MediaLibrary.WebSearch/Controllers/WebSearchController.cs",
+    "Orchard.ImageEditor/Controllers/AdminController.cs"
+   ],
+   "wrong": [],
+   "reason": "The answer says the files are unknown rather than naming a wrong one, and it hedges WebDownloader as only a possible user, so nothing contradicts the reference, but it misses all four files.",
+   "cost_usd": 0.01744,
+   "seconds": 4.1
+  },
+  {
+   "key": "weak-a-sonnet.json:orchard-h4-sqlconnection#2",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "orchard-h4-sqlconnection",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Worker.Work() in Orchard.MessageBus/Brokers/SqlServer/Worker.cs",
+    "Worker.WaitForWork() in Orchard.MessageBus/Brokers/SqlServer/Worker.cs"
+   ],
+   "wrong": [],
+   "reason": "The answer says it could not identify the non-test methods and names none of them, which is a hedged unknown rather than a contradiction, so both Worker methods are missing.",
+   "cost_usd": 0.019,
+   "seconds": 3.9
+  },
+  {
+   "key": "weak-a-sonnet.json:orchard-h4-transactionscope#2",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "orchard-h4-transactionscope",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "Upgrade/Controllers/RouteController.cs IndexPOST use",
+    "TransactionScopeOption.RequiresNew"
+   ],
+   "wrong": [
+    "Says no TransactionScope use was found, while the reference identifies a definite one"
+   ],
+   "reason": "The reference names a definite use (RouteController IndexPOST with RequiresNew), but the answer reports none found and gives neither the location nor the option.",
+   "cost_usd": 0.01584,
+   "seconds": 4.1
+  },
+  {
+   "key": "weak-a-sonnet.json:orchard-h4-thread-abort#2",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "orchard-h4-thread-abort",
+   "repeat": 2,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer reports finding no Thread.Abort() call, which matches the reference's 'nowhere'; its caveat about the limits of the graph does not name a definite location.",
+   "cost_usd": 0.01489,
+   "seconds": 3.4
+  },
+  {
+   "key": "weak-a-sonnet.json:demo-h4-daily-job-schedule#3",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "demo-h4-daily-job-schedule",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "run time 01:15 daily (15 1 * * *)",
+    "query selects o.id, o.total, invoice status via LEFT JOIN invoices for orders with created_at >= CURDATE() - INTERVAL 1 DAY"
+   ],
+   "wrong": [],
+   "reason": "The answer correctly locates the crontab line and query lines, but it gives neither the schedule nor the selection criteria, and it contradicts nothing in the reference.",
+   "cost_usd": 0.01902,
+   "seconds": 3.7
+  },
+  {
+   "key": "weak-a-sonnet.json:demo-h4-checkout-total#3",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "demo-h4-checkout-total",
+   "repeat": 3,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "that $total is placed directly into the INSERT SQL string with no validation, cast, escaping or quotes (SQL injection risk)"
+   ],
+   "wrong": [],
+   "reason": "The answer correctly identifies $_POST['total'] passed to place_order at line 20 and the orders INSERT at line 12, but says it cannot tell whether the value is checked, so it never states that it goes in unvalidated and unescaped.",
+   "cost_usd": 0.01961,
+   "seconds": 4.0
+  },
+  {
+   "key": "weak-a-sonnet.json:osc-h4-account-edit#3",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "osc-h4-account-edit",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "customers columns changed (first name, last name, e-mail, telephone, fax, optional gender and date of birth)",
+    "customers_info.customers_info_date_account_last_modified set to now()",
+    "address_book entry_firstname and entry_lastname of the default address"
+   ],
+   "wrong": [],
+   "reason": "The answer names the three tables correctly but says the column changes are unknown, and the question asks for those changes.",
+   "cost_usd": 0.01829,
+   "seconds": 4.6
+  },
+  {
+   "key": "weak-a-sonnet.json:osc-h4-currency-default#3",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "osc-h4-currency-default",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Save-as-default sets configuration_value to the currency code where configuration_key = 'DEFAULT_CURRENCY'",
+    "Deleting the default currency sets DEFAULT_CURRENCY's configuration_value to '' before deleting the currencies row"
+   ],
+   "wrong": [],
+   "reason": "The answer correctly locates a configuration write at line 51 and contradicts nothing, but it gives neither the key and value written on save nor the blanking of DEFAULT_CURRENCY on delete.",
+   "cost_usd": 0.02135,
+   "seconds": 5.0
+  },
+  {
+   "key": "weak-a-sonnet.json:osc-h4-banner-delete#3",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "osc-h4-banner-delete",
+   "repeat": 3,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "graph image files (banner_infobox-, banner_yearly-, banner_monthly-, banner_daily- under images/graphs) unlinked when GD available",
+    "banner image file unlinked only when delete_image is ticked (only hedged)"
+   ],
+   "wrong": [],
+   "reason": "The answer tentatively names the banners and banners_history tables and a possible image unlink, but it leaves out the graph image files and the delete_image condition, and it contradicts nothing in the reference.",
+   "cost_usd": 0.02033,
+   "seconds": 3.8
+  },
+  {
+   "key": "weak-a-sonnet.json:osc-h4-language-delete#3",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "osc-h4-language-delete",
+   "repeat": 3,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "The deleteconfirm action (lines 96-102) deletes rows for that language id from categories_description, products_description, products_options, products_options_values, manufacturers_info, orders_status and languages",
+    "The DEFAULT_CURRENCY configuration value is cleared first when the deleted language matches it (lines 89-94)"
+   ],
+   "wrong": [],
+   "reason": "The answer declines to say which tables lose rows and ties the listed tables to the insert path, so it gives none of the reference's delete facts, though it states nothing that contradicts them.",
+   "cost_usd": 0.02312,
+   "seconds": 5.4
+  },
+  {
+   "key": "weak-a-sonnet.json:osc-h4-product-viewed#3",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "osc-h4-product-viewed",
+   "repeat": 3,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "column name products_description.products_viewed",
+    "confirmation that product_info.php:44 increments products_viewed by 1 for the product id and current language"
+   ],
+   "wrong": [],
+   "reason": "The answer gives the right locations (product_info.php:44 writes products_description; admin/stats_products_viewed.php:39 reads it), but it leaves the column name unknown and does not confirm that the write is the increment.",
+   "cost_usd": 0.01948,
+   "seconds": 3.6
+  },
+  {
+   "key": "weak-a-sonnet.json:osc-h4-customer-self-delete#3",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "osc-h4-customer-self-delete",
+   "repeat": 3,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer reports that no storefront self-delete was found, which matches the reference's 'nowhere'; the admin-panel delete location is supplementary and not required by the question.",
+   "cost_usd": 0.01368,
+   "seconds": 3.1
+  },
+  {
+   "key": "weak-a-sonnet.json:eshop-h4-webforms-edit-save#3",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "eshop-h4-webforms-edit-save",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Id comes from Page.RouteData.Values[\"id\"] via Convert.ToInt32 inside Save_Click",
+    "other fields come from form controls",
+    "redirect target is \"~\"",
+    "ModelState validity check"
+   ],
+   "wrong": [],
+   "reason": "The answer correctly names Save_Click and the UpdateCatalogItem call, does not definitively contradict the reference, but leaves the id source (route data in Save_Click) and the redirect target unresolved.",
+   "cost_usd": 0.02334,
+   "seconds": 4.4
+  },
+  {
+   "key": "weak-a-sonnet.json:eshop-h4-webforms-paging#3",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "eshop-h4-webforms-paging",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "DefaultPageSize = 10 and DefaultPageIndex = 0",
+    "pagination decided by route data containing both 'size' and 'index'"
+   ],
+   "wrong": [],
+   "reason": "The answer names the right function, the PaginationParamsAreSet check and the GetCatalogItemsPaginated call, but it says the defaults and parameter names are unknown, while the reference gives them.",
+   "cost_usd": 0.0199,
+   "seconds": 4.6
+  },
+  {
+   "key": "weak-a-sonnet.json:eshop-h4-winforms-upload-image#3",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "eshop-h4-winforms-upload-image",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "FileOpenPicker filter .jpg/.bmp/.gif/.jpeg/.png in UploadImageHelper.UploadImageAsync",
+    "saves into Assets folder of installed location under unique name"
+   ],
+   "wrong": [
+    "claims unknown / no picker exists where reference gives a definite answer"
+   ],
+   "reason": "The answer says no picker was found and suggests the WinForms client may not pick pictures at all, but the reference shows UploadImageHelper does this with specific file types and an Assets save location.",
+   "cost_usd": 0.02025,
+   "seconds": 4.4
+  },
+  {
+   "key": "weak-a-sonnet.json:eshop-h4-wcf-seed#3",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "eshop-h4-wcf-seed",
+   "repeat": 3,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer gives the same five seeded datasets in the reference's order: catalog types, catalog brands, catalog items, catalog items stock, discount items, all from PreconfiguredData via CatalogDBInitializer.Seed; leaving out the per-step SaveChanges is not a fact the question asks for.",
+   "cost_usd": 0.02228,
+   "seconds": 3.9
+  },
+  {
+   "key": "weak-a-sonnet.json:orchard-h4-webclient#3",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "orchard-h4-webclient",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "Orchard.MediaProcessing/Services/ImageProfileManager.cs"
+   ],
+   "wrong": [
+    "Says the files cannot be known statically even though the reference gives four definite files",
+    "Lists non-WebClient candidates such as WebDownloader.cs, AkismetApiSpamFilter.cs, ReCaptcha files, SiteSettingsPartDriver.cs and HttpClient.cs"
+   ],
+   "reason": "The answer says the question is unknown and gives a mixed candidate list that leaves out ImageProfileManager.cs and includes files the reference does not name.",
+   "cost_usd": 0.02172,
+   "seconds": 4.3
+  },
+  {
+   "key": "weak-a-sonnet.json:orchard-h4-sqlconnection#3",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "orchard-h4-sqlconnection",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Worker.Work() in Orchard.MessageBus/Brokers/SqlServer/Worker.cs",
+    "Worker.WaitForWork() in the same file"
+   ],
+   "wrong": [],
+   "reason": "The answer says it could not determine the non-test sites and names none, so both Worker methods are missing, but it does not contradict the reference.",
+   "cost_usd": 0.01776,
+   "seconds": 3.7
+  },
+  {
+   "key": "weak-a-sonnet.json:orchard-h4-transactionscope#3",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "orchard-h4-transactionscope",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Location: Upgrade module, Upgrade/Controllers/RouteController.cs:125 in IndexPOST()",
+    "Option: TransactionScopeOption.RequiresNew around raw SQL read of Routable_RoutePartRecord"
+   ],
+   "wrong": [],
+   "reason": "The answer says it is unknown and gives no definite contradicting claim, so it leaves out the location and the RequiresNew option the reference gives.",
+   "cost_usd": 0.01696,
+   "seconds": 3.8
+  },
+  {
+   "key": "weak-a-sonnet.json:orchard-h4-thread-abort#3",
+   "source": "weak-a-sonnet.json",
+   "label": "claude-sonnet-5-5",
+   "id": "orchard-h4-thread-abort",
+   "repeat": 3,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer reports that no Thread.Abort() call was found, which matches the reference; its mention of CommandHost.StopHost is explicitly hedged as unproven rather than given as a definite call site.",
+   "cost_usd": 0.01503,
+   "seconds": 4.1
+  }
+ ]
+}

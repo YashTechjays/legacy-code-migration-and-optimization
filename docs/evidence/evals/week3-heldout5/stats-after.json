@@ -1,0 +1,712 @@
+{
+ "all": {
+  "claude-sonnet-5-5": {
+   "agent": {
+    "cases": 12,
+    "trials": 36,
+    "k_min": 3,
+    "k_max": 3,
+    "accuracy": {
+     "mean": 1.0,
+     "passed_trials": 36,
+     "per_pass": [
+      {
+       "pass": 1,
+       "cases": 12,
+       "passed": 12,
+       "accuracy": 1.0,
+       "complete": true
+      },
+      {
+       "pass": 2,
+       "cases": 12,
+       "passed": 12,
+       "accuracy": 1.0,
+       "complete": true
+      },
+      {
+       "pass": 3,
+       "cases": 12,
+       "passed": 12,
+       "accuracy": 1.0,
+       "complete": true
+      }
+     ],
+     "min": 1.0,
+     "max": 1.0,
+     "ci95_bootstrap": {
+      "low": 1.0,
+      "high": 1.0
+     },
+     "ci95_wilson_pooled": {
+      "low": 0.9036,
+      "high": 1.0
+     }
+    },
+    "pass_hat_k": 1.0,
+    "pass_at_k": 1.0,
+    "always": [
+     "demo-h5-discount-code",
+     "demo-h5-invoice-response",
+     "eshop-h5-mvc-app-start",
+     "eshop-h5-mvc-details",
+     "eshop-h5-payment",
+     "orchard-h5-connectionstrings",
+     "orchard-h5-filesystemwatcher",
+     "orchard-h5-forms-encrypt",
+     "osc-h5-logoff",
+     "osc-h5-newsletter-save",
+     "osc-h5-review-delete",
+     "osc-h5-sms"
+    ],
+    "never": [],
+    "flaky": [],
+    "citation_precision": {
+     "hit": 62,
+     "total": 63,
+     "rate": 0.9841,
+     "per_pass_min": 0.9545,
+     "per_pass_max": 1.0,
+     "ci95_bootstrap": {
+      "low": 0.9412,
+      "high": 1.0
+     }
+    },
+    "link_recall": null,
+    "cost_usd": {
+     "mean": 0.0602,
+     "median": 0.0481,
+     "max": 0.1899,
+     "ci95_bootstrap_mean": {
+      "low": 0.0373,
+      "high": 0.0853
+     },
+     "total": 2.1675,
+     "per_pass_total_min": 0.6448,
+     "per_pass_total_max": 0.8117
+    },
+    "latency_s": {
+     "mean": 13.9194,
+     "median": 13.3,
+     "max": 26.2,
+     "ci95_bootstrap_mean": {
+      "low": 11.3972,
+      "high": 16.2917
+     },
+     "per_pass_median_min": 13.25,
+     "per_pass_median_max": 13.45
+    }
+   },
+   "baseline": {
+    "cases": 12,
+    "trials": 36,
+    "k_min": 3,
+    "k_max": 3,
+    "accuracy": {
+     "mean": 0.25,
+     "passed_trials": 9,
+     "per_pass": [
+      {
+       "pass": 1,
+       "cases": 12,
+       "passed": 3,
+       "accuracy": 0.25,
+       "complete": true
+      },
+      {
+       "pass": 2,
+       "cases": 12,
+       "passed": 3,
+       "accuracy": 0.25,
+       "complete": true
+      },
+      {
+       "pass": 3,
+       "cases": 12,
+       "passed": 3,
+       "accuracy": 0.25,
+       "complete": true
+      }
+     ],
+     "min": 0.25,
+     "max": 0.25,
+     "ci95_bootstrap": {
+      "low": 0.0,
+      "high": 0.5
+     },
+     "ci95_wilson_pooled": {
+      "low": 0.1375,
+      "high": 0.4107
+     }
+    },
+    "pass_hat_k": 0.25,
+    "pass_at_k": 0.25,
+    "always": [
+     "eshop-h5-payment",
+     "orchard-h5-filesystemwatcher",
+     "osc-h5-sms"
+    ],
+    "never": [
+     "demo-h5-discount-code",
+     "demo-h5-invoice-response",
+     "eshop-h5-mvc-app-start",
+     "eshop-h5-mvc-details",
+     "orchard-h5-connectionstrings",
+     "orchard-h5-forms-encrypt",
+     "osc-h5-logoff",
+     "osc-h5-newsletter-save",
+     "osc-h5-review-delete"
+    ],
+    "flaky": [],
+    "citation_precision": {
+     "hit": 1854,
+     "total": 2697,
+     "rate": 0.6874,
+     "per_pass_min": 0.6874,
+     "per_pass_max": 0.6874,
+     "ci95_bootstrap": {
+      "low": 0.43,
+      "high": 0.9219
+     }
+    },
+    "link_recall": null
+   }
+  },
+  "claude-haiku-5-5": {
+   "agent": {
+    "cases": 12,
+    "trials": 36,
+    "k_min": 3,
+    "k_max": 3,
+    "accuracy": {
+     "mean": 0.9722,
+     "passed_trials": 35,
+     "per_pass": [
+      {
+       "pass": 1,
+       "cases": 12,
+       "passed": 12,
+       "accuracy": 1.0,
+       "complete": true
+      },
+      {
+       "pass": 2,
+       "cases": 12,
+       "passed": 11,
+       "accuracy": 0.9167,
+       "complete": true
+      },
+      {
+       "pass": 3,
+       "cases": 12,
+       "passed": 12,
+       "accuracy": 1.0,
+       "complete": true
+      }
+     ],
+     "min": 0.9167,
+     "max": 1.0,
+     "ci95_bootstrap": {
+      "low": 0.9167,
+      "high": 1.0
+     },
+     "ci95_wilson_pooled": {
+      "low": 0.8583,
+      "high": 0.9951
+     }
+    },
+    "pass_hat_k": 0.9167,
+    "pass_at_k": 1.0,
+    "always": [
+     "demo-h5-invoice-response",
+     "eshop-h5-mvc-app-start",
+     "eshop-h5-mvc-details",
+     "eshop-h5-payment",
+     "orchard-h5-connectionstrings",
+     "orchard-h5-filesystemwatcher",
+     "orchard-h5-forms-encrypt",
+     "osc-h5-logoff",
+     "osc-h5-newsletter-save",
+     "osc-h5-review-delete",
+     "osc-h5-sms"
+    ],
+    "never": [],
+    "flaky": [
+     "demo-h5-discount-code (2/3)"
+    ],
+    "citation_precision": {
+     "hit": 68,
+     "total": 68,
+     "rate": 1.0,
+     "per_pass_min": 1.0,
+     "per_pass_max": 1.0,
+     "ci95_bootstrap": {
+      "low": 1.0,
+      "high": 1.0
+     }
+    },
+    "link_recall": null,
+    "cost_usd": {
+     "mean": 0.0065,
+     "median": 0.0052,
+     "max": 0.0179,
+     "ci95_bootstrap_mean": {
+      "low": 0.0043,
+      "high": 0.0086
+     },
+     "total": 0.2327,
+     "per_pass_total_min": 0.0749,
+     "per_pass_total_max": 0.08
+    },
+    "latency_s": {
+     "mean": 16.5472,
+     "median": 15.4,
+     "max": 42.7,
+     "ci95_bootstrap_mean": {
+      "low": 13.7694,
+      "high": 19.25
+     },
+     "per_pass_median_min": 14.75,
+     "per_pass_median_max": 15.95
+    }
+   },
+   "baseline": {
+    "cases": 12,
+    "trials": 36,
+    "k_min": 3,
+    "k_max": 3,
+    "accuracy": {
+     "mean": 0.25,
+     "passed_trials": 9,
+     "per_pass": [
+      {
+       "pass": 1,
+       "cases": 12,
+       "passed": 3,
+       "accuracy": 0.25,
+       "complete": true
+      },
+      {
+       "pass": 2,
+       "cases": 12,
+       "passed": 3,
+       "accuracy": 0.25,
+       "complete": true
+      },
+      {
+       "pass": 3,
+       "cases": 12,
+       "passed": 3,
+       "accuracy": 0.25,
+       "complete": true
+      }
+     ],
+     "min": 0.25,
+     "max": 0.25,
+     "ci95_bootstrap": {
+      "low": 0.0,
+      "high": 0.5
+     },
+     "ci95_wilson_pooled": {
+      "low": 0.1375,
+      "high": 0.4107
+     }
+    },
+    "pass_hat_k": 0.25,
+    "pass_at_k": 0.25,
+    "always": [
+     "eshop-h5-payment",
+     "orchard-h5-filesystemwatcher",
+     "osc-h5-sms"
+    ],
+    "never": [
+     "demo-h5-discount-code",
+     "demo-h5-invoice-response",
+     "eshop-h5-mvc-app-start",
+     "eshop-h5-mvc-details",
+     "orchard-h5-connectionstrings",
+     "orchard-h5-forms-encrypt",
+     "osc-h5-logoff",
+     "osc-h5-newsletter-save",
+     "osc-h5-review-delete"
+    ],
+    "flaky": [],
+    "citation_precision": {
+     "hit": 1854,
+     "total": 2697,
+     "rate": 0.6874,
+     "per_pass_min": 0.6874,
+     "per_pass_max": 0.6874,
+     "ci95_bootstrap": {
+      "low": 0.43,
+      "high": 0.9219
+     }
+    },
+    "link_recall": null
+   }
+  }
+ },
+ "common": {
+  "case_ids": [
+   "demo-h5-discount-code",
+   "demo-h5-invoice-response",
+   "eshop-h5-mvc-app-start",
+   "eshop-h5-mvc-details",
+   "eshop-h5-payment",
+   "orchard-h5-connectionstrings",
+   "orchard-h5-filesystemwatcher",
+   "orchard-h5-forms-encrypt",
+   "osc-h5-logoff",
+   "osc-h5-newsletter-save",
+   "osc-h5-review-delete",
+   "osc-h5-sms"
+  ],
+  "models": {
+   "claude-sonnet-5-5": {
+    "agent": {
+     "cases": 12,
+     "trials": 36,
+     "k_min": 3,
+     "k_max": 3,
+     "accuracy": {
+      "mean": 1.0,
+      "passed_trials": 36,
+      "per_pass": [
+       {
+        "pass": 1,
+        "cases": 12,
+        "passed": 12,
+        "accuracy": 1.0,
+        "complete": true
+       },
+       {
+        "pass": 2,
+        "cases": 12,
+        "passed": 12,
+        "accuracy": 1.0,
+        "complete": true
+       },
+       {
+        "pass": 3,
+        "cases": 12,
+        "passed": 12,
+        "accuracy": 1.0,
+        "complete": true
+       }
+      ],
+      "min": 1.0,
+      "max": 1.0,
+      "ci95_bootstrap": {
+       "low": 1.0,
+       "high": 1.0
+      },
+      "ci95_wilson_pooled": {
+       "low": 0.9036,
+       "high": 1.0
+      }
+     },
+     "pass_hat_k": 1.0,
+     "pass_at_k": 1.0,
+     "always": [
+      "demo-h5-discount-code",
+      "demo-h5-invoice-response",
+      "eshop-h5-mvc-app-start",
+      "eshop-h5-mvc-details",
+      "eshop-h5-payment",
+      "orchard-h5-connectionstrings",
+      "orchard-h5-filesystemwatcher",
+      "orchard-h5-forms-encrypt",
+      "osc-h5-logoff",
+      "osc-h5-newsletter-save",
+      "osc-h5-review-delete",
+      "osc-h5-sms"
+     ],
+     "never": [],
+     "flaky": [],
+     "citation_precision": {
+      "hit": 62,
+      "total": 63,
+      "rate": 0.9841,
+      "per_pass_min": 0.9545,
+      "per_pass_max": 1.0,
+      "ci95_bootstrap": {
+       "low": 0.9412,
+       "high": 1.0
+      }
+     },
+     "link_recall": null,
+     "cost_usd": {
+      "mean": 0.0602,
+      "median": 0.0481,
+      "max": 0.1899,
+      "ci95_bootstrap_mean": {
+       "low": 0.0373,
+       "high": 0.0853
+      },
+      "total": 2.1675,
+      "per_pass_total_min": 0.6448,
+      "per_pass_total_max": 0.8117
+     },
+     "latency_s": {
+      "mean": 13.9194,
+      "median": 13.3,
+      "max": 26.2,
+      "ci95_bootstrap_mean": {
+       "low": 11.3972,
+       "high": 16.2917
+      },
+      "per_pass_median_min": 13.25,
+      "per_pass_median_max": 13.45
+     }
+    },
+    "baseline": {
+     "cases": 12,
+     "trials": 36,
+     "k_min": 3,
+     "k_max": 3,
+     "accuracy": {
+      "mean": 0.25,
+      "passed_trials": 9,
+      "per_pass": [
+       {
+        "pass": 1,
+        "cases": 12,
+        "passed": 3,
+        "accuracy": 0.25,
+        "complete": true
+       },
+       {
+        "pass": 2,
+        "cases": 12,
+        "passed": 3,
+        "accuracy": 0.25,
+        "complete": true
+       },
+       {
+        "pass": 3,
+        "cases": 12,
+        "passed": 3,
+        "accuracy": 0.25,
+        "complete": true
+       }
+      ],
+      "min": 0.25,
+      "max": 0.25,
+      "ci95_bootstrap": {
+       "low": 0.0,
+       "high": 0.5
+      },
+      "ci95_wilson_pooled": {
+       "low": 0.1375,
+       "high": 0.4107
+      }
+     },
+     "pass_hat_k": 0.25,
+     "pass_at_k": 0.25,
+     "always": [
+      "eshop-h5-payment",
+      "orchard-h5-filesystemwatcher",
+      "osc-h5-sms"
+     ],
+     "never": [
+      "demo-h5-discount-code",
+      "demo-h5-invoice-response",
+      "eshop-h5-mvc-app-start",
+      "eshop-h5-mvc-details",
+      "orchard-h5-connectionstrings",
+      "orchard-h5-forms-encrypt",
+      "osc-h5-logoff",
+      "osc-h5-newsletter-save",
+      "osc-h5-review-delete"
+     ],
+     "flaky": [],
+     "citation_precision": {
+      "hit": 1854,
+      "total": 2697,
+      "rate": 0.6874,
+      "per_pass_min": 0.6874,
+      "per_pass_max": 0.6874,
+      "ci95_bootstrap": {
+       "low": 0.43,
+       "high": 0.9219
+      }
+     },
+     "link_recall": null
+    }
+   },
+   "claude-haiku-5-5": {
+    "agent": {
+     "cases": 12,
+     "trials": 36,
+     "k_min": 3,
+     "k_max": 3,
+     "accuracy": {
+      "mean": 0.9722,
+      "passed_trials": 35,
+      "per_pass": [
+       {
+        "pass": 1,
+        "cases": 12,
+        "passed": 12,
+        "accuracy": 1.0,
+        "complete": true
+       },
+       {
+        "pass": 2,
+        "cases": 12,
+        "passed": 11,
+        "accuracy": 0.9167,
+        "complete": true
+       },
+       {
+        "pass": 3,
+        "cases": 12,
+        "passed": 12,
+        "accuracy": 1.0,
+        "complete": true
+       }
+      ],
+      "min": 0.9167,
+      "max": 1.0,
+      "ci95_bootstrap": {
+       "low": 0.9167,
+       "high": 1.0
+      },
+      "ci95_wilson_pooled": {
+       "low": 0.8583,
+       "high": 0.9951
+      }
+     },
+     "pass_hat_k": 0.9167,
+     "pass_at_k": 1.0,
+     "always": [
+      "demo-h5-invoice-response",
+      "eshop-h5-mvc-app-start",
+      "eshop-h5-mvc-details",
+      "eshop-h5-payment",
+      "orchard-h5-connectionstrings",
+      "orchard-h5-filesystemwatcher",
+      "orchard-h5-forms-encrypt",
+      "osc-h5-logoff",
+      "osc-h5-newsletter-save",
+      "osc-h5-review-delete",
+      "osc-h5-sms"
+     ],
+     "never": [],
+     "flaky": [
+      "demo-h5-discount-code (2/3)"
+     ],
+     "citation_precision": {
+      "hit": 68,
+      "total": 68,
+      "rate": 1.0,
+      "per_pass_min": 1.0,
+      "per_pass_max": 1.0,
+      "ci95_bootstrap": {
+       "low": 1.0,
+       "high": 1.0
+      }
+     },
+     "link_recall": null,
+     "cost_usd": {
+      "mean": 0.0065,
+      "median": 0.0052,
+      "max": 0.0179,
+      "ci95_bootstrap_mean": {
+       "low": 0.0043,
+       "high": 0.0086
+      },
+      "total": 0.2327,
+      "per_pass_total_min": 0.0749,
+      "per_pass_total_max": 0.08
+     },
+     "latency_s": {
+      "mean": 16.5472,
+      "median": 15.4,
+      "max": 42.7,
+      "ci95_bootstrap_mean": {
+       "low": 13.7694,
+       "high": 19.25
+      },
+      "per_pass_median_min": 14.75,
+      "per_pass_median_max": 15.95
+     }
+    },
+    "baseline": {
+     "cases": 12,
+     "trials": 36,
+     "k_min": 3,
+     "k_max": 3,
+     "accuracy": {
+      "mean": 0.25,
+      "passed_trials": 9,
+      "per_pass": [
+       {
+        "pass": 1,
+        "cases": 12,
+        "passed": 3,
+        "accuracy": 0.25,
+        "complete": true
+       },
+       {
+        "pass": 2,
+        "cases": 12,
+        "passed": 3,
+        "accuracy": 0.25,
+        "complete": true
+       },
+       {
+        "pass": 3,
+        "cases": 12,
+        "passed": 3,
+        "accuracy": 0.25,
+        "complete": true
+       }
+      ],
+      "min": 0.25,
+      "max": 0.25,
+      "ci95_bootstrap": {
+       "low": 0.0,
+       "high": 0.5
+      },
+      "ci95_wilson_pooled": {
+       "low": 0.1375,
+       "high": 0.4107
+      }
+     },
+     "pass_hat_k": 0.25,
+     "pass_at_k": 0.25,
+     "always": [
+      "eshop-h5-payment",
+      "orchard-h5-filesystemwatcher",
+      "osc-h5-sms"
+     ],
+     "never": [
+      "demo-h5-discount-code",
+      "demo-h5-invoice-response",
+      "eshop-h5-mvc-app-start",
+      "eshop-h5-mvc-details",
+      "orchard-h5-connectionstrings",
+      "orchard-h5-forms-encrypt",
+      "osc-h5-logoff",
+      "osc-h5-newsletter-save",
+      "osc-h5-review-delete"
+     ],
+     "flaky": [],
+     "citation_precision": {
+      "hit": 1854,
+      "total": 2697,
+      "rate": 0.6874,
+      "per_pass_min": 0.6874,
+      "per_pass_max": 0.6874,
+      "ci95_bootstrap": {
+       "low": 0.43,
+       "high": 0.9219
+      }
+     },
+     "link_recall": null
+    }
+   }
+  }
+ }
+}

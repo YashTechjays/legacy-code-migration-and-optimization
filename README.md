@@ -401,6 +401,18 @@ make eval-smoke      # live: 5 demo questions on Haiku, about 2 minutes (needs m
   96 trials of the final agent, 0 of 96 of the weakened agent.
 - The judge rubric is a file: `lma/evals/judge_rubric.md`.
 
+**Part 7 (18 Dec, decision D39): the retry that searched again.**
+
+- The path checks, read one attempt at a time, showed that the agent does not repeat itself
+  (3 of 1,634 trials). The repeats were the retry after a rejected citation check: it ran
+  the search again. In 298 of 407 retried trials.
+- One change, the retry text of the prompt (`answerer-v11`), measured on a fifth held-out
+  set written first (`make eval-heldout5`): Sonnet 36/36 before and after, judge 36/36, and
+  the retries make 0 tool calls where they made 45. A Sonnet retry costs 29% less.
+- Model against tools: Sonnet without search and source reading scores 19 of 48, Haiku 16;
+  with all tools 48 and 47. The tools decide the score.
+- Write-up: `docs/evidence/evals/week3-heldout5/README.md`.
+
 ## Quick start
 
 First run, in order:

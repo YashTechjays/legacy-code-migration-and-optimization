@@ -42,3 +42,9 @@ gates:
      min_pass_rate: 0.90, min_all_passes: 0.85, max_cost_per_trial: 0.17, min_trials: 48}
   - {result: docs/evidence/evals/week3-heldout4/heldout3-after-haiku-5-5-3x16.json,
      min_pass_rate: 0.88, min_all_passes: 0.85, max_cost_per_trial: 0.015, min_trials: 48}
+  # fifth held-out set with the retry text of answerer-v11, 18 Dec (measured: Sonnet 36/36,
+  # 12 of 12 cases every pass, $0.060; Haiku 35/36, 11 of 12, $0.006)
+  - {result: docs/evidence/evals/week3-heldout5/after-sonnet-5-5-3x12.json,
+     min_pass_rate: 0.93, min_all_passes: 0.88, max_cost_per_trial: 0.10, min_trials: 36}
+  - {result: docs/evidence/evals/week3-heldout5/after-haiku-5-5-3x12.json,
+     min_pass_rate: 0.90, min_all_passes: 0.85, max_cost_per_trial: 0.012, min_trials: 36}

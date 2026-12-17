@@ -226,8 +226,10 @@ cases:
       quantity/ordered updated (1010); deletes orders (1014), orders_products (1015),
       orders_products_attributes (1016), orders_status_history (1017), orders_total (1018).
       Called from admin/orders.php:73.
-    must_include: ['\borders\b', 'orders_products\b', orders_products_attributes, orders_status_history,
-                   orders_total, 'restock|products_quantity']
+    # 18 Dec: table names also accepted in plain words ("the orders-products table"); the
+    # judge rated 6 of 6 such answers correct while the literal names failed one (D39)
+    must_include: ['\borders\b', 'orders?[_ -]products\b', 'orders?[_ -]products[_ -]attributes',
+                   'orders?[_ -]status[_ -]history', 'orders?[_ -]totals?', 'restock|products_quantity']
     must_cite: [admin/includes/functions/general.php]
     may_cite: [admin/orders.php]
 

@@ -95,11 +95,35 @@ Haiku without `search_code` only, same set, three passes
   are `gave_up`, on the questions that need a search over a whole repo (the Orchard cases).
 - Judge against code checks on run C: 96% agreement (46/48), kappa 0.88.
 
+## Model against tools: a two-by-two (added 18 Dec, D39)
+
+The same weakening on the larger model
+([sonnet-5-5-no-search-no-read-3x16.json](sonnet-5-5-no-search-no-read-3x16.json),
+[tables](tables-sonnet-no-search-no-read.md),
+[failures](failures-sonnet-no-search-no-read.md)), so the effect of the model and the
+effect of the tools can be read apart:
+
+| Code checks, 48 trials | All tools | Without search and source reading | Lost with the tools |
+|---|---|---|---|
+| Sonnet | 48 (100%) | 19 (40%, interval 19-65%) | 29 |
+| Haiku | 47 (98%) | 16 (33%, interval 12-58%) | 31 |
+| Lost with the smaller model | 1 | 3 | |
+
+| Judge: answers correct, of 48 | All tools | Without search and source reading |
+|---|---|---|
+| Sonnet | 48 | 8 ([verdicts](judge-v2-opus-5-5-sonnet-no-search-no-read.json)) |
+| Haiku | 46 | 9 |
+
+- **The tools decide the score, the model does not.** Taking two tools away costs 29 to 31
+  trials; changing Sonnet for Haiku costs 1 to 3, inside the run-to-run spread, with the
+  tools and without them.
+- So on this set "a smaller model" is not a weakened agent, and the evals say so the same
+  way at both tool levels. The drop the weakened-agent test looks for comes from the tools.
+
 ## What this test did not show
 
-- **Model size alone does not move the score on this set.** Haiku with every tool passes
-  47 of 48, Sonnet 48 of 48. The set is answerable by the smallest model once the tools
-  return the source. On the first held-out set the models did differ (Opus 75/75, Haiku
+- **Model size alone does not move the score on this set** (the two-by-two above). The set
+  is answerable by the smallest model once the tools return the source. On the first held-out set the models did differ (Opus 75/75, Haiku
   68/75, Sonnet 58/75), but not in order of size. So these evals separate a working
   harness from a broken one; they do not rank models by size.
 - **One set, 16 cases.** It was chosen because the full agent's numbers on it are from the

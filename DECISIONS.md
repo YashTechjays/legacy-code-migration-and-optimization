@@ -1058,3 +1058,41 @@ unit-tested.
   made (16 Dec) stays recorded in `docs/evidence/evals/week3-heldout/README.md`.
 - **Still open:** a second labeller; expected tools for the other sets, written before a
   run; per-call evidence paths on saved rows.
+
+## D39 · 2026-12-18 · Week 3 evals, part 7: the retry searched again; retry text changed (answerer-v11), measured on a fifth held-out set
+
+- **What the path checks had wrong.** D37 reported "the agent repeats a call in 23% of
+  trials". Read one answerer attempt at a time (`steps` on the saved rows), an identical
+  call inside an attempt happens in 3 of 1,634 saved trials. The repeats are the retry
+  after a rejected citation check: 30% of trials are retried, and the second attempt ran
+  the search again. On the fourth set that was 30% of Sonnet's cost.
+- **Rules re-cut** (`lma/evals/paths.py`): `no_repeat` and `skill_first` read one attempt
+  at a time; new rule `no_redo_on_retry`. A trial that failed the old `no_repeat` fails one
+  of the two now (general rules on the 23 earlier files: 806 to 807 of 1,289). This is a
+  change to a rule after results were seen; it is recorded in the module, the write-up and
+  here, with both totals. Path checks still never change pass/fail.
+- **The one change:** `ANSWERER_RETRY` (`lma/agents/prompts.py`, version `answerer-v11`):
+  repair the lines the check named, keep the lines that are cited, call a tool only for
+  evidence that is in neither the briefing nor the previous answer. Why a prompt and not
+  code: the evidence of both attempts already counts in the citation check; the model was
+  only never told. Alternative not taken: carry the first attempt's tool results into the
+  retry (more tokens on every retry; kept as an option if retries stay costly).
+- **Held-out set first:** `lma/evals/heldout/heldout5.yaml`, 12 fresh cases, with
+  `expect_tools` per case, committed (`51350d9`) before the change and before any run.
+- **Measured, three passes each:** Sonnet 36/36 before and after, Haiku 35/36 before and
+  after, judge 36/36 for all four. Tool calls made by retries: Sonnet 45 (14 retries) to 0
+  (9 retries), Haiku 6 to 1. Cost per Sonnet retry $0.072 to $0.051. Kept.
+- **What it does not prove:** the set is at the ceiling, so it shows no harm to answers and
+  could not show a gain. The cost per trial fell more than the change explains (fewer
+  trials happened to be retried); the per-retry numbers are the effect.
+- **Regression checks:** fourth held-out set on Sonnet 48/48 before and after, retry calls
+  67 to 6, cost per trial $0.126 to $0.116; the judge has 46/48 correct against 48/48, both
+  partial answers from single-attempt trials that never saw the changed text. Dev set, one
+  Haiku pass: 59 to 58 of 62; `eshop-winforms-routes` fails (single attempt; 3 of 3 on a
+  rerun; flaky). `osc-remove-order` was a too-literal dev check, the same kind as in D38,
+  and was fixed the same way (judge 6 of 6 correct).
+- **Model against tools:** Sonnet without `search_code` and `read_cited_source` on the
+  fourth set scores 19/48 (judge 8/48), Haiku 16/48. The tools decide the score; the model
+  does not, at either tool level. So the weakened-agent test is a tool test on this set.
+- **Not done:** fewer first-answer rejections (the cheaper fix); the guide-loading order; a
+  set hard enough to separate model sizes; a second human labeller.

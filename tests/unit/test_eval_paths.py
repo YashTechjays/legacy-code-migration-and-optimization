@@ -77,6 +77,21 @@ def test_expected_tools_rule_applies_only_to_cases_that_name_tools() -> None:
     assert all(c.expect_tools and set(c.expect_tools) <= set(DEMO_TOOLS) for c in fourth)
 
 
+def test_repeats_are_scored_per_attempt_and_a_retry_that_searches_again_has_its_own_rule() -> None:
+    first = [call("load_skill", name="g"), call("search_code", query="a")]
+    steps = [{"node": "answerer", "tool_calls": 2}, {"node": "answerer", "tool_calls": 2}]
+    redo = path_checks(CASE, row([*first, *first], steps=steps))
+    assert redo["no_repeat"] is True  # no call twice inside one attempt
+    assert redo["skill_first"] is True  # the guide is first in each attempt
+    assert redo["no_redo_on_retry"] is False
+    fresh = [call("read_cited_source", path="p"), call("search_code", query="b")]
+    assert path_checks(CASE, row([*first, *fresh], steps=steps))["no_redo_on_retry"] is True
+    one = path_checks(CASE, row(first, steps=steps[:1]))
+    assert one["no_redo_on_retry"] is None  # no retry, the rule does not apply
+    # a row without usable steps is read as one attempt: the old behaviour
+    assert path_checks(CASE, row([*first, *first]))["no_repeat"] is False
+
+
 def test_a_nothing_found_case_needs_a_retrieval_call() -> None:
     assert path_checks(NOTHING, row([]))["searched_before_none"] is False
     only_guide = row([call("load_skill", name="t")])

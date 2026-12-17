@@ -86,6 +86,13 @@ Built:
   (dev set 53 to 59 of 62, nothing that passed now fails). Cases can carry `expect_tools`
   (path rule `expected_tools`; fourth held-out set only, written after its runs). Weakened
   run C (no `search_code`): 38/48. The 30 human labels are confirmed by Yash.
+- Week 3 part 7 (D39, 18 Dec): lma/evals/heldout/heldout5.yaml (12 fresh cases with
+  `expect_tools`, written before the change; `make eval-heldout5`). Path rules read one
+  answerer attempt at a time; new rule `no_redo_on_retry` (the "repeated calls" were the
+  citation retry searching again). Retry text changed (answerer-v11): Sonnet 36/36 before
+  and after, retry tool calls 45 to 0. Sonnet without search and source reading: 19/48.
+  Open: first answers rejected by the citation check (25-48% of Sonnet trials), guides
+  loaded late. Results: docs/evidence/evals/week3-heldout5/.
 - Demo web page (`make ui`, FastAPI in lma/api, static page in lma/ui/demo): live
   workflow trace, cited source, scorecard, graph view, and a Guards tab that triggers each
   harness guard for real (lma/api/guards.py; verdict computed from trace events). Binds to

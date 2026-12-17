@@ -44,16 +44,19 @@ function and table, so the second write to `customers` is not in it.
 ## 3. The numbers (4 min), from EVALS.md
 
 - **Five measures**, each with the reason a user cares (section 1).
-- **135 cases**, dev and held-out in two folders; the run log says how often each held-out
+- **147 cases**, dev and held-out in two folders; the run log says how often each held-out
   set was run (section 2).
 - **Baseline against final, three passes** (section 5): judge 30 to 48 of 48 correct on
   Sonnet, 32 to 46 on Haiku; cost per answer down by a third to a half.
-- **The weakened agent** (section 6): 47 of 48 with all tools, 16 without search and source
-  reading, 11 without any retrieval tool, 9 with no agent.
+- **The weakened agent** (section 6): 47 of 48 with all tools, 38 without search, 16 without
+  search and source reading, 11 without any retrieval tool, 9 with no agent. Sonnet falls
+  the same way (48 to 19): the tools decide the score, not the model.
 - **The judge against a person** (section 3): 22 of 30 human labels, kappa 0.47;
   the judge never passed an answer the person failed.
-- **Path checks** (section 4): 63% of trials take a clean route; the waste is repeated
-  calls and guides loaded late.
+- **Path checks** (section 4): the agent does not repeat itself inside an attempt (3 of
+  1,289 trials); the waste was the citation retry searching again.
+- **The fix found by the path checks** (section 7, type 3): one change to the retry text,
+  same answers (Sonnet 36/36, judge 36/36), retries make 0 tool calls instead of 45.
 
 ## 4. What is not good yet (1 min)
 

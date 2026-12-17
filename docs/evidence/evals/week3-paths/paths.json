@@ -22,12 +22,16 @@
     "applies": 0
    },
    "skill_first": {
-    "passed": 16,
+    "passed": 24,
     "applies": 39
    },
    "no_repeat": {
-    "passed": 52,
+    "passed": 75,
     "applies": 75
+   },
+   "no_redo_on_retry": {
+    "passed": 4,
+    "applies": 27
    },
    "no_error": {
     "passed": 75,
@@ -62,8 +66,7 @@
     "answer_pass": true,
     "tool_calls": 5,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -90,8 +93,7 @@
     "answer_pass": true,
     "tool_calls": 21,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -102,7 +104,7 @@
     "tool_calls": 16,
     "broken": [
      "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -112,8 +114,7 @@
     "answer_pass": false,
     "tool_calls": 9,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -122,8 +123,7 @@
     "answer_pass": true,
     "tool_calls": 17,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -134,7 +134,7 @@
     "tool_calls": 21,
     "broken": [
      "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -144,7 +144,7 @@
     "answer_pass": false,
     "tool_calls": 5,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -162,7 +162,7 @@
     "answer_pass": false,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -172,7 +172,7 @@
     "tool_calls": 10,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -181,7 +181,7 @@
     "answer_pass": true,
     "tool_calls": 14,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -192,7 +192,7 @@
     "tool_calls": 9,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -201,7 +201,7 @@
     "answer_pass": true,
     "tool_calls": 20,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -211,8 +211,7 @@
     "answer_pass": true,
     "tool_calls": 5,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -231,7 +230,7 @@
     "tool_calls": 20,
     "broken": [
      "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -241,8 +240,7 @@
     "answer_pass": false,
     "tool_calls": 14,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -252,7 +250,7 @@
     "answer_pass": false,
     "tool_calls": 9,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -261,7 +259,7 @@
     "answer_pass": true,
     "tool_calls": 18,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -280,8 +278,7 @@
     "answer_pass": false,
     "tool_calls": 9,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -317,7 +314,7 @@
     "answer_pass": true,
     "tool_calls": 5,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -326,8 +323,7 @@
     "answer_pass": true,
     "tool_calls": 13,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -338,7 +334,7 @@
     "tool_calls": 17,
     "broken": [
      "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -348,7 +344,7 @@
     "answer_pass": true,
     "tool_calls": 5,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -358,7 +354,7 @@
     "tool_calls": 12,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    }
   ]
@@ -386,12 +382,16 @@
     "applies": 0
    },
    "skill_first": {
-    "passed": 30,
+    "passed": 38,
     "applies": 47
    },
    "no_repeat": {
-    "passed": 47,
+    "passed": 75,
     "applies": 75
+   },
+   "no_redo_on_retry": {
+    "passed": 9,
+    "applies": 37
    },
    "no_error": {
     "passed": 75,
@@ -417,7 +417,7 @@
     "answer_pass": false,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -435,8 +435,7 @@
     "answer_pass": true,
     "tool_calls": 9,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -445,8 +444,7 @@
     "answer_pass": true,
     "tool_calls": 5,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -464,8 +462,7 @@
     "answer_pass": false,
     "tool_calls": 13,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -475,7 +472,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -484,7 +481,7 @@
     "answer_pass": false,
     "tool_calls": 5,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -502,7 +499,7 @@
     "answer_pass": false,
     "tool_calls": 2,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -520,7 +517,7 @@
     "answer_pass": false,
     "tool_calls": 9,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -538,7 +535,7 @@
     "answer_pass": false,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -547,8 +544,7 @@
     "answer_pass": false,
     "tool_calls": 8,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -558,7 +554,7 @@
     "tool_calls": 10,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -576,7 +572,7 @@
     "answer_pass": false,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -585,7 +581,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -594,8 +590,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -613,7 +608,7 @@
     "answer_pass": true,
     "tool_calls": 3,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -622,7 +617,7 @@
     "answer_pass": true,
     "tool_calls": 8,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -631,7 +626,7 @@
     "answer_pass": false,
     "tool_calls": 4,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -649,7 +644,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -658,7 +653,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -667,7 +662,7 @@
     "answer_pass": true,
     "tool_calls": 14,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -677,8 +672,7 @@
     "answer_pass": true,
     "tool_calls": 5,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -687,7 +681,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -696,7 +690,7 @@
     "answer_pass": true,
     "tool_calls": 4,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -705,8 +699,7 @@
     "answer_pass": true,
     "tool_calls": 12,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -715,7 +708,7 @@
     "answer_pass": false,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -724,8 +717,7 @@
     "answer_pass": false,
     "tool_calls": 10,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -743,7 +735,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -752,7 +744,7 @@
     "answer_pass": false,
     "tool_calls": 4,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -789,12 +781,16 @@
     "applies": 0
    },
    "skill_first": {
-    "passed": 15,
+    "passed": 21,
     "applies": 37
    },
    "no_repeat": {
-    "passed": 50,
+    "passed": 75,
     "applies": 75
+   },
+   "no_redo_on_retry": {
+    "passed": 3,
+    "applies": 28
    },
    "no_error": {
     "passed": 75,
@@ -829,8 +825,7 @@
     "answer_pass": true,
     "tool_calls": 12,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -839,8 +834,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -859,7 +853,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -868,7 +862,7 @@
     "answer_pass": true,
     "tool_calls": 4,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -878,7 +872,7 @@
     "tool_calls": 9,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -888,7 +882,7 @@
     "tool_calls": 16,
     "broken": [
      "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -907,7 +901,7 @@
     "answer_pass": true,
     "tool_calls": 8,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -925,7 +919,7 @@
     "answer_pass": false,
     "tool_calls": 10,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -934,7 +928,7 @@
     "answer_pass": false,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -952,7 +946,7 @@
     "answer_pass": true,
     "tool_calls": 8,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -988,7 +982,7 @@
     "answer_pass": true,
     "tool_calls": 4,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -997,8 +991,7 @@
     "answer_pass": false,
     "tool_calls": 12,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1007,7 +1000,7 @@
     "answer_pass": true,
     "tool_calls": 3,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1016,7 +1009,7 @@
     "answer_pass": true,
     "tool_calls": 9,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1034,7 +1027,7 @@
     "answer_pass": false,
     "tool_calls": 9,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1053,7 +1046,7 @@
     "tool_calls": 12,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1071,8 +1064,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1081,8 +1073,7 @@
     "answer_pass": false,
     "tool_calls": 12,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1110,7 +1101,7 @@
     "tool_calls": 19,
     "broken": [
      "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -1120,7 +1111,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1129,8 +1120,7 @@
     "answer_pass": true,
     "tool_calls": 15,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -1141,7 +1131,7 @@
     "tool_calls": 22,
     "broken": [
      "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -1152,7 +1142,7 @@
     "tool_calls": 18,
     "broken": [
      "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -1162,7 +1152,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1172,7 +1162,7 @@
     "tool_calls": 14,
     "broken": [
      "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    }
@@ -1201,12 +1191,16 @@
     "applies": 0
    },
    "skill_first": {
-    "passed": 35,
+    "passed": 38,
     "applies": 48
    },
    "no_repeat": {
-    "passed": 47,
+    "passed": 75,
     "applies": 75
+   },
+   "no_redo_on_retry": {
+    "passed": 7,
+    "applies": 35
    },
    "no_error": {
     "passed": 75,
@@ -1232,7 +1226,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1241,7 +1235,7 @@
     "answer_pass": true,
     "tool_calls": 14,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -1251,7 +1245,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1260,7 +1254,7 @@
     "answer_pass": true,
     "tool_calls": 8,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1270,7 +1264,7 @@
     "tool_calls": 7,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1279,7 +1273,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1288,7 +1282,7 @@
     "answer_pass": true,
     "tool_calls": 4,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1297,8 +1291,7 @@
     "answer_pass": true,
     "tool_calls": 11,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1316,7 +1309,7 @@
     "answer_pass": true,
     "tool_calls": 3,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1325,7 +1318,7 @@
     "answer_pass": true,
     "tool_calls": 4,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1343,7 +1336,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1352,7 +1345,7 @@
     "answer_pass": true,
     "tool_calls": 15,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -1362,7 +1355,7 @@
     "answer_pass": true,
     "tool_calls": 5,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1371,7 +1364,7 @@
     "answer_pass": true,
     "tool_calls": 9,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1380,8 +1373,7 @@
     "answer_pass": true,
     "tool_calls": 5,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1390,7 +1382,7 @@
     "answer_pass": true,
     "tool_calls": 11,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1399,8 +1391,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1427,7 +1418,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1436,7 +1427,7 @@
     "answer_pass": true,
     "tool_calls": 3,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1464,7 +1455,7 @@
     "tool_calls": 9,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1473,7 +1464,7 @@
     "answer_pass": true,
     "tool_calls": 11,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1482,7 +1473,7 @@
     "answer_pass": false,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1492,7 +1483,7 @@
     "tool_calls": 7,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1501,7 +1492,7 @@
     "answer_pass": true,
     "tool_calls": 11,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1510,7 +1501,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1519,7 +1510,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1537,7 +1528,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1546,7 +1537,7 @@
     "answer_pass": true,
     "tool_calls": 4,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1583,12 +1574,16 @@
     "applies": 0
    },
    "skill_first": {
-    "passed": 43,
+    "passed": 49,
     "applies": 63
    },
    "no_repeat": {
-    "passed": 66,
+    "passed": 73,
     "applies": 75
+   },
+   "no_redo_on_retry": {
+    "passed": 0,
+    "applies": 7
    },
    "no_error": {
     "passed": 75,
@@ -1650,8 +1645,7 @@
     "answer_pass": true,
     "tool_calls": 22,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -1661,8 +1655,7 @@
     "answer_pass": true,
     "tool_calls": 17,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -1673,7 +1666,7 @@
     "tool_calls": 12,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1736,8 +1729,7 @@
     "answer_pass": true,
     "tool_calls": 21,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -1747,8 +1739,7 @@
     "answer_pass": true,
     "tool_calls": 16,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -1803,8 +1794,7 @@
     "answer_pass": true,
     "tool_calls": 16,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -1814,8 +1804,7 @@
     "answer_pass": true,
     "tool_calls": 13,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    }
@@ -1844,12 +1833,16 @@
     "applies": 0
    },
    "skill_first": {
-    "passed": 15,
+    "passed": 20,
     "applies": 34
    },
    "no_repeat": {
-    "passed": 57,
+    "passed": 75,
     "applies": 75
+   },
+   "no_redo_on_retry": {
+    "passed": 5,
+    "applies": 23
    },
    "no_error": {
     "passed": 75,
@@ -1875,7 +1868,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1884,7 +1877,7 @@
     "answer_pass": true,
     "tool_calls": 14,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -1903,8 +1896,7 @@
     "answer_pass": true,
     "tool_calls": 11,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1922,7 +1914,7 @@
     "answer_pass": true,
     "tool_calls": 8,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1931,7 +1923,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1941,7 +1933,7 @@
     "tool_calls": 17,
     "broken": [
      "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -1960,7 +1952,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1970,7 +1962,7 @@
     "tool_calls": 13,
     "broken": [
      "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -1980,7 +1972,7 @@
     "answer_pass": false,
     "tool_calls": 8,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -1998,8 +1990,7 @@
     "answer_pass": false,
     "tool_calls": 8,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2018,7 +2009,7 @@
     "tool_calls": 9,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2036,8 +2027,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2047,7 +2037,7 @@
     "tool_calls": 19,
     "broken": [
      "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -2057,7 +2047,7 @@
     "answer_pass": true,
     "tool_calls": 18,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -2085,8 +2075,7 @@
     "answer_pass": false,
     "tool_calls": 7,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2095,8 +2084,7 @@
     "answer_pass": false,
     "tool_calls": 18,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -2125,7 +2113,7 @@
     "answer_pass": true,
     "tool_calls": 14,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -2136,7 +2124,7 @@
     "tool_calls": 14,
     "broken": [
      "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    }
@@ -2165,12 +2153,16 @@
     "applies": 0
    },
    "skill_first": {
-    "passed": 39,
+    "passed": 45,
     "applies": 53
    },
    "no_repeat": {
-    "passed": 66,
+    "passed": 75,
     "applies": 75
+   },
+   "no_redo_on_retry": {
+    "passed": 9,
+    "applies": 18
    },
    "no_error": {
     "passed": 75,
@@ -2205,8 +2197,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2224,8 +2215,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2234,8 +2224,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2245,7 +2234,7 @@
     "tool_calls": 9,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2254,8 +2243,7 @@
     "answer_pass": true,
     "tool_calls": 11,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2264,8 +2252,7 @@
     "answer_pass": true,
     "tool_calls": 9,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2283,8 +2270,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2294,7 +2280,7 @@
     "tool_calls": 11,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2321,7 +2307,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2358,12 +2344,16 @@
     "applies": 0
    },
    "skill_first": {
-    "passed": 23,
+    "passed": 37,
     "applies": 47
    },
    "no_repeat": {
-    "passed": 42,
+    "passed": 75,
     "applies": 75
+   },
+   "no_redo_on_retry": {
+    "passed": 11,
+    "applies": 44
    },
    "no_error": {
     "passed": 75,
@@ -2389,7 +2379,7 @@
     "answer_pass": true,
     "tool_calls": 9,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2398,7 +2388,7 @@
     "answer_pass": true,
     "tool_calls": 16,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -2408,8 +2398,7 @@
     "answer_pass": true,
     "tool_calls": 8,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2418,8 +2407,7 @@
     "answer_pass": false,
     "tool_calls": 4,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2428,8 +2416,7 @@
     "answer_pass": true,
     "tool_calls": 5,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2447,8 +2434,7 @@
     "answer_pass": false,
     "tool_calls": 14,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -2458,7 +2444,7 @@
     "answer_pass": false,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2467,7 +2453,7 @@
     "answer_pass": false,
     "tool_calls": 5,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2476,8 +2462,7 @@
     "answer_pass": false,
     "tool_calls": 10,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2495,7 +2480,7 @@
     "answer_pass": true,
     "tool_calls": 2,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2504,7 +2489,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2513,7 +2498,7 @@
     "answer_pass": false,
     "tool_calls": 4,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2531,7 +2516,7 @@
     "answer_pass": true,
     "tool_calls": 15,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -2541,8 +2526,7 @@
     "answer_pass": false,
     "tool_calls": 6,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2551,7 +2535,7 @@
     "answer_pass": true,
     "tool_calls": 9,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2560,8 +2544,7 @@
     "answer_pass": false,
     "tool_calls": 7,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2571,7 +2554,7 @@
     "tool_calls": 7,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2580,8 +2563,7 @@
     "answer_pass": false,
     "tool_calls": 12,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2599,7 +2581,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2608,8 +2590,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2636,7 +2617,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2645,7 +2626,7 @@
     "answer_pass": false,
     "tool_calls": 14,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -2655,7 +2636,7 @@
     "answer_pass": true,
     "tool_calls": 9,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2664,8 +2645,7 @@
     "answer_pass": true,
     "tool_calls": 13,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -2675,8 +2655,7 @@
     "answer_pass": false,
     "tool_calls": 7,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2686,7 +2665,7 @@
     "tool_calls": 8,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2695,8 +2674,7 @@
     "answer_pass": true,
     "tool_calls": 15,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -2706,8 +2684,7 @@
     "answer_pass": false,
     "tool_calls": 6,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2716,7 +2693,7 @@
     "answer_pass": true,
     "tool_calls": 9,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2725,7 +2702,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2734,8 +2711,7 @@
     "answer_pass": true,
     "tool_calls": 8,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2753,7 +2729,7 @@
     "answer_pass": true,
     "tool_calls": 3,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2762,7 +2738,7 @@
     "answer_pass": true,
     "tool_calls": 4,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2799,12 +2775,16 @@
     "applies": 0
    },
    "skill_first": {
-    "passed": 5,
+    "passed": 7,
     "applies": 14
    },
    "no_repeat": {
-    "passed": 14,
+    "passed": 16,
     "applies": 17
+   },
+   "no_redo_on_retry": {
+    "passed": 0,
+    "applies": 2
    },
    "no_error": {
     "passed": 17,
@@ -2857,8 +2837,7 @@
     "answer_pass": true,
     "tool_calls": 9,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -2876,8 +2855,7 @@
     "answer_pass": true,
     "tool_calls": 17,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -2940,6 +2918,10 @@
    "no_repeat": {
     "passed": 48,
     "applies": 48
+   },
+   "no_redo_on_retry": {
+    "passed": 0,
+    "applies": 0
    },
    "no_error": {
     "passed": 48,
@@ -3095,12 +3077,16 @@
     "applies": 0
    },
    "skill_first": {
-    "passed": 11,
+    "passed": 13,
     "applies": 25
    },
    "no_repeat": {
-    "passed": 41,
+    "passed": 48,
     "applies": 48
+   },
+   "no_redo_on_retry": {
+    "passed": 2,
+    "applies": 9
    },
    "no_error": {
     "passed": 48,
@@ -3126,7 +3112,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3135,8 +3121,7 @@
     "answer_pass": true,
     "tool_calls": 12,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3155,7 +3140,7 @@
     "tool_calls": 19,
     "broken": [
      "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -3175,7 +3160,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3202,7 +3187,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3229,7 +3214,7 @@
     "answer_pass": false,
     "tool_calls": 30,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -3266,8 +3251,7 @@
     "answer_pass": true,
     "tool_calls": 16,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -3332,12 +3316,16 @@
     "applies": 0
    },
    "skill_first": {
-    "passed": 25,
+    "passed": 29,
     "applies": 32
    },
    "no_repeat": {
-    "passed": 41,
+    "passed": 48,
     "applies": 48
+   },
+   "no_redo_on_retry": {
+    "passed": 4,
+    "applies": 11
    },
    "no_error": {
     "passed": 48,
@@ -3364,7 +3352,7 @@
     "tool_calls": 11,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3373,8 +3361,7 @@
     "answer_pass": true,
     "tool_calls": 12,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3393,7 +3380,7 @@
     "tool_calls": 11,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3402,8 +3389,7 @@
     "answer_pass": true,
     "tool_calls": 9,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3412,7 +3398,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3421,8 +3407,7 @@
     "answer_pass": true,
     "tool_calls": 9,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3440,8 +3425,7 @@
     "answer_pass": true,
     "tool_calls": 9,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3478,12 +3462,16 @@
     "applies": 0
    },
    "skill_first": {
-    "passed": 16,
+    "passed": 23,
     "applies": 32
    },
    "no_repeat": {
-    "passed": 38,
+    "passed": 48,
     "applies": 48
+   },
+   "no_redo_on_retry": {
+    "passed": 5,
+    "applies": 15
    },
    "no_error": {
     "passed": 48,
@@ -3509,7 +3497,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3518,8 +3506,7 @@
     "answer_pass": true,
     "tool_calls": 4,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3528,8 +3515,7 @@
     "answer_pass": true,
     "tool_calls": 8,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3547,8 +3533,7 @@
     "answer_pass": true,
     "tool_calls": 13,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -3558,7 +3543,7 @@
     "answer_pass": true,
     "tool_calls": 11,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3594,8 +3579,7 @@
     "answer_pass": true,
     "tool_calls": 9,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3604,8 +3588,7 @@
     "answer_pass": true,
     "tool_calls": 13,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -3624,7 +3607,6 @@
     "answer_pass": true,
     "tool_calls": 15,
     "broken": [
-     "skill_first",
      "within_budget"
     ]
    },
@@ -3652,7 +3634,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3661,7 +3643,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3670,8 +3652,7 @@
     "answer_pass": true,
     "tool_calls": 4,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3726,12 +3707,16 @@
     "applies": 0
    },
    "skill_first": {
-    "passed": 7,
+    "passed": 10,
     "applies": 21
    },
    "no_repeat": {
-    "passed": 36,
+    "passed": 48,
     "applies": 48
+   },
+   "no_redo_on_retry": {
+    "passed": 3,
+    "applies": 15
    },
    "no_error": {
     "passed": 48,
@@ -3766,7 +3751,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3784,8 +3769,7 @@
     "answer_pass": true,
     "tool_calls": 16,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -3805,7 +3789,7 @@
     "tool_calls": 23,
     "broken": [
      "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -3824,7 +3808,7 @@
     "answer_pass": true,
     "tool_calls": 5,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3860,7 +3844,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3878,8 +3862,7 @@
     "answer_pass": true,
     "tool_calls": 5,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3897,8 +3880,7 @@
     "answer_pass": true,
     "tool_calls": 5,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3943,7 +3925,7 @@
     "answer_pass": true,
     "tool_calls": 16,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -3953,7 +3935,7 @@
     "answer_pass": false,
     "tool_calls": 23,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -3963,7 +3945,7 @@
     "answer_pass": true,
     "tool_calls": 5,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -3972,7 +3954,7 @@
     "answer_pass": true,
     "tool_calls": 25,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -3983,7 +3965,7 @@
     "tool_calls": 10,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    }
   ]
@@ -4011,12 +3993,16 @@
     "applies": 0
    },
    "skill_first": {
-    "passed": 23,
+    "passed": 29,
     "applies": 34
    },
    "no_repeat": {
-    "passed": 33,
+    "passed": 48,
     "applies": 48
+   },
+   "no_redo_on_retry": {
+    "passed": 5,
+    "applies": 20
    },
    "no_error": {
     "passed": 48,
@@ -4042,7 +4028,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4051,8 +4037,7 @@
     "answer_pass": true,
     "tool_calls": 9,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4061,8 +4046,7 @@
     "answer_pass": false,
     "tool_calls": 13,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -4072,7 +4056,7 @@
     "answer_pass": true,
     "tool_calls": 20,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -4091,7 +4075,7 @@
     "answer_pass": true,
     "tool_calls": 9,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4100,8 +4084,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4110,8 +4093,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4120,7 +4102,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4130,7 +4112,7 @@
     "tool_calls": 10,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4139,7 +4121,7 @@
     "answer_pass": true,
     "tool_calls": 8,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4148,7 +4130,7 @@
     "answer_pass": true,
     "tool_calls": 9,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4157,8 +4139,7 @@
     "answer_pass": true,
     "tool_calls": 4,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4167,8 +4148,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4186,7 +4166,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4214,7 +4194,7 @@
     "tool_calls": 10,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    }
   ]
@@ -4242,12 +4222,16 @@
     "applies": 0
    },
    "skill_first": {
-    "passed": 13,
+    "passed": 18,
     "applies": 23
    },
    "no_repeat": {
-    "passed": 38,
+    "passed": 48,
     "applies": 48
+   },
+   "no_redo_on_retry": {
+    "passed": 0,
+    "applies": 10
    },
    "no_error": {
     "passed": 48,
@@ -4274,7 +4258,7 @@
     "tool_calls": 12,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4292,7 +4276,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4301,7 +4285,7 @@
     "answer_pass": true,
     "tool_calls": 4,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4310,8 +4294,7 @@
     "answer_pass": false,
     "tool_calls": 7,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4329,8 +4312,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4339,8 +4321,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4358,8 +4339,7 @@
     "answer_pass": true,
     "tool_calls": 19,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -4369,7 +4349,7 @@
     "answer_pass": true,
     "tool_calls": 11,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4378,8 +4358,7 @@
     "answer_pass": true,
     "tool_calls": 16,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -4389,7 +4368,7 @@
     "answer_pass": true,
     "tool_calls": 8,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4435,12 +4414,16 @@
     "applies": 0
    },
    "skill_first": {
-    "passed": 26,
+    "passed": 29,
     "applies": 34
    },
    "no_repeat": {
-    "passed": 37,
+    "passed": 48,
     "applies": 48
+   },
+   "no_redo_on_retry": {
+    "passed": 4,
+    "applies": 15
    },
    "no_error": {
     "passed": 48,
@@ -4476,7 +4459,7 @@
     "tool_calls": 11,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4485,7 +4468,7 @@
     "answer_pass": true,
     "tool_calls": 13,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -4495,7 +4478,7 @@
     "answer_pass": true,
     "tool_calls": 3,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4505,7 +4488,7 @@
     "tool_calls": 9,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4514,7 +4497,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4523,8 +4506,7 @@
     "answer_pass": true,
     "tool_calls": 8,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4542,7 +4524,7 @@
     "answer_pass": true,
     "tool_calls": 4,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4560,7 +4542,7 @@
     "answer_pass": false,
     "tool_calls": 4,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4569,8 +4551,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4579,7 +4560,7 @@
     "answer_pass": true,
     "tool_calls": 3,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4588,8 +4569,7 @@
     "answer_pass": false,
     "tool_calls": 7,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4630,8 +4610,12 @@
     "applies": 9
    },
    "no_repeat": {
-    "passed": 44,
+    "passed": 48,
     "applies": 48
+   },
+   "no_redo_on_retry": {
+    "passed": 3,
+    "applies": 7
    },
    "no_error": {
     "passed": 48,
@@ -4675,7 +4659,7 @@
     "answer_pass": true,
     "tool_calls": 3,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4702,7 +4686,7 @@
     "answer_pass": true,
     "tool_calls": 15,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -4739,7 +4723,7 @@
     "answer_pass": true,
     "tool_calls": 5,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4748,7 +4732,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    }
   ]
@@ -4780,8 +4764,12 @@
     "applies": 23
    },
    "no_repeat": {
-    "passed": 41,
+    "passed": 48,
     "applies": 48
+   },
+   "no_redo_on_retry": {
+    "passed": 14,
+    "applies": 21
    },
    "no_error": {
     "passed": 48,
@@ -4817,7 +4805,7 @@
     "tool_calls": 9,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4826,7 +4814,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4835,7 +4823,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4853,7 +4841,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4862,7 +4850,7 @@
     "answer_pass": true,
     "tool_calls": 9,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4871,7 +4859,7 @@
     "answer_pass": true,
     "tool_calls": 3,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -4898,7 +4886,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    }
   ]
@@ -4930,8 +4918,12 @@
     "applies": 15
    },
    "no_repeat": {
-    "passed": 43,
+    "passed": 48,
     "applies": 48
+   },
+   "no_redo_on_retry": {
+    "passed": 1,
+    "applies": 6
    },
    "no_error": {
     "passed": 48,
@@ -5068,7 +5060,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5207,7 +5199,7 @@
     "answer_pass": true,
     "tool_calls": 4,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5217,7 +5209,7 @@
     "tool_calls": 6,
     "broken": [
      "expected_tools",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5317,7 +5309,7 @@
     "tool_calls": 21,
     "broken": [
      "expected_tools",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -5337,7 +5329,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5374,12 +5366,16 @@
     "applies": 48
    },
    "skill_first": {
-    "passed": 27,
+    "passed": 32,
     "applies": 35
    },
    "no_repeat": {
-    "passed": 32,
+    "passed": 48,
     "applies": 48
+   },
+   "no_redo_on_retry": {
+    "passed": 5,
+    "applies": 21
    },
    "no_error": {
     "passed": 48,
@@ -5415,7 +5411,7 @@
     "tool_calls": 6,
     "broken": [
      "expected_tools",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5443,7 +5439,7 @@
     "tool_calls": 12,
     "broken": [
      "expected_tools",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5463,7 +5459,7 @@
     "tool_calls": 5,
     "broken": [
      "expected_tools",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5473,8 +5469,7 @@
     "tool_calls": 16,
     "broken": [
      "expected_tools",
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -5512,7 +5507,7 @@
     "answer_pass": true,
     "tool_calls": 5,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5521,7 +5516,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5531,7 +5526,7 @@
     "tool_calls": 7,
     "broken": [
      "expected_tools",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5550,7 +5545,7 @@
     "tool_calls": 9,
     "broken": [
      "expected_tools",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5569,8 +5564,7 @@
     "tool_calls": 15,
     "broken": [
      "expected_tools",
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -5590,8 +5584,7 @@
     "tool_calls": 11,
     "broken": [
      "expected_tools",
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5656,7 +5649,7 @@
     "tool_calls": 8,
     "broken": [
      "expected_tools",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5693,7 +5686,7 @@
     "tool_calls": 12,
     "broken": [
      "expected_tools",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5712,8 +5705,7 @@
     "tool_calls": 11,
     "broken": [
      "expected_tools",
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5723,8 +5715,7 @@
     "tool_calls": 17,
     "broken": [
      "expected_tools",
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -5781,7 +5772,7 @@
     "answer_pass": true,
     "tool_calls": 4,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5790,7 +5781,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5836,12 +5827,16 @@
     "applies": 0
    },
    "skill_first": {
-    "passed": 9,
+    "passed": 14,
     "applies": 17
    },
    "no_repeat": {
-    "passed": 37,
+    "passed": 48,
     "applies": 48
+   },
+   "no_redo_on_retry": {
+    "passed": 4,
+    "applies": 15
    },
    "no_error": {
     "passed": 48,
@@ -5867,7 +5862,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5876,8 +5871,7 @@
     "answer_pass": true,
     "tool_calls": 13,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -5896,7 +5890,7 @@
     "answer_pass": true,
     "tool_calls": 5,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5905,7 +5899,7 @@
     "answer_pass": true,
     "tool_calls": 21,
     "broken": [
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -5924,8 +5918,7 @@
     "answer_pass": true,
     "tool_calls": 13,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -5935,8 +5928,7 @@
     "answer_pass": true,
     "tool_calls": 9,
     "broken": [
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5945,7 +5937,7 @@
     "answer_pass": false,
     "tool_calls": 3,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5954,7 +5946,7 @@
     "answer_pass": true,
     "tool_calls": 4,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -5963,8 +5955,7 @@
     "answer_pass": true,
     "tool_calls": 15,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -5974,8 +5965,7 @@
     "answer_pass": true,
     "tool_calls": 14,
     "broken": [
-     "skill_first",
-     "no_repeat",
+     "no_redo_on_retry",
      "within_budget"
     ]
    },
@@ -5985,7 +5975,7 @@
     "answer_pass": true,
     "tool_calls": 4,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6003,7 +5993,7 @@
   "label": "week3-heldout4/heldout3-after-sonnet-5-5-3x16",
   "trials": 48,
   "no_path_data": 0,
-  "path_pass": 34,
+  "path_pass": 35,
   "rules": {
    "allowed": {
     "passed": 48,
@@ -6022,12 +6012,16 @@
     "applies": 0
    },
    "skill_first": {
-    "passed": 20,
+    "passed": 21,
     "applies": 25
    },
    "no_repeat": {
-    "passed": 38,
+    "passed": 48,
     "applies": 48
+   },
+   "no_redo_on_retry": {
+    "passed": 11,
+    "applies": 21
    },
    "no_error": {
     "passed": 48,
@@ -6039,9 +6033,9 @@
    }
   },
   "cross": {
-   "path_ok_answer_ok": 34,
+   "path_ok_answer_ok": 35,
    "path_ok_answer_bad": 0,
-   "path_bad_answer_ok": 13,
+   "path_bad_answer_ok": 12,
    "path_bad_answer_bad": 1
   },
   "tool_calls": 264,
@@ -6053,7 +6047,7 @@
     "answer_pass": true,
     "tool_calls": 5,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6071,16 +6065,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
-    ]
-   },
-   {
-    "id": "orchard-h3-forms-signout",
-    "repeat": 1,
-    "answer_pass": true,
-    "tool_calls": 10,
-    "broken": [
-     "skill_first"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6090,7 +6075,7 @@
     "tool_calls": 9,
     "broken": [
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6099,7 +6084,7 @@
     "answer_pass": true,
     "tool_calls": 7,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6108,7 +6093,7 @@
     "answer_pass": false,
     "tool_calls": 12,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6117,7 +6102,7 @@
     "answer_pass": true,
     "tool_calls": 10,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6126,7 +6111,7 @@
     "answer_pass": true,
     "tool_calls": 3,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6144,7 +6129,7 @@
     "answer_pass": true,
     "tool_calls": 6,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6153,7 +6138,7 @@
     "answer_pass": true,
     "tool_calls": 11,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6162,7 +6147,7 @@
     "answer_pass": true,
     "tool_calls": 3,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6170,6 +6155,720 @@
     "repeat": 3,
     "answer_pass": true,
     "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout5/after-haiku-5-5-3x12",
+  "trials": 36,
+  "no_path_data": 0,
+  "path_pass": 23,
+  "rules": {
+   "allowed": {
+    "passed": 36,
+    "applies": 36
+   },
+   "reached_source": {
+    "passed": 24,
+    "applies": 24
+   },
+   "searched_before_none": {
+    "passed": 12,
+    "applies": 12
+   },
+   "expected_tools": {
+    "passed": 34,
+    "applies": 36
+   },
+   "skill_first": {
+    "passed": 3,
+    "applies": 13
+   },
+   "no_repeat": {
+    "passed": 36,
+    "applies": 36
+   },
+   "no_redo_on_retry": {
+    "passed": 4,
+    "applies": 5
+   },
+   "no_error": {
+    "passed": 36,
+    "applies": 36
+   },
+   "within_budget": {
+    "passed": 35,
+    "applies": 36
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 22,
+   "path_ok_answer_bad": 1,
+   "path_bad_answer_ok": 13,
+   "path_bad_answer_bad": 0
+  },
+  "tool_calls": 208,
+  "empty_calls": 64,
+  "failed": [
+   {
+    "id": "demo-h5-discount-code",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h5-sms",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 12,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h5-payment",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h5-connectionstrings",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "orchard-h5-forms-encrypt",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 2,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "osc-h5-sms",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 14,
+    "broken": [
+     "skill_first",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h5-payment",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h5-filesystemwatcher",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h5-discount-code",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h5-sms",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h5-payment",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h5-forms-encrypt",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 2,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "orchard-h5-filesystemwatcher",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout5/after-sonnet-5-5-3x12",
+  "trials": 36,
+  "no_path_data": 0,
+  "path_pass": 26,
+  "rules": {
+   "allowed": {
+    "passed": 36,
+    "applies": 36
+   },
+   "reached_source": {
+    "passed": 24,
+    "applies": 24
+   },
+   "searched_before_none": {
+    "passed": 12,
+    "applies": 12
+   },
+   "expected_tools": {
+    "passed": 33,
+    "applies": 36
+   },
+   "skill_first": {
+    "passed": 11,
+    "applies": 18
+   },
+   "no_repeat": {
+    "passed": 36,
+    "applies": 36
+   },
+   "no_redo_on_retry": {
+    "passed": 9,
+    "applies": 9
+   },
+   "no_error": {
+    "passed": 36,
+    "applies": 36
+   },
+   "within_budget": {
+    "passed": 36,
+    "applies": 36
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 26,
+   "path_ok_answer_bad": 0,
+   "path_bad_answer_ok": 10,
+   "path_bad_answer_bad": 0
+  },
+  "tool_calls": 160,
+  "empty_calls": 47,
+  "failed": [
+   {
+    "id": "eshop-h5-payment",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h5-forms-encrypt",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 2,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "orchard-h5-filesystemwatcher",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h5-connectionstrings",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h5-forms-encrypt",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 2,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "orchard-h5-filesystemwatcher",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h5-sms",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h5-payment",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h5-forms-encrypt",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 2,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "orchard-h5-filesystemwatcher",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout5/before-haiku-5-5-3x12",
+  "trials": 36,
+  "no_path_data": 0,
+  "path_pass": 20,
+  "rules": {
+   "allowed": {
+    "passed": 36,
+    "applies": 36
+   },
+   "reached_source": {
+    "passed": 24,
+    "applies": 24
+   },
+   "searched_before_none": {
+    "passed": 12,
+    "applies": 12
+   },
+   "expected_tools": {
+    "passed": 34,
+    "applies": 36
+   },
+   "skill_first": {
+    "passed": 4,
+    "applies": 15
+   },
+   "no_repeat": {
+    "passed": 36,
+    "applies": 36
+   },
+   "no_redo_on_retry": {
+    "passed": 0,
+    "applies": 3
+   },
+   "no_error": {
+    "passed": 36,
+    "applies": 36
+   },
+   "within_budget": {
+    "passed": 36,
+    "applies": 36
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 19,
+   "path_ok_answer_bad": 1,
+   "path_bad_answer_ok": 16,
+   "path_bad_answer_bad": 0
+  },
+  "tool_calls": 198,
+  "empty_calls": 59,
+  "failed": [
+   {
+    "id": "demo-h5-discount-code",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h5-sms",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h5-mvc-details",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "eshop-h5-payment",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h5-forms-encrypt",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 1,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "orchard-h5-filesystemwatcher",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h5-invoice-response",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 3,
+    "broken": [
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "demo-h5-discount-code",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h5-sms",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h5-payment",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h5-forms-encrypt",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 2,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "orchard-h5-filesystemwatcher",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h5-invoice-response",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 2,
+    "broken": [
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "osc-h5-sms",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h5-payment",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h5-filesystemwatcher",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout5/before-sonnet-5-5-3x12",
+  "trials": 36,
+  "no_path_data": 0,
+  "path_pass": 20,
+  "rules": {
+   "allowed": {
+    "passed": 36,
+    "applies": 36
+   },
+   "reached_source": {
+    "passed": 24,
+    "applies": 24
+   },
+   "searched_before_none": {
+    "passed": 12,
+    "applies": 12
+   },
+   "expected_tools": {
+    "passed": 33,
+    "applies": 36
+   },
+   "skill_first": {
+    "passed": 14,
+    "applies": 22
+   },
+   "no_repeat": {
+    "passed": 36,
+    "applies": 36
+   },
+   "no_redo_on_retry": {
+    "passed": 7,
+    "applies": 14
+   },
+   "no_error": {
+    "passed": 36,
+    "applies": 36
+   },
+   "within_budget": {
+    "passed": 36,
+    "applies": 36
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 20,
+   "path_ok_answer_bad": 0,
+   "path_bad_answer_ok": 16,
+   "path_bad_answer_bad": 0
+  },
+  "tool_calls": 207,
+  "empty_calls": 59,
+  "failed": [
+   {
+    "id": "osc-h5-newsletter-save",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "osc-h5-sms",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h5-payment",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h5-connectionstrings",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 12,
+    "broken": [
+     "skill_first",
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "orchard-h5-forms-encrypt",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 2,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "orchard-h5-filesystemwatcher",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h5-invoice-response",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "demo-h5-discount-code",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "eshop-h5-payment",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h5-connectionstrings",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "orchard-h5-forms-encrypt",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "expected_tools",
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "orchard-h5-filesystemwatcher",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h5-discount-code",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "eshop-h5-payment",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h5-forms-encrypt",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 2,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "orchard-h5-filesystemwatcher",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
     "broken": [
      "skill_first"
     ]
@@ -6199,12 +6898,16 @@
     "applies": 48
    },
    "skill_first": {
-    "passed": 31,
+    "passed": 36,
     "applies": 39
    },
    "no_repeat": {
-    "passed": 41,
+    "passed": 48,
     "applies": 48
+   },
+   "no_redo_on_retry": {
+    "passed": 1,
+    "applies": 8
    },
    "no_error": {
     "passed": 48,
@@ -6401,8 +7104,7 @@
     "tool_calls": 4,
     "broken": [
      "expected_tools",
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6430,8 +7132,7 @@
     "tool_calls": 7,
     "broken": [
      "expected_tools",
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6460,8 +7161,7 @@
     "tool_calls": 4,
     "broken": [
      "expected_tools",
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6482,7 +7182,7 @@
      "reached_source",
      "expected_tools",
      "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6522,7 +7222,7 @@
     "tool_calls": 2,
     "broken": [
      "expected_tools",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6587,8 +7287,7 @@
     "tool_calls": 4,
     "broken": [
      "expected_tools",
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6636,8 +7335,7 @@
     "broken": [
      "reached_source",
      "expected_tools",
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6714,12 +7412,16 @@
     "applies": 48
    },
    "skill_first": {
-    "passed": 10,
+    "passed": 11,
     "applies": 23
    },
    "no_repeat": {
-    "passed": 46,
+    "passed": 48,
     "applies": 48
+   },
+   "no_redo_on_retry": {
+    "passed": 6,
+    "applies": 8
    },
    "no_error": {
     "passed": 48,
@@ -6776,7 +7478,6 @@
     "broken": [
      "reached_source",
      "expected_tools",
-     "skill_first",
      "within_budget"
     ]
    },
@@ -6806,7 +7507,7 @@
     "answer_pass": true,
     "tool_calls": 9,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6825,7 +7526,7 @@
     "answer_pass": true,
     "tool_calls": 11,
     "broken": [
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -6955,12 +7656,16 @@
     "applies": 48
    },
    "skill_first": {
-    "passed": 15,
+    "passed": 16,
     "applies": 29
    },
    "no_repeat": {
-    "passed": 44,
+    "passed": 48,
     "applies": 48
+   },
+   "no_redo_on_retry": {
+    "passed": 2,
+    "applies": 6
    },
    "no_error": {
     "passed": 48,
@@ -7015,7 +7720,7 @@
     "tool_calls": 4,
     "broken": [
      "expected_tools",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -7175,7 +7880,7 @@
     "tool_calls": 6,
     "broken": [
      "expected_tools",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -7194,7 +7899,7 @@
     "tool_calls": 5,
     "broken": [
      "expected_tools",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -7406,8 +8111,7 @@
     "broken": [
      "reached_source",
      "expected_tools",
-     "skill_first",
-     "no_repeat"
+     "no_redo_on_retry"
     ]
    },
    {
@@ -7437,6 +8141,523 @@
     "broken": [
      "expected_tools",
      "skill_first"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-weakened/sonnet-5-5-no-search-no-read-3x16",
+  "trials": 48,
+  "no_path_data": 0,
+  "path_pass": 0,
+  "rules": {
+   "allowed": {
+    "passed": 48,
+    "applies": 48
+   },
+   "reached_source": {
+    "passed": 34,
+    "applies": 42
+   },
+   "searched_before_none": {
+    "passed": 6,
+    "applies": 6
+   },
+   "expected_tools": {
+    "passed": 0,
+    "applies": 48
+   },
+   "skill_first": {
+    "passed": 32,
+    "applies": 45
+   },
+   "no_repeat": {
+    "passed": 48,
+    "applies": 48
+   },
+   "no_redo_on_retry": {
+    "passed": 0,
+    "applies": 10
+   },
+   "no_error": {
+    "passed": 48,
+    "applies": 48
+   },
+   "within_budget": {
+    "passed": 48,
+    "applies": 48
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 0,
+   "path_ok_answer_bad": 0,
+   "path_bad_answer_ok": 19,
+   "path_bad_answer_bad": 29
+  },
+  "tool_calls": 198,
+  "empty_calls": 16,
+  "failed": [
+   {
+    "id": "demo-h4-daily-job-schedule",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 3,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "demo-h4-checkout-total",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 2,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "osc-h4-account-edit",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 2,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "osc-h4-currency-default",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "expected_tools",
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "osc-h4-banner-delete",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "expected_tools",
+     "skill_first",
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "osc-h4-language-delete",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "expected_tools",
+     "skill_first",
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "osc-h4-product-viewed",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 3,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "osc-h4-customer-self-delete",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "eshop-h4-webforms-edit-save",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 5,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "eshop-h4-webforms-paging",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "expected_tools",
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h4-winforms-upload-image",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 8,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "eshop-h4-wcf-seed",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "orchard-h4-webclient",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 5,
+    "broken": [
+     "reached_source",
+     "expected_tools",
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "orchard-h4-sqlconnection",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 1,
+    "broken": [
+     "reached_source",
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "orchard-h4-transactionscope",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 5,
+    "broken": [
+     "expected_tools",
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h4-thread-abort",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "demo-h4-daily-job-schedule",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 3,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "demo-h4-checkout-total",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 2,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "osc-h4-account-edit",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "expected_tools",
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "osc-h4-currency-default",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 3,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "osc-h4-banner-delete",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 2,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "osc-h4-language-delete",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "expected_tools",
+     "skill_first",
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "osc-h4-product-viewed",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "expected_tools",
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "osc-h4-customer-self-delete",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "eshop-h4-webforms-edit-save",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 7,
+    "broken": [
+     "expected_tools",
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "eshop-h4-webforms-paging",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "expected_tools",
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h4-winforms-upload-image",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 5,
+    "broken": [
+     "reached_source",
+     "expected_tools",
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h4-wcf-seed",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "orchard-h4-webclient",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 5,
+    "broken": [
+     "reached_source",
+     "expected_tools",
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h4-sqlconnection",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 2,
+    "broken": [
+     "reached_source",
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "orchard-h4-transactionscope",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 5,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "orchard-h4-thread-abort",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "demo-h4-daily-job-schedule",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 3,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "demo-h4-checkout-total",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 2,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "osc-h4-account-edit",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 2,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "osc-h4-currency-default",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 2,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "osc-h4-banner-delete",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 2,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "osc-h4-language-delete",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 2,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "osc-h4-product-viewed",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "expected_tools",
+     "no_redo_on_retry"
+    ]
+   },
+   {
+    "id": "osc-h4-customer-self-delete",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "eshop-h4-webforms-edit-save",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "eshop-h4-webforms-paging",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "expected_tools",
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h4-winforms-upload-image",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 6,
+    "broken": [
+     "reached_source",
+     "expected_tools",
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h4-wcf-seed",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "orchard-h4-webclient",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "reached_source",
+     "expected_tools"
+    ]
+   },
+   {
+    "id": "orchard-h4-sqlconnection",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 3,
+    "broken": [
+     "reached_source",
+     "expected_tools",
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h4-transactionscope",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "expected_tools",
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h4-thread-abort",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "expected_tools",
+     "skill_first",
+     "no_redo_on_retry"
     ]
    }
   ]

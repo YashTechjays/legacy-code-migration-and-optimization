@@ -1,0 +1,132 @@
+{
+ "judge_model": "claude-opus-5-5",
+ "judge_version": "judge-v2",
+ "results": [
+  "dev-set-two-cases-haiku-5-5-3x2.json"
+ ],
+ "skipped_no_truth": 0,
+ "stopped": null,
+ "errors": 0,
+ "cost_usd": 0.1055,
+ "agreement_with_code_checks": {
+  "n": 6,
+  "agree": 5,
+  "raw": 0.833,
+  "kappa": 0.0,
+  "both_pass": 5,
+  "first_only": 0,
+  "second_only": 1,
+  "both_fail": 0
+ },
+ "by_model": {
+  "claude-haiku-5-5": {
+   "answers": 6,
+   "code_pass": 5,
+   "judge_pass": 6,
+   "judge_partial": 0,
+   "judge_incorrect": 0,
+   "agreement": {
+    "n": 6,
+    "agree": 5,
+    "raw": 0.833,
+    "kappa": 0.0,
+    "both_pass": 5,
+    "first_only": 0,
+    "second_only": 1,
+    "both_fail": 0
+   }
+  }
+ },
+ "verdicts": [
+  {
+   "key": "dev-set-two-cases-haiku-5-5-3x2.json:osc-remove-order#1",
+   "source": "dev-set-two-cases-haiku-5-5-3x2.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-remove-order",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer covers the restock update of products quantity/ordered and the deletes from all five order tables, all consistent with the reference.",
+   "cost_usd": 0.01637,
+   "seconds": 4.6
+  },
+  {
+   "key": "dev-set-two-cases-haiku-5-5-3x2.json:eshop-winforms-routes#1",
+   "source": "dev-set-two-cases-haiku-5-5-3x2.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-winforms-routes",
+   "repeat": 1,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer says the controller exposes no routes and identifies it as a plain class holding ICatalogService and ICatalogView, which matches the reference.",
+   "cost_usd": 0.01957,
+   "seconds": 3.2
+  },
+  {
+   "key": "dev-set-two-cases-haiku-5-5-3x2.json:osc-remove-order#2",
+   "source": "dev-set-two-cases-haiku-5-5-3x2.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-remove-order",
+   "repeat": 2,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer covers the restock update of products quantity/ordered and the deletes from all five order tables, which matches the reference.",
+   "cost_usd": 0.01669,
+   "seconds": 3.2
+  },
+  {
+   "key": "dev-set-two-cases-haiku-5-5-3x2.json:eshop-winforms-routes#2",
+   "source": "dev-set-two-cases-haiku-5-5-3x2.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-winforms-routes",
+   "repeat": 2,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer says the controller exposes no routes and describes it as a plain class that holds ICatalogService and ICatalogView, which matches the reference.",
+   "cost_usd": 0.01774,
+   "seconds": 3.6
+  },
+  {
+   "key": "dev-set-two-cases-haiku-5-5-3x2.json:osc-remove-order#3",
+   "source": "dev-set-two-cases-haiku-5-5-3x2.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-remove-order",
+   "repeat": 3,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer gives the restock update of products quantity/ordered and all five order-table deletes at the matching lines, with no contradictions.",
+   "cost_usd": 0.01785,
+   "seconds": 3.3
+  },
+  {
+   "key": "dev-set-two-cases-haiku-5-5-3x2.json:eshop-winforms-routes#3",
+   "source": "dev-set-two-cases-haiku-5-5-3x2.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-winforms-routes",
+   "repeat": 3,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer says no HTTP routes were found, and it describes CatalogController as a plain presenter class that takes a service and a view, which matches the reference.",
+   "cost_usd": 0.0173,
+   "seconds": 3.2
+  }
+ ]
+}

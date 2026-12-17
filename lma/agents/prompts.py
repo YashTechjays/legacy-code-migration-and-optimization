@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-# v9 (a completeness rule) was measured and rejected (D35); v10 adds rule 9 (D36).
-ANSWERER_VERSION = "answerer-v10"
+# v9 (a completeness rule) was measured and rejected (D35); v10 adds rule 9 (D36); v11
+# changes only the retry text: repair the rejected lines, do not search again (D39).
+ANSWERER_VERSION = "answerer-v11"
 
 ANSWERER_SYSTEM = """\
 You answer questions about a legacy multi-repo codebase. Your only source of truth is the
@@ -60,9 +61,16 @@ Previous answer:
 <previous_answer>
 {previous}
 </previous_answer>
-Rewrite it. Every factual line must end with a [repo/path:Lstart-Lend] citation copied
-from the briefing or a tool result (call a tool again if you need the evidence). Drop any
-claim you cannot cite, or mark it "unknown".
+Repair it; do not start again. The evidence of your first attempt still counts: a citation
+in the previous answer is valid unless the check lists it above (it lists at most five bad
+citations and three uncited lines; if it lists that many, look over the rest as well).
+- Keep every line that already ends with a valid citation as it is, and do not repeat the
+  tool calls that produced it.
+- For each line the check names: end it with a [repo/path:Lstart-Lend] citation that is in
+  the briefing or in the previous answer and covers the claim, or drop the line, or mark it
+  "unknown".
+- Call a tool only when a named line needs evidence that is in neither.
+Every factual line of the result must end with a citation.
 """
 
 NODE_WORKER_TASK = """\

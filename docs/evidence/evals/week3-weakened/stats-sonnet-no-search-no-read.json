@@ -1,0 +1,186 @@
+{
+ "all": {
+  "claude-sonnet-5-5": {
+   "agent": {
+    "cases": 16,
+    "trials": 48,
+    "k_min": 3,
+    "k_max": 3,
+    "accuracy": {
+     "mean": 0.3958,
+     "passed_trials": 19,
+     "per_pass": [
+      {
+       "pass": 1,
+       "cases": 16,
+       "passed": 6,
+       "accuracy": 0.375,
+       "complete": true
+      },
+      {
+       "pass": 2,
+       "cases": 16,
+       "passed": 6,
+       "accuracy": 0.375,
+       "complete": true
+      },
+      {
+       "pass": 3,
+       "cases": 16,
+       "passed": 7,
+       "accuracy": 0.4375,
+       "complete": true
+      }
+     ],
+     "min": 0.375,
+     "max": 0.4375,
+     "ci95_bootstrap": {
+      "low": 0.1875,
+      "high": 0.6458
+     },
+     "ci95_wilson_pooled": {
+      "low": 0.2702,
+      "high": 0.5369
+     }
+    },
+    "pass_hat_k": 0.375,
+    "pass_at_k": 0.4375,
+    "always": [
+     "eshop-h4-wcf-seed",
+     "orchard-h4-thread-abort",
+     "osc-h4-banner-delete",
+     "osc-h4-customer-self-delete",
+     "osc-h4-language-delete",
+     "osc-h4-product-viewed"
+    ],
+    "never": [
+     "demo-h4-daily-job-schedule",
+     "eshop-h4-webforms-edit-save",
+     "eshop-h4-webforms-paging",
+     "eshop-h4-winforms-upload-image",
+     "orchard-h4-sqlconnection",
+     "orchard-h4-transactionscope",
+     "orchard-h4-webclient",
+     "osc-h4-account-edit",
+     "osc-h4-currency-default"
+    ],
+    "flaky": [
+     "demo-h4-checkout-total (1/3)"
+    ],
+    "citation_precision": {
+     "hit": 126,
+     "total": 133,
+     "rate": 0.9474,
+     "per_pass_min": 0.9268,
+     "per_pass_max": 0.9592,
+     "ci95_bootstrap": {
+      "low": 0.8783,
+      "high": 1.0
+     }
+    },
+    "link_recall": null,
+    "cost_usd": {
+     "mean": 0.0763,
+     "median": 0.0445,
+     "max": 0.2525,
+     "ci95_bootstrap_mean": {
+      "low": 0.0577,
+      "high": 0.0952
+     },
+     "total": 3.6629,
+     "per_pass_total_min": 0.8054,
+     "per_pass_total_max": 1.7874
+    },
+    "latency_s": {
+     "mean": 14.9875,
+     "median": 13.2,
+     "max": 27.3,
+     "ci95_bootstrap_mean": {
+      "low": 13.2333,
+      "high": 16.6646
+     },
+     "per_pass_median_min": 12.65,
+     "per_pass_median_max": 13.85
+    }
+   },
+   "baseline": {
+    "cases": 16,
+    "trials": 48,
+    "k_min": 3,
+    "k_max": 3,
+    "accuracy": {
+     "mean": 0.1875,
+     "passed_trials": 9,
+     "per_pass": [
+      {
+       "pass": 1,
+       "cases": 16,
+       "passed": 3,
+       "accuracy": 0.1875,
+       "complete": true
+      },
+      {
+       "pass": 2,
+       "cases": 16,
+       "passed": 3,
+       "accuracy": 0.1875,
+       "complete": true
+      },
+      {
+       "pass": 3,
+       "cases": 16,
+       "passed": 3,
+       "accuracy": 0.1875,
+       "complete": true
+      }
+     ],
+     "min": 0.1875,
+     "max": 0.1875,
+     "ci95_bootstrap": {
+      "low": 0.0,
+      "high": 0.4375
+     },
+     "ci95_wilson_pooled": {
+      "low": 0.1019,
+      "high": 0.3194
+     }
+    },
+    "pass_hat_k": 0.1875,
+    "pass_at_k": 0.1875,
+    "always": [
+     "orchard-h4-thread-abort",
+     "osc-h4-banner-delete",
+     "osc-h4-customer-self-delete"
+    ],
+    "never": [
+     "demo-h4-checkout-total",
+     "demo-h4-daily-job-schedule",
+     "eshop-h4-wcf-seed",
+     "eshop-h4-webforms-edit-save",
+     "eshop-h4-webforms-paging",
+     "eshop-h4-winforms-upload-image",
+     "orchard-h4-sqlconnection",
+     "orchard-h4-transactionscope",
+     "orchard-h4-webclient",
+     "osc-h4-account-edit",
+     "osc-h4-currency-default",
+     "osc-h4-language-delete",
+     "osc-h4-product-viewed"
+    ],
+    "flaky": [],
+    "citation_precision": {
+     "hit": 1797,
+     "total": 3456,
+     "rate": 0.52,
+     "per_pass_min": 0.52,
+     "per_pass_max": 0.52,
+     "ci95_bootstrap": {
+      "low": 0.3103,
+      "high": 0.8077
+     }
+    },
+    "link_recall": null
+   }
+  }
+ }
+}
