@@ -1,0 +1,1538 @@
+{
+ "cases_file": "lma/evals/dev/week3.yaml",
+ "model": "claude-haiku-5-5",
+ "models": [
+  "claude_sdk:claude-haiku-5-5"
+ ],
+ "selected": 1,
+ "repeats": 3,
+ "stopped": null,
+ "without_tools": [],
+ "trace": "runs/20261217T091239087840Z.jsonl",
+ "seconds": 94.6,
+ "agent": {
+  "passed": 1,
+  "total": 3,
+  "rate": 0.333
+ },
+ "baseline": {
+  "passed": 0,
+  "total": 3,
+  "rate": 0.0
+ },
+ "by_tag": {
+  "real": {
+   "agent": 1,
+   "baseline": 0,
+   "total": 3
+  },
+  "trace": {
+   "agent": 1,
+   "baseline": 0,
+   "total": 3
+  }
+ },
+ "metrics": {
+  "overall": {
+   "agent": {
+    "cases": 3,
+    "passed": 1,
+    "accuracy": 0.333,
+    "citation_precision": {
+     "hit": 3,
+     "total": 6,
+     "rate": 0.5
+    },
+    "link_recall": {
+     "hit": 0,
+     "total": 0,
+     "rate": null
+    },
+    "cost_usd": 0.045,
+    "cost_usd_per_case": 0.015,
+    "latency_s": {
+     "mean": 31.4,
+     "median": 25.5,
+     "max": 45.9
+    },
+    "tokens": 713814
+   },
+   "baseline": {
+    "cases": 3,
+    "passed": 0,
+    "accuracy": 0.0,
+    "citation_precision": {
+     "hit": 0,
+     "total": 39,
+     "rate": 0.0
+    },
+    "link_recall": {
+     "hit": 0,
+     "total": 0,
+     "rate": null
+    }
+   }
+  },
+  "by_tag": {
+   "real": {
+    "agent": {
+     "cases": 3,
+     "passed": 1,
+     "accuracy": 0.333,
+     "citation_precision": {
+      "hit": 3,
+      "total": 6,
+      "rate": 0.5
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "cost_usd": 0.045,
+     "cost_usd_per_case": 0.015,
+     "latency_s": {
+      "mean": 31.4,
+      "median": 25.5,
+      "max": 45.9
+     },
+     "tokens": 713814
+    },
+    "baseline": {
+     "cases": 3,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 0,
+      "total": 39,
+      "rate": 0.0
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     }
+    }
+   },
+   "trace": {
+    "agent": {
+     "cases": 3,
+     "passed": 1,
+     "accuracy": 0.333,
+     "citation_precision": {
+      "hit": 3,
+      "total": 6,
+      "rate": 0.5
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "cost_usd": 0.045,
+     "cost_usd_per_case": 0.015,
+     "latency_s": {
+      "mean": 31.4,
+      "median": 25.5,
+      "max": 45.9
+     },
+     "tokens": 713814
+    },
+    "baseline": {
+     "cases": 3,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 0,
+      "total": 39,
+      "rate": 0.0
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     }
+    }
+   }
+  },
+  "by_project": {
+   "oscommerce": {
+    "agent": {
+     "cases": 3,
+     "passed": 1,
+     "accuracy": 0.333,
+     "citation_precision": {
+      "hit": 3,
+      "total": 6,
+      "rate": 0.5
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     },
+     "cost_usd": 0.045,
+     "cost_usd_per_case": 0.015,
+     "latency_s": {
+      "mean": 31.4,
+      "median": 25.5,
+      "max": 45.9
+     },
+     "tokens": 713814
+    },
+    "baseline": {
+     "cases": 3,
+     "passed": 0,
+     "accuracy": 0.0,
+     "citation_precision": {
+      "hit": 0,
+      "total": 39,
+      "rate": 0.0
+     },
+     "link_recall": {
+      "hit": 0,
+      "total": 0,
+      "rate": null
+     }
+    }
+   }
+  }
+ },
+ "cases": [
+  {
+   "id": "osc-customer-delete",
+   "repeat": 1,
+   "project": "oscommerce",
+   "tags": [
+    "real",
+    "trace"
+   ],
+   "question": "When an admin deletes a customer in admin/customers.php, what gets deleted or changed?",
+   "agent_pass": true,
+   "agent_failures": [],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "missing fact /customers_info/",
+    "missing fact /customers_basket/",
+    "missing fact /whos_online/",
+    "missing fact /\\breviews\\b/",
+    "no citation of admin/customers.php"
+   ],
+   "attempts": 1,
+   "citations": {
+    "total": 14,
+    "valid": 14,
+    "invalid": [],
+    "uncited": [],
+    "dropped_uncited": [],
+    "kept_unverified": [],
+    "nothing_found": false,
+    "prompt_version": "answerer-v10"
+   },
+   "seconds": 25.5,
+   "tokens": 171848,
+   "tool_calls": 8,
+   "cost_usd": 0.012,
+   "cost_usd_api_equivalent": 0.012,
+   "models": [
+    "claude_sdk:claude-haiku-5-5"
+   ],
+   "answer": "When an admin confirms a customer delete, `admin/customers.php` deletes rows from five tables and clears review ownership, all within the admin repo [admin/customers.php:L200-L222].\n\n**admin** (`customers.php`, `deleteconfirm` action):\n- Reviews: if `delete_reviews` is \"on\", it deletes the customer's review description and review rows [admin/customers.php:L203-L209]. Otherwise it sets the reviews' `customers_id` to null and keeps them [admin/customers.php:L210-L212].\n- Address book: deletes the customer's `address_book` rows [admin/customers.php:L214].\n- Customer: deletes the `customers` row [admin/customers.php:L215].\n- Customer info: deletes the `customers_info` row [admin/customers.php:L216].\n- Basket: deletes the customer's `customers_basket` and `customers_basket_attributes` rows [admin/customers.php:L217-L218].\n- Who's online: deletes the customer's `whos_online` rows [admin/customers.php:L219].\n- Then it redirects to the customer list [admin/customers.php:L221].\n- The block does not touch orders [admin/customers.php:L200-L222].\n- Graph gap: `find_db_usage` lists admin writes to `customers` only at L164, the update path, not the delete at L215 [admin/customers.php:L164-L164]. The source is the reliable reference here.\n\n**storefront** (not called from this admin path, as far as the graph shows):\n- `Braintree_Customer::delete` calls `Braintree_Http::delete`, a remote delete [storefront/includes/modules/payment/braintree_cc/Braintree/Customer.php:L246-L251]. The graph lists no caller from admin for it [storefront/includes/modules/payment/braintree_cc/Braintree/Customer.php:L249-L249].\n\nUnknown / unresolved: whether the deleted customer's Braintree record is removed. The `deleteconfirm` block has no Braintree call [admin/customers.php:L200-L222], and the graph shows no admin-to-storefront link for this path. I did not check the form that posts `deleteconfirm`, the cascades or foreign keys in the schema, or whether the deletes run in a transaction; none of these appear in the graph or the lines I read.",
+   "agent": {
+    "pass": true,
+    "failures": [],
+    "precision": {
+     "hit": 1,
+     "total": 2,
+     "off_list": [
+      "storefront/includes/modules/payment/braintree_cc/Braintree/Customer.php"
+     ]
+    },
+    "links": null
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "missing fact /customers_info/",
+     "missing fact /customers_basket/",
+     "missing fact /whos_online/",
+     "missing fact /\\breviews\\b/",
+     "no citation of admin/customers.php"
+    ],
+    "precision": {
+     "hit": 0,
+     "total": 13,
+     "off_list": [
+      "storefront/account.php",
+      "storefront/account_edit.php",
+      "storefront/account_history.php",
+      "storefront/account_history_info.php",
+      "storefront/account_newsletters.php",
+      "storefront/account_notifications.php",
+      "storefront/account_password.php",
+      "storefront/address_book.php",
+      "storefront/address_book_process.php",
+      "storefront/advanced_search.php",
+      "storefront/advanced_search_result.php",
+      "storefront/checkout_confirmation.php",
+      "storefront/includes/modules/payment/braintree_cc/Braintree/Customer.php"
+     ]
+    },
+    "links": null
+   },
+   "tools": [
+    {
+     "tool": "load_skill",
+     "args": {
+      "name": "feature-trace"
+     },
+     "error": null,
+     "evidence": 0
+    },
+    {
+     "tool": "search_code",
+     "args": {
+      "query": "admin/customers.php"
+     },
+     "error": null,
+     "evidence": 90
+    },
+    {
+     "tool": "search_code",
+     "args": {
+      "query": "customers delete"
+     },
+     "error": null,
+     "evidence": 90
+    },
+    {
+     "tool": "search_code",
+     "args": {
+      "query": "customers.php",
+      "kind": "File"
+     },
+     "error": null,
+     "evidence": 90
+    },
+    {
+     "tool": "find_db_usage",
+     "args": {
+      "table": "customers"
+     },
+     "error": null,
+     "evidence": 74
+    },
+    {
+     "tool": "get_neighbourhood",
+     "args": {
+      "node_id": "Function:storefront:Braintree_Customer::delete",
+      "depth": 2
+     },
+     "error": null,
+     "evidence": 22
+    },
+    {
+     "tool": "read_cited_source",
+     "args": {
+      "repo": "admin",
+      "path": "customers.php",
+      "start": 140,
+      "end": 200
+     },
+     "error": null,
+     "evidence": 1
+    },
+    {
+     "tool": "read_cited_source",
+     "args": {
+      "repo": "admin",
+      "path": "customers.php",
+      "start": 200,
+      "end": 260
+     },
+     "error": null,
+     "evidence": 1
+    }
+   ],
+   "evidence_paths": [
+    "admin/action_recorder.php",
+    "admin/administrators.php",
+    "admin/backup.php",
+    "admin/banner_manager.php",
+    "admin/banner_statistics.php",
+    "admin/cache.php",
+    "admin/categories.php",
+    "admin/configuration.php",
+    "admin/customers.php",
+    "admin/includes/boxes/customers.php",
+    "admin/includes/classes/action_recorder.php",
+    "admin/includes/filenames.php",
+    "admin/includes/functions/general.php",
+    "admin/includes/languages/english.php",
+    "admin/includes/languages/english/customers.php",
+    "admin/includes/languages/english/mail.php",
+    "admin/includes/languages/english/modules/dashboard/d_customers.php",
+    "admin/includes/languages/english/modules/dashboard/d_total_customers.php",
+    "admin/includes/languages/english/orders.php",
+    "admin/includes/languages/english/stats_customers.php",
+    "admin/includes/modules/dashboard/d_admin_logins.php",
+    "admin/includes/modules/dashboard/d_customers.php",
+    "admin/includes/modules/dashboard/d_total_customers.php",
+    "admin/includes/modules/newsletters/newsletter.php",
+    "admin/includes/modules/newsletters/product_notification.php",
+    "admin/includes/modules/security_check/extended/admin_backup_directory_listing.php",
+    "admin/includes/modules/security_check/extended/admin_backup_file.php",
+    "admin/includes/modules/security_check/extended/admin_http_authentication.php",
+    "admin/mail.php",
+    "admin/stats_customers.php",
+    "storefront/account.php",
+    "storefront/account_edit.php",
+    "storefront/account_history.php",
+    "storefront/account_history_info.php",
+    "storefront/account_newsletters.php",
+    "storefront/account_notifications.php",
+    "storefront/account_password.php",
+    "storefront/address_book.php",
+    "storefront/address_book_process.php",
+    "storefront/advanced_search.php",
+    "storefront/advanced_search_result.php",
+    "storefront/checkout_confirmation.php",
+    "storefront/checkout_payment.php",
+    "storefront/checkout_payment_address.php",
+    "storefront/checkout_process.php",
+    "storefront/checkout_shipping.php",
+    "storefront/checkout_shipping_address.php",
+    "storefront/checkout_success.php",
+    "storefront/conditions.php",
+    "storefront/contact_us.php",
+    "storefront/cookie_usage.php",
+    "storefront/create_account.php",
+    "storefront/create_account_success.php",
+    "storefront/download.php",
+    "storefront/ext/modules/content/account/braintree/cards.php",
+    "storefront/ext/modules/content/account/sage_pay/cards.php",
+    "storefront/ext/modules/content/account/set_password.php",
+    "storefront/ext/modules/content/account/stripe/cards.php",
+    "storefront/ext/modules/payment/chronopay/callback.php",
+    "storefront/ext/modules/payment/inpay/inpay_functions.php",
+    "storefront/ext/modules/payment/inpay/pb_handler.php",
+    "storefront/ext/modules/payment/ipayment/callback_cc.php",
+    "storefront/ext/modules/payment/ipayment/callback_elv.php",
+    "storefront/ext/modules/payment/ipayment/callback_pp.php",
+    "storefront/ext/modules/payment/moneybookers/callback.php",
+    "storefront/ext/modules/payment/moneybookers/checkout.php",
+    "storefront/ext/modules/payment/paypal/express.php",
+    "storefront/ext/modules/payment/paypal/express_payflow.php",
+    "storefront/ext/modules/payment/paypal/hosted_checkout.php",
+    "storefront/ext/modules/payment/paypal/pro_hosted_ipn.php",
+    "storefront/ext/modules/payment/paypal/standard_ipn.php",
+    "storefront/ext/modules/payment/rbsworldpay/hosted_callback.php",
+    "storefront/ext/modules/payment/sage_pay/checkout.php",
+    "storefront/ext/modules/payment/sage_pay/direct_3dauth.php",
+    "storefront/ext/modules/payment/sage_pay/redirect.php",
+    "storefront/ext/modules/payment/sage_pay/server.php",
+    "storefront/ext/modules/payment/sofortueberweisung/callback.php",
+    "storefront/includes/application_top.php",
+    "storefront/includes/classes/action_recorder.php",
+    "storefront/includes/classes/currencies.php",
+    "storefront/includes/classes/language.php",
+    "storefront/includes/classes/order.php",
+    "storefront/includes/classes/order_total.php",
+    "storefront/includes/classes/osc_template.php",
+    "storefront/includes/classes/payment.php",
+    "storefront/includes/classes/shipping.php",
+    "storefront/includes/classes/shopping_cart.php",
+    "storefront/includes/functions/banner.php",
+    "storefront/includes/functions/general.php",
+    "storefront/includes/functions/sessions.php",
+    "storefront/includes/functions/specials.php",
+    "storefront/includes/functions/whos_online.php",
+    "storefront/includes/modules/action_recorder/ar_admin_login.php",
+    "storefront/includes/modules/action_recorder/ar_contact_us.php",
+    "storefront/includes/modules/action_recorder/ar_reset_password.php",
+    "storefront/includes/modules/action_recorder/ar_tell_a_friend.php",
+    "storefront/includes/modules/address_book_details.php",
+    "storefront/includes/modules/also_purchased_products.php",
+    "storefront/includes/modules/boxes/bm_best_sellers.php",
+    "storefront/includes/modules/boxes/bm_card_acceptance.php",
+    "storefront/includes/modules/boxes/bm_categories.php",
+    "storefront/includes/modules/boxes/bm_currencies.php",
+    "storefront/includes/modules/boxes/bm_information.php",
+    "storefront/includes/modules/boxes/bm_languages.php",
+    "storefront/includes/modules/boxes/bm_manufacturer_info.php",
+    "storefront/includes/modules/boxes/bm_manufacturers.php",
+    "storefront/includes/modules/boxes/bm_order_history.php",
+    "storefront/includes/modules/boxes/bm_product_notifications.php",
+    "storefront/includes/modules/boxes/bm_product_social_bookmarks.php",
+    "storefront/includes/modules/boxes/bm_reviews.php",
+    "storefront/includes/modules/boxes/bm_search.php",
+    "storefront/includes/modules/boxes/bm_shopping_cart.php",
+    "storefront/includes/modules/boxes/bm_specials.php",
+    "storefront/includes/modules/boxes/bm_whats_new.php",
+    "storefront/includes/modules/checkout_new_address.php",
+    "storefront/includes/modules/content/account/cm_account_braintree_cards.php",
+    "storefront/includes/modules/content/account/cm_account_sage_pay_cards.php",
+    "storefront/includes/modules/content/account/cm_account_set_password.php",
+    "storefront/includes/modules/content/account/cm_account_stripe_cards.php",
+    "storefront/includes/modules/content/checkout_success/cm_cs_downloads.php",
+    "storefront/includes/modules/content/checkout_success/cm_cs_product_notifications.php",
+    "storefront/includes/modules/content/checkout_success/cm_cs_redirect_old_order.php",
+    "storefront/includes/modules/content/checkout_success/cm_cs_thank_you.php",
+    "storefront/includes/modules/content/login/cm_create_account_link.php",
+    "storefront/includes/modules/content/login/cm_login_form.php",
+    "storefront/includes/modules/content/login/cm_paypal_login.php",
+    "storefront/includes/modules/downloads.php",
+    "storefront/includes/modules/header_tags/ht_canonical.php",
+    "storefront/includes/modules/header_tags/ht_category_title.php",
+    "storefront/includes/modules/header_tags/ht_google_adwords_conversion.php",
+    "storefront/includes/modules/header_tags/ht_google_analytics.php",
+    "storefront/includes/modules/header_tags/ht_mailchimp_360.php",
+    "storefront/includes/modules/header_tags/ht_mailchimp_360/mc360.php",
+    "storefront/includes/modules/header_tags/ht_manufacturer_title.php",
+    "storefront/includes/modules/header_tags/ht_opensearch.php",
+    "storefront/includes/modules/header_tags/ht_product_title.php",
+    "storefront/includes/modules/header_tags/ht_robot_noindex.php",
+    "storefront/includes/modules/header_tags/ht_twitter_product_card.php",
+    "storefront/includes/modules/new_products.php",
+    "storefront/includes/modules/order_total/ot_loworderfee.php",
+    "storefront/includes/modules/order_total/ot_shipping.php",
+    "storefront/includes/modules/order_total/ot_subtotal.php",
+    "storefront/includes/modules/order_total/ot_tax.php",
+    "storefront/includes/modules/order_total/ot_total.php",
+    "storefront/includes/modules/payment/authorizenet_cc_aim.php",
+    "storefront/includes/modules/payment/authorizenet_cc_dpm.php",
+    "storefront/includes/modules/payment/authorizenet_cc_sim.php",
+    "storefront/includes/modules/payment/braintree_cc.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Address.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/CreditCard.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Customer.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/CustomerSearch.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Http.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/MerchantAccount.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/ResourceCollection.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Result/Successful.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/SettlementBatchSummary.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/SignatureService.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Subscription.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Transaction.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Transaction/CustomerDetails.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/TransparentRedirect.php",
+    "storefront/includes/modules/payment/chronopay.php",
+    "storefront/includes/modules/payment/cod.php",
+    "storefront/includes/modules/payment/inpay.php",
+    "storefront/includes/modules/payment/ipayment_cc.php",
+    "storefront/includes/modules/payment/ipayment_elv.php",
+    "storefront/includes/modules/payment/ipayment_pp.php",
+    "storefront/includes/modules/payment/moneybookers.php",
+    "storefront/includes/modules/payment/moneybookers_acc.php",
+    "storefront/includes/modules/payment/moneybookers_bwi.php",
+    "storefront/includes/modules/payment/moneybookers_csi.php",
+    "storefront/includes/modules/payment/moneybookers_did.php",
+    "storefront/includes/modules/payment/moneybookers_dnk.php",
+    "storefront/includes/modules/payment/moneybookers_ebt.php",
+    "storefront/includes/modules/payment/moneybookers_ent.php",
+    "storefront/includes/modules/payment/moneybookers_gcb.php",
+    "storefront/includes/modules/payment/moneybookers_gir.php",
+    "storefront/includes/modules/payment/moneybookers_idl.php",
+    "storefront/includes/modules/payment/moneybookers_lsr.php",
+    "storefront/includes/modules/payment/moneybookers_mae.php",
+    "storefront/includes/modules/payment/moneybookers_msc.php",
+    "storefront/includes/modules/payment/moneybookers_ngp.php",
+    "storefront/includes/modules/payment/moneybookers_npy.php",
+    "storefront/includes/modules/payment/moneybookers_pli.php",
+    "storefront/includes/modules/payment/moneybookers_psp.php",
+    "storefront/includes/modules/payment/moneybookers_pwy.php",
+    "storefront/includes/modules/payment/moneybookers_sft.php",
+    "storefront/includes/modules/payment/moneybookers_slo.php",
+    "storefront/includes/modules/payment/moneybookers_so2.php",
+    "storefront/includes/modules/payment/moneybookers_vsa.php",
+    "storefront/includes/modules/payment/moneyorder.php",
+    "storefront/includes/modules/payment/nochex.php",
+    "storefront/includes/modules/payment/paypal_express.php",
+    "storefront/includes/modules/payment/paypal_pro_dp.php",
+    "storefront/includes/modules/payment/paypal_pro_hs.php",
+    "storefront/includes/modules/payment/paypal_pro_payflow_dp.php",
+    "storefront/includes/modules/payment/paypal_pro_payflow_ec.php",
+    "storefront/includes/modules/payment/paypal_standard.php",
+    "storefront/includes/modules/payment/paypoint_secpay.php",
+    "storefront/includes/modules/payment/pm2checkout.php",
+    "storefront/includes/modules/payment/psigate.php",
+    "storefront/includes/modules/payment/rbsworldpay_hosted.php",
+    "storefront/includes/modules/payment/sage_pay_direct.php",
+    "storefront/includes/modules/payment/sage_pay_form.php",
+    "storefront/includes/modules/payment/sage_pay_server.php",
+    "storefront/includes/modules/payment/sofortueberweisung_direct.php",
+    "storefront/includes/modules/payment/stripe.php",
+    "storefront/includes/modules/shipping/flat.php",
+    "storefront/includes/modules/shipping/item.php",
+    "storefront/includes/modules/shipping/table.php",
+    "storefront/includes/modules/shipping/usps.php",
+    "storefront/includes/modules/shipping/zones.php",
+    "storefront/includes/modules/social_bookmarks/sb_digg.php",
+    "storefront/includes/modules/social_bookmarks/sb_email.php",
+    "storefront/includes/modules/social_bookmarks/sb_facebook.php",
+    "storefront/includes/modules/social_bookmarks/sb_facebook_like.php",
+    "storefront/includes/modules/social_bookmarks/sb_google_plus_one.php",
+    "storefront/includes/modules/social_bookmarks/sb_google_plus_share.php",
+    "storefront/includes/modules/social_bookmarks/sb_pinterest.php",
+    "storefront/includes/modules/social_bookmarks/sb_twitter.php",
+    "storefront/includes/modules/social_bookmarks/sb_twitter_button.php",
+    "storefront/includes/modules/upcoming_products.php",
+    "storefront/index.php",
+    "storefront/info_shopping_cart.php",
+    "storefront/login.php",
+    "storefront/logoff.php",
+    "storefront/opensearch.php",
+    "storefront/password_forgotten.php",
+    "storefront/password_reset.php",
+    "storefront/popup_image.php",
+    "storefront/popup_search_help.php",
+    "storefront/privacy.php",
+    "storefront/product_info.php",
+    "storefront/product_reviews.php",
+    "storefront/product_reviews_info.php",
+    "storefront/product_reviews_write.php",
+    "storefront/products_new.php",
+    "storefront/redirect.php",
+    "storefront/reviews.php",
+    "storefront/shipping.php",
+    "storefront/shopping_cart.php",
+    "storefront/specials.php",
+    "storefront/ssl_check.php",
+    "storefront/tell_a_friend.php"
+   ],
+   "stopped": [],
+   "loops_blocked": 0,
+   "steps": [
+    {
+     "node": "answerer",
+     "turns": 9,
+     "tool_calls": 8,
+     "cost_usd": 0.01204054,
+     "seconds": 25.3,
+     "total_tokens": 171848,
+     "stop_reason": "end_turn"
+    }
+   ]
+  },
+  {
+   "id": "osc-customer-delete",
+   "repeat": 2,
+   "project": "oscommerce",
+   "tags": [
+    "real",
+    "trace"
+   ],
+   "question": "When an admin deletes a customer in admin/customers.php, what gets deleted or changed?",
+   "agent_pass": false,
+   "agent_failures": [
+    "missing fact /address_book/",
+    "missing fact /customers_basket/",
+    "missing fact /whos_online/"
+   ],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "missing fact /customers_info/",
+    "missing fact /customers_basket/",
+    "missing fact /whos_online/",
+    "missing fact /\\breviews\\b/",
+    "no citation of admin/customers.php"
+   ],
+   "attempts": 2,
+   "citations": {
+    "total": 14,
+    "valid": 14,
+    "invalid": [],
+    "uncited": [],
+    "dropped_uncited": [
+     "When an admin confirms a delete in `admin/customers.php`, the `deleteconfirm` case removes the customer's address book, "
+    ],
+    "kept_unverified": [],
+    "nothing_found": false,
+    "prompt_version": "answerer-v10"
+   },
+   "seconds": 45.9,
+   "tokens": 332773,
+   "tool_calls": 15,
+   "cost_usd": 0.0207,
+   "cost_usd_api_equivalent": 0.0207,
+   "models": [
+    "claude_sdk:claude-haiku-5-5"
+   ],
+   "answer": "**admin**\n- The `deleteconfirm` case reads the customer id from GET `cID` [admin/customers.php:L200-L201].\n- If POST `delete_reviews` equals `on`, it deletes each matching review's description rows and then the reviews for that customer [admin/customers.php:L203-L209].\n- Otherwise it sets `customers_id` to null on those reviews, keeping the review rows [admin/customers.php:L210-L212].\n- Deletes the customer's address book rows [admin/customers.php:L214-L214].\n- Deletes the customer row [admin/customers.php:L215-L215].\n- Deletes the info row where `customers_info_id` matches the customer [admin/customers.php:L216-L216].\n- Deletes the basket rows and the basket attribute rows for the customer [admin/customers.php:L217-L218].\n- Deletes the who's-online row where `customer_id` matches [admin/customers.php:L219-L219].\n- Redirects back to `customers.php` [admin/customers.php:L221-L221].\n- No order-table statement appears in this block [admin/customers.php:L200-L222].\n\n**storefront**\n- `Braintree_Customer::delete` exists. It validates the id and calls `Braintree_Http::delete` [storefront/includes/modules/payment/braintree_cc/Braintree/Customer.php:L246-L251].\n- The graph shows no caller of it. Its neighbourhood lists only its outgoing calls [storefront/includes/modules/payment/braintree_cc/Braintree/Customer.php:L246-L251], and the admin delete block has no call to it [admin/customers.php:L200-L222].\n\nUnknown / unresolved: whether the Braintree vault customer is deleted when an admin deletes a customer. The graph has no caller for `Braintree_Customer::delete`, so this path is not established. Database foreign-key cascades: unknown, no schema was read. Whether the delete is wrapped in a transaction: no transaction call appears in [admin/customers.php:L200-L222], but I did not check the wider file. The real table names behind the `TABLE_*` constants: not read in this block. Admin access control on this page: not checked. The form that posts `action=deleteconfirm`: not re-verified in this answer.",
+   "agent": {
+    "pass": false,
+    "failures": [
+     "missing fact /address_book/",
+     "missing fact /customers_basket/",
+     "missing fact /whos_online/"
+    ],
+    "precision": {
+     "hit": 1,
+     "total": 2,
+     "off_list": [
+      "storefront/includes/modules/payment/braintree_cc/Braintree/Customer.php"
+     ]
+    },
+    "links": null
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "missing fact /customers_info/",
+     "missing fact /customers_basket/",
+     "missing fact /whos_online/",
+     "missing fact /\\breviews\\b/",
+     "no citation of admin/customers.php"
+    ],
+    "precision": {
+     "hit": 0,
+     "total": 13,
+     "off_list": [
+      "storefront/account.php",
+      "storefront/account_edit.php",
+      "storefront/account_history.php",
+      "storefront/account_history_info.php",
+      "storefront/account_newsletters.php",
+      "storefront/account_notifications.php",
+      "storefront/account_password.php",
+      "storefront/address_book.php",
+      "storefront/address_book_process.php",
+      "storefront/advanced_search.php",
+      "storefront/advanced_search_result.php",
+      "storefront/checkout_confirmation.php",
+      "storefront/includes/modules/payment/braintree_cc/Braintree/Customer.php"
+     ]
+    },
+    "links": null
+   },
+   "tools": [
+    {
+     "tool": "search_code",
+     "args": {
+      "query": "customers.php"
+     },
+     "error": null,
+     "evidence": 90
+    },
+    {
+     "tool": "search_code",
+     "args": {
+      "query": "delete customer",
+      "kind": "Function"
+     },
+     "error": null,
+     "evidence": 90
+    },
+    {
+     "tool": "load_skill",
+     "args": {
+      "name": "feature-trace"
+     },
+     "error": null,
+     "evidence": 0
+    },
+    {
+     "tool": "get_neighbourhood",
+     "args": {
+      "node_id": "Function:admin:customers.php#main",
+      "depth": 2
+     },
+     "error": null,
+     "evidence": 58
+    },
+    {
+     "tool": "find_db_usage",
+     "args": {
+      "table": "customers"
+     },
+     "error": null,
+     "evidence": 74
+    },
+    {
+     "tool": "read_cited_source",
+     "args": {
+      "repo": "admin",
+      "path": "customers.php",
+      "start": 140,
+      "end": 190
+     },
+     "error": null,
+     "evidence": 1
+    },
+    {
+     "tool": "search_code",
+     "args": {
+      "query": "deleteconfirm"
+     },
+     "error": null,
+     "evidence": 50
+    },
+    {
+     "tool": "read_cited_source",
+     "args": {
+      "repo": "admin",
+      "path": "customers.php",
+      "start": 196,
+      "end": 230
+     },
+     "error": null,
+     "evidence": 1
+    },
+    {
+     "tool": "get_neighbourhood",
+     "args": {
+      "node_id": "Function:storefront:Braintree_Customer::delete",
+      "depth": 1
+     },
+     "error": null,
+     "evidence": 4
+    },
+    {
+     "tool": "read_cited_source",
+     "args": {
+      "repo": "storefront",
+      "path": "admin/customers.php",
+      "start": 195,
+      "end": 225
+     },
+     "error": null,
+     "evidence": 0
+    },
+    {
+     "tool": "find_db_usage",
+     "args": {
+      "table": "customers"
+     },
+     "error": null,
+     "evidence": 74
+    },
+    {
+     "tool": "read_cited_source",
+     "args": {
+      "repo": "admin",
+      "path": "customers.php",
+      "start": 195,
+      "end": 225
+     },
+     "error": null,
+     "evidence": 1
+    },
+    {
+     "tool": "find_db_usage",
+     "args": {
+      "table": "customers_basket"
+     },
+     "error": null,
+     "evidence": 34
+    },
+    {
+     "tool": "search_code",
+     "args": {
+      "query": "Braintree_Customer::delete",
+      "limit": 10
+     },
+     "error": null,
+     "evidence": 70
+    },
+    {
+     "tool": "get_neighbourhood",
+     "args": {
+      "node_id": "Function:storefront:Braintree_Customer::delete",
+      "depth": 1
+     },
+     "error": null,
+     "evidence": 4
+    }
+   ],
+   "evidence_paths": [
+    "admin/administrators.php",
+    "admin/backup.php",
+    "admin/banner_manager.php",
+    "admin/countries.php",
+    "admin/currencies.php",
+    "admin/customers.php",
+    "admin/geo_zones.php",
+    "admin/includes/boxes/customers.php",
+    "admin/includes/classes/shopping_cart.php",
+    "admin/includes/database_tables.php",
+    "admin/includes/filenames.php",
+    "admin/includes/functions/general.php",
+    "admin/includes/languages/english.php",
+    "admin/includes/languages/english/backup.php",
+    "admin/includes/languages/english/categories.php",
+    "admin/includes/languages/english/customers.php",
+    "admin/includes/languages/english/mail.php",
+    "admin/includes/languages/english/manufacturers.php",
+    "admin/includes/languages/english/modules/dashboard/d_customers.php",
+    "admin/includes/languages/english/modules/dashboard/d_total_customers.php",
+    "admin/includes/languages/english/orders.php",
+    "admin/includes/modules/dashboard/d_customers.php",
+    "admin/includes/modules/dashboard/d_total_customers.php",
+    "admin/includes/modules/newsletters/newsletter.php",
+    "admin/includes/modules/newsletters/product_notification.php",
+    "admin/languages.php",
+    "admin/mail.php",
+    "admin/manufacturers.php",
+    "admin/newsletters.php",
+    "admin/orders.php",
+    "admin/stats_customers.php",
+    "admin/whos_online.php",
+    "admin/zones.php",
+    "storefront/account.php",
+    "storefront/account_edit.php",
+    "storefront/account_history.php",
+    "storefront/account_history_info.php",
+    "storefront/account_newsletters.php",
+    "storefront/account_notifications.php",
+    "storefront/account_password.php",
+    "storefront/address_book.php",
+    "storefront/address_book_process.php",
+    "storefront/advanced_search.php",
+    "storefront/advanced_search_result.php",
+    "storefront/checkout_confirmation.php",
+    "storefront/checkout_payment.php",
+    "storefront/checkout_payment_address.php",
+    "storefront/checkout_process.php",
+    "storefront/checkout_shipping.php",
+    "storefront/checkout_shipping_address.php",
+    "storefront/checkout_success.php",
+    "storefront/conditions.php",
+    "storefront/contact_us.php",
+    "storefront/cookie_usage.php",
+    "storefront/create_account.php",
+    "storefront/create_account_success.php",
+    "storefront/download.php",
+    "storefront/ext/modules/content/account/braintree/cards.php",
+    "storefront/ext/modules/content/account/sage_pay/cards.php",
+    "storefront/ext/modules/content/account/set_password.php",
+    "storefront/ext/modules/content/account/stripe/cards.php",
+    "storefront/ext/modules/payment/chronopay/callback.php",
+    "storefront/ext/modules/payment/inpay/inpay_functions.php",
+    "storefront/ext/modules/payment/inpay/pb_handler.php",
+    "storefront/ext/modules/payment/ipayment/callback_cc.php",
+    "storefront/ext/modules/payment/ipayment/callback_elv.php",
+    "storefront/ext/modules/payment/ipayment/callback_pp.php",
+    "storefront/ext/modules/payment/moneybookers/callback.php",
+    "storefront/ext/modules/payment/moneybookers/checkout.php",
+    "storefront/ext/modules/payment/paypal/express.php",
+    "storefront/ext/modules/payment/paypal/express_payflow.php",
+    "storefront/ext/modules/payment/paypal/hosted_checkout.php",
+    "storefront/ext/modules/payment/paypal/pro_hosted_ipn.php",
+    "storefront/ext/modules/payment/paypal/standard_ipn.php",
+    "storefront/ext/modules/payment/rbsworldpay/hosted_callback.php",
+    "storefront/ext/modules/payment/sage_pay/checkout.php",
+    "storefront/ext/modules/payment/sage_pay/direct_3dauth.php",
+    "storefront/ext/modules/payment/sage_pay/redirect.php",
+    "storefront/ext/modules/payment/sage_pay/server.php",
+    "storefront/ext/modules/payment/sofortueberweisung/callback.php",
+    "storefront/includes/application_top.php",
+    "storefront/includes/classes/action_recorder.php",
+    "storefront/includes/classes/currencies.php",
+    "storefront/includes/classes/language.php",
+    "storefront/includes/classes/order.php",
+    "storefront/includes/classes/order_total.php",
+    "storefront/includes/classes/osc_template.php",
+    "storefront/includes/classes/payment.php",
+    "storefront/includes/classes/shipping.php",
+    "storefront/includes/classes/shopping_cart.php",
+    "storefront/includes/functions/banner.php",
+    "storefront/includes/functions/general.php",
+    "storefront/includes/functions/sessions.php",
+    "storefront/includes/functions/specials.php",
+    "storefront/includes/functions/whos_online.php",
+    "storefront/includes/modules/action_recorder/ar_admin_login.php",
+    "storefront/includes/modules/action_recorder/ar_contact_us.php",
+    "storefront/includes/modules/action_recorder/ar_reset_password.php",
+    "storefront/includes/modules/action_recorder/ar_tell_a_friend.php",
+    "storefront/includes/modules/address_book_details.php",
+    "storefront/includes/modules/also_purchased_products.php",
+    "storefront/includes/modules/boxes/bm_best_sellers.php",
+    "storefront/includes/modules/boxes/bm_card_acceptance.php",
+    "storefront/includes/modules/boxes/bm_categories.php",
+    "storefront/includes/modules/boxes/bm_currencies.php",
+    "storefront/includes/modules/boxes/bm_information.php",
+    "storefront/includes/modules/boxes/bm_languages.php",
+    "storefront/includes/modules/boxes/bm_manufacturer_info.php",
+    "storefront/includes/modules/boxes/bm_manufacturers.php",
+    "storefront/includes/modules/boxes/bm_order_history.php",
+    "storefront/includes/modules/boxes/bm_product_notifications.php",
+    "storefront/includes/modules/boxes/bm_product_social_bookmarks.php",
+    "storefront/includes/modules/boxes/bm_reviews.php",
+    "storefront/includes/modules/boxes/bm_search.php",
+    "storefront/includes/modules/boxes/bm_shopping_cart.php",
+    "storefront/includes/modules/boxes/bm_specials.php",
+    "storefront/includes/modules/boxes/bm_whats_new.php",
+    "storefront/includes/modules/checkout_new_address.php",
+    "storefront/includes/modules/content/account/cm_account_braintree_cards.php",
+    "storefront/includes/modules/content/account/cm_account_sage_pay_cards.php",
+    "storefront/includes/modules/content/account/cm_account_set_password.php",
+    "storefront/includes/modules/content/account/cm_account_stripe_cards.php",
+    "storefront/includes/modules/content/checkout_success/cm_cs_downloads.php",
+    "storefront/includes/modules/content/checkout_success/cm_cs_product_notifications.php",
+    "storefront/includes/modules/content/checkout_success/cm_cs_redirect_old_order.php",
+    "storefront/includes/modules/content/checkout_success/cm_cs_thank_you.php",
+    "storefront/includes/modules/content/login/cm_create_account_link.php",
+    "storefront/includes/modules/content/login/cm_login_form.php",
+    "storefront/includes/modules/content/login/cm_paypal_login.php",
+    "storefront/includes/modules/downloads.php",
+    "storefront/includes/modules/header_tags/ht_canonical.php",
+    "storefront/includes/modules/header_tags/ht_category_title.php",
+    "storefront/includes/modules/header_tags/ht_google_adwords_conversion.php",
+    "storefront/includes/modules/header_tags/ht_google_analytics.php",
+    "storefront/includes/modules/header_tags/ht_mailchimp_360.php",
+    "storefront/includes/modules/header_tags/ht_mailchimp_360/mc360.php",
+    "storefront/includes/modules/header_tags/ht_manufacturer_title.php",
+    "storefront/includes/modules/header_tags/ht_opensearch.php",
+    "storefront/includes/modules/header_tags/ht_product_title.php",
+    "storefront/includes/modules/header_tags/ht_robot_noindex.php",
+    "storefront/includes/modules/header_tags/ht_twitter_product_card.php",
+    "storefront/includes/modules/new_products.php",
+    "storefront/includes/modules/order_total/ot_loworderfee.php",
+    "storefront/includes/modules/order_total/ot_shipping.php",
+    "storefront/includes/modules/order_total/ot_subtotal.php",
+    "storefront/includes/modules/order_total/ot_tax.php",
+    "storefront/includes/modules/order_total/ot_total.php",
+    "storefront/includes/modules/payment/authorizenet_cc_aim.php",
+    "storefront/includes/modules/payment/authorizenet_cc_dpm.php",
+    "storefront/includes/modules/payment/authorizenet_cc_sim.php",
+    "storefront/includes/modules/payment/braintree_cc.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/CreditCard.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Customer.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/CustomerSearch.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Http.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/ResourceCollection.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/SignatureService.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Transaction/CustomerDetails.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/TransparentRedirect.php",
+    "storefront/includes/modules/payment/chronopay.php",
+    "storefront/includes/modules/payment/cod.php",
+    "storefront/includes/modules/payment/inpay.php",
+    "storefront/includes/modules/payment/ipayment_cc.php",
+    "storefront/includes/modules/payment/ipayment_elv.php",
+    "storefront/includes/modules/payment/ipayment_pp.php",
+    "storefront/includes/modules/payment/moneybookers.php",
+    "storefront/includes/modules/payment/moneybookers_acc.php",
+    "storefront/includes/modules/payment/moneybookers_bwi.php",
+    "storefront/includes/modules/payment/moneybookers_csi.php",
+    "storefront/includes/modules/payment/moneybookers_did.php",
+    "storefront/includes/modules/payment/moneybookers_dnk.php",
+    "storefront/includes/modules/payment/moneybookers_ebt.php",
+    "storefront/includes/modules/payment/moneybookers_ent.php",
+    "storefront/includes/modules/payment/moneybookers_gcb.php",
+    "storefront/includes/modules/payment/moneybookers_gir.php",
+    "storefront/includes/modules/payment/moneybookers_idl.php",
+    "storefront/includes/modules/payment/moneybookers_lsr.php",
+    "storefront/includes/modules/payment/moneybookers_mae.php",
+    "storefront/includes/modules/payment/moneybookers_msc.php",
+    "storefront/includes/modules/payment/moneybookers_ngp.php",
+    "storefront/includes/modules/payment/moneybookers_npy.php",
+    "storefront/includes/modules/payment/moneybookers_pli.php",
+    "storefront/includes/modules/payment/moneybookers_psp.php",
+    "storefront/includes/modules/payment/moneybookers_pwy.php",
+    "storefront/includes/modules/payment/moneybookers_sft.php",
+    "storefront/includes/modules/payment/moneybookers_slo.php",
+    "storefront/includes/modules/payment/moneybookers_so2.php",
+    "storefront/includes/modules/payment/moneybookers_vsa.php",
+    "storefront/includes/modules/payment/moneyorder.php",
+    "storefront/includes/modules/payment/nochex.php",
+    "storefront/includes/modules/payment/paypal_express.php",
+    "storefront/includes/modules/payment/paypal_pro_dp.php",
+    "storefront/includes/modules/payment/paypal_pro_hs.php",
+    "storefront/includes/modules/payment/paypal_pro_payflow_dp.php",
+    "storefront/includes/modules/payment/paypal_pro_payflow_ec.php",
+    "storefront/includes/modules/payment/paypal_standard.php",
+    "storefront/includes/modules/payment/paypoint_secpay.php",
+    "storefront/includes/modules/payment/pm2checkout.php",
+    "storefront/includes/modules/payment/psigate.php",
+    "storefront/includes/modules/payment/rbsworldpay_hosted.php",
+    "storefront/includes/modules/payment/sage_pay_direct.php",
+    "storefront/includes/modules/payment/sage_pay_form.php",
+    "storefront/includes/modules/payment/sage_pay_server.php",
+    "storefront/includes/modules/payment/sofortueberweisung_direct.php",
+    "storefront/includes/modules/payment/stripe.php",
+    "storefront/includes/modules/shipping/flat.php",
+    "storefront/includes/modules/shipping/item.php",
+    "storefront/includes/modules/shipping/table.php",
+    "storefront/includes/modules/shipping/usps.php",
+    "storefront/includes/modules/shipping/zones.php",
+    "storefront/includes/modules/social_bookmarks/sb_digg.php",
+    "storefront/includes/modules/social_bookmarks/sb_email.php",
+    "storefront/includes/modules/social_bookmarks/sb_facebook.php",
+    "storefront/includes/modules/social_bookmarks/sb_facebook_like.php",
+    "storefront/includes/modules/social_bookmarks/sb_google_plus_one.php",
+    "storefront/includes/modules/social_bookmarks/sb_google_plus_share.php",
+    "storefront/includes/modules/social_bookmarks/sb_pinterest.php",
+    "storefront/includes/modules/social_bookmarks/sb_twitter.php",
+    "storefront/includes/modules/social_bookmarks/sb_twitter_button.php",
+    "storefront/includes/modules/upcoming_products.php",
+    "storefront/index.php",
+    "storefront/info_shopping_cart.php",
+    "storefront/login.php",
+    "storefront/logoff.php",
+    "storefront/opensearch.php",
+    "storefront/password_forgotten.php",
+    "storefront/password_reset.php",
+    "storefront/popup_image.php",
+    "storefront/popup_search_help.php",
+    "storefront/privacy.php",
+    "storefront/product_info.php",
+    "storefront/product_reviews.php",
+    "storefront/product_reviews_info.php",
+    "storefront/product_reviews_write.php",
+    "storefront/products_new.php",
+    "storefront/redirect.php",
+    "storefront/reviews.php",
+    "storefront/shipping.php",
+    "storefront/shopping_cart.php",
+    "storefront/specials.php",
+    "storefront/ssl_check.php",
+    "storefront/tell_a_friend.php"
+   ],
+   "stopped": [],
+   "loops_blocked": 0,
+   "steps": [
+    {
+     "node": "answerer",
+     "turns": 10,
+     "tool_calls": 9,
+     "cost_usd": 0.012835280000000001,
+     "seconds": 25.19,
+     "total_tokens": 252517,
+     "stop_reason": "end_turn"
+    },
+    {
+     "node": "answerer",
+     "turns": 7,
+     "tool_calls": 6,
+     "cost_usd": 0.007820230000000001,
+     "seconds": 20.51,
+     "total_tokens": 80256,
+     "stop_reason": "end_turn"
+    }
+   ]
+  },
+  {
+   "id": "osc-customer-delete",
+   "repeat": 3,
+   "project": "oscommerce",
+   "tags": [
+    "real",
+    "trace"
+   ],
+   "question": "When an admin deletes a customer in admin/customers.php, what gets deleted or changed?",
+   "agent_pass": false,
+   "agent_failures": [
+    "missing fact /address_book/",
+    "missing fact /customers_basket/",
+    "missing fact /whos_online/"
+   ],
+   "baseline_pass": false,
+   "baseline_failures": [
+    "missing fact /customers_info/",
+    "missing fact /customers_basket/",
+    "missing fact /whos_online/",
+    "missing fact /\\breviews\\b/",
+    "no citation of admin/customers.php"
+   ],
+   "attempts": 1,
+   "citations": {
+    "total": 12,
+    "valid": 12,
+    "invalid": [],
+    "uncited": [],
+    "dropped_uncited": [],
+    "kept_unverified": [],
+    "nothing_found": false,
+    "prompt_version": "answerer-v10"
+   },
+   "seconds": 22.8,
+   "tokens": 209193,
+   "tool_calls": 8,
+   "cost_usd": 0.0123,
+   "cost_usd_api_equivalent": 0.0123,
+   "models": [
+    "claude_sdk:claude-haiku-5-5"
+   ],
+   "answer": "**Summary:** Confirming a customer delete in admin removes that customer's address book, customer, info, basket, and who's-online rows, and either deletes or unlinks their reviews [admin/customers.php:L200-L222].\n\n**admin/customers.php (`case 'deleteconfirm'`):**\n- **Reviews:** If the POST flag `delete_reviews` is `'on'`, it deletes the review descriptions and the reviews for that customer [admin/customers.php:L203-L209]. Otherwise it sets `customers_id` to null on those reviews, so the reviews stay [admin/customers.php:L210-L212].\n- **Address book:** Deletes all address book rows for the customer [admin/customers.php:L214].\n- **Customer:** Deletes the customer row [admin/customers.php:L215].\n- **Customer info:** Deletes the `customers_info` row [admin/customers.php:L216]. The graph confirms `customers_info` as a table this function touches [admin/customers.php:L166].\n- **Basket:** Deletes the customer's basket rows and basket attribute rows [admin/customers.php:L217-L218].\n- **Who's online:** Deletes matching who's-online rows [admin/customers.php:L219].\n- **Redirect:** Returns to the customer list [admin/customers.php:L221].\n\n**Not part of this action:**\n- Orders are not deleted by this branch [admin/customers.php:L200-L222].\n- The graph has no call from `admin/customers.php` to the storefront Braintree `Customer::delete`, and the branch makes only SQL calls [storefront/includes/modules/payment/braintree_cc/Braintree/Customer.php:L246-L251]. So the code path does not reach the payment gateway.\n\n**Unknown / unresolved:** The graph lists only `customers_info` as a table node. The other tables are named through `TABLE_*` constants, so their physical names are not confirmed here. The graph cannot see database triggers or foreign-key cascades, so any cascading deletes are unknown.",
+   "agent": {
+    "pass": false,
+    "failures": [
+     "missing fact /address_book/",
+     "missing fact /customers_basket/",
+     "missing fact /whos_online/"
+    ],
+    "precision": {
+     "hit": 1,
+     "total": 2,
+     "off_list": [
+      "storefront/includes/modules/payment/braintree_cc/Braintree/Customer.php"
+     ]
+    },
+    "links": null
+   },
+   "baseline": {
+    "pass": false,
+    "failures": [
+     "missing fact /customers_info/",
+     "missing fact /customers_basket/",
+     "missing fact /whos_online/",
+     "missing fact /\\breviews\\b/",
+     "no citation of admin/customers.php"
+    ],
+    "precision": {
+     "hit": 0,
+     "total": 13,
+     "off_list": [
+      "storefront/account.php",
+      "storefront/account_edit.php",
+      "storefront/account_history.php",
+      "storefront/account_history_info.php",
+      "storefront/account_newsletters.php",
+      "storefront/account_notifications.php",
+      "storefront/account_password.php",
+      "storefront/address_book.php",
+      "storefront/address_book_process.php",
+      "storefront/advanced_search.php",
+      "storefront/advanced_search_result.php",
+      "storefront/checkout_confirmation.php",
+      "storefront/includes/modules/payment/braintree_cc/Braintree/Customer.php"
+     ]
+    },
+    "links": null
+   },
+   "tools": [
+    {
+     "tool": "load_skill",
+     "args": {
+      "name": "feature-trace"
+     },
+     "error": null,
+     "evidence": 0
+    },
+    {
+     "tool": "search_code",
+     "args": {
+      "query": "admin/customers.php"
+     },
+     "error": null,
+     "evidence": 90
+    },
+    {
+     "tool": "search_code",
+     "args": {
+      "query": "customers delete",
+      "kind": "Function"
+     },
+     "error": null,
+     "evidence": 90
+    },
+    {
+     "tool": "get_neighbourhood",
+     "args": {
+      "node_id": "Function:admin:customers.php#main",
+      "depth": 2
+     },
+     "error": null,
+     "evidence": 58
+    },
+    {
+     "tool": "get_neighbourhood",
+     "args": {
+      "node_id": "Function:storefront:Braintree_Customer::delete",
+      "depth": 2
+     },
+     "error": null,
+     "evidence": 22
+    },
+    {
+     "tool": "read_cited_source",
+     "args": {
+      "repo": "admin",
+      "path": "customers.php",
+      "start": 140,
+      "end": 200
+     },
+     "error": null,
+     "evidence": 1
+    },
+    {
+     "tool": "search_code",
+     "args": {
+      "query": "deleteconfirm",
+      "limit": 20
+     },
+     "error": null,
+     "evidence": 50
+    },
+    {
+     "tool": "read_cited_source",
+     "args": {
+      "repo": "admin",
+      "path": "customers.php",
+      "start": 200,
+      "end": 260
+     },
+     "error": null,
+     "evidence": 1
+    }
+   ],
+   "evidence_paths": [
+    "admin/administrators.php",
+    "admin/backup.php",
+    "admin/banner_manager.php",
+    "admin/countries.php",
+    "admin/currencies.php",
+    "admin/customers.php",
+    "admin/geo_zones.php",
+    "admin/includes/boxes/customers.php",
+    "admin/includes/classes/action_recorder.php",
+    "admin/includes/functions/general.php",
+    "admin/includes/languages/english.php",
+    "admin/includes/languages/english/customers.php",
+    "admin/includes/languages/english/modules/dashboard/d_customers.php",
+    "admin/includes/languages/english/modules/dashboard/d_total_customers.php",
+    "admin/includes/modules/dashboard/d_admin_logins.php",
+    "admin/includes/modules/dashboard/d_customers.php",
+    "admin/includes/modules/dashboard/d_total_customers.php",
+    "admin/includes/modules/newsletters/product_notification.php",
+    "admin/includes/modules/security_check/extended/admin_backup_directory_listing.php",
+    "admin/includes/modules/security_check/extended/admin_backup_file.php",
+    "admin/includes/modules/security_check/extended/admin_http_authentication.php",
+    "admin/languages.php",
+    "admin/manufacturers.php",
+    "admin/newsletters.php",
+    "admin/orders.php",
+    "admin/zones.php",
+    "storefront/account.php",
+    "storefront/account_edit.php",
+    "storefront/account_history.php",
+    "storefront/account_history_info.php",
+    "storefront/account_newsletters.php",
+    "storefront/account_notifications.php",
+    "storefront/account_password.php",
+    "storefront/address_book.php",
+    "storefront/address_book_process.php",
+    "storefront/advanced_search.php",
+    "storefront/advanced_search_result.php",
+    "storefront/checkout_confirmation.php",
+    "storefront/checkout_payment.php",
+    "storefront/checkout_payment_address.php",
+    "storefront/checkout_process.php",
+    "storefront/checkout_shipping.php",
+    "storefront/checkout_shipping_address.php",
+    "storefront/checkout_success.php",
+    "storefront/conditions.php",
+    "storefront/contact_us.php",
+    "storefront/cookie_usage.php",
+    "storefront/create_account.php",
+    "storefront/create_account_success.php",
+    "storefront/download.php",
+    "storefront/ext/modules/content/account/braintree/cards.php",
+    "storefront/ext/modules/content/account/sage_pay/cards.php",
+    "storefront/ext/modules/content/account/set_password.php",
+    "storefront/ext/modules/content/account/stripe/cards.php",
+    "storefront/ext/modules/payment/chronopay/callback.php",
+    "storefront/ext/modules/payment/inpay/inpay_functions.php",
+    "storefront/ext/modules/payment/inpay/pb_handler.php",
+    "storefront/ext/modules/payment/ipayment/callback_cc.php",
+    "storefront/ext/modules/payment/ipayment/callback_elv.php",
+    "storefront/ext/modules/payment/ipayment/callback_pp.php",
+    "storefront/ext/modules/payment/moneybookers/callback.php",
+    "storefront/ext/modules/payment/moneybookers/checkout.php",
+    "storefront/ext/modules/payment/paypal/express.php",
+    "storefront/ext/modules/payment/paypal/express_payflow.php",
+    "storefront/ext/modules/payment/paypal/hosted_checkout.php",
+    "storefront/ext/modules/payment/paypal/pro_hosted_ipn.php",
+    "storefront/ext/modules/payment/paypal/standard_ipn.php",
+    "storefront/ext/modules/payment/rbsworldpay/hosted_callback.php",
+    "storefront/ext/modules/payment/sage_pay/checkout.php",
+    "storefront/ext/modules/payment/sage_pay/direct_3dauth.php",
+    "storefront/ext/modules/payment/sage_pay/redirect.php",
+    "storefront/ext/modules/payment/sage_pay/server.php",
+    "storefront/ext/modules/payment/sofortueberweisung/callback.php",
+    "storefront/includes/application_top.php",
+    "storefront/includes/classes/action_recorder.php",
+    "storefront/includes/classes/currencies.php",
+    "storefront/includes/classes/language.php",
+    "storefront/includes/classes/order.php",
+    "storefront/includes/classes/order_total.php",
+    "storefront/includes/classes/osc_template.php",
+    "storefront/includes/classes/payment.php",
+    "storefront/includes/classes/shipping.php",
+    "storefront/includes/classes/shopping_cart.php",
+    "storefront/includes/functions/banner.php",
+    "storefront/includes/functions/general.php",
+    "storefront/includes/functions/sessions.php",
+    "storefront/includes/functions/specials.php",
+    "storefront/includes/functions/whos_online.php",
+    "storefront/includes/modules/action_recorder/ar_admin_login.php",
+    "storefront/includes/modules/action_recorder/ar_contact_us.php",
+    "storefront/includes/modules/action_recorder/ar_reset_password.php",
+    "storefront/includes/modules/action_recorder/ar_tell_a_friend.php",
+    "storefront/includes/modules/address_book_details.php",
+    "storefront/includes/modules/also_purchased_products.php",
+    "storefront/includes/modules/boxes/bm_best_sellers.php",
+    "storefront/includes/modules/boxes/bm_card_acceptance.php",
+    "storefront/includes/modules/boxes/bm_categories.php",
+    "storefront/includes/modules/boxes/bm_currencies.php",
+    "storefront/includes/modules/boxes/bm_information.php",
+    "storefront/includes/modules/boxes/bm_languages.php",
+    "storefront/includes/modules/boxes/bm_manufacturer_info.php",
+    "storefront/includes/modules/boxes/bm_manufacturers.php",
+    "storefront/includes/modules/boxes/bm_order_history.php",
+    "storefront/includes/modules/boxes/bm_product_notifications.php",
+    "storefront/includes/modules/boxes/bm_product_social_bookmarks.php",
+    "storefront/includes/modules/boxes/bm_reviews.php",
+    "storefront/includes/modules/boxes/bm_search.php",
+    "storefront/includes/modules/boxes/bm_shopping_cart.php",
+    "storefront/includes/modules/boxes/bm_specials.php",
+    "storefront/includes/modules/boxes/bm_whats_new.php",
+    "storefront/includes/modules/checkout_new_address.php",
+    "storefront/includes/modules/content/account/cm_account_braintree_cards.php",
+    "storefront/includes/modules/content/account/cm_account_sage_pay_cards.php",
+    "storefront/includes/modules/content/account/cm_account_set_password.php",
+    "storefront/includes/modules/content/account/cm_account_stripe_cards.php",
+    "storefront/includes/modules/content/checkout_success/cm_cs_downloads.php",
+    "storefront/includes/modules/content/checkout_success/cm_cs_product_notifications.php",
+    "storefront/includes/modules/content/checkout_success/cm_cs_redirect_old_order.php",
+    "storefront/includes/modules/content/checkout_success/cm_cs_thank_you.php",
+    "storefront/includes/modules/content/login/cm_create_account_link.php",
+    "storefront/includes/modules/content/login/cm_login_form.php",
+    "storefront/includes/modules/content/login/cm_paypal_login.php",
+    "storefront/includes/modules/downloads.php",
+    "storefront/includes/modules/header_tags/ht_canonical.php",
+    "storefront/includes/modules/header_tags/ht_category_title.php",
+    "storefront/includes/modules/header_tags/ht_google_adwords_conversion.php",
+    "storefront/includes/modules/header_tags/ht_google_analytics.php",
+    "storefront/includes/modules/header_tags/ht_mailchimp_360.php",
+    "storefront/includes/modules/header_tags/ht_mailchimp_360/mc360.php",
+    "storefront/includes/modules/header_tags/ht_manufacturer_title.php",
+    "storefront/includes/modules/header_tags/ht_opensearch.php",
+    "storefront/includes/modules/header_tags/ht_product_title.php",
+    "storefront/includes/modules/header_tags/ht_robot_noindex.php",
+    "storefront/includes/modules/header_tags/ht_twitter_product_card.php",
+    "storefront/includes/modules/new_products.php",
+    "storefront/includes/modules/order_total/ot_loworderfee.php",
+    "storefront/includes/modules/order_total/ot_shipping.php",
+    "storefront/includes/modules/order_total/ot_subtotal.php",
+    "storefront/includes/modules/order_total/ot_tax.php",
+    "storefront/includes/modules/order_total/ot_total.php",
+    "storefront/includes/modules/payment/authorizenet_cc_aim.php",
+    "storefront/includes/modules/payment/authorizenet_cc_dpm.php",
+    "storefront/includes/modules/payment/authorizenet_cc_sim.php",
+    "storefront/includes/modules/payment/braintree_cc.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Address.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/CreditCard.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Customer.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/CustomerSearch.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Http.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/MerchantAccount.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/ResourceCollection.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Result/Successful.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/SettlementBatchSummary.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/SignatureService.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Subscription.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Transaction.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/Transaction/CustomerDetails.php",
+    "storefront/includes/modules/payment/braintree_cc/Braintree/TransparentRedirect.php",
+    "storefront/includes/modules/payment/chronopay.php",
+    "storefront/includes/modules/payment/cod.php",
+    "storefront/includes/modules/payment/inpay.php",
+    "storefront/includes/modules/payment/ipayment_cc.php",
+    "storefront/includes/modules/payment/ipayment_elv.php",
+    "storefront/includes/modules/payment/ipayment_pp.php",
+    "storefront/includes/modules/payment/moneybookers.php",
+    "storefront/includes/modules/payment/moneybookers_acc.php",
+    "storefront/includes/modules/payment/moneybookers_bwi.php",
+    "storefront/includes/modules/payment/moneybookers_csi.php",
+    "storefront/includes/modules/payment/moneybookers_did.php",
+    "storefront/includes/modules/payment/moneybookers_dnk.php",
+    "storefront/includes/modules/payment/moneybookers_ebt.php",
+    "storefront/includes/modules/payment/moneybookers_ent.php",
+    "storefront/includes/modules/payment/moneybookers_gcb.php",
+    "storefront/includes/modules/payment/moneybookers_gir.php",
+    "storefront/includes/modules/payment/moneybookers_idl.php",
+    "storefront/includes/modules/payment/moneybookers_lsr.php",
+    "storefront/includes/modules/payment/moneybookers_mae.php",
+    "storefront/includes/modules/payment/moneybookers_msc.php",
+    "storefront/includes/modules/payment/moneybookers_ngp.php",
+    "storefront/includes/modules/payment/moneybookers_npy.php",
+    "storefront/includes/modules/payment/moneybookers_pli.php",
+    "storefront/includes/modules/payment/moneybookers_psp.php",
+    "storefront/includes/modules/payment/moneybookers_pwy.php",
+    "storefront/includes/modules/payment/moneybookers_sft.php",
+    "storefront/includes/modules/payment/moneybookers_slo.php",
+    "storefront/includes/modules/payment/moneybookers_so2.php",
+    "storefront/includes/modules/payment/moneybookers_vsa.php",
+    "storefront/includes/modules/payment/moneyorder.php",
+    "storefront/includes/modules/payment/nochex.php",
+    "storefront/includes/modules/payment/paypal_express.php",
+    "storefront/includes/modules/payment/paypal_pro_dp.php",
+    "storefront/includes/modules/payment/paypal_pro_hs.php",
+    "storefront/includes/modules/payment/paypal_pro_payflow_dp.php",
+    "storefront/includes/modules/payment/paypal_pro_payflow_ec.php",
+    "storefront/includes/modules/payment/paypal_standard.php",
+    "storefront/includes/modules/payment/paypoint_secpay.php",
+    "storefront/includes/modules/payment/pm2checkout.php",
+    "storefront/includes/modules/payment/psigate.php",
+    "storefront/includes/modules/payment/rbsworldpay_hosted.php",
+    "storefront/includes/modules/payment/sage_pay_direct.php",
+    "storefront/includes/modules/payment/sage_pay_form.php",
+    "storefront/includes/modules/payment/sage_pay_server.php",
+    "storefront/includes/modules/payment/sofortueberweisung_direct.php",
+    "storefront/includes/modules/payment/stripe.php",
+    "storefront/includes/modules/shipping/flat.php",
+    "storefront/includes/modules/shipping/item.php",
+    "storefront/includes/modules/shipping/table.php",
+    "storefront/includes/modules/shipping/usps.php",
+    "storefront/includes/modules/shipping/zones.php",
+    "storefront/includes/modules/social_bookmarks/sb_digg.php",
+    "storefront/includes/modules/social_bookmarks/sb_email.php",
+    "storefront/includes/modules/social_bookmarks/sb_facebook.php",
+    "storefront/includes/modules/social_bookmarks/sb_facebook_like.php",
+    "storefront/includes/modules/social_bookmarks/sb_google_plus_one.php",
+    "storefront/includes/modules/social_bookmarks/sb_google_plus_share.php",
+    "storefront/includes/modules/social_bookmarks/sb_pinterest.php",
+    "storefront/includes/modules/social_bookmarks/sb_twitter.php",
+    "storefront/includes/modules/social_bookmarks/sb_twitter_button.php",
+    "storefront/includes/modules/upcoming_products.php",
+    "storefront/index.php",
+    "storefront/info_shopping_cart.php",
+    "storefront/login.php",
+    "storefront/logoff.php",
+    "storefront/opensearch.php",
+    "storefront/password_forgotten.php",
+    "storefront/password_reset.php",
+    "storefront/popup_image.php",
+    "storefront/popup_search_help.php",
+    "storefront/privacy.php",
+    "storefront/product_info.php",
+    "storefront/product_reviews.php",
+    "storefront/product_reviews_info.php",
+    "storefront/product_reviews_write.php",
+    "storefront/products_new.php",
+    "storefront/redirect.php",
+    "storefront/reviews.php",
+    "storefront/shipping.php",
+    "storefront/shopping_cart.php",
+    "storefront/specials.php",
+    "storefront/ssl_check.php",
+    "storefront/tell_a_friend.php"
+   ],
+   "stopped": [],
+   "loops_blocked": 0,
+   "steps": [
+    {
+     "node": "answerer",
+     "turns": 9,
+     "tool_calls": 8,
+     "cost_usd": 0.01225992,
+     "seconds": 22.64,
+     "total_tokens": 209193,
+     "stop_reason": "end_turn"
+    }
+   ]
+  }
+ ]
+}

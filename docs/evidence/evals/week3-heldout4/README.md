@@ -1,6 +1,6 @@
 # Week 3 evals, part 4: a source-reading tool for the answerer, kept (17 Dec 2026)
 
-Decision record: D36 in [DECISIONS.md](../../../DECISIONS.md). Part 3, which found the cause:
+Decision record: D36 in [DECISIONS.md](../../../../DECISIONS.md). Part 3, which found the cause:
 [../week3-heldout3/README.md](../week3-heldout3/README.md).
 
 ## In one paragraph
@@ -30,7 +30,7 @@ The change is kept.
 
 ## The set
 
-[lma/evals/heldout4.yaml](../../../lma/evals/heldout4.yaml): 16 fresh cases over the four
+[lma/evals/heldout/heldout4.yaml](../../../../lma/evals/heldout/heldout4.yaml): 16 fresh cases over the four
 projects, committed in 3d1b8db before the tool existed in the main checkout. Most ask for a
 detail of a statement (a column, a configuration key, a second write, a constant); four do
 not (two lists of files, two negatives). The no-agent baseline passes 9 of 48.
@@ -89,6 +89,32 @@ The four cases part 3 named as unfixable by a prompt (`osc-h3-create-account`,
 `osc-h3-change-password`, `osc-h3-manufacturer-delete`, `orchard-h3-forms-signout`) pass in
 all six trials each. What still fails: Sonnet `osc-h3-failed-logins` once (forbidden text),
 Haiku `eshop-h3-wcf-create-stock` twice (missing fact).
+
+## Regression check on the dev set (added 17 Dec, D37)
+
+One Haiku pass on the 62 dev cases with v10 and the tool
+([dev-set-after-haiku-5-5-1x62.json](dev-set-after-haiku-5-5-1x62.json),
+[failures-dev-set-after-haiku.md](failures-dev-set-after-haiku.md)), against the pass of
+15 Dec ([../week3-heldout2/dev-set-haiku-5-5-1x62.json](../week3-heldout2/dev-set-haiku-5-5-1x62.json)),
+both scored with the checks as they are now.
+
+| Dev set, Haiku, one pass | 15 Dec (v8) | 17 Dec (v10 + tool) |
+|---|---|---|
+| Cases passed | 53/62 | 58/62 |
+| No-agent baseline | 8/62 | 8/62 |
+| Cost of the pass (API-equivalent) | $0.83 | $0.57 |
+
+- Newly passing: `eshop-brands-delete`, `eshop-pic`, `orchard-payments`,
+  `osc-checkout-writes`, `osc-order-status`, `osc-remove-order`.
+- **Newly failing: `osc-customer-delete`** (the answer leaves `address_book` and
+  `customers_basket` out of the deleted tables). Rerun three times it passed once
+  ([dev-set-osc-customer-delete-haiku-5-5-3x1.json](dev-set-osc-customer-delete-haiku-5-5-3x1.json)).
+  One pass before and four trials after cannot say whether the change made this case worse
+  or it was always flaky; it is a `left_out` failure on a list of many tables, the kind the
+  tool does not fix. Not tuned.
+- Failing in both passes: `demo-payments-endpoint`, `osc-sessions`, `eshop-shared-tables`.
+- One pass each, so a difference of five cases is at the edge of the run-to-run spread
+  measured in part 1.
 
 ## Limits
 

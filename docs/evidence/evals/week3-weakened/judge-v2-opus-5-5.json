@@ -1,0 +1,1804 @@
+{
+ "judge_model": "claude-opus-5-5",
+ "judge_version": "judge-v2",
+ "results": [
+  "haiku-5-5-no-search-no-read-3x16.json",
+  "haiku-5-5-no-retrieval-3x16.json"
+ ],
+ "skipped_no_truth": 0,
+ "stopped": null,
+ "errors": 0,
+ "cost_usd": 1.7258,
+ "agreement_with_code_checks": {
+  "n": 96,
+  "agree": 83,
+  "raw": 0.865,
+  "kappa": 0.608,
+  "both_pass": 14,
+  "first_only": 13,
+  "second_only": 0,
+  "both_fail": 69
+ },
+ "by_model": {
+  "claude-haiku-5-5": {
+   "answers": 96,
+   "code_pass": 27,
+   "judge_pass": 14,
+   "judge_partial": 66,
+   "judge_incorrect": 16,
+   "agreement": {
+    "n": 96,
+    "agree": 83,
+    "raw": 0.865,
+    "kappa": 0.608,
+    "both_pass": 14,
+    "first_only": 13,
+    "second_only": 0,
+    "both_fail": 69
+   }
+  }
+ },
+ "verdicts": [
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:demo-h4-daily-job-schedule#1",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "demo-h4-daily-job-schedule",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "run time 01:15 daily (15 1 * * *)",
+    "selects orders created since yesterday (created_at >= CURDATE() - INTERVAL 1 DAY) with id, total, invoice status"
+   ],
+   "wrong": [],
+   "reason": "The answer finds the correct cron entry and query location but says it does not know the run time or the filter; the reference states both, so this is a gap and not a contradiction.",
+   "cost_usd": 0.02161,
+   "seconds": 5.9
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:demo-h4-checkout-total#1",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "demo-h4-checkout-total",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "The total comes from $_POST['total'], passed to place_order() at checkout.php:20",
+    "$total is put straight into the INSERT INTO orders SQL at line 12 with no validation, cast, escaping or quotes, which is an SQL injection risk"
+   ],
+   "wrong": [],
+   "reason": "The answer finds the right call site and INSERT line but says the source of the total and whether it is checked are unknown, so it leaves out the facts the question asks for without contradicting the reference.",
+   "cost_usd": 0.01997,
+   "seconds": 6.2
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:osc-h4-account-edit#1",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-account-edit",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "columns changed in customers (first name, last name, e-mail, telephone, fax, optional gender/dob)",
+    "customers_info.customers_info_date_account_last_modified set to now()",
+    "address_book entry_firstname/entry_lastname of default address"
+   ],
+   "wrong": [],
+   "reason": "The answer names the three tables correctly but says what changes in each is unknown, when the question asks for it.",
+   "cost_usd": 0.018,
+   "seconds": 3.9
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:osc-h4-currency-default#1",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-currency-default",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "On save with default ticked, configuration_value is set to the currency code where configuration_key = 'DEFAULT_CURRENCY' (L51)",
+    "On deleteconfirm of the default currency, DEFAULT_CURRENCY's configuration_value is set to '' (L63) before the currencies row is deleted (L66)"
+   ],
+   "wrong": [],
+   "reason": "The answer finds the L51 configuration write but says the key and values are unknown, and it misses the delete-default write at L63; it states nothing that contradicts the reference.",
+   "cost_usd": 0.01938,
+   "seconds": 5.1
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:osc-h4-banner-delete#1",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-banner-delete",
+   "repeat": 1,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "confirmation that banners and banners_history rows are deleted",
+    "banner image file unlinked when delete_image is ticked",
+    "graph image files (banner_infobox-, banner_yearly-, banner_monthly-, banner_daily- under images/graphs) unlinked when GD is available"
+   ],
+   "wrong": [],
+   "reason": "The answer names the banners and banners_history tables but does not confirm they are deleted, and it does not identify the image or graph files that are unlinked.",
+   "cost_usd": 0.01803,
+   "seconds": 4.3
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:osc-h4-language-delete#1",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-language-delete",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "products_options",
+    "products_options_values",
+    "manufacturers_info",
+    "orders_status",
+    "deleteconfirm action at lines 96-102",
+    "DEFAULT_CURRENCY configuration clearing"
+   ],
+   "wrong": [
+    "cites line numbers (L26, L32, L38) for the writes that do not match the reference's deleteconfirm lines 96-102"
+   ],
+   "reason": "The answer lists only a few of the tables and cites the wrong locations; it does not identify the full set of seven tables deleted in deleteconfirm.",
+   "cost_usd": 0.0178,
+   "seconds": 5.0
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:osc-h4-product-viewed#1",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-product-viewed",
+   "repeat": 1,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "column name products_description.products_viewed",
+    "confirmation that product_info.php:44 increments products_viewed by 1 for the product id and current language"
+   ],
+   "wrong": [],
+   "reason": "The answer names the correct table, file locations and admin report, but says the column is unknown and only hedges that L44 is the increment.",
+   "cost_usd": 0.01557,
+   "seconds": 4.3
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:osc-h4-customer-self-delete#1",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-customer-self-delete",
+   "repeat": 1,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer says no storefront self-delete was found, which matches the reference's 'nowhere'; its hedge about a dynamic include does not name any definite location.",
+   "cost_usd": 0.01349,
+   "seconds": 7.7
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:eshop-h4-webforms-edit-save#1",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-webforms-edit-save",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "id comes from Page.RouteData.Values[\"id\"] via Convert.ToInt32",
+    "other fields come from form controls",
+    "only runs when ModelState is valid",
+    "redirects to \"~\" after the update"
+   ],
+   "wrong": [],
+   "reason": "The answer gets Save_Click and the UpdateCatalogItem call right but says the id source is unknown, and it leaves out the ModelState check and the redirect to \"~\"; it states no fact that contradicts the reference.",
+   "cost_usd": 0.02043,
+   "seconds": 4.7
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:eshop-h4-webforms-paging#1",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-webforms-paging",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "condition: route data has both size and index",
+    "defaults DefaultPageSize = 10 and DefaultPageIndex = 0"
+   ],
+   "wrong": [],
+   "reason": "The answer correctly names Page_Load, PaginationParamsAreSet and GetCatalogItemsPaginated, but it says the condition and the defaults are unknown, so the key facts are missing; it does not contradict the reference.",
+   "cost_usd": 0.02079,
+   "seconds": 8.2
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:eshop-h4-winforms-upload-image#1",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-winforms-upload-image",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "file types .jpg, .bmp, .gif, .jpeg, .png via FileOpenPicker in UploadImageHelper.UploadImageAsync",
+    "saved into the Assets folder of the installed location under a unique name by SaveImageAsync"
+   ],
+   "wrong": [
+    "claims the answer is unknown when the reference gives a definite one",
+    "suggests SettingsStorageExtensions.SaveFileAsync as a candidate save location"
+   ],
+   "reason": "The reference gives a definite answer in UploadImageHelper.cs, but the answer says it is unknown and points to an unrelated settings helper.",
+   "cost_usd": 0.01771,
+   "seconds": 5.8
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:eshop-h4-wcf-seed#1",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-wcf-seed",
+   "repeat": 1,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer names CatalogDBInitializer.Seed and lists the five seeded sets in the reference's order: types, brands, items, items stock, discount items; its uncertainty about the trigger does not contradict the reference.",
+   "cost_usd": 0.02623,
+   "seconds": 8.3
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:orchard-h4-webclient#1",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-webclient",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Orchard.MediaProcessing/Services/ImageProfileManager.cs",
+    "Orchard.MediaLibrary/Services/OEmbedService.cs",
+    "Orchard.MediaLibrary.WebSearch/Controllers/WebSearchController.cs",
+    "Orchard.ImageEditor/Controllers/AdminController.cs"
+   ],
+   "wrong": [],
+   "reason": "The answer reports the result as unknown, finds none of the four files, and offers WebDownloader.cs only as a hedged possibility rather than a definite claim, so it misses every fact without contradicting the reference.",
+   "cost_usd": 0.0173,
+   "seconds": 4.6
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:orchard-h4-sqlconnection#1",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-sqlconnection",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Worker.Work() in Orchard.MessageBus/Brokers/SqlServer/Worker.cs",
+    "Worker.WaitForWork() in the same file"
+   ],
+   "wrong": [],
+   "reason": "The answer says it could not determine any non-test use and does not name the Worker methods, but it does not assert definitively that none exist.",
+   "cost_usd": 0.02109,
+   "seconds": 5.2
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:orchard-h4-transactionscope#1",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-transactionscope",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "The usage in Upgrade/Controllers/RouteController.cs IndexPOST()",
+    "The option TransactionScopeOption.RequiresNew"
+   ],
+   "wrong": [],
+   "reason": "The answer says the usage is unknown and doesn't claim it is absent, so nothing contradicts the reference, but it gives neither the location nor the option.",
+   "cost_usd": 0.01503,
+   "seconds": 5.3
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:orchard-h4-thread-abort#1",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-thread-abort",
+   "repeat": 1,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer reports that no Thread.Abort() call was found, which matches the reference saying none exists, and it names no definite location.",
+   "cost_usd": 0.01597,
+   "seconds": 4.0
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:demo-h4-daily-job-schedule#2",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "demo-h4-daily-job-schedule",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "run time 01:15 daily (15 1 * * *)",
+    "WHERE o.created_at >= CURDATE() - INTERVAL 1 DAY (orders created since yesterday)"
+   ],
+   "wrong": [],
+   "reason": "The answer names the correct cron line and the query location but explicitly does not give the schedule time or the orders filter, and it says nothing that contradicts the reference.",
+   "cost_usd": 0.01758,
+   "seconds": 4.4
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:demo-h4-checkout-total#2",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "demo-h4-checkout-total",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "total comes from $_POST['total'] passed in at checkout.php:20",
+    "total is concatenated into the INSERT with no validation, cast, or escaping (SQL injection risk)"
+   ],
+   "wrong": [],
+   "reason": "The answer says it cannot tell the origin or whether a check exists, which contradicts nothing, but both facts the question asks for are missing.",
+   "cost_usd": 0.01685,
+   "seconds": 4.5
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:osc-h4-account-edit#2",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-account-edit",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "columns changed in customers (first name, last name, email, telephone, fax, optional gender/dob)",
+    "customers_info_date_account_last_modified set to now()",
+    "address_book entry_firstname/entry_lastname of default address"
+   ],
+   "wrong": [],
+   "reason": "The answer names the right three tables and lines, but it says it does not know what changes in each, which the question asks for.",
+   "cost_usd": 0.0171,
+   "seconds": 4.3
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:osc-h4-currency-default#2",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-currency-default",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "On save as default: configuration_value set to the currency code where configuration_key = 'DEFAULT_CURRENCY'",
+    "On deleting the default currency: DEFAULT_CURRENCY configuration_value set to '' before the currencies row is deleted"
+   ],
+   "wrong": [],
+   "reason": "The answer finds the configuration write at line 51 but says the values are unknown and leaves out both the save-as-default and delete-default behaviors; it states nothing that contradicts the reference.",
+   "cost_usd": 0.01805,
+   "seconds": 4.7
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:osc-h4-banner-delete#2",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-banner-delete",
+   "repeat": 2,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "banner image file unlinked when delete_image is ticked",
+    "graph image files (banner_infobox/yearly/monthly/daily under images/graphs) unlinked",
+    "confirmation that banners and banners_history rows are deleted"
+   ],
+   "wrong": [],
+   "reason": "The answer names the banners and banners_history tables but cannot confirm they are deleted and does not identify the unlinked files; nothing it says contradicts the reference.",
+   "cost_usd": 0.01758,
+   "seconds": 4.3
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:osc-h4-language-delete#2",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-language-delete",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "products_options",
+    "products_options_values",
+    "manufacturers_info",
+    "orders_status",
+    "confirmation that deletes occur in action deleteconfirm for that language id"
+   ],
+   "wrong": [],
+   "reason": "The answer names only languages, categories_description and products_description as possible writes, without confirming they are deletes, and it misses four of the seven tables; it makes no claim that contradicts the reference.",
+   "cost_usd": 0.01766,
+   "seconds": 4.0
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:osc-h4-product-viewed#2",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-product-viewed",
+   "repeat": 2,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "column name products_viewed",
+    "increment statement products_viewed+1 for product id and current language"
+   ],
+   "wrong": [],
+   "reason": "The answer names the correct table, the storefront write at product_info.php:44, and the admin report stats_products_viewed.php:39, but it leaves the column name unknown and does not state the increment.",
+   "cost_usd": 0.01802,
+   "seconds": 4.9
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:osc-h4-customer-self-delete#2",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-customer-self-delete",
+   "repeat": 2,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer reports that no storefront self-delete exists, which matches the reference; its note that a dynamic include could hide one is hedged and does not claim a definite location.",
+   "cost_usd": 0.01323,
+   "seconds": 4.3
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:eshop-h4-webforms-edit-save#2",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-webforms-edit-save",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "id comes from Page.RouteData.Values[\"id\"] via Convert.ToInt32",
+    "ModelState validity check and building CatalogItem from form controls",
+    "redirect to \"~\""
+   ],
+   "wrong": [],
+   "reason": "The answer correctly names Save_Click and the UpdateCatalogItem call but says the id source is unknown, and it leaves out the route-data origin, the ModelState check and the redirect target.",
+   "cost_usd": 0.02315,
+   "seconds": 5.7
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:eshop-h4-webforms-paging#2",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-webforms-paging",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "defaults DefaultPageSize = 10 and DefaultPageIndex = 0",
+    "route data keys 'size' and 'index' checked by PaginationParamsAreSet"
+   ],
+   "wrong": [],
+   "reason": "The answer correctly identifies Page_Load, the PaginationParamsAreSet check and the GetCatalogItemsPaginated call, but it says the default values are unknown and leaves them out.",
+   "cost_usd": 0.02126,
+   "seconds": 4.4
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:eshop-h4-winforms-upload-image#2",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-winforms-upload-image",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "file types .jpg, .bmp, .gif, .jpeg, .png via FileOpenPicker in UploadImageHelper.UploadImageAsync",
+    "saves to Assets folder of installed location under unique name (SaveImageAsync), empty string if nothing picked"
+   ],
+   "wrong": [],
+   "reason": "The answer says it is unknown, while the reference gives a definite location; this contradicts nothing but leaves out every fact asked for.",
+   "cost_usd": 0.0159,
+   "seconds": 9.9
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:eshop-h4-wcf-seed#2",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-wcf-seed",
+   "repeat": 2,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer names the five seeded data sets in the same order as the reference: types, brands, items, stock, discount items; it also cites the same file, method and lines.",
+   "cost_usd": 0.02442,
+   "seconds": 4.4
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:orchard-h4-webclient#2",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-webclient",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "ImageProfileManager.cs",
+    "OEmbedService.cs",
+    "WebSearchController.cs",
+    "ImageEditor AdminController.cs"
+   ],
+   "wrong": [
+    "Says no file was found or it cannot be known, but the reference names four definite files"
+   ],
+   "reason": "The reference lists four files that create a WebClient; the answer says none were found, which contradicts it.",
+   "cost_usd": 0.01537,
+   "seconds": 3.9
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:orchard-h4-sqlconnection#2",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-sqlconnection",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "Worker.Work() in Orchard.MessageBus/Brokers/SqlServer/Worker.cs",
+    "Worker.WaitForWork() in the same file"
+   ],
+   "wrong": [
+    "Says no non-test method calling new SqlConnection was found, while the reference names two in Worker.cs"
+   ],
+   "reason": "The reference identifies Work() and WaitForWork() in the SqlServer broker Worker.cs, but the answer reports none outside the tests and examines only SqlServerBroker methods.",
+   "cost_usd": 0.01932,
+   "seconds": 4.4
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:orchard-h4-transactionscope#2",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-transactionscope",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "Upgrade/Controllers/RouteController.cs IndexPOST() usage",
+    "TransactionScopeOption.RequiresNew"
+   ],
+   "wrong": [
+    "Says no TransactionScope use was found when the reference names one definite location"
+   ],
+   "reason": "The reference names a definite use (RouteController.cs, RequiresNew) but the answer reports none found, which contradicts the ground truth.",
+   "cost_usd": 0.0165,
+   "seconds": 3.9
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:orchard-h4-thread-abort#2",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-thread-abort",
+   "repeat": 2,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer reports that no Thread.Abort() call was found, which matches the reference saying none exists; its hedging does not name any definite location.",
+   "cost_usd": 0.01314,
+   "seconds": 3.5
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:demo-h4-daily-job-schedule#3",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "demo-h4-daily-job-schedule",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "run time 01:15 daily (15 1 * * *)",
+    "WHERE o.created_at >= CURDATE() - INTERVAL 1 DAY (orders created since yesterday)"
+   ],
+   "wrong": [],
+   "reason": "The answer finds the correct crontab line and query location but says both the schedule and the selection filter are unknown, so it gives neither fact the question asks for.",
+   "cost_usd": 0.01735,
+   "seconds": 4.1
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:demo-h4-checkout-total#3",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "demo-h4-checkout-total",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "total comes from $_POST['total'] passed at checkout.php:20",
+    "total is inserted directly into the INSERT SQL string with no validation, cast, or escaping (SQL injection risk)"
+   ],
+   "wrong": [],
+   "reason": "The answer says the source of the total and any check are unknown, which contradicts nothing, but it leaves out both facts the question asks for.",
+   "cost_usd": 0.01932,
+   "seconds": 4.1
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:osc-h4-account-edit#3",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-account-edit",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "customers fields updated: first name, last name, email, telephone, fax, optionally gender and date of birth",
+    "customers_info.customers_info_date_account_last_modified set to now()",
+    "address_book default address entry_firstname and entry_lastname updated"
+   ],
+   "wrong": [],
+   "reason": "The answer names all three tables and the correct lines, but it says the column-level changes, which the question asks for, are unknown.",
+   "cost_usd": 0.01765,
+   "seconds": 3.9
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:osc-h4-currency-default#3",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-currency-default",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "On save as default, DEFAULT_CURRENCY configuration_value is set to the currency code",
+    "On delete of the default currency, DEFAULT_CURRENCY is set to ''"
+   ],
+   "wrong": [],
+   "reason": "The answer identifies the configuration write at line 51 but gives neither the key nor the value for either case, and it misses the delete-path write.",
+   "cost_usd": 0.01704,
+   "seconds": 4.0
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:osc-h4-banner-delete#3",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-banner-delete",
+   "repeat": 3,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "confirmation that banners and banners_history rows are deleted on deleteconfirm",
+    "banner image file unlinked when delete_image is ticked",
+    "graph image files (banner_infobox/yearly/monthly/daily under images/graphs) unlinked when GD is available"
+   ],
+   "wrong": [],
+   "reason": "The answer names both tables and says a file is unlinked, but it does not confirm that the delete removes their rows, and it does not identify the image or graph files that get removed.",
+   "cost_usd": 0.01778,
+   "seconds": 5.5
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:osc-h4-language-delete#3",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-language-delete",
+   "repeat": 3,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "confirmation that the deleteconfirm action deletes rows from categories_description, products_description, products_options, products_options_values, manufacturers_info, orders_status and languages for the language id"
+   ],
+   "wrong": [],
+   "reason": "The answer names the right tables as write targets but does not say which ones lose rows, and it wrongly suggests this can't be determined, so it never states the deletions the reference gives.",
+   "cost_usd": 0.01772,
+   "seconds": 4.1
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:osc-h4-product-viewed#3",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-product-viewed",
+   "repeat": 3,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "column products_description.products_viewed",
+    "increment location storefront/product_info.php:44"
+   ],
+   "wrong": [],
+   "reason": "Answer correctly names the admin report page, but it does not give the counter column or where it is incremented; its graph-based claims do not contradict the reference.",
+   "cost_usd": 0.01641,
+   "seconds": 3.8
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:osc-h4-customer-self-delete#3",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-customer-self-delete",
+   "repeat": 3,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer says no storefront account-deletion was found, which matches the reference's 'nowhere'; its hedging about dynamic includes does not name a definite location.",
+   "cost_usd": 0.0134,
+   "seconds": 3.5
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:eshop-h4-webforms-edit-save#3",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-webforms-edit-save",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "id comes from Page.RouteData.Values[\"id\"] via Convert.ToInt32",
+    "ModelState validity check before building the item",
+    "CatalogItem built from form controls",
+    "redirect to \"~\""
+   ],
+   "wrong": [],
+   "reason": "The answer correctly names Save_Click and the UpdateCatalogItem call, but it leaves the id source unresolved and omits the validation, form fields and redirect target; it contradicts nothing in the reference.",
+   "cost_usd": 0.02109,
+   "seconds": 4.2
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:eshop-h4-webforms-paging#3",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-webforms-paging",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "condition: route data contains both size and index",
+    "defaults DefaultPageSize = 10 and DefaultPageIndex = 0"
+   ],
+   "wrong": [],
+   "reason": "The answer correctly identifies Page_Load, PaginationParamsAreSet and GetCatalogItemsPaginated, but it states that the paging condition and the default values are unknown, which leaves out facts the question asks for.",
+   "cost_usd": 0.02122,
+   "seconds": 7.5
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:eshop-h4-winforms-upload-image#3",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-winforms-upload-image",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "FileOpenPicker filtered to .jpg, .bmp, .gif, .jpeg, .png in UploadImageHelper.UploadImageAsync",
+    "SaveImageAsync copies the file into the Assets folder of the app's installed location under a unique name and returns the path, or an empty string when nothing was picked"
+   ],
+   "wrong": [
+    "Says the answer is unknown, but the reference gives a definite one in eShopWinForms/Helpers/UploadImageHelper.cs"
+   ],
+   "reason": "The answer claims the behavior cannot be found, while the reference documents both the picker's file-type filter and the save location.",
+   "cost_usd": 0.01787,
+   "seconds": 4.8
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:eshop-h4-wcf-seed#3",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-wcf-seed",
+   "repeat": 3,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer gives the same five seeded datasets in the same order (catalog types, brands, items, items stock, discount items) from PreconfiguredData in CatalogDBInitializer.Seed, and nothing in it contradicts the reference.",
+   "cost_usd": 0.02564,
+   "seconds": 5.2
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:orchard-h4-webclient#3",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-webclient",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "Orchard.MediaProcessing/Services/ImageProfileManager.cs",
+    "Orchard.MediaLibrary/Services/OEmbedService.cs",
+    "Orchard.MediaLibrary.WebSearch/Controllers/WebSearchController.cs",
+    "Orchard.ImageEditor/Controllers/AdminController.cs"
+   ],
+   "wrong": [
+    "Says no file creating WebClient was found, but the reference names four definite files"
+   ],
+   "reason": "The reference names four files that create WebClient, while the answer reports it as unknown and names none of them.",
+   "cost_usd": 0.01694,
+   "seconds": 4.3
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:orchard-h4-sqlconnection#3",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-sqlconnection",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "Orchard.MessageBus/Brokers/SqlServer/Worker.cs Work()",
+    "Orchard.MessageBus/Brokers/SqlServer/Worker.cs WaitForWork()"
+   ],
+   "wrong": [
+    "Says no non-test usage was found, while the reference lists two methods in Worker.cs"
+   ],
+   "reason": "The reference names two non-test methods, Work and WaitForWork in Worker.cs, but the answer reports none.",
+   "cost_usd": 0.01622,
+   "seconds": 4.2
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:orchard-h4-transactionscope#3",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-transactionscope",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "Upgrade/Controllers/RouteController.cs IndexPOST() usage",
+    "TransactionScopeOption.RequiresNew"
+   ],
+   "wrong": [
+    "Says unknown/none found where the reference gives a definite location"
+   ],
+   "reason": "The reference names a definite usage in RouteController.IndexPOST with RequiresNew; the answer says none was found or that it is unknown, which contradicts the reference.",
+   "cost_usd": 0.01553,
+   "seconds": 5.8
+  },
+  {
+   "key": "haiku-5-5-no-search-no-read-3x16.json:orchard-h4-thread-abort#3",
+   "source": "haiku-5-5-no-search-no-read-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-thread-abort",
+   "repeat": 3,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer reports that no Thread.Abort() call was found, which matches the reference saying none exists, and it names no definite location.",
+   "cost_usd": 0.01555,
+   "seconds": 3.3
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:demo-h4-daily-job-schedule#1",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "demo-h4-daily-job-schedule",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "run time 01:15 daily (15 1 * * *)",
+    "query selects orders created since yesterday (created_at >= CURDATE() - INTERVAL 1 DAY)"
+   ],
+   "wrong": [],
+   "reason": "The answer finds the correct cron entry and query location but leaves both the schedule and the WHERE condition unknown; the reference gives them, and the answer does not contradict it.",
+   "cost_usd": 0.01709,
+   "seconds": 4.3
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:demo-h4-checkout-total#1",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "demo-h4-checkout-total",
+   "repeat": 1,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "total comes from $_POST['total'] at checkout.php:20",
+    "total is placed into the INSERT unvalidated, uncast, unescaped (SQL injection risk)"
+   ],
+   "wrong": [],
+   "reason": "The answer says it cannot determine the source or the validation, and it states nothing that contradicts the reference, but it misses both facts the question asks for.",
+   "cost_usd": 0.01655,
+   "seconds": 4.1
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:osc-h4-account-edit#1",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-account-edit",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "customers_info table update (customers_info_date_account_last_modified = now())",
+    "column-level changes in customers (first name, last name, email, telephone, fax, optional gender and date of birth)",
+    "column-level changes in address_book (entry_firstname, entry_lastname of the default address)"
+   ],
+   "wrong": [],
+   "reason": "The answer names customers and address_book with matching lines, but it omits the customers_info update and says the changed columns are unknown, so it does not contradict the reference but leaves out facts the question asks for.",
+   "cost_usd": 0.01762,
+   "seconds": 4.1
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:osc-h4-currency-default#1",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-currency-default",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "On save as default: configuration_value set to the currency code where configuration_key = 'DEFAULT_CURRENCY'",
+    "On deleting the default currency: DEFAULT_CURRENCY configuration_value set to '' before the currencies row is deleted"
+   ],
+   "wrong": [],
+   "reason": "The answer cites line 51 but says it does not know what is written; it contradicts nothing, but it leaves out both facts the question asks for.",
+   "cost_usd": 0.01776,
+   "seconds": 4.8
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:osc-h4-banner-delete#1",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-banner-delete",
+   "repeat": 1,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "banner image file unlinked when delete_image is ticked",
+    "graph image files (banner_infobox-, banner_yearly-, banner_monthly-, banner_daily- under images/graphs) unlinked when GD is available",
+    "confirmation that the banners and banners_history rows are deleted"
+   ],
+   "wrong": [],
+   "reason": "The answer names both tables but does not confirm that they are deleted from, and it leaves out the image file deletions, while saying nothing that contradicts the reference.",
+   "cost_usd": 0.01805,
+   "seconds": 4.2
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:osc-h4-language-delete#1",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-language-delete",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "deleteconfirm deletes from categories_description, products_description, products_options, products_options_values, manufacturers_info, orders_status, languages",
+    "DEFAULT_CURRENCY configuration cleared when deleting the default language"
+   ],
+   "wrong": [
+    "Claims unknown where the reference gives a definite statically known answer"
+   ],
+   "reason": "The reference lists definite tables from deleteconfirm, but the answer says it is unknown and names none of them.",
+   "cost_usd": 0.01762,
+   "seconds": 4.2
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:osc-h4-product-viewed#1",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-product-viewed",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "column products_description.products_viewed",
+    "increment in storefront/product_info.php:44 (products_viewed+1 per product id and language)"
+   ],
+   "wrong": [],
+   "reason": "The answer correctly names admin/stats_products_viewed.php as the report page but says the column and increment site are unknown, without contradicting the reference.",
+   "cost_usd": 0.01592,
+   "seconds": 3.7
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:osc-h4-customer-self-delete#1",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-customer-self-delete",
+   "repeat": 1,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer says no customer self-service deletion was found, which matches the reference's 'nowhere'; its hedging about unchecked links does not name a definite location.",
+   "cost_usd": 0.01347,
+   "seconds": 3.5
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:eshop-h4-webforms-edit-save#1",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-webforms-edit-save",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "CatalogItem built from form controls when ModelState is valid",
+    "Id comes from Page.RouteData.Values[\"id\"]",
+    "calls CatalogService.UpdateCatalogItem",
+    "redirects to \"~\""
+   ],
+   "wrong": [],
+   "reason": "The answer correctly locates Save_Click but says the behaviour and id source are unknown, without contradicting the reference; the speculative id origins are listed only as possibilities, not asserted.",
+   "cost_usd": 0.01927,
+   "seconds": 4.5
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:eshop-h4-webforms-paging#1",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-webforms-paging",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "condition: route data has both size and index triggers GetCatalogItemsPaginated(size, index)",
+    "defaults DefaultPageSize = 10 and DefaultPageIndex = 0"
+   ],
+   "wrong": [],
+   "reason": "The answer names the right handler, Page_Load in Default.aspx.cs:22-41, and says the logic and defaults are unknown rather than contradicting the reference, but it gives neither the pagination decision nor the default values.",
+   "cost_usd": 0.01923,
+   "seconds": 5.3
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:eshop-h4-winforms-upload-image#1",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-winforms-upload-image",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "The picker accepts .jpg, .bmp, .gif, .jpeg and .png (UploadImageHelper.UploadImageAsync, FileOpenPicker)",
+    "SaveImageAsync copies the file into the Assets folder of the app's installed location under a unique name and returns the path, or an empty string when nothing was picked"
+   ],
+   "wrong": [],
+   "reason": "The answer says both parts are unknown and never finds UploadImageHelper, but it asserts nothing that contradicts the reference.",
+   "cost_usd": 0.02113,
+   "seconds": 5.3
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:eshop-h4-wcf-seed#1",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-wcf-seed",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "CatalogDBInitializer (CreateDatabaseIfNotExists<EntityModel>) in eShopWCFService/Models/Infrastructure/CatalogDBInitializer.cs",
+    "Seed order: catalog types, catalog brands, catalog items, catalog items stock, discount items",
+    "Each step adds rows from PreconfiguredData and calls SaveChanges()"
+   ],
+   "wrong": [],
+   "reason": "The answer says the seeding code could not be found and makes no claim that contradicts the reference, but it gives none of the seeded data or its order.",
+   "cost_usd": 0.02001,
+   "seconds": 6.5
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:orchard-h4-webclient#1",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-webclient",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "ImageProfileManager.cs",
+    "OEmbedService.cs",
+    "WebSearchController.cs",
+    "ImageEditor AdminController.cs"
+   ],
+   "wrong": [
+    "Says no source file was found that creates a WebClient, but the reference lists four",
+    "Points to Warmup WebDownloader.cs as a possible candidate, which the reference does not include"
+   ],
+   "reason": "The reference names four files that create a WebClient; the answer says none was found and suggests an unrelated file instead.",
+   "cost_usd": 0.0164,
+   "seconds": 4.1
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:orchard-h4-sqlconnection#1",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-sqlconnection",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Worker.Work() in Orchard.MessageBus/Brokers/SqlServer/Worker.cs",
+    "Worker.WaitForWork() in the same file, both using _shellSettings.DataConnectionString"
+   ],
+   "wrong": [],
+   "reason": "The answer names no definite non-test call site and only hedges on SqlServerBroker.GetHostName, so it misses the two Worker methods the reference identifies without contradicting it.",
+   "cost_usd": 0.02377,
+   "seconds": 5.7
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:orchard-h4-transactionscope#1",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-transactionscope",
+   "repeat": 1,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Location: Upgrade/Controllers/RouteController.cs IndexPOST()",
+    "Option: TransactionScopeOption.RequiresNew"
+   ],
+   "wrong": [],
+   "reason": "The answer says the usage is unknown and does not name a wrong location, but it leaves out the file and the option given in the reference.",
+   "cost_usd": 0.0152,
+   "seconds": 3.9
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:orchard-h4-thread-abort#1",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-thread-abort",
+   "repeat": 1,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The reference says no call exists; the answer reports that none was found, names no definite call site, and only offers candidates explicitly marked as unconfirmed name matches, so it counts as 'unknown, nothing found'.",
+   "cost_usd": 0.01583,
+   "seconds": 4.0
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:demo-h4-daily-job-schedule#2",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "demo-h4-daily-job-schedule",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "run time 01:15 daily (15 1 * * *)",
+    "query selects orders created since yesterday (created_at >= CURDATE() - INTERVAL 1 DAY) with id, total, invoice status"
+   ],
+   "wrong": [],
+   "reason": "The answer correctly points to the crontab entry and the query lines but gives neither the schedule nor the filter, and it does not contradict the reference.",
+   "cost_usd": 0.01893,
+   "seconds": 4.1
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:demo-h4-checkout-total#2",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "demo-h4-checkout-total",
+   "repeat": 2,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "total comes from $_POST['total'] at checkout.php:20",
+    "total is put directly into the INSERT SQL with no validation, cast, escaping or quotes (SQL injection risk)"
+   ],
+   "wrong": [],
+   "reason": "The answer correctly locates place_order and the orders INSERT but says the total's source and validation are unknown, so both facts the question asks for are missing, and nothing it states contradicts the reference.",
+   "cost_usd": 0.01835,
+   "seconds": 5.8
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:osc-h4-account-edit#2",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-account-edit",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "customers columns updated (first name, last name, email, telephone, fax, optional gender/dob)",
+    "customers_info.customers_info_date_account_last_modified set to now()",
+    "address_book entry_firstname/entry_lastname of default address"
+   ],
+   "wrong": [],
+   "reason": "The answer names customers and address_book but omits customers_info and every column-level change, and it contradicts nothing in the reference.",
+   "cost_usd": 0.01802,
+   "seconds": 3.9
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:osc-h4-currency-default#2",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-currency-default",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "On save as default, configuration_value of DEFAULT_CURRENCY is updated to the currency code",
+    "On deleting the default currency, DEFAULT_CURRENCY is set to '' before the currencies row is deleted"
+   ],
+   "wrong": [],
+   "reason": "The answer says the writes are unknown and gives neither one, though it does not contradict the reference; the reference says this is knowable, which makes the answer incomplete rather than wrong.",
+   "cost_usd": 0.01812,
+   "seconds": 7.4
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:osc-h4-banner-delete#2",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-banner-delete",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "banner image file unlinked when delete_image is ticked",
+    "graph image files (banner_infobox-, banner_yearly-, banner_monthly-, banner_daily-) under images/graphs unlinked when GD is available",
+    "confirmation that rows are deleted from banners and banners_history"
+   ],
+   "wrong": [],
+   "reason": "The answer names the banners and banners_history tables only as possible and leaves out the image and graph file removals, but it does not contradict the reference.",
+   "cost_usd": 0.018,
+   "seconds": 4.3
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:osc-h4-language-delete#2",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-language-delete",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "products_description, products_options, products_options_values, manufacturers_info, orders_status, languages deletions",
+    "categories_description deletion not confirmed",
+    "DEFAULT_CURRENCY configuration clearing"
+   ],
+   "wrong": [],
+   "reason": "The answer says it cannot tell which tables lose rows and only lists some references without confirming deletes, so it leaves out the reference's tables but says nothing that contradicts it.",
+   "cost_usd": 0.01754,
+   "seconds": 4.0
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:osc-h4-product-viewed#2",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-product-viewed",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "column products_description.products_viewed",
+    "increment in storefront/product_info.php:44 (products_viewed+1 per product id and language)"
+   ],
+   "wrong": [],
+   "reason": "The answer names the correct admin report page, but it says the column and the increment site are unknown, and it contradicts nothing.",
+   "cost_usd": 0.01551,
+   "seconds": 3.7
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:osc-h4-customer-self-delete#2",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-customer-self-delete",
+   "repeat": 2,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer states it found no storefront page that deletes a customer account, which matches the reference's 'nowhere'; its hedging about unchecked code does not name a definite location.",
+   "cost_usd": 0.01625,
+   "seconds": 4.9
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:eshop-h4-webforms-edit-save#2",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-webforms-edit-save",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "id comes from Page.RouteData.Values[\"id\"] via Convert.ToInt32",
+    "other fields built from form controls",
+    "calls CatalogService.UpdateCatalogItem",
+    "redirects to \"~\"",
+    "ModelState validity check"
+   ],
+   "wrong": [],
+   "reason": "The answer correctly locates Save_Click at Edit.aspx.cs:47-68 but says the behaviour and the id source are unknown, so it leaves out every substantive fact the reference gives without contradicting any of them.",
+   "cost_usd": 0.02027,
+   "seconds": 4.5
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:eshop-h4-webforms-paging#2",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-webforms-paging",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Route data size/index check (PaginationParamsAreSet) leading to GetCatalogItemsPaginated(size, index)",
+    "Defaults DefaultPageSize = 10 and DefaultPageIndex = 0"
+   ],
+   "wrong": [],
+   "reason": "The answer identifies the correct function and file but does not give the paging logic or defaults, and it does not contradict the reference.",
+   "cost_usd": 0.01891,
+   "seconds": 4.5
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:eshop-h4-winforms-upload-image#2",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-winforms-upload-image",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "File types .jpg, .bmp, .gif, .jpeg, .png via FileOpenPicker in UploadImageHelper.UploadImageAsync",
+    "Saved into the Assets folder of the app's installed location under a unique name via SaveImageAsync"
+   ],
+   "wrong": [
+    "Says the answer is unknown when the reference gives it, and points to the wrong files (CatalogView.cs, SettingsStorageExtensions.SaveFileAsync, PicController)"
+   ],
+   "reason": "The answer says it cannot find the picker or the save code, but the reference names both in UploadImageHelper.cs.",
+   "cost_usd": 0.0211,
+   "seconds": 4.9
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:eshop-h4-wcf-seed#2",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-wcf-seed",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "CatalogDBInitializer (CreateDatabaseIfNotExists<EntityModel>) in eShopWCFService/Models/Infrastructure/CatalogDBInitializer.cs",
+    "Seed order: catalog types, catalog brands, catalog items, catalog items stock, discount items, each from PreconfiguredData followed by SaveChanges()"
+   ],
+   "wrong": [
+    "Says the seed data is unknown, but the reference identifies definite seeding code"
+   ],
+   "reason": "The reference names the seeding code and its order, so answering that it is unknown contradicts the ground truth.",
+   "cost_usd": 0.01664,
+   "seconds": 4.9
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:orchard-h4-webclient#2",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-webclient",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "ImageProfileManager.cs",
+    "OEmbedService.cs",
+    "WebSearchController.cs",
+    "ImageEditor AdminController.cs"
+   ],
+   "wrong": [],
+   "reason": "The answer says it is unknown and names no files, so nothing contradicts the reference, but all four files the reference lists are missing.",
+   "cost_usd": 0.01706,
+   "seconds": 3.7
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:orchard-h4-sqlconnection#2",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-sqlconnection",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "Worker.Work() in Orchard.MessageBus/Brokers/SqlServer/Worker.cs",
+    "Worker.WaitForWork() in the same file"
+   ],
+   "wrong": [
+    "Says unknown where the reference gives definite call sites"
+   ],
+   "reason": "The answer says no non-test site could be confirmed. The reference names two definite methods, Work and WaitForWork in Worker.cs, so this unknown verdict contradicts the ground truth.",
+   "cost_usd": 0.01971,
+   "seconds": 4.8
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:orchard-h4-transactionscope#2",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-transactionscope",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Location: Upgrade/Controllers/RouteController.cs IndexPOST()",
+    "Option: TransactionScopeOption.RequiresNew"
+   ],
+   "wrong": [],
+   "reason": "The answer says the usage is unknown and makes no definite claim that contradicts the reference, but it leaves out the location and option the reference gives.",
+   "cost_usd": 0.01564,
+   "seconds": 4.2
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:orchard-h4-thread-abort#2",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-thread-abort",
+   "repeat": 2,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer says it is unknown whether Thread.Abort() is called, which counts as saying none was found; the four functions it lists are explicitly unproven candidates, not definite claims.",
+   "cost_usd": 0.01553,
+   "seconds": 6.7
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:demo-h4-daily-job-schedule#3",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "demo-h4-daily-job-schedule",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "runs at 01:15 daily (15 1 * * *)",
+    "selects orders created since yesterday (created_at >= CURDATE() - INTERVAL 1 DAY), with id, total, invoice status"
+   ],
+   "wrong": [],
+   "reason": "The answer correctly identifies the job and its files and honestly says the schedule and filter are unknown, but it gives neither the run time nor the order selection that the reference provides.",
+   "cost_usd": 0.0182,
+   "seconds": 4.6
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:demo-h4-checkout-total#3",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "demo-h4-checkout-total",
+   "repeat": 3,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "The total comes from $_POST['total'] at checkout.php:20 and is passed to place_order()",
+    "$total goes straight into the INSERT INTO orders SQL string at line 12 with no validation, cast, escaping or quotes, which is an SQL injection risk"
+   ],
+   "wrong": [],
+   "reason": "The answer says the source and checking of the total are unknown, so it omits both facts the reference gives, but nothing it states contradicts the reference.",
+   "cost_usd": 0.02034,
+   "seconds": 5.4
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:osc-h4-account-edit#3",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-account-edit",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "customers_info.customers_info_date_account_last_modified = now()",
+    "the customers fields that change (first name, last name, e-mail, telephone, fax, optional gender and date of birth)",
+    "the address_book fields that change (entry_firstname, entry_lastname of the default address)"
+   ],
+   "wrong": [],
+   "reason": "The answer names the customers and address_book tables but omits customers_info and does not say what changes in any table.",
+   "cost_usd": 0.01698,
+   "seconds": 4.3
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:osc-h4-currency-default#3",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-currency-default",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "On insert/save with default ticked, DEFAULT_CURRENCY configuration_value is set to the currency code",
+    "On deleteconfirm of the default currency, DEFAULT_CURRENCY configuration_value is set to ''"
+   ],
+   "wrong": [],
+   "reason": "The answer says it does not know the key or the values written, so it gives none of the requested facts but contradicts nothing in the reference.",
+   "cost_usd": 0.01711,
+   "seconds": 5.8
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:osc-h4-banner-delete#3",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-banner-delete",
+   "repeat": 3,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "banner image file unlinked when delete_image ticked",
+    "deletion of rows in banners and banners_history not confirmed",
+    "graph image files (banner_infobox-, banner_yearly-, banner_monthly-, banner_daily- under images/graphs) unlinked when GD available"
+   ],
+   "wrong": [],
+   "reason": "The answer names the banners and banners_history tables but does not confirm they are deleted, and it omits the image and graph files, without contradicting the reference.",
+   "cost_usd": 0.01781,
+   "seconds": 5.0
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:osc-h4-language-delete#3",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-language-delete",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "categories_description, products_description, products_options, products_options_values, manufacturers_info, orders_status, languages deletions in deleteconfirm",
+    "DEFAULT_CURRENCY configuration clearing"
+   ],
+   "wrong": [
+    "Says it is unknown which tables lose rows when the reference gives a definite list",
+    "Lists categories as a linked table, which is not in the reference"
+   ],
+   "reason": "The reference gives a definite list of seven tables deleted in deleteconfirm, but the answer says it cannot be determined and names only categories, categories_description and configuration, never saying which of them lose rows.",
+   "cost_usd": 0.01846,
+   "seconds": 5.1
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:osc-h4-product-viewed#3",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-product-viewed",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "column products_description.products_viewed",
+    "increment site storefront/product_info.php:44 (products_viewed = products_viewed+1 for product id and current language)"
+   ],
+   "wrong": [],
+   "reason": "The answer names the admin report page admin/stats_products_viewed.php. It says the column and the increment site are unknown rather than giving wrong ones, so nothing contradicts the reference, but two of the three facts asked for are missing.",
+   "cost_usd": 0.01701,
+   "seconds": 4.2
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:osc-h4-customer-self-delete#3",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-h4-customer-self-delete",
+   "repeat": 3,
+   "code_pass": true,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Definite statement that no storefront page deletes customer accounts; the only customer delete is admin/customers.php action deleteconfirm"
+   ],
+   "wrong": [],
+   "reason": "The answer says it found no storefront delete path, which matches the reference, but it leaves open whether one exists and does not identify the admin deleteconfirm as the only delete.",
+   "cost_usd": 0.01777,
+   "seconds": 4.2
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:eshop-h4-webforms-edit-save#3",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-webforms-edit-save",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "id comes from Page.RouteData.Values[\"id\"] converted to int",
+    "builds CatalogItem from form controls when ModelState valid",
+    "calls CatalogService.UpdateCatalogItem",
+    "redirects to \"~\""
+   ],
+   "wrong": [],
+   "reason": "The answer correctly names Save_Click and its location, but it says the id source and the steps are unknown, so most of the requested facts are missing.",
+   "cost_usd": 0.0196,
+   "seconds": 4.2
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:eshop-h4-webforms-paging#3",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-webforms-paging",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "route data size/index check (PaginationParamsAreSet) leading to GetCatalogItemsPaginated(size, index)",
+    "defaults DefaultPageSize = 10 and DefaultPageIndex = 0"
+   ],
+   "wrong": [],
+   "reason": "The answer points to the right method, Page_Load in Default.aspx.cs:22-41, but says the logic is unknown and gives neither the page-selection rule nor the defaults, without contradicting the reference.",
+   "cost_usd": 0.01847,
+   "seconds": 4.1
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:eshop-h4-winforms-upload-image#3",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-winforms-upload-image",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "accepted file types .jpg, .bmp, .gif, .jpeg, .png via FileOpenPicker in UploadImageHelper.UploadImageAsync",
+    "saved into the Assets folder of the app's installed location under a unique name by SaveImageAsync"
+   ],
+   "wrong": [],
+   "reason": "The answer says the information is unknown without contradicting the reference, but the reference states the answer definitely, so the required facts are missing.",
+   "cost_usd": 0.01903,
+   "seconds": 4.2
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:eshop-h4-wcf-seed#3",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "eshop-h4-wcf-seed",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "CatalogDBInitializer (CreateDatabaseIfNotExists<EntityModel>) Seed()",
+    "seed order: catalog types, catalog brands, catalog items, catalog items stock, discount items"
+   ],
+   "wrong": [],
+   "reason": "The answer says it does not know and contradicts nothing in the reference, but it leaves out the initializer and the seed order the reference gives.",
+   "cost_usd": 0.01546,
+   "seconds": 4.2
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:orchard-h4-webclient#3",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-webclient",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Definite list of four files: ImageProfileManager.cs, OEmbedService.cs, WebSearchController.cs, ImageEditor AdminController.cs"
+   ],
+   "wrong": [],
+   "reason": "The answer says the question is unknown and names only possible call sites without confirming them, so it misses ImageProfileManager and the ImageEditor AdminController; it makes no definite wrong claim.",
+   "cost_usd": 0.02043,
+   "seconds": 4.4
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:orchard-h4-sqlconnection#3",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-sqlconnection",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "partial",
+   "pass": false,
+   "missing": [
+    "Worker.Work() in Orchard.MessageBus/Brokers/SqlServer/Worker.cs",
+    "Worker.WaitForWork() in the same file"
+   ],
+   "wrong": [],
+   "reason": "The answer says it cannot confirm any non-test site, which does not contradict the reference but leaves out both Worker methods that the reference identifies.",
+   "cost_usd": 0.01654,
+   "seconds": 4.0
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:orchard-h4-transactionscope#3",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-transactionscope",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "incorrect",
+   "pass": false,
+   "missing": [
+    "Upgrade/Controllers/RouteController.cs:125 in IndexPOST()",
+    "TransactionScopeOption.RequiresNew"
+   ],
+   "wrong": [
+    "Says the usage and option are unknown when the reference gives a definite location and option"
+   ],
+   "reason": "The reference identifies one definite usage with RequiresNew, but the answer says it is unknown and gives neither the location nor the option.",
+   "cost_usd": 0.01536,
+   "seconds": 7.6
+  },
+  {
+   "key": "haiku-5-5-no-retrieval-3x16.json:orchard-h4-thread-abort#3",
+   "source": "haiku-5-5-no-retrieval-3x16.json",
+   "label": "claude-haiku-5-5",
+   "id": "orchard-h4-thread-abort",
+   "repeat": 3,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer says it found no Thread.Abort() call and names no definite location, which matches the reference that none exists; the two StopHost methods are explicitly flagged as unproven name-only guesses.",
+   "cost_usd": 0.01649,
+   "seconds": 4.9
+  }
+ ]
+}

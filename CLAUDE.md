@@ -49,30 +49,40 @@ Built:
   edges vs Roslyn with real references, second build diff, Neo4j read-back diff;
   verdicts on the CALLS edges (D17). Evidence: docs/evidence/triage/,
   docs/evidence/graph-verification/.
-- Golden set: 13 cases over the 3 targets (lma/evals/golden.yaml), code-based scoring
+- Golden set: 13 cases over the 3 targets (lma/evals/dev/golden.yaml), code-based scoring
   against a no-agent baseline, `lma eval`. Results in docs/evidence/evals/.
-- Week 3 evals (D33, 14 Dec): dev set lma/evals/week3.yaml (62 cases; tune here) and held-out
-  set lma/evals/heldout.yaml (25 cases; measure only, never tune on it; add new held-out
+- Week 3 evals (D33, 14 Dec): dev set lma/evals/dev/week3.yaml (62 cases; tune here) and held-out
+  set lma/evals/heldout/heldout.yaml (25 cases; measure only, never tune on it; add new held-out
   cases before the next prompt or check change). Every case has a `truth` field.
   `make eval-heldout`, `lma eval-failures` (rule-based failure categories + cost per step),
   `lma eval-judge` (LLM judge on saved answers, agreement with the code checks),
   `lma eval-labels` (blind human label sheet). Results: docs/evidence/evals/week3-heldout/.
-- Week 3 part 2 (D34, 15 Dec): lma/evals/heldout2.yaml (16 fresh cases; the first held-out
+- Week 3 part 2 (D34, 15 Dec): lma/evals/heldout/heldout2.yaml (16 fresh cases; the first held-out
   set is no longer clean). `lma eval-replay` (saved answers scored with the current checks,
   offline), `lma eval-gate` + lma/evals/gate.yaml (floors on committed results; also a unit
   test in `make verify`), `make eval-smoke`. A prompt, skill, tool or check change needs new
   held-out cases committed first. Next planned change: one more search before a "nothing
   found" answer is accepted. Results: docs/evidence/evals/week3-heldout2/.
-- Week 3 part 3 (D35, 17 Dec): lma/evals/heldout3.yaml (16 fresh multi-part cases, strict
+- Week 3 part 3 (D35, 17 Dec): lma/evals/heldout/heldout3.yaml (16 fresh multi-part cases, strict
   checks; `make eval-heldout3`). A completeness rule in the answerer prompt (v9) was measured
   on it and rejected (no gain, 33-64% more cost); the prompt stays at answerer-v8. Root
   cause of the `left_out` failures: one write edge per function and table, no columns in the
   graph, no read_source for the answerer. Results: docs/evidence/evals/week3-heldout3/.
-- Week 3 part 4 (D36, 17 Dec): lma/evals/heldout4.yaml (16 fresh cases on statement details;
+- Week 3 part 4 (D36, 17 Dec): lma/evals/heldout/heldout4.yaml (16 fresh cases on statement details;
   `make eval-heldout4`). The answerer got `read_cited_source` (60 lines per call, only files
   with code the graph has parsed) and prompt answerer-v10 (rule 9). Kept: judge 62 to 94 of
   96 correct, code checks 90 to 95, cost per answer down. The graph still has one write edge
   per function and table. Results: docs/evidence/evals/week3-heldout4/.
+- Week 3 part 5 (D37, 17 Dec): EVALS.md at the root is the map of the evals (measures,
+  baseline vs final, judge agreement, weakened agent, known gaps, one command per step).
+  Case files live in lma/evals/dev/ (tune) and lma/evals/heldout/ (measure only; its README
+  is the run log of every held-out set). Path checks on saved tool calls (lma/evals/paths.py,
+  `lma eval-paths`, `make eval-paths`; a second measure, never changes pass/fail).
+  Weakened-agent test (`lma eval --without-tool T`, `make eval-weakened`): Haiku on the
+  fourth set 47/48 with all tools, 16/48 and 11/48 with retrieval tools removed. Judge rubric
+  is lma/evals/judge_rubric.md (the system prompt; pinned per JUDGE_VERSION by a test).
+  Open: blind human labels (Yash), `osc-customer-delete` regressed on the dev set.
+  Results: docs/evidence/evals/week3-weakened/, week3-paths/.
 - Demo web page (`make ui`, FastAPI in lma/api, static page in lma/ui/demo): live
   workflow trace, cited source, scorecard, graph view, and a Guards tab that triggers each
   harness guard for real (lma/api/guards.py; verdict computed from trace events). Binds to
@@ -109,7 +119,7 @@ Built:
   (lma/uiport, lma/paths/f2_razor, `lma ui-port`), summaries + feature mapper
   (lma/summarise, `lma summarise` / `lma features`, MCP get_summary / list_features),
   graph spot-check (`lma spot-check`), YARP routes (`lma yarp-routes`), optimization
-  ladder (c)-(f) (`lma optimize --ladder`), Week 3 evals (lma/evals/week3.yaml, 62 cases,
+  ladder (c)-(f) (`lma optimize --ladder`), Week 3 evals (lma/evals/dev/week3.yaml, 62 cases,
   two models). Evidence: docs/evidence/{modeb-session-stubs,f1,f2,summaries,
   graph-spot-check,optimization,evals/week3,b2}.
 - D28 (8 Dec): one graph Function node per C# overload (id carries the parameter types,
@@ -404,7 +414,7 @@ lma/
   mcp_server/    # tools exposed over MCP
   gateway/       # model gateway (routing, version pinning, cost tracking)
   api/  ui/      # FastAPI backend, UI
-  evals/         # question sets, scorers
+  evals/         # dev/ and heldout/ question sets, scorers, judge rubric, path checks
 infra/           # docker-compose (neo4j, postgres+pgvector), sidecars/roslyn
 demo-targets/  real-targets/   # test targets with EXPECTED.md + manifest.yaml
 workspaces/      # `lma fetch` clones (gitignored, read-only)

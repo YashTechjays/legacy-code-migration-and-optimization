@@ -40,7 +40,7 @@ The framework rationale is in `docs/submission.md` §2–3.
 
 ### Five example inputs and the expected behaviour
 
-All five are golden cases (`lma/evals/golden.yaml`); the expected answers were written by hand
+All five are golden cases (`lma/evals/dev/golden.yaml`); the expected answers were written by hand
 before the agent ran (`demo-targets/EXPECTED.md`). Try one: `uv run lma ask -p demo "<input>"`.
 
 | # | Input | Expected behaviour |
@@ -177,7 +177,7 @@ A failure is kept only if it leaves something that fails again when the bug come
 | An honest "nothing found" answer was rejected twice by the citation check (golden run 1, `demo-refunds`) | A narrow rule for lines that only report an empty search, tested both ways (`test_not_found_lines_need_no_cite_but_claims_still_do`); prompt v7; the case stays in the set |
 | Real-repo cases showed 3 attempts with a cap of 2 (first eval run) | Root cause: one checkpoint thread shared by two projects. Fix plus `test_checkpoint_threads_are_unique_per_project` |
 | `demo-report-slow` passed or failed on wording between runs | Repeats with intervals in Week 3 (`lma eval --repeats`), so one run is no longer read as a result |
-| Week 1 had only 1 negative and 3 "unknown" cases, the kind where the two bugs above showed | The Week 3 set added 12 negative and 10 unknown cases (49 new cases, `lma/evals/week3.yaml`) |
+| Week 1 had only 1 negative and 3 "unknown" cases, the kind where the two bugs above showed | The Week 3 set added 12 negative and 10 unknown cases (49 new cases, `lma/evals/dev/week3.yaml`) |
 | `osc-orders` missed the "depends on configuration" caveat in both Week 1 runs | The `plugin-dispatch` skill; then a scorer correction when the caveat came in other words (D32) |
 | A skill told the agent to open with a sentence that had no citation (`nothing-found` v1) | Skill rewritten (v2): a short answer whose first line only reports the empty search, and no description of nearby code. `test_library_is_well_formed_and_names_only_real_tools` guards the library's form, not its advice; advice is checked by the eval |
 | Embeddings scored "orders" and "invoices" questions as the same (0.89) | Same-tables rule in memory recall; `test_recall_by_meaning_needs_the_same_tables` |
@@ -269,6 +269,19 @@ make ui                            # http://127.0.0.1:8420 (localhost only, no a
 
 ## Run the evals
 
+**Start with [EVALS.md](EVALS.md):** what is measured and why, baseline against final, the
+judge-agreement number, the weakened-agent result, known gaps, and one command per step.
+Cases: [lma/evals/dev/](lma/evals/dev/README.md) (tune here) and
+[lma/evals/heldout/](lma/evals/heldout/README.md) (measure only; holds the run log).
+
+```bash
+make eval-replay     # offline: every committed held-out answer scored again with today's checks
+make eval-gate       # offline: regression floors on the committed results
+make eval-paths      # offline: path checks on the saved tool calls (right tools, order, no repeats)
+make eval-smoke      # live, about 2 minutes: 5 demo questions on Haiku (needs make up)
+make eval-weakened   # live, about 16 minutes: Haiku without its search tools; the score must drop
+```
+
 ```bash
 uv run lma eval                    # golden set: 13 cases (demo + osCommerce + eShop), ~6 min
 uv run lma eval --only demo        # one project, a tag (unknown, guardrail, real...) or a case id
@@ -277,7 +290,7 @@ uv run lma eval --only demo        # one project, a tag (unknown, guardrail, rea
 - Code-based checks score the answer: required facts, required citations, forbidden text
   (leaked secrets, invented targets), "unknown" where expected, and the citation verdict.
 - The same checks also score a **no-agent baseline**, the deterministic graph briefing alone, to show what the agent adds.
-- Cases: `lma/evals/golden.yaml`.
+- Cases: `lma/evals/dev/golden.yaml`.
 - The scorer's own tests run offline: `pytest tests/unit/test_golden_eval.py`.
 - Committed results: `docs/evidence/evals/`.
 
@@ -289,8 +302,8 @@ uv run lma eval-repeats  <result.json>...                # spread and 95% interv
 uv run lma eval-failures <result.json>...                # failure categories, cost per step
 uv run lma eval-judge    <result.json>...                # LLM judge + agreement with the checks
 ```
-- **Two golden sets.** `lma/evals/week3.yaml` (62 cases) is the dev set that prompts and
-  checks are tuned on. `lma/evals/heldout.yaml` (25 cases) only measures: it was committed
+- **Two golden sets.** `lma/evals/dev/week3.yaml` (62 cases) is the dev set that prompts and
+  checks are tuned on. `lma/evals/heldout/heldout.yaml` (25 cases) only measures: it was committed
   before any agent ran on it.
 - **Held-out set, 3 passes, first run (14 Dec 2026):**
 
@@ -324,7 +337,7 @@ make eval-gate       # fails when a committed result is below its floor (also in
 make eval-smoke      # live: 5 demo questions on Haiku, about 2 minutes (needs make up)
 ```
 - `make eval-replay` and `make eval-gate` need no model, no graph and no checkout.
-- **Third golden set:** `lma/evals/heldout2.yaml`, 16 fresh cases, committed before the
+- **Third golden set:** `lma/evals/heldout/heldout2.yaml`, 16 fresh cases, committed before the
   citation check changed again. On it, three passes: Sonnet 46/48 before the change and
   48/48 after, Haiku 47 and 45, Opus 46 after, no-agent baseline 18/48. All inside the
   noise: the change did no measurable harm.
@@ -344,7 +357,7 @@ make eval-smoke      # live: 5 demo questions on Haiku, about 2 minutes (needs m
   API returned a billing error (HTTP 402).
 - **Part 3 (17 Dec, D35): a fix the held-out set rejected.** The top failure category was
   `left_out`. A completeness rule in the answerer prompt improved the dev set (53 to 56 of
-  62) but not a third, fresh held-out set written first (`lma/evals/heldout3.yaml`, 16
+  62) but not a third, fresh held-out set written first (`lma/evals/heldout/heldout3.yaml`, 16
   multi-part cases; Sonnet 43/48 to 43/48, Haiku 42/48 to 43/48) and cost 33-64% more per
   answer, so it was reverted. The failed trials showed the real cause: the graph keeps one
   write edge per function and table and no column names, and the answerer cannot read a
@@ -352,7 +365,7 @@ make eval-smoke      # live: 5 demo questions on Haiku, about 2 minutes (needs m
   where the regex checks pass 85. Write-up: `docs/evidence/evals/week3-heldout3/README.md`.
 - **Part 4 (17 Dec, D36): the fix for that cause, kept.** The answerer got one bounded tool,
   `read_cited_source` (60 lines per call, only files with code the graph has parsed), and one
-  prompt rule. On a fourth fresh set written first (`lma/evals/heldout4.yaml`, 16 cases on
+  prompt rule. On a fourth fresh set written first (`lma/evals/heldout/heldout4.yaml`, 16 cases on
   statement details, three passes) the judge rates 94 of 96 answers correct against 62
   before (Sonnet 30 to 48 of 48, Haiku 32 to 46), the regex checks pass 95 against 90, and
   the cost per answer falls (Sonnet $0.228 to $0.126, Haiku $0.012 to $0.008) because one
@@ -369,6 +382,23 @@ make eval-smoke      # live: 5 demo questions on Haiku, about 2 minutes (needs m
 - **Failure categories on the 62-case set** (one Haiku pass, 53 passed): 5 of 9 failures
   are `left_out`, none is `uncited_claim` any more.
 - Write-up: `docs/evidence/evals/week3-heldout2/README.md`.
+
+**Part 5 (17 Dec, decision D37): path checks and the weakened-agent test.**
+
+- **Path checks** (`lma/evals/paths.py`, `make eval-paths`): seven rules on the tool calls
+  saved with every trial. On 1,289 committed trials 63% pass every rule. The agent always
+  reaches the file that holds the answer; it repeats a call in 23% of trials and loads a
+  how-to guide after its first search in 38% of the trials that load one. Write-up:
+  `docs/evidence/evals/week3-paths/README.md`.
+- **Weakened agent** (`lma eval --without-tool`, `make eval-weakened`): Haiku on the fourth
+  held-out set, three passes. Full agent 47 of 48; without `search_code` and
+  `read_cited_source` 16 of 48; without any retrieval tool 11 of 48; no agent 9 of 48. The
+  judge rates 46, 9 and 5 of 48 answers correct. A smaller model alone, with every tool,
+  does not score lower on this set (Haiku 47, Sonnet 48). Write-up:
+  `docs/evidence/evals/week3-weakened/README.md`.
+- **Dev-set regression run of the final agent:** 53 to 58 of 62 (one Haiku pass). One case
+  that passed now fails (`osc-customer-delete`); it is listed in EVALS.md, not tuned away.
+- The judge rubric is a file: `lma/evals/judge_rubric.md`.
 
 ## Quick start
 

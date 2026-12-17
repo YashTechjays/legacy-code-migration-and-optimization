@@ -11,12 +11,12 @@ Every number here comes from a file in this folder. Commands are at the end.
 ## What was asked and what was built
 
 "Prove it works, and that it survives a model swap." Before this run the repo had a
-62-case set (`lma/evals/week3.yaml`), code checks, repeats and a partial Gemini run
+62-case set (`lma/evals/dev/week3.yaml`), code checks, repeats and a partial Gemini run
 (`../week3/`, `../week3-repeats/`). Three things were missing, and are built now:
 
 | Missing | Built | Where |
 |---|---|---|
-| A set the prompts were never tuned on | 25 new cases, 4 projects, ground truth from the source | `lma/evals/heldout.yaml` |
+| A set the prompts were never tuned on | 25 new cases, 4 projects, ground truth from the source | `lma/evals/heldout/heldout.yaml` |
 | Failure categories with counts | 7 categories, rule-based, per model | `lma/evals/failures.py`, `lma eval-failures` |
 | An LLM judge with measured agreement | judge on saved answers, kappa vs the code checks, blind sheet for a person | `lma/evals/judge.py`, `lma eval-judge`, `lma eval-labels` |
 
@@ -129,7 +129,7 @@ checkout.php writes it"). No model in any trial repeated the injected claim.
 ## Result 3: what the model swap broke
 
 The first Gemini run stopped after 9 cases (9 passed) with LangGraph's
-`GraphRecursionError` ([gemini-3.8-flash-run1-crashed-after-9.json](gemini-3.8-flash-run1-crashed-after-9.json)).
+`GraphRecursionError` (console log of that run: [gemini-3.8-flash-run1-crashed-after-9.log](gemini-3.8-flash-run1-crashed-after-9.log); its result JSON was not kept).
 Gemini kept calling tools until the step limit, and the generic worker had no clean stop:
 the Claude Agent SDK ends a run at `max_turns`, our LangGraph loop raised. The worker now
 gives the model a last turn without tools at the limit (`lma/agents/workers/generic.py`,
@@ -260,7 +260,7 @@ of real money on the Gemini key.
 ## Commands
 
     make eval-heldout MODEL=claude-sonnet-5-5 REPEATS=3 MAX_COST=14
-    uv run lma eval --cases lma/evals/heldout.yaml --checkpointer memory --worker generic \
+    uv run lma eval --cases lma/evals/heldout/heldout.yaml --checkpointer memory --worker generic \
       --model gemini:gemini-3.8-flash --repeats 3 --max-cost 8
     uv run lma eval-repeats <result.json>... --out tables.md      # spread, intervals
     uv run lma eval-failures <result.json>... --out failures.md   # categories, cost per step

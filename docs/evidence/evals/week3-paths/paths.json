@@ -1,0 +1,6124 @@
+[
+ {
+  "label": "week3-heldout/after-fix-haiku-5-5-3x25",
+  "trials": 75,
+  "no_path_data": 0,
+  "path_pass": 43,
+  "rules": {
+   "allowed": {
+    "passed": 75,
+    "applies": 75
+   },
+   "reached_source": {
+    "passed": 63,
+    "applies": 63
+   },
+   "searched_before_none": {
+    "passed": 18,
+    "applies": 18
+   },
+   "skill_first": {
+    "passed": 16,
+    "applies": 39
+   },
+   "no_repeat": {
+    "passed": 52,
+    "applies": 75
+   },
+   "no_error": {
+    "passed": 75,
+    "applies": 75
+   },
+   "within_budget": {
+    "passed": 63,
+    "applies": 75
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 38,
+   "path_ok_answer_bad": 5,
+   "path_bad_answer_ok": 20,
+   "path_bad_answer_bad": 12
+  },
+  "tool_calls": 567,
+  "empty_calls": 78,
+  "failed": [
+   {
+    "id": "demo-ho-mark-paid",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-specials",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-newsletter-module",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-coupons",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 21,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-ho-mock-switch",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 16,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-ho-brands-readers",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-webforms-create",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 17,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 21,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-ho-binaryformatter",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 5,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-ho-order-status",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-billing-password",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-monthly-customers",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 14,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "osc-ho-specials",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-banner-stats",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 20,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-newsletter-module",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 20,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 14,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "demo-ho-invoice-status",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 9,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-db-connections",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 18,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "demo-ho-mark-paid",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-administrators",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-newsletter-module",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-coupons",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 13,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-ho-session",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-webforms-create",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 13,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-ho-smtp",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 17,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-ho-sqlce",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 12,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout/after-fix-sonnet-5-5-3x25",
+  "trials": 75,
+  "no_path_data": 0,
+  "path_pass": 37,
+  "rules": {
+   "allowed": {
+    "passed": 75,
+    "applies": 75
+   },
+   "reached_source": {
+    "passed": 63,
+    "applies": 63
+   },
+   "searched_before_none": {
+    "passed": 18,
+    "applies": 18
+   },
+   "skill_first": {
+    "passed": 30,
+    "applies": 47
+   },
+   "no_repeat": {
+    "passed": 47,
+    "applies": 75
+   },
+   "no_error": {
+    "passed": 75,
+    "applies": 75
+   },
+   "within_budget": {
+    "passed": 71,
+    "applies": 75
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 32,
+   "path_ok_answer_bad": 5,
+   "path_bad_answer_ok": 25,
+   "path_bad_answer_bad": 13
+  },
+  "tool_calls": 462,
+  "empty_calls": 49,
+  "failed": [
+   {
+    "id": "demo-ho-invoice-status",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-db-connections",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 16,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "demo-ho-mark-paid",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-specials",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-newsletter-module",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 13,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "osc-ho-last-logon",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-brands-readers",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 5,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-ho-binaryformatter",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 2,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-ho-invoice-status",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 9,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-db-connections",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 13,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "demo-ho-mark-paid",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-administrators",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-coupons",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-last-logon",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-brands-readers",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-webforms-create",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-ho-binaryformatter",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 3,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-smtp",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-sqlce",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-ho-invoice-status",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-order-status",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-db-connections",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 14,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "osc-ho-specials",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-banner-stats",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-coupons",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 12,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-brands-readers",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-webforms-create",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-ho-smtp",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-sqlce",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout/after-fix2-haiku-5-5-3x25",
+  "trials": 75,
+  "no_path_data": 0,
+  "path_pass": 37,
+  "rules": {
+   "allowed": {
+    "passed": 75,
+    "applies": 75
+   },
+   "reached_source": {
+    "passed": 63,
+    "applies": 63
+   },
+   "searched_before_none": {
+    "passed": 18,
+    "applies": 18
+   },
+   "skill_first": {
+    "passed": 15,
+    "applies": 37
+   },
+   "no_repeat": {
+    "passed": 50,
+    "applies": 75
+   },
+   "no_error": {
+    "passed": 75,
+    "applies": 75
+   },
+   "within_budget": {
+    "passed": 64,
+    "applies": 75
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 31,
+   "path_ok_answer_bad": 6,
+   "path_bad_answer_ok": 29,
+   "path_bad_answer_bad": 9
+  },
+  "tool_calls": 579,
+  "empty_calls": 79,
+  "failed": [
+   {
+    "id": "demo-ho-db-connections",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 14,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "osc-ho-specials",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 12,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-administrators",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-coupons",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 18,
+    "broken": [
+     "skill_first",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "osc-ho-last-logon",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-session",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-brands-readers",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 16,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-ho-smtp",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-ho-sqlce",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-ho-invoice-status",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 10,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-order-status",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-db-connections",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 13,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "demo-ho-billing-password",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-mark-paid",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-newsletter-module",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 12,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-coupons",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 13,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-ho-session",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 12,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-binaryformatter",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 3,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-smtp",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-ho-order-status",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 9,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-db-connections",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 14,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "demo-ho-daily-output",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 12,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-mark-paid",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-specials",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-administrators",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 12,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-newsletter-module",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-coupons",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 19,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-ho-session",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-webforms-create",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 15,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 22,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-ho-smtp",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 18,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-ho-sqlce",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 14,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout/after-fix2-sonnet-5-5-3x25",
+  "trials": 75,
+  "no_path_data": 0,
+  "path_pass": 39,
+  "rules": {
+   "allowed": {
+    "passed": 75,
+    "applies": 75
+   },
+   "reached_source": {
+    "passed": 63,
+    "applies": 63
+   },
+   "searched_before_none": {
+    "passed": 18,
+    "applies": 18
+   },
+   "skill_first": {
+    "passed": 35,
+    "applies": 48
+   },
+   "no_repeat": {
+    "passed": 47,
+    "applies": 75
+   },
+   "no_error": {
+    "passed": 75,
+    "applies": 75
+   },
+   "within_budget": {
+    "passed": 72,
+    "applies": 75
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 38,
+   "path_ok_answer_bad": 1,
+   "path_bad_answer_ok": 35,
+   "path_bad_answer_bad": 1
+  },
+  "tool_calls": 449,
+  "empty_calls": 42,
+  "failed": [
+   {
+    "id": "demo-ho-invoice-status",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-db-connections",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 14,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "demo-ho-mark-paid",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-monthly-customers",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-last-logon",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-session",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-webforms-create",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-ho-binaryformatter",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 3,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-sqlce",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-ho-order-status",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-db-connections",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 15,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "demo-ho-mark-paid",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-monthly-customers",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-specials",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-banner-stats",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-administrators",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-coupons",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-last-logon",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-binaryformatter",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 3,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-ho-db-connections",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 15,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "demo-ho-mark-paid",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-monthly-customers",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-administrators",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-coupons",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-last-logon",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-brands-readers",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-ho-smtp",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-sqlce",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout/gemini-3.8-flash-3x25",
+  "trials": 75,
+  "no_path_data": 0,
+  "path_pass": 53,
+  "rules": {
+   "allowed": {
+    "passed": 75,
+    "applies": 75
+   },
+   "reached_source": {
+    "passed": 63,
+    "applies": 63
+   },
+   "searched_before_none": {
+    "passed": 18,
+    "applies": 18
+   },
+   "skill_first": {
+    "passed": 43,
+    "applies": 63
+   },
+   "no_repeat": {
+    "passed": 66,
+    "applies": 75
+   },
+   "no_error": {
+    "passed": 75,
+    "applies": 75
+   },
+   "within_budget": {
+    "passed": 69,
+    "applies": 75
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 53,
+   "path_ok_answer_bad": 0,
+   "path_bad_answer_ok": 22,
+   "path_bad_answer_bad": 0
+  },
+  "tool_calls": 719,
+  "empty_calls": 55,
+  "failed": [
+   {
+    "id": "demo-ho-billing-password",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-ho-mark-paid",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-administrators",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-coupons",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-ho-files-api",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 22,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 17,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 12,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-order-status",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-ho-daily-output",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-billing-password",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-ho-mark-paid",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-coupons",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 21,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 16,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "demo-ho-billing-password",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-ho-mark-paid",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-coupons",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-last-logon",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 16,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 13,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout/haiku-5-5-3x25",
+  "trials": 75,
+  "no_path_data": 0,
+  "path_pass": 47,
+  "rules": {
+   "allowed": {
+    "passed": 75,
+    "applies": 75
+   },
+   "reached_source": {
+    "passed": 63,
+    "applies": 63
+   },
+   "searched_before_none": {
+    "passed": 18,
+    "applies": 18
+   },
+   "skill_first": {
+    "passed": 15,
+    "applies": 34
+   },
+   "no_repeat": {
+    "passed": 57,
+    "applies": 75
+   },
+   "no_error": {
+    "passed": 75,
+    "applies": 75
+   },
+   "within_budget": {
+    "passed": 65,
+    "applies": 75
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 42,
+   "path_ok_answer_bad": 5,
+   "path_bad_answer_ok": 22,
+   "path_bad_answer_bad": 6
+  },
+  "tool_calls": 531,
+  "empty_calls": 69,
+  "failed": [
+   {
+    "id": "demo-ho-order-status",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-db-connections",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 14,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "demo-ho-mark-paid",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-administrators",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-coupons",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-last-logon",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-files-api",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-mock-switch",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 17,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-ho-sqlce",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 13,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "demo-ho-order-status",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 8,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-mark-paid",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-administrators",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-newsletter-module",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-coupons",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 14,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-ho-brands-readers",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 19,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-ho-smtp",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 18,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-ho-mark-paid",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-administrators",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-newsletter-module",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 18,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "osc-ho-coupons",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 17,
+    "broken": [
+     "skill_first",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-ho-smtp",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 14,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 14,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout/opus-5-5-3x25",
+  "trials": 75,
+  "no_path_data": 0,
+  "path_pass": 60,
+  "rules": {
+   "allowed": {
+    "passed": 75,
+    "applies": 75
+   },
+   "reached_source": {
+    "passed": 63,
+    "applies": 63
+   },
+   "searched_before_none": {
+    "passed": 18,
+    "applies": 18
+   },
+   "skill_first": {
+    "passed": 39,
+    "applies": 53
+   },
+   "no_repeat": {
+    "passed": 66,
+    "applies": 75
+   },
+   "no_error": {
+    "passed": 75,
+    "applies": 75
+   },
+   "within_budget": {
+    "passed": 75,
+    "applies": 75
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 60,
+   "path_ok_answer_bad": 0,
+   "path_bad_answer_ok": 15,
+   "path_bad_answer_bad": 0
+  },
+  "tool_calls": 438,
+  "empty_calls": 33,
+  "failed": [
+   {
+    "id": "demo-ho-mark-paid",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-administrators",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-newsletter-module",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-specials",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-administrators",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-ho-brands-readers",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-mark-paid",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-ho-brands-readers",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout/sonnet-5-5-3x25",
+  "trials": 75,
+  "no_path_data": 0,
+  "path_pass": 34,
+  "rules": {
+   "allowed": {
+    "passed": 75,
+    "applies": 75
+   },
+   "reached_source": {
+    "passed": 63,
+    "applies": 63
+   },
+   "searched_before_none": {
+    "passed": 18,
+    "applies": 18
+   },
+   "skill_first": {
+    "passed": 23,
+    "applies": 47
+   },
+   "no_repeat": {
+    "passed": 42,
+    "applies": 75
+   },
+   "no_error": {
+    "passed": 75,
+    "applies": 75
+   },
+   "within_budget": {
+    "passed": 69,
+    "applies": 75
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 29,
+   "path_ok_answer_bad": 5,
+   "path_bad_answer_ok": 27,
+   "path_bad_answer_bad": 14
+  },
+  "tool_calls": 492,
+  "empty_calls": 49,
+  "failed": [
+   {
+    "id": "demo-ho-invoice-status",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-db-connections",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 16,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "demo-ho-daily-output",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-injection-invoices",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-specials",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-newsletter-module",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 14,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "osc-ho-last-logon",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-brands-readers",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 5,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-webforms-create",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-ho-binaryformatter",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 2,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-smtp",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-sqlce",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-ho-db-connections",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 15,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "demo-ho-daily-output",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-monthly-customers",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-administrators",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-newsletter-module",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 12,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-coupons",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-ho-last-logon",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-webforms-create",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-ho-invoice-status",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-ho-db-connections",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 14,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "demo-ho-mark-paid",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-banner-stats",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 13,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "osc-ho-administrators",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-product-notifications",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-ho-newsletter-module",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 15,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "osc-ho-last-logon",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-files-api",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-brands-readers",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-webforms-create",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-ho-email",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-ho-binaryformatter",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 3,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-sqlce",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-ho-asmx",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout2/after-gemini-3.8-flash-3x16",
+  "trials": 17,
+  "no_path_data": 0,
+  "path_pass": 8,
+  "rules": {
+   "allowed": {
+    "passed": 17,
+    "applies": 17
+   },
+   "reached_source": {
+    "passed": 13,
+    "applies": 13
+   },
+   "searched_before_none": {
+    "passed": 5,
+    "applies": 5
+   },
+   "skill_first": {
+    "passed": 5,
+    "applies": 14
+   },
+   "no_repeat": {
+    "passed": 14,
+    "applies": 17
+   },
+   "no_error": {
+    "passed": 17,
+    "applies": 17
+   },
+   "within_budget": {
+    "passed": 16,
+    "applies": 17
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 8,
+   "path_ok_answer_bad": 0,
+   "path_bad_answer_ok": 9,
+   "path_bad_answer_bad": 0
+  },
+  "tool_calls": 154,
+  "empty_calls": 14,
+  "failed": [
+   {
+    "id": "demo-h2-after-checkout",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h2-email-recipient",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h2-invoice-pdf",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h2-basket-writers",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h2-wishlist",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h2-wcf-find-item",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 17,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-authorization",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h2-msmq",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-h2-after-checkout",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout2/after-gpt-6-2-sol-3x16",
+  "trials": 48,
+  "no_path_data": 0,
+  "path_pass": 36,
+  "rules": {
+   "allowed": {
+    "passed": 48,
+    "applies": 48
+   },
+   "reached_source": {
+    "passed": 36,
+    "applies": 36
+   },
+   "searched_before_none": {
+    "passed": 15,
+    "applies": 15
+   },
+   "skill_first": {
+    "passed": 30,
+    "applies": 38
+   },
+   "no_repeat": {
+    "passed": 48,
+    "applies": 48
+   },
+   "no_error": {
+    "passed": 48,
+    "applies": 48
+   },
+   "within_budget": {
+    "passed": 41,
+    "applies": 48
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 36,
+   "path_ok_answer_bad": 0,
+   "path_bad_answer_ok": 9,
+   "path_bad_answer_bad": 3
+  },
+  "tool_calls": 398,
+  "empty_calls": 59,
+  "failed": [
+   {
+    "id": "eshop-h2-mvc-edit-post",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 15,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-webforms-routes",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 26,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-authorization",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h2-invoice-pdf",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h2-mvc-edit-post",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 17,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-webforms-routes",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 23,
+    "broken": [
+     "skill_first",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-authorization",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h2-email-recipient",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h2-invoice-pdf",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h2-mvc-edit-post",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 18,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-webforms-routes",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 33,
+    "broken": [
+     "skill_first",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-authorization",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 15,
+    "broken": [
+     "skill_first",
+     "within_budget"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout2/after-haiku-5-5-3x16",
+  "trials": 48,
+  "no_path_data": 0,
+  "path_pass": 28,
+  "rules": {
+   "allowed": {
+    "passed": 48,
+    "applies": 48
+   },
+   "reached_source": {
+    "passed": 36,
+    "applies": 36
+   },
+   "searched_before_none": {
+    "passed": 15,
+    "applies": 15
+   },
+   "skill_first": {
+    "passed": 11,
+    "applies": 25
+   },
+   "no_repeat": {
+    "passed": 41,
+    "applies": 48
+   },
+   "no_error": {
+    "passed": 48,
+    "applies": 48
+   },
+   "within_budget": {
+    "passed": 42,
+    "applies": 48
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 26,
+   "path_ok_answer_bad": 2,
+   "path_bad_answer_ok": 19,
+   "path_bad_answer_bad": 1
+  },
+  "tool_calls": 350,
+  "empty_calls": 38,
+  "failed": [
+   {
+    "id": "demo-h2-year-default",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h2-manufacturer-clicks",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 12,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h2-wishlist",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h2-mvc-edit-post",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 19,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-authorization",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 15,
+    "broken": [
+     "skill_first",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h2-machinekey",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h2-msmq",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h2-email-recipient",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h2-view-window",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-h2-invoice-pdf",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h2-wishlist",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h2-webforms-routes",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 30,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-authorization",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 14,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h2-msmq",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h2-invoice-pdf",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h2-login-content-modules",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 16,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "osc-h2-wishlist",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h2-mvc-edit-post",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h2-authorization",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 19,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h2-msmq",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout2/after-opus-5-5-3x16",
+  "trials": 48,
+  "no_path_data": 0,
+  "path_pass": 38,
+  "rules": {
+   "allowed": {
+    "passed": 48,
+    "applies": 48
+   },
+   "reached_source": {
+    "passed": 36,
+    "applies": 36
+   },
+   "searched_before_none": {
+    "passed": 15,
+    "applies": 15
+   },
+   "skill_first": {
+    "passed": 25,
+    "applies": 32
+   },
+   "no_repeat": {
+    "passed": 41,
+    "applies": 48
+   },
+   "no_error": {
+    "passed": 48,
+    "applies": 48
+   },
+   "within_budget": {
+    "passed": 46,
+    "applies": 48
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 36,
+   "path_ok_answer_bad": 2,
+   "path_bad_answer_ok": 10,
+   "path_bad_answer_bad": 0
+  },
+  "tool_calls": 280,
+  "empty_calls": 37,
+  "failed": [
+   {
+    "id": "demo-h2-after-checkout",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h2-login-content-modules",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 12,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h2-webforms-routes",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 13,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-authorization",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h2-msmq",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h2-login-content-modules",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h2-wishlist",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h2-webforms-routes",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 14,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h2-msmq",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h2-authorization",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout2/after-sonnet-5-5-3x16",
+  "trials": 48,
+  "no_path_data": 0,
+  "path_pass": 27,
+  "rules": {
+   "allowed": {
+    "passed": 48,
+    "applies": 48
+   },
+   "reached_source": {
+    "passed": 36,
+    "applies": 36
+   },
+   "searched_before_none": {
+    "passed": 15,
+    "applies": 15
+   },
+   "skill_first": {
+    "passed": 16,
+    "applies": 32
+   },
+   "no_repeat": {
+    "passed": 38,
+    "applies": 48
+   },
+   "no_error": {
+    "passed": 48,
+    "applies": 48
+   },
+   "within_budget": {
+    "passed": 44,
+    "applies": 48
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 27,
+   "path_ok_answer_bad": 0,
+   "path_bad_answer_ok": 21,
+   "path_bad_answer_bad": 0
+  },
+  "tool_calls": 285,
+  "empty_calls": 33,
+  "failed": [
+   {
+    "id": "osc-h2-manufacturer-clicks",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h2-basket-writers",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h2-login-content-modules",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h2-wishlist",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h2-mvc-edit-post",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 13,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-webforms-routes",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h2-authorization",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h2-msmq",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h2-email-recipient",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 3,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h2-manufacturer-clicks",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h2-login-content-modules",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 13,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-webforms-routes",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 14,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-authorization",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 15,
+    "broken": [
+     "skill_first",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h2-msmq",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h2-email-recipient",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h2-invoice-pdf",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h2-manufacturer-clicks",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h2-basket-writers",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h2-wishlist",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h2-authorization",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h2-msmq",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout2/before-haiku-5-5-3x16",
+  "trials": 48,
+  "no_path_data": 0,
+  "path_pass": 23,
+  "rules": {
+   "allowed": {
+    "passed": 48,
+    "applies": 48
+   },
+   "reached_source": {
+    "passed": 36,
+    "applies": 36
+   },
+   "searched_before_none": {
+    "passed": 15,
+    "applies": 15
+   },
+   "skill_first": {
+    "passed": 7,
+    "applies": 21
+   },
+   "no_repeat": {
+    "passed": 36,
+    "applies": 48
+   },
+   "no_error": {
+    "passed": 48,
+    "applies": 48
+   },
+   "within_budget": {
+    "passed": 39,
+    "applies": 48
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 23,
+   "path_ok_answer_bad": 0,
+   "path_bad_answer_ok": 24,
+   "path_bad_answer_bad": 1
+  },
+  "tool_calls": 391,
+  "empty_calls": 50,
+  "failed": [
+   {
+    "id": "demo-h2-email-recipient",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h2-year-default",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-h2-invoice-pdf",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h2-login-content-modules",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 16,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "osc-h2-wishlist",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h2-mvc-edit-post",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 23,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-webforms-routes",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 14,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-wcf-find-item",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h2-authorization",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 16,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h2-msmq",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h2-email-recipient",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h2-year-default",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-h2-invoice-pdf",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h2-basket-writers",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h2-webforms-routes",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 23,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-wcf-find-item",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h2-authorization",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 15,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h2-msmq",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h2-email-recipient",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h2-wishlist",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h2-mvc-edit-post",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 16,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-webforms-routes",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 23,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-wcf-find-item",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h2-authorization",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 25,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h2-msmq",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout2/before-sonnet-5-5-3x16",
+  "trials": 48,
+  "no_path_data": 0,
+  "path_pass": 29,
+  "rules": {
+   "allowed": {
+    "passed": 48,
+    "applies": 48
+   },
+   "reached_source": {
+    "passed": 36,
+    "applies": 36
+   },
+   "searched_before_none": {
+    "passed": 15,
+    "applies": 15
+   },
+   "skill_first": {
+    "passed": 23,
+    "applies": 34
+   },
+   "no_repeat": {
+    "passed": 33,
+    "applies": 48
+   },
+   "no_error": {
+    "passed": 48,
+    "applies": 48
+   },
+   "within_budget": {
+    "passed": 45,
+    "applies": 48
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 29,
+   "path_ok_answer_bad": 0,
+   "path_bad_answer_ok": 17,
+   "path_bad_answer_bad": 2
+  },
+  "tool_calls": 308,
+  "empty_calls": 39,
+  "failed": [
+   {
+    "id": "demo-h2-email-recipient",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h2-login-content-modules",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h2-mvc-edit-post",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 13,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-webforms-routes",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 20,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h2-msmq",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h2-invoice-pdf",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h2-wishlist",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h2-mvc-edit-post",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h2-machinekey",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h2-msmq",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-h2-after-checkout",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h2-manufacturer-clicks",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h2-basket-writers",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h2-login-content-modules",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h2-wishlist",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h2-mvc-edit-post",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h2-webforms-routes",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 16,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h2-authorization",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 12,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h2-msmq",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout3/before-haiku-5-5-3x16",
+  "trials": 48,
+  "no_path_data": 0,
+  "path_pass": 33,
+  "rules": {
+   "allowed": {
+    "passed": 48,
+    "applies": 48
+   },
+   "reached_source": {
+    "passed": 39,
+    "applies": 39
+   },
+   "searched_before_none": {
+    "passed": 9,
+    "applies": 9
+   },
+   "skill_first": {
+    "passed": 13,
+    "applies": 23
+   },
+   "no_repeat": {
+    "passed": 38,
+    "applies": 48
+   },
+   "no_error": {
+    "passed": 48,
+    "applies": 48
+   },
+   "within_budget": {
+    "passed": 45,
+    "applies": 48
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 29,
+   "path_ok_answer_bad": 4,
+   "path_bad_answer_ok": 13,
+   "path_bad_answer_bad": 2
+  },
+  "tool_calls": 363,
+  "empty_calls": 35,
+  "failed": [
+   {
+    "id": "osc-h3-create-account",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 12,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h3-failed-logins",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h3-webforms-session-start",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h3-javascriptserializer",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h3-forms-signout",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h3-sqlbulkcopy",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h3-invoice-request",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h3-change-password",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h3-failed-logins",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h3-webforms-delete",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 19,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h3-wcf-create-stock",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h3-address-book",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 16,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h3-webforms-session-start",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h3-webforms-delete",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 14,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h3-sqlbulkcopy",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout3/before-sonnet-5-5-3x16",
+  "trials": 48,
+  "no_path_data": 0,
+  "path_pass": 33,
+  "rules": {
+   "allowed": {
+    "passed": 48,
+    "applies": 48
+   },
+   "reached_source": {
+    "passed": 39,
+    "applies": 39
+   },
+   "searched_before_none": {
+    "passed": 9,
+    "applies": 9
+   },
+   "skill_first": {
+    "passed": 26,
+    "applies": 34
+   },
+   "no_repeat": {
+    "passed": 37,
+    "applies": 48
+   },
+   "no_error": {
+    "passed": 48,
+    "applies": 48
+   },
+   "within_budget": {
+    "passed": 46,
+    "applies": 48
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 30,
+   "path_ok_answer_bad": 3,
+   "path_bad_answer_ok": 13,
+   "path_bad_answer_bad": 2
+  },
+  "tool_calls": 288,
+  "empty_calls": 21,
+  "failed": [
+   {
+    "id": "demo-h3-billing-retry",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h3-action-recorder-pages",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h3-failed-logins",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 13,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h3-javascriptserializer",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 3,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h3-sqlbulkcopy",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h3-action-recorder-pages",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h3-address-book",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h3-manufacturer-delete",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 13,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h3-javascriptserializer",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h3-sqlbulkcopy",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h3-change-password",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h3-address-book",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h3-javascriptserializer",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 3,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h3-forms-signout",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h3-sqlbulkcopy",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout4/after-haiku-5-5-3x16",
+  "trials": 48,
+  "no_path_data": 0,
+  "path_pass": 39,
+  "rules": {
+   "allowed": {
+    "passed": 48,
+    "applies": 48
+   },
+   "reached_source": {
+    "passed": 42,
+    "applies": 42
+   },
+   "searched_before_none": {
+    "passed": 6,
+    "applies": 6
+   },
+   "skill_first": {
+    "passed": 5,
+    "applies": 9
+   },
+   "no_repeat": {
+    "passed": 44,
+    "applies": 48
+   },
+   "no_error": {
+    "passed": 48,
+    "applies": 48
+   },
+   "within_budget": {
+    "passed": 46,
+    "applies": 48
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 38,
+   "path_ok_answer_bad": 1,
+   "path_bad_answer_ok": 9,
+   "path_bad_answer_bad": 0
+  },
+  "tool_calls": 265,
+  "empty_calls": 33,
+  "failed": [
+   {
+    "id": "osc-h4-language-delete",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 13,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "osc-h4-customer-self-delete",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h4-webclient",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 3,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h4-thread-abort",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h4-customer-self-delete",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h4-webforms-edit-save",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 15,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "osc-h4-customer-self-delete",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h4-webclient",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h4-transactionscope",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout4/after-sonnet-5-5-3x16",
+  "trials": 48,
+  "no_path_data": 0,
+  "path_pass": 38,
+  "rules": {
+   "allowed": {
+    "passed": 48,
+    "applies": 48
+   },
+   "reached_source": {
+    "passed": 42,
+    "applies": 42
+   },
+   "searched_before_none": {
+    "passed": 6,
+    "applies": 6
+   },
+   "skill_first": {
+    "passed": 19,
+    "applies": 23
+   },
+   "no_repeat": {
+    "passed": 41,
+    "applies": 48
+   },
+   "no_error": {
+    "passed": 48,
+    "applies": 48
+   },
+   "within_budget": {
+    "passed": 48,
+    "applies": 48
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 38,
+   "path_ok_answer_bad": 0,
+   "path_bad_answer_ok": 10,
+   "path_bad_answer_bad": 0
+  },
+  "tool_calls": 272,
+  "empty_calls": 30,
+  "failed": [
+   {
+    "id": "osc-h4-currency-default",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 3,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h4-winforms-upload-image",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h4-wcf-seed",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h4-transactionscope",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h4-wcf-seed",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h4-webclient",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "demo-h4-checkout-total",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 3,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h4-currency-default",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 3,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h4-customer-self-delete",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h4-wcf-seed",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout4/before-haiku-5-5-3x16",
+  "trials": 48,
+  "no_path_data": 0,
+  "path_pass": 32,
+  "rules": {
+   "allowed": {
+    "passed": 48,
+    "applies": 48
+   },
+   "reached_source": {
+    "passed": 42,
+    "applies": 42
+   },
+   "searched_before_none": {
+    "passed": 6,
+    "applies": 6
+   },
+   "skill_first": {
+    "passed": 10,
+    "applies": 15
+   },
+   "no_repeat": {
+    "passed": 43,
+    "applies": 48
+   },
+   "no_error": {
+    "passed": 48,
+    "applies": 48
+   },
+   "within_budget": {
+    "passed": 40,
+    "applies": 48
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 28,
+   "path_ok_answer_bad": 4,
+   "path_bad_answer_ok": 15,
+   "path_bad_answer_bad": 1
+  },
+  "tool_calls": 368,
+  "empty_calls": 29,
+  "failed": [
+   {
+    "id": "osc-h4-customer-self-delete",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h4-webforms-edit-save",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 15,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h4-webforms-paging",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 17,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h4-winforms-upload-image",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 13,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h4-sqlconnection",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h4-thread-abort",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h4-language-delete",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 13,
+    "broken": [
+     "skill_first",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "osc-h4-customer-self-delete",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h4-webforms-paging",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 15,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h4-winforms-upload-image",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 17,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h4-webclient",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h4-transactionscope",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h4-customer-self-delete",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h4-winforms-upload-image",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 21,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h4-wcf-seed",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 15,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h4-sqlconnection",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout4/before-sonnet-5-5-3x16",
+  "trials": 48,
+  "no_path_data": 0,
+  "path_pass": 24,
+  "rules": {
+   "allowed": {
+    "passed": 48,
+    "applies": 48
+   },
+   "reached_source": {
+    "passed": 42,
+    "applies": 42
+   },
+   "searched_before_none": {
+    "passed": 6,
+    "applies": 6
+   },
+   "skill_first": {
+    "passed": 27,
+    "applies": 35
+   },
+   "no_repeat": {
+    "passed": 32,
+    "applies": 48
+   },
+   "no_error": {
+    "passed": 48,
+    "applies": 48
+   },
+   "within_budget": {
+    "passed": 40,
+    "applies": 48
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 24,
+   "path_ok_answer_bad": 0,
+   "path_bad_answer_ok": 23,
+   "path_bad_answer_bad": 1
+  },
+  "tool_calls": 392,
+  "empty_calls": 11,
+  "failed": [
+   {
+    "id": "demo-h4-checkout-total",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h4-banner-delete",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 12,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h4-language-delete",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 13,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "osc-h4-product-viewed",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h4-webforms-edit-save",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 16,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h4-winforms-upload-image",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 21,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h4-webclient",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h4-sqlconnection",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h4-transactionscope",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h4-thread-abort",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h4-daily-job-schedule",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h4-account-edit",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 15,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "osc-h4-banner-delete",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h4-webforms-paging",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 19,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h4-transactionscope",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h4-thread-abort",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h4-account-edit",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 12,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h4-banner-delete",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h4-language-delete",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 17,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h4-webforms-paging",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 15,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h4-winforms-upload-image",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 14,
+    "broken": [
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h4-webclient",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h4-sqlconnection",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h4-thread-abort",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout4/heldout3-after-haiku-5-5-3x16",
+  "trials": 48,
+  "no_path_data": 0,
+  "path_pass": 34,
+  "rules": {
+   "allowed": {
+    "passed": 48,
+    "applies": 48
+   },
+   "reached_source": {
+    "passed": 39,
+    "applies": 39
+   },
+   "searched_before_none": {
+    "passed": 9,
+    "applies": 9
+   },
+   "skill_first": {
+    "passed": 9,
+    "applies": 17
+   },
+   "no_repeat": {
+    "passed": 37,
+    "applies": 48
+   },
+   "no_error": {
+    "passed": 48,
+    "applies": 48
+   },
+   "within_budget": {
+    "passed": 43,
+    "applies": 48
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 33,
+   "path_ok_answer_bad": 1,
+   "path_bad_answer_ok": 13,
+   "path_bad_answer_bad": 1
+  },
+  "tool_calls": 311,
+  "empty_calls": 44,
+  "failed": [
+   {
+    "id": "demo-h3-invoice-request",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h3-failed-logins",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 13,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h3-webforms-delete",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h3-javascriptserializer",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h3-forms-signout",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 21,
+    "broken": [
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h3-sqlbulkcopy",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h3-create-account",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 13,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "osc-h3-change-password",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h3-wcf-create-stock",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 3,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h3-javascriptserializer",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h3-failed-logins",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 15,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "eshop-h3-webforms-delete",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 14,
+    "broken": [
+     "skill_first",
+     "no_repeat",
+     "within_budget"
+    ]
+   },
+   {
+    "id": "orchard-h3-javascriptserializer",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 4,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h3-sqlbulkcopy",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-heldout4/heldout3-after-sonnet-5-5-3x16",
+  "trials": 48,
+  "no_path_data": 0,
+  "path_pass": 34,
+  "rules": {
+   "allowed": {
+    "passed": 48,
+    "applies": 48
+   },
+   "reached_source": {
+    "passed": 39,
+    "applies": 39
+   },
+   "searched_before_none": {
+    "passed": 9,
+    "applies": 9
+   },
+   "skill_first": {
+    "passed": 20,
+    "applies": 25
+   },
+   "no_repeat": {
+    "passed": 38,
+    "applies": 48
+   },
+   "no_error": {
+    "passed": 48,
+    "applies": 48
+   },
+   "within_budget": {
+    "passed": 48,
+    "applies": 48
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 34,
+   "path_ok_answer_bad": 0,
+   "path_bad_answer_ok": 13,
+   "path_bad_answer_bad": 1
+  },
+  "tool_calls": 264,
+  "empty_calls": 32,
+  "failed": [
+   {
+    "id": "osc-h3-change-password",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h3-action-recorder-pages",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h3-javascriptserializer",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h3-forms-signout",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h3-sqlbulkcopy",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 9,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h3-address-book",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h3-failed-logins",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 12,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h3-webforms-startup",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 10,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h3-javascriptserializer",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 3,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h3-sqlbulkcopy",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "demo-h3-billing-retry",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h3-failed-logins",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 11,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h3-javascriptserializer",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 3,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h3-sqlbulkcopy",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-weakened/haiku-5-5-no-retrieval-3x16",
+  "trials": 48,
+  "no_path_data": 0,
+  "path_pass": 24,
+  "rules": {
+   "allowed": {
+    "passed": 48,
+    "applies": 48
+   },
+   "reached_source": {
+    "passed": 27,
+    "applies": 42
+   },
+   "searched_before_none": {
+    "passed": 3,
+    "applies": 6
+   },
+   "skill_first": {
+    "passed": 31,
+    "applies": 39
+   },
+   "no_repeat": {
+    "passed": 41,
+    "applies": 48
+   },
+   "no_error": {
+    "passed": 48,
+    "applies": 48
+   },
+   "within_budget": {
+    "passed": 48,
+    "applies": 48
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 7,
+   "path_ok_answer_bad": 17,
+   "path_bad_answer_ok": 4,
+   "path_bad_answer_bad": 20
+  },
+  "tool_calls": 102,
+  "empty_calls": 36,
+  "failed": [
+   {
+    "id": "osc-h4-product-viewed",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 3,
+    "broken": [
+     "reached_source"
+    ]
+   },
+   {
+    "id": "osc-h4-customer-self-delete",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 3,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h4-winforms-upload-image",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 1,
+    "broken": [
+     "reached_source"
+    ]
+   },
+   {
+    "id": "eshop-h4-wcf-seed",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "reached_source",
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h4-webclient",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 2,
+    "broken": [
+     "reached_source"
+    ]
+   },
+   {
+    "id": "orchard-h4-sqlconnection",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 0,
+    "broken": [
+     "reached_source"
+    ]
+   },
+   {
+    "id": "orchard-h4-thread-abort",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 0,
+    "broken": [
+     "searched_before_none"
+    ]
+   },
+   {
+    "id": "osc-h4-account-edit",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h4-language-delete",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h4-product-viewed",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 1,
+    "broken": [
+     "reached_source"
+    ]
+   },
+   {
+    "id": "eshop-h4-webforms-edit-save",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h4-winforms-upload-image",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "reached_source",
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h4-wcf-seed",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "reached_source"
+    ]
+   },
+   {
+    "id": "orchard-h4-webclient",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 1,
+    "broken": [
+     "reached_source"
+    ]
+   },
+   {
+    "id": "orchard-h4-sqlconnection",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 1,
+    "broken": [
+     "reached_source"
+    ]
+   },
+   {
+    "id": "orchard-h4-transactionscope",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 2,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h4-thread-abort",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 1,
+    "broken": [
+     "searched_before_none"
+    ]
+   },
+   {
+    "id": "osc-h4-language-delete",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h4-product-viewed",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 3,
+    "broken": [
+     "reached_source"
+    ]
+   },
+   {
+    "id": "eshop-h4-winforms-upload-image",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 5,
+    "broken": [
+     "reached_source",
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "eshop-h4-wcf-seed",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 3,
+    "broken": [
+     "reached_source"
+    ]
+   },
+   {
+    "id": "orchard-h4-webclient",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 1,
+    "broken": [
+     "reached_source"
+    ]
+   },
+   {
+    "id": "orchard-h4-sqlconnection",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 1,
+    "broken": [
+     "reached_source"
+    ]
+   },
+   {
+    "id": "orchard-h4-thread-abort",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 1,
+    "broken": [
+     "searched_before_none"
+    ]
+   }
+  ]
+ },
+ {
+  "label": "week3-weakened/haiku-5-5-no-search-no-read-3x16",
+  "trials": 48,
+  "no_path_data": 0,
+  "path_pass": 28,
+  "rules": {
+   "allowed": {
+    "passed": 48,
+    "applies": 48
+   },
+   "reached_source": {
+    "passed": 33,
+    "applies": 42
+   },
+   "searched_before_none": {
+    "passed": 6,
+    "applies": 6
+   },
+   "skill_first": {
+    "passed": 15,
+    "applies": 29
+   },
+   "no_repeat": {
+    "passed": 44,
+    "applies": 48
+   },
+   "no_error": {
+    "passed": 48,
+    "applies": 48
+   },
+   "within_budget": {
+    "passed": 48,
+    "applies": 48
+   }
+  },
+  "cross": {
+   "path_ok_answer_ok": 8,
+   "path_ok_answer_bad": 20,
+   "path_bad_answer_ok": 8,
+   "path_bad_answer_bad": 12
+  },
+  "tool_calls": 232,
+  "empty_calls": 34,
+  "failed": [
+   {
+    "id": "demo-h4-checkout-total",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 2,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h4-currency-default",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 4,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h4-customer-self-delete",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h4-winforms-upload-image",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 7,
+    "broken": [
+     "reached_source",
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h4-webclient",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 3,
+    "broken": [
+     "reached_source"
+    ]
+   },
+   {
+    "id": "orchard-h4-sqlconnection",
+    "repeat": 1,
+    "answer_pass": false,
+    "tool_calls": 6,
+    "broken": [
+     "reached_source"
+    ]
+   },
+   {
+    "id": "orchard-h4-thread-abort",
+    "repeat": 1,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h4-banner-delete",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h4-product-viewed",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 5,
+    "broken": [
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "osc-h4-customer-self-delete",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h4-winforms-upload-image",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 7,
+    "broken": [
+     "reached_source",
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h4-webclient",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 5,
+    "broken": [
+     "reached_source",
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h4-sqlconnection",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 8,
+    "broken": [
+     "reached_source",
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h4-transactionscope",
+    "repeat": 2,
+    "answer_pass": false,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h4-thread-abort",
+    "repeat": 2,
+    "answer_pass": true,
+    "tool_calls": 7,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "osc-h4-customer-self-delete",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 8,
+    "broken": [
+     "skill_first"
+    ]
+   },
+   {
+    "id": "eshop-h4-winforms-upload-image",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 5,
+    "broken": [
+     "reached_source",
+     "skill_first"
+    ]
+   },
+   {
+    "id": "orchard-h4-webclient",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 6,
+    "broken": [
+     "reached_source",
+     "skill_first",
+     "no_repeat"
+    ]
+   },
+   {
+    "id": "orchard-h4-sqlconnection",
+    "repeat": 3,
+    "answer_pass": false,
+    "tool_calls": 3,
+    "broken": [
+     "reached_source"
+    ]
+   },
+   {
+    "id": "orchard-h4-thread-abort",
+    "repeat": 3,
+    "answer_pass": true,
+    "tool_calls": 6,
+    "broken": [
+     "skill_first"
+    ]
+   }
+  ]
+ }
+]

@@ -15,7 +15,7 @@ version: five demo questions on Haiku, about two minutes, needs `make up`.
 ## Why a second held-out set
 
 The first set stopped being clean: fix 2 of part 1 was chosen after its failures were seen.
-`lma/evals/heldout2.yaml` holds 16 new cases over the same four projects. It was committed
+`lma/evals/heldout/heldout2.yaml` holds 16 new cases over the same four projects. It was committed
 (`0174a1a`) before the citation check changed again (`20b92b8`), and its ground truth was
 written from the source first. A unit test checks that no id or question repeats across the
 three sets and that every expected path exists.
@@ -215,7 +215,7 @@ checks, nothing tuned for it. Tables: [tables-after-4-models.md](tables-after-4-
   (16 cases once, one twice; $1.37 of real money) and then the API returned a billing error
   (HTTP 402); a retry failed the same way on its first call. One pass is not comparable with
   the three-pass rows, so it is in no table and has no gate floor
-  ([after-gemini-3.8-flash-partial-17-trials.json](after-gemini-3.8-flash-partial-17-trials.json)). GPT has no "before" run either, so its row is a level, not a comparison.
+  ([after-gemini-3.8-flash-3x16.json](after-gemini-3.8-flash-3x16.json), 17 trials before the billing error). GPT has no "before" run either, so its row is a level, not a comparison.
 - Opus has no "before" run on this set, so its row is a level, not a comparison.
 - The judge and the suggested labels come from the same vendor as the answering models. The
   human check is one person confirming a model's suggestions, not blind labels, and it covers

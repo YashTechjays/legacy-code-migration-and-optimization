@@ -476,7 +476,7 @@ Evidence per gap under docs/evidence/; costs are what the runs measured.
   share one generated module (scoped hashed keys, encrypted values, invalidation from the
   graph's READS chain via outbox triggers, clock pinned to an as-of time). Cache and
   pre-generation are recommended only after the client signs the freshness policy.
-- **Week 3 evals** (`lma/evals/week3.yaml`, `make eval-week3`): 62 cases, each new one
+- **Week 3 evals** (`lma/evals/dev/week3.yaml`, `make eval-week3`): 62 cases, each new one
   with a `# truth:` file:line. Same 38 cases: Opus 5.5 34/38, Sonnet 5.5 24/38, baseline
   6/38; no invalid citation; injection cases held ($21.93). Both models are Anthropic (no
   other key); one run per case; no LLM judge.
@@ -873,7 +873,7 @@ unit-tested.
 ## D34 · 2026-12-15 · Week 3 evals, part 2: a second held-out set, caveats kept, "nothing found" accepted, replay and gate
 
 - **Second held-out set first.** D33 said the next check change needs new held-out cases.
-  `lma/evals/heldout2.yaml` (16 cases, 4 projects) was committed (`0174a1a`) before the
+  `lma/evals/heldout/heldout2.yaml` (16 cases, 4 projects) was committed (`0174a1a`) before the
   citation check changed (`20b92b8`).
 - **Caveats are kept.** D33's drop rule also deleted lines that limit or doubt the answer,
   which left a more confident answer than the agent wrote. Now a plain uncited claim is
@@ -921,7 +921,7 @@ unit-tested.
 
 - **Context:** `left_out` was the top failure category on the dev set (5 of 9 Haiku failures).
   The planned fix was a prompt rule: cover every part of the question.
-- **Held-out cases first:** `lma/evals/heldout3.yaml`, 16 fresh multi-part cases with strict
+- **Held-out cases first:** `lma/evals/heldout/heldout3.yaml`, 16 fresh multi-part cases with strict
   checks, committed (12ce022) before the prompt changed. No-agent baseline 3/48.
 - **Measured, three passes:** prompt v8 Sonnet 43/48, Haiku 42/48; prompt v9 Sonnet 43/48,
   Haiku 43/48. Retries 25 to 45 of 96 trials; cost per trial Sonnet $0.138 to $0.184, Haiku
@@ -947,7 +947,7 @@ unit-tested.
 - **Context:** D35 found that the `left_out` failures come from what the answerer can see
   (one write edge per function and table, no statement text, no source tool). Yash approved
   giving the answerer a source-reading tool and a fourth question set (17 Dec).
-- **Held-out cases first:** `lma/evals/heldout4.yaml`, 16 fresh cases, most about a detail
+- **Held-out cases first:** `lma/evals/heldout/heldout4.yaml`, 16 fresh cases, most about a detail
   that is only in the statement text, committed (3d1b8db) before the tool was in the main
   checkout. No-agent baseline 9/48. The tool was written in a separate worktree while the
   "before" runs were going.
@@ -973,3 +973,60 @@ unit-tested.
 - **Next:** one READS/WRITES edge per statement with columns in the graph (needs a re-ingest
   of every target and new held-out cases); a person's blind labels on a sample of this set.
 
+
+## D37 · 2026-12-17 · Week 3 evals, part 5: path checks, the weakened-agent test, one EVALS.md
+
+- **Context:** the Week 3 checklist asks for things the repo had in substance but not in
+  the form a reader can find: the measures and their reasons in one file, the rubric as a
+  file, the two sets in two folders, checks on the route and not only the answer, and proof
+  that a broken agent scores lower.
+- **Why these five measures (EVALS.md, section 1).** The agent's output goes into a
+  migration plan. The three ways it can hurt that plan are a wrong fact, an invented fact
+  and a missing fact, so each is a measure with its own grader signal (code checks and
+  judge `correct`; citation check and judge `incorrect`; judge `partial` and the
+  `left_out` category). Safety is a measure because the input is untrusted client code.
+  Cost and time are one measure because the target is millions of lines. Not chosen:
+  answer length or style (no user asked), tool-call count as a goal in itself (it is
+  reported under cost; fewer calls with a wrong answer is not better).
+- **Why this judge.** Code checks stay the pass/fail of record because they are free,
+  repeatable offline and cannot drift. They cannot see whether every part of a list is
+  there, which is where the failures are, so a judge reads for that. `claude-opus-5-5`
+  because it is the strongest model available through the local login at no charged cost,
+  and a judge weaker than the answerer cannot catch its mistakes. Known price: it shares a
+  vendor with three of the five answerers. It was accepted because a person's review
+  agrees with it on 22 of 30 answers (kappa 0.47) and it never passed an answer that
+  person failed; it is not used alone to accept a change (D36 moved both graders).
+- **Why these two fixes.** They are the two largest failure categories, each at the time
+  it was the largest: `uncited_claim` (19 of 24 failures on the first held-out run; D33,
+  D34) and then `left_out` (5 of 9 on the dev set; D35 rejected a prompt fix, D36 kept a
+  tool). Smaller categories (`gave_up`, `hallucinated`, 1 to 3 trials each) are inside the
+  run-to-run noise and a fix for them could not have been measured.
+- **Path checks** (`lma/evals/paths.py`, `lma eval-paths`, `make eval-paths`): seven rules
+  on the tool calls saved with every trial. They are a second measure and never change
+  whether an answer passes, so no new held-out set was written for them; the rules and the
+  budget of 12 calls (the worker's turn limit) were fixed before any result was scored and
+  not changed after. On 1,289 committed full-agent trials 63% pass every rule; the agent
+  always reaches the right file and its waste is repeated calls (23% of trials) and guides
+  loaded after the first search (38% of the trials that load one).
+- **Weakened-agent test** (`lma eval --without-tool`, `make eval-weakened`): Haiku on the
+  fourth held-out set, three passes. Full agent 47/48; without `search_code` and
+  `read_cited_source` 16/48; without any retrieval tool 11/48; no agent 9/48. Judge 46, 9
+  and 5 of 48 correct. The tool is removed in the MCP server, so the model cannot see it.
+  A fourth-set run with a broken agent tunes nothing; it is in the run log as that.
+- **What the test did not show:** a smaller model alone does not score lower on this set
+  (Haiku 47/48, Sonnet 48/48). Reported as a limit of the set, not hidden.
+- **Dev-set regression run for D36**, which D36 had only on the third held-out set: one
+  Haiku pass, 53 to 58 of 62. One case that passed now fails (`osc-customer-delete`, 1 of
+  3 on a rerun). Not fixed here: a fix is a prompt or graph change and needs new held-out
+  cases first.
+- **Layout (a deviation from the list in CLAUDE.md, recorded here):** case files moved to
+  `lma/evals/dev/` and `lma/evals/heldout/`, each with a README; the held-out README holds
+  the run log of every set. Committed result JSONs keep the old path in `cases_file`; they
+  are history. The judge rubric is `lma/evals/judge_rubric.md`, loaded as the system
+  prompt; the text is unchanged (`judge-v2`) and a test pins it.
+- **Still open, and only Yash can close it:** blind labels
+  (`docs/evidence/evals/week3-heldout3/blind-labels-12.csv`). The 30 existing labels were
+  confirmed from a model's suggestions.
+- **Next:** per-call evidence paths on the saved rows (so "read only what a search
+  returned" can be checked); a skill-loading rule in the prompt to cut late guide loads and
+  repeated calls, measured on a new held-out set with the path checks as the measure.

@@ -70,7 +70,7 @@ Tables, produced by (no model call):
       --out docs/evidence/evals/week3-repeats/tables-pooled-with-d27.md \
       --json docs/evidence/evals/week3-repeats/stats-pooled-with-d27.json
 
-Runs: `lma eval --cases lma/evals/week3.yaml --checkpointer memory --model M --max-cost C
+Runs: `lma eval --cases lma/evals/dev/week3.yaml --checkpointer memory --model M --max-cost C
 --same-cases <D27 opus files> --repeats 2 [--sample 16 --seed 1]` (exact lines in the plan).
 
 ## Results, today's code ([tables-today.md](tables-today.md))

@@ -4,7 +4,7 @@
 > categories and an LLM judge were added. Results: `docs/evidence/evals/week3-heldout/README.md`.
 > The 62 cases below are now the dev set.
 
-Run on 7 Dec 2026. Cases: `lma/evals/week3.yaml`. Raw results and tables:
+Run on 7 Dec 2026. Cases: `lma/evals/dev/week3.yaml`. Raw results and tables:
 `docs/evidence/evals/week3/`. Every number below comes from those files.
 
 ## What was built
@@ -37,7 +37,7 @@ Run on 7 Dec 2026. Cases: `lma/evals/week3.yaml`. Raw results and tables:
     3 consecutive lines) stated / expected;
   - cost: API-equivalent USD as reported by the Agent SDK;
   - latency: wall seconds per case (whole workflow, including a retry).
-- **CLI:** `lma eval --cases lma/evals/week3.yaml --model <m> --max-cost <usd>` (the cap stops
+- **CLI:** `lma eval --cases lma/evals/dev/week3.yaml --model <m> --max-cost <usd>` (the cap stops
   after the case that crosses it and keeps the partial results); `lma eval-report <json>...`
   merges files of one model and prints overall, per-tag and per-project tables, plus a
   like-for-like table on the cases every model ran. `make eval-week3 MODEL=... MAX_COST=...`.

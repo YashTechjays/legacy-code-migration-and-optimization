@@ -1,6 +1,6 @@
 # Week 3 eval runs (7 Dec 2026)
 
-Cases: `lma/evals/week3.yaml` (62 = the 13 Week 1 cases + 49 new). Write-up, method and
+Cases: `lma/evals/dev/week3.yaml` (62 = the 13 Week 1 cases + 49 new). Write-up, method and
 failure analysis: [docs/evals-week3.md](../../../evals-week3.md). Tables:
 [tables.md](tables.md), produced by
 

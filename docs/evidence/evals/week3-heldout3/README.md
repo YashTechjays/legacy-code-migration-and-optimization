@@ -1,6 +1,6 @@
 # Week 3 evals, part 3: a prompt change the held-out set rejected (17 Dec 2026)
 
-Decision record: D35 in [DECISIONS.md](../../../DECISIONS.md). Follow-up that fixed the cause:
+Decision record: D35 in [DECISIONS.md](../../../../DECISIONS.md). Follow-up that fixed the cause:
 [../week3-heldout4/README.md](../week3-heldout4/README.md). Parts 1 and 2:
 [../week3-heldout/README.md](../week3-heldout/README.md),
 [../week3-heldout2/README.md](../week3-heldout2/README.md).
@@ -17,7 +17,7 @@ of the prompt could have fixed it.
 
 ## The set
 
-[lma/evals/heldout3.yaml](../../../lma/evals/heldout3.yaml): 16 fresh cases over the four
+[lma/evals/heldout/heldout3.yaml](../../../../lma/evals/heldout/heldout3.yaml): 16 fresh cases over the four
 projects, committed in 12ce022 before any run and before the prompt was touched. Most
 questions have several parts (several writes, steps or places) and the checks ask for every
 part, because the judge showed in part 2 that three checks accepted a right but incomplete

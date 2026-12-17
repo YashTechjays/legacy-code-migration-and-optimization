@@ -1,6 +1,6 @@
 # Golden-set eval runs (Week 1)
 
-- Cases: `lma/evals/golden.yaml`. There are 13 cases across 3 projects: the synthetic demo, osCommerce 2.3.4 and
+- Cases: `lma/evals/dev/golden.yaml`. There are 13 cases across 3 projects: the synthetic demo, osCommerce 2.3.4 and
   eShopModernizing. Ground truth was written before the agent ran: `demo-targets/EXPECTED.md` and `real-targets/*/EXPECTED.md`.
 - Run: `uv run lma eval`. Scorer: `lma/evals/golden.py`, with code-based checks and no LLM judge.
 - **No-agent baseline:** the same checks scored on the deterministic graph briefing alone, before any model
