@@ -26,6 +26,9 @@ from lma.summarise.embed import Embedder
 from lma.summarise.vectors import VectorStore
 
 MAX_SOURCE_LINES = 200
+# read_cited_source (the workflow answerer's tool, D36): fewer lines per call, and only files
+# that hold code the graph has parsed.
+MAX_CITED_LINES = 60
 MAX_TEXT_HITS = 25
 MAX_TRACE_NODES = 300
 TEXT_EXTENSIONS = {".php", ".inc", ".phtml", ".sql", ".cs", ".cshtml", ".aspx", ".config"}
@@ -550,9 +553,35 @@ class GraphTools:
             ],
         )
 
-    async def read_source(
+    async def has_code_node(self, repo: str, path: str) -> bool:
+        """True when the graph holds a function, class or endpoint in that file."""
+        rows = await self.store.query(
+            "MATCH (n:Node {project_id: $p, repo: $repo, path: $path}) "
+            "WHERE n:Function OR n:Class OR n:Endpoint RETURN count(n) AS c",
+            p=self.project,
+            repo=repo,
+            path=path,
+        )
+        return bool(rows and rows[0]["c"])
+
+    async def read_cited_source(
         self, repo: str, path: str, start: int = 1, end: int | None = None
     ) -> Result:
+        """read_source for the workflow answerer: only a file with code the graph has parsed
+        (so not a config, key or data file that merely sits in the repo), and at most
+        MAX_CITED_LINES lines per call."""
+        if not await self.has_code_node(repo, path):
+            return _out(None, [], [
+                f"{repo}/{path} holds no function, class or endpoint of the graph; "
+                "read_cited_source only reads files the graph has parsed. Copy repo and path "
+                "from a `cite` field."
+            ])  # fmt: skip
+        return await self.read_source(repo, path, start, end, max_lines=MAX_CITED_LINES)
+
+    async def read_source(
+        self, repo: str, path: str, start: int = 1, end: int | None = None,
+        max_lines: int = MAX_SOURCE_LINES,
+    ) -> Result:  # fmt: skip
         roots = await self.repo_roots()
         root = roots.get(repo)
         if root is None:
@@ -562,7 +591,7 @@ class GraphTools:
             return _out(None, [], ["path outside repo or not a file"])
         lines = target.read_text(errors="replace").splitlines()
         start = max(1, start)
-        end = min(len(lines), end or start + 80, start + MAX_SOURCE_LINES - 1)
+        end = min(len(lines), end or start + min(80, max_lines - 1), start + max_lines - 1)
         body = "\n".join(f"{i:>5}  {lines[i - 1]}" for i in range(start, end + 1))
         body, suspect = annotate("\n".join(lines[start - 1 : end]), body, start)
         return _out(

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-ANSWERER_VERSION = "answerer-v8"
+# v9 (a completeness rule) was measured and rejected (D35); v10 adds rule 9 (D36).
+ANSWERER_VERSION = "answerer-v10"
 
 ANSWERER_SYSTEM = """\
 You answer questions about a legacy multi-repo codebase. Your only source of truth is the
@@ -33,6 +34,12 @@ Rules
    similar question in this project; the files they cite have not changed since. Reuse a
    memory line only if it answers THIS question, keep its citation, and still use the
    tools for anything the memory does not cover.
+9. The graph records that a function reads or writes a table or makes a call. It does not
+   hold the statement text. When the question asks for something that is only in the text
+   (a column, a value, a condition, the order of steps, every write a page makes), call
+   read_cited_source on the cited file and lines before you answer, and cite the lines you
+   read. Read only what the question needs: one or two calls are normally enough, and a
+   question about which files or functions exist needs none.
 """
 
 ANSWERER_TASK = """\
