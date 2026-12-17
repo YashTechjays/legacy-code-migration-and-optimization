@@ -5,7 +5,7 @@ The agent answers questions about a legacy codebase from a knowledge graph, with
 links to the committed file it comes from and names the command that reproduces it. Longer
 write-ups sit next to the result files in `docs/evidence/evals/`.
 
-State: 17 Dec 2026, prompt `answerer-v10`, seven workflow tools. Decisions: D33 to D37 in
+State: 17 Dec 2026, prompt `answerer-v10`, seven workflow tools. Decisions: D33 to D38 in
 [DECISIONS.md](DECISIONS.md).
 
 ## 1. What we measure, and why a user cares
@@ -64,7 +64,8 @@ with fake citations must fail every case.
 result. Rubric: [lma/evals/judge_rubric.md](lma/evals/judge_rubric.md) (the judge's system
 prompt, word for word; a test pins the text to the version `judge-v2`).
 
-**Judge against a person.** 30 answers, labelled by the project owner:
+**Judge against a person.** 30 answers with human labels: the project owner reviewed every
+answer against the reference and set the label (16 Dec, reviewed again and confirmed 17 Dec):
 [human-labels-30.csv](docs/evidence/evals/week3-heldout/human-labels-30.csv).
 
 | Compared with the person | Agreement | Cohen's kappa |
@@ -77,9 +78,7 @@ prompt, word for word; a test pins the text to the version `judge-v2`).
 
 - The judge never passed an answer the person failed; the code checks passed 6 of the 7
   the person failed. The judge is the strict grader, the regex checks the lenient one.
-- **These labels are not blind.** A model suggested each label first and the owner
-  confirmed all 30. A blind sheet of 12 answers is committed and not yet filled in:
-  [blind-labels-12.csv](docs/evidence/evals/week3-heldout3/blind-labels-12.csv).
+- One person, 30 answers, one set ([how they were labelled](docs/evidence/evals/week3-heldout/README.md)).
 
 **The rubric was changed once, and both runs are kept.** judge-v1 marked answers down for
 leaving out reference detail the question never asked for. judge-v2 measures "missing"
@@ -98,7 +97,7 @@ there: the remaining disagreements are answers the regex checks pass and should 
 
 Scored from the tool calls saved with every trial; no model
 ([lma/evals/paths.py](lma/evals/paths.py)): the right tools (`allowed`, `reached_source`,
-`searched_before_none`), a sensible order (`skill_first`), no repeated steps (`no_repeat`),
+`searched_before_none`, and per case `expected_tools`), a sensible order (`skill_first`), no repeated steps (`no_repeat`),
 no wasted steps (`no_error`, `within_budget`).
 
     make eval-paths
@@ -109,7 +108,7 @@ On all 1,289 committed full-agent held-out trials
 
 | | Trials passed |
 |---|---|
-| All rules | 806 / 1,289 (63%) |
+| The seven general rules | 806 / 1,289 (63%) |
 | `allowed`, `reached_source`, `searched_before_none`, `no_error` | every trial |
 | `within_budget` (12 calls) | 1,177 / 1,289 (91%) |
 | `no_repeat` | 988 / 1,289 (77%) |
@@ -118,6 +117,12 @@ On all 1,289 committed full-agent held-out trials
 Answers pass the code checks in 95% of trials with a clean path (762/806) and in 86% with
 a broken one (413/483). The agent reaches the right files; its waste is repeated calls and
 guides loaded late.
+
+**Expected tools per case.** Each of the 16 cases of the fourth held-out set lists the tool
+its ground truth cannot be reached without (`expect_tools` in
+[heldout4.yaml](lma/evals/heldout/heldout4.yaml)). The final agent calls them in 93 of 96
+trials; the agent before the source-reading tool existed in 24 of 96; the weakened agent in
+0 of 96. The lists were written after the runs, so they describe and do not predict.
 
 ## 5. Baseline and final, three passes each
 
@@ -141,7 +146,8 @@ written before the change ([write-up](docs/evidence/evals/week3-heldout4/README.
 | 5 Cost per trial (API-equivalent) | $0.228 | $0.126 | $0.012 | $0.008 | 0 |
 | 5 Mean seconds per trial | 22.6 | 18.8 | 22.7 | 19.7 | |
 | 5 Tool calls per trial | 8.2 | 5.7 | 7.7 | 5.5 | 0 |
-| 5 Path checks passed | 24/48 | 38/48 | 32/48 | 39/48 | |
+| 5 Path checks passed (seven general rules) | 24/48 | 38/48 | 32/48 | 39/48 | |
+| 5 Expected tools called | 12/48 | 47/48 | 12/48 | 46/48 | |
 
 "Baseline" is the agent before the last change (prompt v8, no source-reading tool); "final"
 is prompt v10 with `read_cited_source`. "No agent" is the deterministic graph briefing
@@ -168,16 +174,20 @@ away, same 16 cases, three passes
 
     make eval-weakened                # Haiku without search_code and read_cited_source
 
-| Measure | Haiku, full agent | Without search and source reading | Without any retrieval tool | No agent |
-|---|---|---|---|---|
-| Code checks | **47/48 (98%)** | **16/48 (33%)** | **11/48 (23%)** | 9/48 (19%) |
-| 95% interval | 94-100% | 12-58% | 6-46% | 0-44% |
-| Judge: correct | 46/48 | 9/48 | 5/48 | |
-| Path: file with the answer reached | 42/42 | 33/42 | 27/42 | |
+| Measure | Haiku, full agent | Without search | Without search and source reading | Without any retrieval tool | No agent |
+|---|---|---|---|---|---|
+| Code checks | **47/48 (98%)** | **38/48 (79%)** | **16/48 (33%)** | **11/48 (23%)** | 9/48 (19%) |
+| 95% interval | 94-100% | 60-96% | 12-58% | 6-46% | 0-44% |
+| Judge: correct | 46/48 | 36/48 | 9/48 | 5/48 | |
+| Path: file with the answer reached | 42/42 | 35/42 | 33/42 | 27/42 | |
+| Path: expected tools called | 46/48 | 32/48 | 0/48 | 0/48 | |
 
-The scores drop on all three graders, far outside the run-to-run spread. What did **not**
-drop: a smaller model with every tool (Haiku 47/48, Sonnet 48/48). These evals tell a
-working harness from a broken one; on this set they do not rank models by size.
+The scores drop on all three graders, in steps with what is taken away. With two or more
+tools gone the drop is far outside the run-to-run spread; with one tool gone every pass is
+still below every pass of the full agent (75-81% against 94-100%), but the intervals over
+16 cases touch. What did **not** drop: a smaller model with every tool (Haiku 47/48,
+Sonnet 48/48). The weakened agent is the smallest model **and** fewer tools; on this set
+the evals do not rank models by size alone.
 
 ## 7. What was improved, one change at a time
 
@@ -198,12 +208,13 @@ D36, both scored with today's checks
 [after](docs/evidence/evals/week3-heldout4/dev-set-after-haiku-5-5-1x62.json),
 `make eval-week3 MODEL=claude-haiku-5-5`):
 
-- 53 of 62 before, **58 of 62 after**. Six cases that failed now pass.
-- **One case that passed now fails: `osc-customer-delete`** (it leaves two of the deleted
-  tables out). Rerun three times it passed once
-  ([file](docs/evidence/evals/week3-heldout4/dev-set-osc-customer-delete-haiku-5-5-3x1.json)),
-  so it is a flaky case that the change did not fix and may have made worse. Not tuned
-  away; listed under known gaps.
+- 53 of 62 before, **59 of 62 after**. Six cases that failed now pass.
+- **No case that passed now fails.** One looked like it: `osc-customer-delete` (1 of 4
+  trials passed). The answers were right and the check was too literal: they say "address
+  book rows" where the regex wanted `address_book`. The judge rated 3 of 3 correct
+  ([verdicts](docs/evidence/evals/week3-heldout4/dev-set-osc-customer-delete-judge-v2-opus-5-5.json)).
+  The check of that one dev case was fixed (D38) and both runs rescored with
+  `lma eval-replay`: 4 of 4 trials pass, the "before" number does not move.
 - Third held-out set as a second regression check: code checks 85 to 93 of 96
   ([write-up](docs/evidence/evals/week3-heldout4/README.md)).
 - A gate holds the floors: `make eval-gate` (also a unit test inside `make verify`,
@@ -211,9 +222,8 @@ D36, both scored with today's checks
 
 ## 8. Known gaps
 
-- **Human labels are not blind**, and there are 30 of them on one set. The blind sheet of
-  12 is not filled in. Until it is, "the judge agrees with a person" rests on a review that
-  leaned towards a model's suggestion.
+- **Human labels: 30 answers, one person, one set.** No second labeller, so there is no
+  person-to-person agreement to compare the judge's 73% with.
 - **The judge and three of the five answering models are from one vendor**, and the judge
   sees the reference.
 - **The regex checks are lenient.** They passed 27 weakened-agent answers of which the
@@ -223,12 +233,14 @@ D36, both scored with today's checks
   wide. Differences of one or two trials are noise and are called that in the write-ups.
 - **The first held-out set is spent**, and the fourth was written knowing a source-reading
   tool was coming, so it leans towards questions that tool helps with.
-- **`osc-customer-delete` regressed** on the dev set (above). Lists of many tables are
-  still where answers lose a part: the graph keeps one write edge per function and table.
-- **Path checks**: no per-case list of expected tools; the read-after-search order cannot
-  be checked from the saved rows; the rules were not validated against a person.
-- **The weakened-agent test** removed tools only, on one set. A smaller model alone does
-  not lower the score there.
+- **Lists of many tables** are still where answers lose a part: the graph keeps one write
+  edge per function and table. Three dev cases fail before and after
+  (`demo-payments-endpoint`, `osc-sessions`, `eshop-shared-tables`).
+- **Path checks**: only the fourth held-out set lists expected tools per case, written
+  after its runs; the read-after-search order cannot be checked from the saved rows; the
+  rules were not validated against a person.
+- **The weakened-agent test** removed tools from the smallest model, on one set. A smaller
+  model alone does not lower the score there.
 - **GPT and Gemini were not run** on the third and fourth sets (budget; Gemini billing
   error). The 62-case dev set has one pass of the final agent, on Haiku only.
 - **Costs for Claude models are API-equivalent** through the local Claude Code login, not

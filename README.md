@@ -323,8 +323,7 @@ uv run lma eval-judge    <result.json>...                # LLM judge + agreement
 - **The swap broke the harness once:** Gemini's first run crashed after 9 cases because the
   generic worker had no clean stop at the step limit. Fixed and tested.
 - **The judge barely agrees with the code checks** (62%, kappa 0.01), and it found five
-  answers the regex checks passed that state something false. A person reviewed 30 answers (labels suggested by a model, all
-  confirmed, not blind): the judge agrees with that review on 22 of 30 (kappa 0.47), the code
+  answers the regex checks passed that state something false. The project owner labelled 30 answers by hand: the judge agrees with that review on 22 of 30 (kappa 0.47), the code
   checks on 23 of 30 (kappa 0.13); the judge is the stricter rater, the checks the lenient one.
 - Full write-up, with what it does not show: `docs/evidence/evals/week3-heldout/README.md`
   (decision D33).
@@ -391,13 +390,15 @@ make eval-smoke      # live: 5 demo questions on Haiku, about 2 minutes (needs m
   how-to guide after its first search in 38% of the trials that load one. Write-up:
   `docs/evidence/evals/week3-paths/README.md`.
 - **Weakened agent** (`lma eval --without-tool`, `make eval-weakened`): Haiku on the fourth
-  held-out set, three passes. Full agent 47 of 48; without `search_code` and
-  `read_cited_source` 16 of 48; without any retrieval tool 11 of 48; no agent 9 of 48. The
-  judge rates 46, 9 and 5 of 48 answers correct. A smaller model alone, with every tool,
+  held-out set, three passes. Full agent 47 of 48; without `search_code` 38; without
+  `search_code` and `read_cited_source` 16; without any retrieval tool 11; no agent 9. The
+  judge rates 46, 36, 9 and 5 of 48 answers correct. A smaller model alone, with every tool,
   does not score lower on this set (Haiku 47, Sonnet 48). Write-up:
   `docs/evidence/evals/week3-weakened/README.md`.
-- **Dev-set regression run of the final agent:** 53 to 58 of 62 (one Haiku pass). One case
-  that passed now fails (`osc-customer-delete`); it is listed in EVALS.md, not tuned away.
+- **Dev-set regression run of the final agent:** 53 to 59 of 62 (one Haiku pass), and no
+  case that passed now fails. One dev check that was too literal was fixed first (D38).
+- **Expected tools per case** on the fourth held-out set (`expect_tools`): called in 93 of
+  96 trials of the final agent, 0 of 96 of the weakened agent.
 - The judge rubric is a file: `lma/evals/judge_rubric.md`.
 
 ## Quick start

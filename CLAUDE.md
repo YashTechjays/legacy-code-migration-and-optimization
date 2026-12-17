@@ -81,8 +81,11 @@ Built:
   Weakened-agent test (`lma eval --without-tool T`, `make eval-weakened`): Haiku on the
   fourth set 47/48 with all tools, 16/48 and 11/48 with retrieval tools removed. Judge rubric
   is lma/evals/judge_rubric.md (the system prompt; pinned per JUDGE_VERSION by a test).
-  Open: blind human labels (Yash), `osc-customer-delete` regressed on the dev set.
   Results: docs/evidence/evals/week3-weakened/, week3-paths/.
+- Week 3 part 6 (D38, 17 Dec): `osc-customer-delete` was a too-literal dev check, fixed
+  (dev set 53 to 59 of 62, nothing that passed now fails). Cases can carry `expect_tools`
+  (path rule `expected_tools`; fourth held-out set only, written after its runs). Weakened
+  run C (no `search_code`): 38/48. The 30 human labels are confirmed by Yash.
 - Demo web page (`make ui`, FastAPI in lma/api, static page in lma/ui/demo): live
   workflow trace, cited source, scorecard, graph view, and a Guards tab that triggers each
   harness guard for real (lma/api/guards.py; verdict computed from trace events). Binds to

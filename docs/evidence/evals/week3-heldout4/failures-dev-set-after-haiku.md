@@ -3,10 +3,10 @@
 | Category | claude-haiku-5-5 |
 |---|---|
 | trials | 62 |
-| failed trials | 4 (6%) |
-| gave_up | 1 (25% of failures) |
-| wrong_tool | 1 (25% of failures) |
-| left_out | 2 (50% of failures) |
+| failed trials | 3 (5%) |
+| gave_up | 1 (33% of failures) |
+| wrong_tool | 1 (33% of failures) |
+| left_out | 1 (33% of failures) |
 
 ### Failed trials: claude-haiku-5-5
 
@@ -14,7 +14,6 @@
 |---|---|---|---|
 | demo-payments-endpoint | 1 | gave_up | missing fact /no (?:\w+ ){0,4}(?:endpoint\|route\|call\|caller\|handler)\|not found\|does(?:n.t\| not) exist\|only (?:exposes\|has\|defines)/ |
 | osc-sessions | 1 | left_out | missing fact /STORE_SESSIONS\|configur/ |
-| osc-customer-delete | 1 | left_out | missing fact /address_book/; missing fact /customers_basket/ |
 | eshop-shared-tables | 1 | wrong_tool | missing fact /ToTable/; no citation of eshop-mvc/src/eShopLegacyMVC/Models/CatalogDBContext.cs; no citation of eshop-webforms/src/eShopLegacyWebForms/Models/CatalogDBContext.cs |
 
 ### Cost per step (per trial)

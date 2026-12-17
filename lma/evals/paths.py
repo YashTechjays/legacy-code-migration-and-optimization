@@ -12,6 +12,8 @@ they are a second measure, reported beside it.
 |                      |                          | was returned by a tool (cases with `must_cite`)|
 | searched_before_none | the right tools?         | a case whose truth is "nothing / unknown" got  |
 |                      |                          | at least one retrieval call before the answer  |
+| expected_tools       | the right tools?         | every tool the case names in `expect_tools` was|
+|                      |                          | called (cases that name any)                   |
 | skill_first          | a sensible order?        | a how-to guide (`load_skill`), when used, is   |
 |                      |                          | loaded before the first retrieval call         |
 | no_repeat            | no repeated steps?       | no identical call (tool + arguments) twice, and|
@@ -25,6 +27,12 @@ empty search is the correct outcome.
 
 The thresholds were fixed from the harness configuration before any result was scored:
 STEP_BUDGET is the worker's turn limit (LMA_MAX_AGENT_TURNS, default 12).
+
+`expect_tools` is written per case from the ground truth: the tool without which the facts
+cannot be reached (a statement detail the graph does not hold needs `read_cited_source`; a
+list over a whole repo or a "nothing exists" answer needs `search_code`). Only the fourth
+held-out set has it, and it was written on 17 Dec 2026 after that set's runs, by someone who
+had seen which tools the agent used.
 
 Known limits: a row holds the number of evidence spans per call, not their paths, so
 "read a file only after a search returned it" cannot be checked; `reached_source` counts
@@ -41,8 +49,8 @@ from lma.evals.golden import Case
 
 STEP_BUDGET = 12  # = LMA_MAX_AGENT_TURNS default (lma/config.py)
 RULES = (
-    "allowed", "reached_source", "searched_before_none", "skill_first", "no_repeat",
-    "no_error", "within_budget",
+    "allowed", "reached_source", "searched_before_none", "expected_tools", "skill_first",
+    "no_repeat", "no_error", "within_budget",
 )  # fmt: skip
 GUIDE = "load_skill"
 RETRIEVAL = (
@@ -78,6 +86,8 @@ def path_checks(case: Case, row: dict[str, Any]) -> dict[str, bool | None]:
         "reached_source": all(_covered(p, evidence_paths) for p in case.must_cite)
         if case.must_cite else None,
         "searched_before_none": bool(retrieval_at) if nothing_case else None,
+        "expected_tools": all(t in names for t in case.expect_tools)
+        if case.expect_tools else None,
         "skill_first": (not retrieval_at or max(guide_at) < retrieval_at[0])
         if guide_at else None,
         "no_repeat": len(keys) == len(set(keys)) and not int(row.get("loops_blocked") or 0),

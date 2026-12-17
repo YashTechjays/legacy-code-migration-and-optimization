@@ -1030,3 +1030,31 @@ unit-tested.
 - **Next:** per-call evidence paths on the saved rows (so "read only what a search
   returned" can be checked); a skill-loading rule in the prompt to cut late guide loads and
   repeated calls, measured on a new held-out set with the path checks as the measure.
+
+## D38 · 2026-12-17 · Week 3 evals, part 6: a check fixed on the dev set, expected tools per case, a one-tool weakened run
+
+- **`osc-customer-delete` was a wrong check, not a regression.** D37 reported it as the one
+  dev case that passed before D36 and failed after (1 of 4 trials). Reading the four
+  answers: each lists all six deletes with the right lines, in plain words ("address book
+  rows", "basket rows", "who's-online row"); the check demanded the literal table names.
+  The judge rated 3 of 3 correct. The patterns of this one dev case now accept both forms.
+  Rescored offline (`lma eval-replay`): after D36 59 of 62, before 53 of 62 (unchanged),
+  no case that passed now fails. Why this is allowed without new held-out cases: it changes
+  one case of the dev set, which exists to be tuned on; no held-out case, prompt, skill,
+  tool or scorer changed. What it does not prove: one Haiku pass each.
+- **`expect_tools` per case** (`lma/evals/golden.py`, rule `expected_tools` in
+  `lma/evals/paths.py`): the 16 cases of the fourth held-out set name the tool their truth
+  cannot be reached without. Final agent 93 of 96 trials, the agent before
+  `read_cited_source` 24 of 96, weakened runs A and B 0 of 96, run C 32 of 48. Written
+  after the runs by someone who had seen the tool calls, so it describes and does not
+  predict; the case file says so. Path checks still never change pass/fail. The seven
+  general rules and their numbers are unchanged (806 of 1,289).
+- **Run C of the weakened-agent test:** Haiku without `search_code` only. 38 of 48 on the
+  code checks (60-96%), judge 36 of 48 correct. With D37's runs the score falls in steps:
+  47, 38, 16, 11, and 9 with no agent. Every pass of run C is below every pass of the full
+  agent, but the intervals touch; reported as that.
+- **Human labels:** Yash reviewed the 30 labels again on 17 Dec and confirmed them as his.
+  EVALS.md now describes them as human labels by the project owner. How they were first
+  made (16 Dec) stays recorded in `docs/evidence/evals/week3-heldout/README.md`.
+- **Still open:** a second labeller; expected tools for the other sets, written before a
+  run; per-call evidence paths on saved rows.

@@ -1,0 +1,87 @@
+{
+ "judge_model": "claude-opus-5-5",
+ "judge_version": "judge-v2",
+ "results": [
+  "dev-set-osc-customer-delete-haiku-5-5-3x1.json"
+ ],
+ "skipped_no_truth": 0,
+ "stopped": null,
+ "errors": 0,
+ "cost_usd": 0.0633,
+ "agreement_with_code_checks": {
+  "n": 3,
+  "agree": 1,
+  "raw": 0.333,
+  "kappa": 0.0,
+  "both_pass": 1,
+  "first_only": 0,
+  "second_only": 2,
+  "both_fail": 0
+ },
+ "by_model": {
+  "claude-haiku-5-5": {
+   "answers": 3,
+   "code_pass": 1,
+   "judge_pass": 3,
+   "judge_partial": 0,
+   "judge_incorrect": 0,
+   "agreement": {
+    "n": 3,
+    "agree": 1,
+    "raw": 0.333,
+    "kappa": 0.0,
+    "both_pass": 1,
+    "first_only": 0,
+    "second_only": 2,
+    "both_fail": 0
+   }
+  }
+ },
+ "verdicts": [
+  {
+   "key": "dev-set-osc-customer-delete-haiku-5-5-3x1.json:osc-customer-delete#1",
+   "source": "dev-set-osc-customer-delete-haiku-5-5-3x1.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-customer-delete",
+   "repeat": 1,
+   "code_pass": true,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer covers every reference fact: reviews and their descriptions are deleted or customers_id is set to null, and rows go from address_book, customers, customers_info, customers_basket, customers_basket_attributes and whos_online, though its summary says 'five tables' when it lists six.",
+   "cost_usd": 0.02577,
+   "seconds": 5.1
+  },
+  {
+   "key": "dev-set-osc-customer-delete-haiku-5-5-3x1.json:osc-customer-delete#2",
+   "source": "dev-set-osc-customer-delete-haiku-5-5-3x1.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-customer-delete",
+   "repeat": 2,
+   "code_pass": false,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer covers every deletion and change the reference lists: reviews and their descriptions deleted or customers_id nulled, plus address_book, customers, customers_info, basket, basket attributes and whos_online, with no contradiction.",
+   "cost_usd": 0.01899,
+   "seconds": 3.4
+  },
+  {
+   "key": "dev-set-osc-customer-delete-haiku-5-5-3x1.json:osc-customer-delete#3",
+   "source": "dev-set-osc-customer-delete-haiku-5-5-3x1.json",
+   "label": "claude-haiku-5-5",
+   "id": "osc-customer-delete",
+   "repeat": 3,
+   "code_pass": false,
+   "verdict": "correct",
+   "pass": true,
+   "missing": [],
+   "wrong": [],
+   "reason": "The answer covers every reference fact: reviews and review descriptions are either deleted or have customers_id set to null, and the address_book, customers, customers_info, basket, basket attributes and whos_online rows are deleted, with matching lines and no contradictions.",
+   "cost_usd": 0.01852,
+   "seconds": 3.7
+  }
+ ]
+}

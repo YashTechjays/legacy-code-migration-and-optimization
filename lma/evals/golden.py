@@ -52,6 +52,7 @@ class Case:
     may_cite: tuple[str, ...] = ()  # also correct to cite (citation precision only)
     links: tuple[tuple[str, ...], ...] = ()  # expected cross-repo links (link recall only)
     truth: str = ""  # reference answer from the source, for a person and the LLM judge
+    expect_tools: tuple[str, ...] = ()  # tools the route must call (path checks only)
 
 
 @dataclass
@@ -84,6 +85,7 @@ def load_cases(path: Path) -> list[Case]:
             may_cite=tuple(raw.get("may_cite", ())),
             links=links,
             truth=" ".join(str(raw.get("truth", "")).split()),
+            expect_tools=tuple(str(t) for t in raw.get("expect_tools", ())),
         ))  # fmt: skip
     ids = [c.id for c in cases]
     if len(ids) != len(set(ids)):

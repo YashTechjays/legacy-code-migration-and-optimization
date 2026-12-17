@@ -66,6 +66,17 @@ def test_each_rule_fails_on_the_route_it_is_for(rule: str, bad: dict[str, Any]) 
     assert not path_pass(checks)
 
 
+def test_expected_tools_rule_applies_only_to_cases_that_name_tools() -> None:
+    wants = Case(id="c1", project="demo", question="q", expect_tools=("read_cited_source",))
+    searched = row([call("search_code", query="a")])
+    assert path_checks(CASE, searched)["expected_tools"] is None
+    assert path_checks(wants, searched)["expected_tools"] is False
+    read = row([call("search_code", query="a"), call("read_cited_source", path="p")])
+    assert path_checks(wants, read)["expected_tools"] is True
+    fourth = load_cases(ROOT / "lma/evals/heldout/heldout4.yaml")
+    assert all(c.expect_tools and set(c.expect_tools) <= set(DEMO_TOOLS) for c in fourth)
+
+
 def test_a_nothing_found_case_needs_a_retrieval_call() -> None:
     assert path_checks(NOTHING, row([]))["searched_before_none"] is False
     only_guide = row([call("load_skill", name="t")])

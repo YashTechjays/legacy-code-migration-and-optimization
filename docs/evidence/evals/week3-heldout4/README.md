@@ -100,20 +100,25 @@ both scored with the checks as they are now.
 
 | Dev set, Haiku, one pass | 15 Dec (v8) | 17 Dec (v10 + tool) |
 |---|---|---|
-| Cases passed | 53/62 | 58/62 |
+| Cases passed | 53/62 | 59/62 |
 | No-agent baseline | 8/62 | 8/62 |
 | Cost of the pass (API-equivalent) | $0.83 | $0.57 |
 
 - Newly passing: `eshop-brands-delete`, `eshop-pic`, `orchard-payments`,
   `osc-checkout-writes`, `osc-order-status`, `osc-remove-order`.
-- **Newly failing: `osc-customer-delete`** (the answer leaves `address_book` and
-  `customers_basket` out of the deleted tables). Rerun three times it passed once
-  ([dev-set-osc-customer-delete-haiku-5-5-3x1.json](dev-set-osc-customer-delete-haiku-5-5-3x1.json)).
-  One pass before and four trials after cannot say whether the change made this case worse
-  or it was always flaky; it is a `left_out` failure on a list of many tables, the kind the
-  tool does not fix. Not tuned.
+- **Newly failing: none.** `osc-customer-delete` first looked like a regression (58/62;
+  1 of 3 on a rerun,
+  [dev-set-osc-customer-delete-haiku-5-5-3x1.json](dev-set-osc-customer-delete-haiku-5-5-3x1.json)).
+  Reading the four answers showed the check was wrong, not the answers: each lists all six
+  deletes with the right lines, but says "address book rows", "basket rows" and
+  "who's-online row" where the check demanded the literal table names. The judge rated 3 of
+  3 correct
+  ([verdicts](dev-set-osc-customer-delete-judge-v2-opus-5-5.json)). The patterns of this
+  one dev case now accept the plain words (D38); with that, all four trials pass and the
+  15 Dec result is unchanged (it is scored with the same checks). The fix is a change to a
+  dev-set check, which is what the dev set is for; no held-out case was touched.
 - Failing in both passes: `demo-payments-endpoint`, `osc-sessions`, `eshop-shared-tables`.
-- One pass each, so a difference of five cases is at the edge of the run-to-run spread
+- One pass each, so a difference of six cases is at the edge of the run-to-run spread
   measured in part 1.
 
 ## Limits

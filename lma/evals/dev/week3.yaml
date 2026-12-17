@@ -365,7 +365,10 @@ cases:
       deleted or reviews.customers_id set null (203-212); deletes address_book (214),
       customers (215), customers_info (216), customers_basket (217),
       customers_basket_attributes (218), whos_online (219)
-    must_include: [address_book, customers_info, customers_basket, whos_online, '\breviews\b']
+    # 17 Dec: table names also accepted in plain words ("address book rows"); the judge
+    # rated 3 of 3 such answers correct while the literal names failed 2 of them (D38)
+    must_include: ['address[_ ]book', 'customers_info|customer info', 'basket',
+                   "whos_online|who'?s[- ]online", '\breviews\b']
     must_cite: [admin/customers.php]
     may_cite: [admin/includes/]
 

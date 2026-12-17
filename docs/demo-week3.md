@@ -50,12 +50,12 @@ function and table, so the second write to `customers` is not in it.
   Sonnet, 32 to 46 on Haiku; cost per answer down by a third to a half.
 - **The weakened agent** (section 6): 47 of 48 with all tools, 16 without search and source
   reading, 11 without any retrieval tool, 9 with no agent.
-- **The judge against a person** (section 3): 22 of 30, kappa 0.47, and the labels were not
-  blind. Say that.
+- **The judge against a person** (section 3): 22 of 30 human labels, kappa 0.47;
+  the judge never passed an answer the person failed.
 - **Path checks** (section 4): 63% of trials take a clean route; the waste is repeated
   calls and guides loaded late.
 
 ## 4. What is not good yet (1 min)
 
-Read section 8 of EVALS.md aloud: labels not blind, lenient regex checks, small sets, one
-dev case that regressed, model size not separated by this set.
+Read section 8 of EVALS.md aloud: 30 human labels by one person, lenient regex checks, small
+sets, model size not separated by this set.

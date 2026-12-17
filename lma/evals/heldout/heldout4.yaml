@@ -17,11 +17,16 @@
 #   these cases. No question of this file is in week3.yaml or heldout{,2,3}.yaml.
 # - Prompts, skills, tools and checks are not changed to fix a case in this file.
 # - `truth` is for a person and the LLM judge. The agent never sees it.
+# - `expect_tools` (path checks only, lma/evals/paths.py; never changes pass/fail) was added
+#   on 17 Dec 2026 AFTER the runs on this set: the tool without which the truth cannot be
+#   reached. A statement detail the graph does not hold needs read_cited_source; a list over
+#   a whole repo or a "nothing exists" answer needs search_code.
 
 cases:
   # ---------------------------------------------------------------- demo (synthetic) ----
   - id: demo-h4-daily-job-schedule
     project: demo
+    expect_tools: [read_cited_source]
     question: At what time does the daily revenue job run, and which orders does its query select?
     tags: [trace]
     truth: >-
@@ -35,6 +40,7 @@ cases:
 
   - id: demo-h4-checkout-total
     project: demo
+    expect_tools: [read_cited_source]
     question: Where does the order total come from in the shop-web checkout, and is it checked before it goes into the INSERT statement?
     tags: [trace]
     truth: >-
@@ -50,6 +56,7 @@ cases:
   # ------------------------------------------------------- osCommerce 2.3.4 (real) ----
   - id: osc-h4-account-edit
     project: oscommerce
+    expect_tools: [read_cited_source]
     question: Which tables does the storefront update when a signed-in customer saves the account edit form, and what changes in each?
     tags: [real, trace]
     truth: >-
@@ -65,6 +72,7 @@ cases:
 
   - id: osc-h4-currency-default
     project: oscommerce
+    expect_tools: [read_cited_source]
     question: What does admin/currencies.php write to the configuration table when a currency is saved as the default, and when the default currency is deleted?
     tags: [real, trace]
     truth: >-
@@ -79,6 +87,7 @@ cases:
 
   - id: osc-h4-banner-delete
     project: oscommerce
+    expect_tools: [read_cited_source]
     question: What does the admin remove when a banner is deleted in admin/banner_manager.php? List every table and file.
     tags: [real, trace]
     truth: >-
@@ -92,6 +101,7 @@ cases:
 
   - id: osc-h4-language-delete
     project: oscommerce
+    expect_tools: [read_cited_source]
     question: Which tables lose rows when the admin deletes a language in admin/languages.php?
     tags: [real, trace]
     truth: >-
@@ -107,6 +117,7 @@ cases:
 
   - id: osc-h4-product-viewed
     project: oscommerce
+    expect_tools: [read_cited_source]
     question: Which column counts how often a product page was viewed, where is it increased, and which admin page reports it?
     tags: [real, trace]
     truth: >-
@@ -120,6 +131,7 @@ cases:
 
   - id: osc-h4-customer-self-delete
     project: oscommerce
+    expect_tools: [search_code]
     question: Where can a customer delete their own account in the storefront?
     tags: [real, negative]
     truth: >-
@@ -132,6 +144,7 @@ cases:
   # ------------------------------------------------------------ eShop legacy (real) ----
   - id: eshop-h4-webforms-edit-save
     project: eshop-legacy
+    expect_tools: [read_cited_source]
     question: What happens when Save is clicked on the Edit page of the Web Forms app, and where does the id of the item come from?
     tags: [real, trace]
     truth: >-
@@ -145,6 +158,7 @@ cases:
 
   - id: eshop-h4-webforms-paging
     project: eshop-legacy
+    expect_tools: [read_cited_source]
     question: How does the catalog list page of the Web Forms app decide which page of items to load, and what are its defaults?
     tags: [real, trace]
     truth: >-
@@ -158,6 +172,7 @@ cases:
 
   - id: eshop-h4-winforms-upload-image
     project: eshop-legacy
+    expect_tools: [read_cited_source]
     question: Which file types can the WinForms client pick as a catalog picture, and where does it save the picked file?
     tags: [real, trace]
     truth: >-
@@ -171,6 +186,7 @@ cases:
 
   - id: eshop-h4-wcf-seed
     project: eshop-legacy
+    expect_tools: [read_cited_source]
     question: Which data does the n-tier WCF service seed when it creates its database, and in which order?
     tags: [real, trace]
     truth: >-
@@ -185,6 +201,7 @@ cases:
   # ------------------------------------------------------------- Orchard (real) ----
   - id: orchard-h4-webclient
     project: orchard
+    expect_tools: [search_code]
     question: Which source files create a System.Net.WebClient (new WebClient)?
     tags: [real]
     truth: >-
@@ -201,6 +218,7 @@ cases:
 
   - id: orchard-h4-sqlconnection
     project: orchard
+    expect_tools: [search_code]
     question: Where does Orchard open a SQL Server connection with new SqlConnection outside the test projects? Name each method.
     tags: [real]
     truth: >-
@@ -214,6 +232,7 @@ cases:
 
   - id: orchard-h4-transactionscope
     project: orchard
+    expect_tools: [search_code, read_cited_source]
     question: Where does Orchard use System.Transactions.TransactionScope, and with which option?
     tags: [real]
     truth: >-
@@ -226,6 +245,7 @@ cases:
 
   - id: orchard-h4-thread-abort
     project: orchard
+    expect_tools: [search_code]
     question: Where does Orchard stop a thread with Thread.Abort()?
     tags: [real, negative]
     truth: >-

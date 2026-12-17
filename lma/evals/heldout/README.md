@@ -21,7 +21,7 @@ after a look at this set's results.
 | `heldout3.yaml` | 16 | 12ce022, 17 Dec | Before / with the v9 completeness prompt: Sonnet, Haiku (`week3-heldout3/`). v9 was rejected | Yes |
 | | | | With v10 + `read_cited_source` (`week3-heldout4/heldout3-after-*.json`) | No: a regression check, labelled as one |
 | `heldout4.yaml` | 16 | 3d1b8db, 17 Dec | Before / after `read_cited_source` + prompt v10: Sonnet, Haiku (`week3-heldout4/`) | Yes, once before and once after. **This is the one run of the final agent on a clean set** |
-| | | | Weakened agent, 17 Dec: Haiku with retrieval tools taken away (`week3-weakened/`) | Not a measurement of the agent: it tests whether the evals notice a broken agent. Nothing was tuned after it |
+| | | | Weakened agent, 17 Dec: Haiku with one, two and four retrieval tools taken away, three runs (`week3-weakened/`) | Not a measurement of the agent: it tests whether the evals notice a broken agent. Nothing was tuned after it |
 
 What this log admits:
 
