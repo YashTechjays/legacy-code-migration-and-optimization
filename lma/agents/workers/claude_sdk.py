@@ -65,6 +65,7 @@ class ClaudeSDKWorker:
         self.model = model or settings.lma_default_model
         self.effort = effort or settings.lma_effort
         self.cwd = cwd
+        self.tools = tuple(tools)
         self.allowed = tool_ids(tools)
         self._env: dict[str, str] | None = None
         self.warnings: list[str] = []
@@ -85,7 +86,8 @@ class ClaudeSDKWorker:
         return self.warnings
 
     def options(self, task: WorkerTask, rec: ToolRecorder) -> ClaudeAgentOptions:
-        launch = stdio_launch(task.project, demo_tools=True)
+        hidden = [t for t in DEMO_TOOLS if t not in self.tools]
+        launch = stdio_launch(task.project, demo_tools=True, without=hidden)
 
         async def pre(data: HookInput, tool_use_id: str | None, _: HookContext) -> HookJSONOutput:
             name = str(data.get("tool_name", ""))

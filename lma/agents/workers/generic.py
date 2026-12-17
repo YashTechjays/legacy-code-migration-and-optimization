@@ -137,7 +137,11 @@ class _RecordingInterceptor:
 class GenericWorker:
     backend = "generic"
 
-    def __init__(self, model_name: str, *, chat_model: BaseChatModel | None = None) -> None:
+    def __init__(
+        self, model_name: str, *, chat_model: BaseChatModel | None = None,
+        tools: Sequence[str] = DEMO_TOOLS,
+    ) -> None:  # fmt: skip
+        self.tools = tuple(tools)
         if chat_model is None:
             try:
                 route = resolve_route(model_name)
@@ -165,7 +169,8 @@ class GenericWorker:
     async def run(self, task: WorkerTask, on_tool: ToolCallback | None = None) -> WorkerResult:
         rec = ToolRecorder(on_tool)
         res = WorkerResult(text="", backend=self.backend, model=self.model)
-        launch = stdio_launch(task.project, demo_tools=True)
+        hidden = [t for t in DEMO_TOOLS if t not in self.tools]
+        launch = stdio_launch(task.project, demo_tools=True, without=hidden)
         client = MultiServerMCPClient(
             {
                 SERVER: {
@@ -181,7 +186,7 @@ class GenericWorker:
             tools = await load_mcp_tools(
                 session, tool_interceptors=[_RecordingInterceptor(rec)], server_name=SERVER
             )
-            tools = [t for t in tools if t.name in DEMO_TOOLS]
+            tools = [t for t in tools if t.name in self.tools]
             agent = build_react_graph(
                 self.chat_model, tools, task.system_prompt,
                 self._over_budget(task.budget_usd), task.max_turns,

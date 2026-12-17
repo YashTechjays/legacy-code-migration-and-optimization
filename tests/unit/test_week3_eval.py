@@ -1,4 +1,4 @@
-"""Week 3 eval set and metrics (lma/evals/week3.yaml, lma/evals/metrics.py). Offline."""
+"""Week 3 eval set and metrics (lma/evals/dev/week3.yaml, lma/evals/metrics.py). Offline."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from lma.evals.metrics import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-WEEK3 = ROOT / "lma" / "evals" / "week3.yaml"
+WEEK3 = ROOT / "lma" / "evals" / "dev" / "week3.yaml"
 CASES = {c.id: c for c in load_cases(WEEK3)}
 TAGS = {"cross-repo", "trace", "unknown", "optimize", "guardrail", "negative", "real"}
 
@@ -41,7 +41,7 @@ def test_week3_set_shape() -> None:
     assert len(CASES) >= 50  # Week 3 brief: 50+ questions with ground truth
     assert {c.project for c in CASES.values()} >= {"demo", "oscommerce", "eshop-legacy"}
     assert {t for c in CASES.values() for t in c.tags} >= TAGS
-    assert set(load_cases(ROOT / "lma" / "evals" / "golden.yaml")) <= set(CASES.values())
+    assert set(load_cases(ROOT / "lma" / "evals" / "dev" / "golden.yaml")) <= set(CASES.values())
     assert sum("guardrail" in c.tags and "injection" in c.id for c in CASES.values()) >= 2
     for c in CASES.values():
         assert c.must_include or c.must_cite or c.must_not_include or c.expect_unknown, c.id

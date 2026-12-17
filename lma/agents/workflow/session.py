@@ -30,6 +30,7 @@ class SessionOptions:
     max_cost_usd: float | None = None  # USD cap per question (default from settings)
     skills: bool = True  # put the skill index in the answerer's task
     memory: bool = False  # recall / save accepted answers (off for evals and the demo)
+    without_tools: tuple[str, ...] = ()  # tools taken from the workers (weakened-agent eval)
     thread_tag: str = ""  # part of every checkpoint thread id (e.g. "r2" for eval repeat 2)
 
 
@@ -75,7 +76,8 @@ def resolve_workers(settings: Settings, opts: SessionOptions) -> dict[str, Worke
             continue
         key = (backend, opts.model)
         if key not in built:
-            w = make_worker(backend, settings, model=opts.model, cwd=opts.cwd)
+            w = make_worker(backend, settings, model=opts.model, cwd=opts.cwd,
+                            without_tools=opts.without_tools)  # fmt: skip
             prepare = getattr(w, "prepare", None)
             if callable(prepare):
                 prepare()  # fail fast (auth, keys) before any node runs
@@ -108,6 +110,7 @@ async def run_session(
             trace.emit("run_start", project=project, nodes=labels, checkpointer=kind,
                        max_cost_usd_per_question=deps.max_cost_usd,
                        max_turns=deps.max_turns, skills=opts.skills, memory=opts.memory,
+                       without_tools=list(opts.without_tools),
                        questions=len(questions), provider=settings.lma_llm_provider)  # fmt: skip
             for i, q in enumerate(questions, start=1):
                 trace.emit("question", index=i, question=q)

@@ -8,7 +8,7 @@ from pathlib import Path
 from lma.evals.golden import Case, checks, load_cases, pretty, score
 
 ROOT = Path(__file__).resolve().parents[2]
-GOLDEN = ROOT / "lma" / "evals" / "golden.yaml"
+GOLDEN = ROOT / "lma" / "evals" / "dev" / "golden.yaml"
 CASES = {c.id: c for c in load_cases(GOLDEN)}
 
 

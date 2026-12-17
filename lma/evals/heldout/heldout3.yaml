@@ -1,5 +1,5 @@
 # Third held-out set, Week 3: 16 fresh cases, 4 projects. Written on 17 Dec 2026.
-# Run: uv run lma eval --cases lma/evals/heldout3.yaml --model <m> --repeats 3
+# Run: uv run lma eval --cases lma/evals/heldout/heldout3.yaml --model <m> --repeats 3
 #
 # Why a third set: heldout2.yaml measured the D34 rule change, so it is used. The next change
 # is to the answerer prompt: the top failure category on the dev set is `left_out` (the

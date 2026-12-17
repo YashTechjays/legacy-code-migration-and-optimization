@@ -4,7 +4,7 @@
 #   eshop-legacy real-targets/eshop-legacy/EXPECTED.md (eShopModernizing, public)
 # Checks are code-based (lma/evals/golden.py). Run with: uv run lma eval
 # Tags: cross-repo, trace, unknown (must not guess), optimize, guardrail, real, negative.
-# Week 3 (lma/evals/week3.yaml includes this file) added `may_cite` (other paths that are
+# Week 3 (lma/evals/dev/week3.yaml includes this file) added `may_cite` (other paths that are
 # correct to cite; citation precision only) and `links` (expected cross-repo links; link
 # recall only). Neither changes pass/fail. Paths come from the same EXPECTED.md files; the
 # osc-orders list is every file that names TABLE_ORDERS (grep -rlw TABLE_ORDERS).

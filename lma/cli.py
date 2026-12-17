@@ -52,6 +52,7 @@ from lma.config import get_settings
 from lma.evals import failures as eval_failures
 from lma.evals import gate as eval_gate
 from lma.evals import judge as eval_judge
+from lma.evals import paths as eval_paths
 from lma.evals import replay as eval_replay
 from lma.evals.golden import Case, CaseScore, load_cases, summarise
 from lma.evals.metrics import (
@@ -87,7 +88,7 @@ DEMO_QUESTION = "Where is order checkout handled and what does it touch across r
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEMO_TARGETS = REPO_ROOT / "demo-targets"
 RUNS_DIR = REPO_ROOT / "runs"
-GOLDEN = REPO_ROOT / "lma" / "evals" / "golden.yaml"
+GOLDEN = REPO_ROOT / "lma" / "evals" / "dev" / "golden.yaml"
 DEMO_QUESTIONS = [
     "What touches the orders table, across all repos?",
     "Trace checkout: what happens end to end?",
@@ -719,11 +720,25 @@ def eval_golden(
     ] = None,
     seed: Annotated[int, typer.Option(help="seed of --sample")] = 1,
     skills: SkillsOpt = True,
+    without_tool: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--without-tool",
+            help="weakened agent: take this tool away from the workers (repeatable)",
+        ),
+    ] = None,
 ) -> None:
     """Golden set: each case runs through the workflow; code-based checks score the answer
     and, as a no-agent baseline, the deterministic graph briefing alone. Also reports
     citation precision, cross-repo link recall, cost and latency (lma/evals/metrics.py).
     With --repeats N each case runs N times (`lma eval-repeats` reports the spread)."""
+    from lma.mcp_server.server import DEMO_TOOLS
+
+    unknown_tools = sorted(set(without_tool or ()) - set(DEMO_TOOLS))
+    if unknown_tools:
+        console.print(f"[red]--without-tool: unknown {unknown_tools}; choose from "
+                      f"{', '.join(DEMO_TOOLS)}[/]")  # fmt: skip
+        raise typer.Exit(1)
     cases = load_cases(cases_file)
     if only:
         cases = [c for c in cases if c.id in only or c.project in only or set(c.tags) & set(only)]
@@ -739,7 +754,8 @@ def eval_golden(
     trace = RunTrace(RUNS_DIR, _eval_printer)
     # memory stays off: a remembered answer would leak from one run of a case into the next
     opts = SessionOptions(worker=worker, model=model, checkpointer=checkpointer, cwd=RUNS_DIR,
-                          skills=skills, memory=False)  # fmt: skip
+                          skills=skills, memory=False,
+                          without_tools=tuple(without_tool or ()))  # fmt: skip
     stamp = time.strftime("%Y%m%dT%H%M%S")
     dest = out or RUNS_DIR / f"eval-{stamp}.json"
     t0 = time.monotonic()
@@ -811,6 +827,7 @@ def eval_golden(
                           else cases_file),
         "model": model or get_settings().lma_default_model, "models": models,
         "selected": len(cases), "repeats": repeats, "stopped": stopped,
+        "without_tools": sorted(without_tool or ()),
         "trace": str(trace_rel), "seconds": wall, "agent": agent, "baseline": base,
         "by_tag": by_tag, "metrics": metrics, "cases": rows,
     }, indent=1, default=str))  # fmt: skip
@@ -924,11 +941,11 @@ CasesOpt = Annotated[
                  help="case files the results belong to (default: week3 + all held-out sets)"),
 ]  # fmt: skip
 EVAL_SETS = (
-    REPO_ROOT / "lma" / "evals" / "week3.yaml",
-    REPO_ROOT / "lma" / "evals" / "heldout.yaml",
-    REPO_ROOT / "lma" / "evals" / "heldout2.yaml",
-    REPO_ROOT / "lma" / "evals" / "heldout3.yaml",
-    REPO_ROOT / "lma" / "evals" / "heldout4.yaml",
+    REPO_ROOT / "lma" / "evals" / "dev" / "week3.yaml",
+    REPO_ROOT / "lma" / "evals" / "heldout" / "heldout.yaml",
+    REPO_ROOT / "lma" / "evals" / "heldout" / "heldout2.yaml",
+    REPO_ROOT / "lma" / "evals" / "heldout" / "heldout3.yaml",
+    REPO_ROOT / "lma" / "evals" / "heldout" / "heldout4.yaml",
 )
 
 
@@ -1167,6 +1184,38 @@ def eval_labels_cmd(
             markup=False,
             highlight=False,
         )
+
+
+@app.command("eval-paths")
+def eval_paths_cmd(
+    results: Annotated[
+        list[Path], typer.Argument(exists=True, dir_okay=False, help="`lma eval` result JSONs")
+    ],
+    cases_files: CasesOpt = None,
+    out: Annotated[Path | None, typer.Option(help="write the Markdown here")] = None,
+    json_out: Annotated[Path | None, typer.Option("--json", help="write the numbers here")] = None,
+) -> None:
+    """Path checks on the tool calls saved with every trial (lma/evals/paths.py): the right
+    tools, a sensible order, no repeated or wasted steps; beside it, how path pass and
+    answer pass go together. One line per result file. No model, no graph, no checkout."""
+    cases = _load_case_index(cases_files)
+    runs = []
+    for f in results:
+        data = json.loads(f.read_text(encoding="utf-8"))
+        if data.get("skipped"):
+            continue
+        # the checks as they are now decide which answers passed (lma/evals/replay.py)
+        rows = eval_replay.rescore_rows(data.get("cases", []), cases)
+        runs.append({"label": f"{f.parent.name}/{f.stem}", "cases": rows})
+    report = eval_paths.path_report(runs, cases)
+    text = eval_paths.markdown(report) + "\n" + eval_paths.failed_markdown(report)
+    if json_out:
+        json_out.write_text(json.dumps(report, indent=1), encoding="utf-8")
+    if out:
+        out.write_text(text, encoding="utf-8")
+        console.print(f"[dim]wrote {out}[/]")
+    else:
+        console.print(text, markup=False, highlight=False)
 
 
 @app.command("eval-replay")

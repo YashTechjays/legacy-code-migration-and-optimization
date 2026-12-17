@@ -1,4 +1,4 @@
-"""Held-out set, failure categories and the LLM judge (lma/evals/heldout.yaml, failures.py,
+"""Held-out set, failure categories and the LLM judge (lma/evals/heldout/heldout.yaml, failures.py,
 judge.py). Offline: the judge is a fake completer."""
 
 from __future__ import annotations
@@ -20,11 +20,11 @@ from lma.evals.results import pooled_note, read_runs, step_cost_markdown
 from tests.unit.test_week3_eval import REPOS, TAGS
 
 ROOT = Path(__file__).resolve().parents[2]
-HELDOUT = load_cases(ROOT / "lma" / "evals" / "heldout.yaml")
-HELDOUT2 = load_cases(ROOT / "lma" / "evals" / "heldout2.yaml")
-HELDOUT3 = load_cases(ROOT / "lma" / "evals" / "heldout3.yaml")
-HELDOUT4 = load_cases(ROOT / "lma" / "evals" / "heldout4.yaml")
-DEV = load_cases(ROOT / "lma" / "evals" / "week3.yaml")
+HELDOUT = load_cases(ROOT / "lma" / "evals" / "heldout" / "heldout.yaml")
+HELDOUT2 = load_cases(ROOT / "lma" / "evals" / "heldout" / "heldout2.yaml")
+HELDOUT3 = load_cases(ROOT / "lma" / "evals" / "heldout" / "heldout3.yaml")
+HELDOUT4 = load_cases(ROOT / "lma" / "evals" / "heldout" / "heldout4.yaml")
+DEV = load_cases(ROOT / "lma" / "evals" / "dev" / "week3.yaml")
 
 
 def _words(q: str) -> str:

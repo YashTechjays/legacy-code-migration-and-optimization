@@ -40,7 +40,7 @@ from lma.mcp_server.tools import GraphTools
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PAGE = REPO_ROOT / "lma" / "ui" / "demo" / "index.html"
-GOLDEN = REPO_ROOT / "lma" / "evals" / "golden.yaml"
+GOLDEN = REPO_ROOT / "lma" / "evals" / "dev" / "golden.yaml"
 EVAL_EVIDENCE = REPO_ROOT / "docs" / "evidence" / "evals"
 RUNS_DIR = REPO_ROOT / "runs"
 

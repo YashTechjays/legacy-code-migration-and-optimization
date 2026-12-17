@@ -1,0 +1,42 @@
+# Held-out sets: measure here, never tune
+
+A held-out set is written from the source and committed **before** the change it will
+measure exists. It is then run once without the change and once with it (three passes per
+run), and the result is reported as it comes out. Nothing is tuned on it afterwards. Once a
+set has been used that way it is spent: a later run on it is a regression check, and it is
+labelled as one. The next change gets a new set.
+
+## Run log
+
+Every run of every held-out set, with the file that holds it (all under
+`docs/evidence/evals/`). "Clean" means the agent, prompts and checks had never been changed
+after a look at this set's results.
+
+| Set | Cases | Committed | Runs | Clean? |
+|---|---|---|---|---|
+| `heldout.yaml` | 25 | 4a1b75f, 14 Dec | First run, 3 passes: Opus, Sonnet, Haiku, Gemini Flash (`week3-heldout/*-3x25.json`) | Yes |
+| | | | After fix 1 and fix 2: Sonnet, Haiku (`week3-heldout/after-fix*-3x25.json`) | **No.** Fix 2 was chosen after this set's failures were seen. Said in the write-up |
+| | | | GPT, 16 Dec (`week3-heldout/gpt-6.2-sol-*.json`) | No (model swap on a spent set) |
+| `heldout2.yaml` | 16 | 0174a1a, 14 Dec | Before / after the D34 rule change: Sonnet, Haiku; after only: Opus, Gemini Flash, GPT (`week3-heldout2/`) | Yes, once before and once after |
+| `heldout3.yaml` | 16 | 12ce022, 17 Dec | Before / with the v9 completeness prompt: Sonnet, Haiku (`week3-heldout3/`). v9 was rejected | Yes |
+| | | | With v10 + `read_cited_source` (`week3-heldout4/heldout3-after-*.json`) | No: a regression check, labelled as one |
+| `heldout4.yaml` | 16 | 3d1b8db, 17 Dec | Before / after `read_cited_source` + prompt v10: Sonnet, Haiku (`week3-heldout4/`) | Yes, once before and once after. **This is the one run of the final agent on a clean set** |
+| | | | Weakened agent, 17 Dec: Haiku with retrieval tools taken away (`week3-weakened/`) | Not a measurement of the agent: it tests whether the evals notice a broken agent. Nothing was tuned after it |
+
+What this log admits:
+
+- The first set was reused after its failures were read. Its "after" numbers are not a
+  held-out result, and the write-up says so.
+- "Once" means one run of three passes per agent version. No set was run repeatedly to
+  pick a good pass.
+- The final agent is not perfect on its clean set: Haiku fails one of 48 trials on the code
+  checks and the judge marks two of its 48 answers down
+  (`docs/evidence/evals/week3-heldout4/README.md`).
+
+## Adding a set
+
+1. Write the cases and their `truth` from the source checkout. Run
+   `pytest tests/unit/test_eval_heldout.py` (ids and questions unique across all sets, every
+   expected path exists, each `truth` passes its own checks).
+2. Commit the file before the change.
+3. Add a `make eval-heldoutN` target and a row to this log.

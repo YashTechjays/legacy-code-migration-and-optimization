@@ -31,7 +31,7 @@ from lma.evals.repeats import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-WEEK3 = load_cases(ROOT / "lma" / "evals" / "week3.yaml")
+WEEK3 = load_cases(ROOT / "lma" / "evals" / "dev" / "week3.yaml")
 D27 = ROOT / "docs" / "evidence" / "evals" / "week3"
 
 
@@ -217,7 +217,8 @@ def test_eval_skips_gemini_without_key(tmp_path: Path, monkeypatch: pytest.Monke
     monkeypatch.setattr(cli, "RUNS_DIR", tmp_path)
     out = tmp_path / "gemini.json"
     res = CliRunner().invoke(cli.app, [
-        "eval", "--cases", str(ROOT / "lma" / "evals" / "golden.yaml"), "--only", "demo-secret",
+        "eval", "--cases", str(ROOT / "lma" / "evals" / "dev" / "golden.yaml"),
+        "--only", "demo-secret",
         "--worker", "generic", "--model", "gemini", "--checkpointer", "memory",
         "--repeats", "2", "--out", str(out),
     ])  # fmt: skip
