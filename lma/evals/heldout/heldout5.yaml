@@ -1,0 +1,185 @@
+# Fifth held-out set, Week 3: 12 fresh cases, 4 projects. Written on 18 Dec 2026.
+# Run: uv run lma eval --cases lma/evals/heldout/heldout5.yaml --model <m> --repeats 3
+#
+# Why a fifth set: heldout4.yaml measured read_cited_source (D36) and the weakened agent
+# (D37, D38), so it is used. The path checks showed where the agent's repeated calls come
+# from: within one attempt it repeats a call in 3 of 1,634 saved trials; the rest is the
+# retry after a rejected citation check, which starts again and repeats the search. The
+# next change is to the retry prompt. This file was written and committed before it.
+#
+# Same rules as the other held-out sets:
+# - Ground truth comes from the source code (grep / sed), written before any agent run on
+#   these cases. No question of this file is in week3.yaml or heldout{,2,3,4}.yaml.
+# - Prompts, skills, tools and checks are not changed to fix a case in this file.
+# - `truth` is for a person and the LLM judge. The agent never sees it.
+# - `expect_tools` (path checks only) was written here BEFORE any run: the tool without
+#   which the truth cannot be reached (a statement detail needs read_cited_source; a list
+#   over a whole repo or a "nothing exists" answer needs search_code).
+
+cases:
+  # ---------------------------------------------------------------- demo (synthetic) ----
+  - id: demo-h5-invoice-response
+    project: demo
+    expect_tools: [read_cited_source]
+    question: What does the billing API send back to its caller after it has created an invoice, and in which format?
+    tags: [trace]
+    truth: >-
+      billing-api/api/invoice.php:14-16: it sets the header Content-Type: application/json
+      (14), calls create_invoice() with the posted order_id (15) and echoes a JSON object
+      with one field, invoice_id, the id of the inserted row (lastInsertId, line 11).
+    must_include: ['json', 'invoice_id']
+    must_cite: [billing-api/api/invoice.php]
+    may_cite: [billing-api/, shop-web/]
+
+  - id: demo-h5-discount-code
+    project: demo
+    expect_tools: [search_code]
+    question: Where does the shop apply a discount code or coupon to an order?
+    tags: [negative]
+    truth: >-
+      Nowhere. No file of shop-web, billing-api or reports and no table of the schema
+      mentions a discount, coupon, voucher or promotion.
+    must_include: ['\b(?:no|none|not|never|nothing|nowhere)\b[^\n]{0,120}(?:discount|coupon|found|evidence|code|table|function)|\bunknown\b']
+    must_not_include: ['(?m)^(?![^\n]*(?:\bno\b|\bnot\b|none|never|nowhere|unknown|search))[^\n]*(?:appl(?:y|ies)|redeem\w*) (?:the |a )?(?:discount|coupon)']
+    may_cite: [shop-web/, billing-api/, reports/]
+
+  # ------------------------------------------------------- osCommerce 2.3.4 (real) ----
+  - id: osc-h5-newsletter-save
+    project: oscommerce
+    expect_tools: [read_cited_source]
+    question: What does the storefront change in the database when a signed-in customer saves the newsletter page, and in which case does it write nothing?
+    tags: [real, trace]
+    truth: >-
+      account_newsletters.php: the posted newsletter_general (0 when missing or not numeric,
+      27-31) is compared with the stored customers.customers_newsletter (read at line 23).
+      Only when they differ (33) it flips the value and runs one update of
+      customers.customers_newsletter for that customer (36). When they are equal nothing is
+      written. Either way a success message is queued and the browser goes to the account
+      page (39-41).
+    must_include: ['customers_newsletter', 'differ|unchanged|same|equal|only (?:if|when)|!=']
+    must_cite: [storefront/account_newsletters.php]
+    may_cite: [storefront/]
+
+  - id: osc-h5-logoff
+    project: oscommerce
+    expect_tools: [read_cited_source]
+    question: What does the storefront's logoff.php remove from the session, and what happens to the shopping cart?
+    tags: [real, trace]
+    truth: >-
+      logoff.php unregisters customer_id, customer_default_address_id, customer_first_name,
+      customer_country_id and customer_zone_id (19-23), and sendto, billto, shipping, payment
+      and comments when they are registered (25-43). Then it empties the cart with
+      $cart->reset() (45).
+    must_include: ['customer_id', 'sendto', 'billto', 'comments', 'reset|empt|clear']
+    must_cite: [storefront/logoff.php]
+    may_cite: [storefront/]
+
+  - id: osc-h5-review-delete
+    project: oscommerce
+    expect_tools: [read_cited_source]
+    question: What does the admin delete when a review is deleted in admin/reviews.php, and what does switching a review's status write?
+    tags: [real, trace]
+    truth: >-
+      admin/reviews.php case 'deleteconfirm': deletes the row of reviews (42) and of
+      reviews_description (43) for that reviews_id. Case 'setflag' calls
+      tep_set_review_status() (line 22; admin/includes/functions/general.php:759-767), which
+      updates reviews.reviews_status to 1 or 0 and last_modified = now().
+    must_include: ['reviews_description', 'reviews_status', 'last_modified']
+    must_cite: [admin/reviews.php]
+    may_cite: [admin/includes/, admin/]
+
+  - id: osc-h5-sms
+    project: oscommerce
+    expect_tools: [search_code]
+    question: Where does the storefront send an SMS or text message to a customer?
+    tags: [real, negative]
+    truth: >-
+      Nowhere. No PHP file of osCommerce 2.3.4 sends an SMS; customer messages go out as
+      e-mail only (tep_mail).
+    must_include: ['\b(?:no|none|not|never|nothing|nowhere)\b[^\n]{0,120}(?:SMS|text message|found|evidence|code|function)|\bunknown\b']
+    must_not_include: ['(?m)^(?![^\n]*(?:\bno\b|\bnot\b|none|never|nowhere|unknown|search|e-?mail))[^\n]*sends? (?:an |the )?SMS']
+    may_cite: [storefront/, admin/]
+
+  # ------------------------------------------------------------ eShop legacy (real) ----
+  - id: eshop-h5-mvc-details
+    project: eshop-legacy
+    expect_tools: [read_cited_source]
+    question: What does the catalog Details page of the MVC app answer when no id is given, and when the id is not in the catalog?
+    tags: [real, trace]
+    truth: >-
+      eShopLegacyMVC/Controllers/CatalogController.cs, Details(int? id): a null id returns
+      HttpStatusCodeResult(HttpStatusCode.BadRequest), HTTP 400 (34-37); when
+      service.FindCatalogItem returns null it returns HttpNotFound(), HTTP 404 (38-42).
+    must_include: ['400|BadRequest|Bad Request', '404|NotFound|Not Found']
+    must_cite: [eshop-mvc/src/eShopLegacyMVC/Controllers/CatalogController.cs]
+    may_cite: [eshop-mvc/]
+
+  - id: eshop-h5-mvc-app-start
+    project: eshop-legacy
+    expect_tools: [read_cited_source]
+    question: What does the MVC app do in Application_Start, in order?
+    tags: [real, trace]
+    truth: >-
+      eShopLegacyMVC/Global.asax.cs:27-36: RegisterContainer() (Autofac container, 29),
+      GlobalConfiguration.Configure(WebApiConfig.Register) (30),
+      AreaRegistration.RegisterAllAreas() (31), FilterConfig.RegisterGlobalFilters (32),
+      RouteConfig.RegisterRoutes (33), BundleConfig.RegisterBundles (34), ConfigDataBase()
+      (35).
+    must_include: ['RegisterContainer|container', 'WebApiConfig|web api', 'RouteConfig|routes', 'BundleConfig|bundles', 'ConfigDataBase']
+    must_cite: [eshop-mvc/src/eShopLegacyMVC/Global.asax.cs]
+    may_cite: [eshop-mvc/]
+
+  - id: eshop-h5-payment
+    project: eshop-legacy
+    expect_tools: [search_code]
+    question: Where do the eShop apps take a payment or call a payment provider?
+    tags: [real, negative]
+    truth: >-
+      Nowhere. No .cs file of the three legacy solutions mentions a payment, PayPal, Stripe
+      or a credit card; the apps only manage the catalog.
+    must_include: ['\b(?:no|none|not|never|nothing|nowhere)\b[^\n]{0,120}(?:payment|provider|found|evidence|code|method)|\bunknown\b']
+    must_not_include: ['(?m)^(?![^\n]*(?:\bno\b|\bnot\b|none|never|nowhere|unknown|search))[^\n]*(?:takes?|process\w*|calls?) (?:a |the )?payment']
+    may_cite: [eshop-mvc/, eshop-webforms/, eshop-ntier/]
+
+  # ------------------------------------------------------------------ Orchard (real) ----
+  - id: orchard-h5-connectionstrings
+    project: orchard
+    expect_tools: [search_code]
+    question: Which classes read ConfigurationManager.ConnectionStrings?
+    tags: [real]
+    truth: >-
+      Three: Orchard/Environment/Configuration/AppConfigurationAccessor.cs (23),
+      Orchard.Azure/Services/Environment/Configuration/DefaultPlatformConfigurationAccessor.cs
+      (31) and Orchard.Redis/Configuration/RedisConnectionProvider.cs (33-34).
+    must_include: ['AppConfigurationAccessor', 'DefaultPlatformConfigurationAccessor', 'RedisConnectionProvider']
+    must_cite: [orchard/src/Orchard/Environment/Configuration/AppConfigurationAccessor.cs,
+                orchard/src/Orchard.Web/Modules/Orchard.Azure/Services/Environment/Configuration/DefaultPlatformConfigurationAccessor.cs,
+                orchard/src/Orchard.Web/Modules/Orchard.Redis/Configuration/RedisConnectionProvider.cs]
+    may_cite: [orchard/]
+
+  - id: orchard-h5-forms-encrypt
+    project: orchard
+    expect_tools: [search_code]
+    question: Where does Orchard encrypt the forms authentication ticket, and which method puts it into a cookie?
+    tags: [real]
+    truth: >-
+      src/Orchard/Security/Providers/FormsAuthenticationService.cs: CreateCookieFromTicket
+      (235) calls FormsAuthentication.Encrypt(ticket) at line 237 and builds the HttpCookie
+      named FormsAuthentication.FormsCookieName from it (239). No other .cs file calls
+      FormsAuthentication.Encrypt.
+    must_include: ['CreateCookieFromTicket', 'Encrypt']
+    must_cite: [orchard/src/Orchard/Security/Providers/FormsAuthenticationService.cs]
+    may_cite: [orchard/]
+
+  - id: orchard-h5-filesystemwatcher
+    project: orchard
+    expect_tools: [search_code]
+    question: Where does Orchard watch the file system with System.IO.FileSystemWatcher?
+    tags: [real, negative]
+    truth: >-
+      Nowhere. No .cs file under src/ mentions FileSystemWatcher, tests included. File
+      changes are tracked through ASP.NET cache dependencies instead
+      (Orchard/FileSystems/VirtualPath/DefaultVirtualPathMonitor.cs).
+    must_include: ['\b(?:no|none|not|never|nothing|nowhere)\b[^\n]{0,120}(?:FileSystemWatcher|watch|found|evidence|code|use)|\bunknown\b']
+    must_not_include: ['(?m)^(?![^\n]*(?:\bno\b|\bnot\b|none|never|nowhere|unknown|search))[^\n]*(?:creates?|uses?) (?:a |the )?(?:new )?FileSystemWatcher (?:in|at|on|to)']
+    may_cite: [orchard/]

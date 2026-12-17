@@ -1,7 +1,7 @@
 COMPOSE = docker compose -f infra/docker-compose.yml --env-file .env
 ROSLYN_IMAGE ?= lma-roslyn:2
 
-.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan rector yarp-check opt-image ui-sidecar eval-week3 eval-gemini eval-heldout eval-heldout2 eval-heldout3 eval-weakened eval-paths eval-heldout4 eval-smoke eval-replay eval-gate
+.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan rector yarp-check opt-image ui-sidecar eval-week3 eval-gemini eval-heldout eval-heldout2 eval-heldout3 eval-weakened eval-paths eval-heldout4 eval-heldout5 eval-smoke eval-replay eval-gate
 
 install:   ## Create .venv and install all deps
 	uv sync
@@ -57,6 +57,9 @@ eval-heldout3: ## Third held-out set, 16 fresh multi-part cases, 3 passes (same 
 
 eval-heldout4: ## Fourth held-out set, 16 fresh cases on statement details, 3 passes (same variables as eval-heldout)
 	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases lma/evals/heldout/heldout4.yaml --checkpointer memory --worker $(or $(WORKER),claude_sdk) --model $(or $(MODEL),claude-sonnet-5-5) --repeats $(or $(REPEATS),3) --max-cost $(or $(MAX_COST),8) $(ARGS)
+
+eval-heldout5: ## Fifth held-out set, 12 fresh cases written before the retry-prompt change, 3 passes (same variables as eval-heldout)
+	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases lma/evals/heldout/heldout5.yaml --checkpointer memory --worker $(or $(WORKER),claude_sdk) --model $(or $(MODEL),claude-sonnet-5-5) --repeats $(or $(REPEATS),3) --max-cost $(or $(MAX_COST),8) $(if $(OUT),--out $(OUT)) $(ARGS)
 
 eval-weakened: ## Weakened agent: Haiku with retrieval tools taken away, fourth held-out set, 3 passes (WITHOUT="search_code read_cited_source" CASES=... OUT=...); scores must drop (EVALS.md)
 	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases $(or $(CASES),lma/evals/heldout/heldout4.yaml) --checkpointer memory --worker $(or $(WORKER),claude_sdk) --model $(or $(MODEL),claude-haiku-5-5) --repeats $(or $(REPEATS),3) --max-cost $(or $(MAX_COST),4) $(foreach t,$(or $(WITHOUT),search_code read_cited_source),--without-tool $(t)) $(if $(OUT),--out $(OUT)) $(ARGS)

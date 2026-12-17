@@ -946,6 +946,7 @@ EVAL_SETS = (
     REPO_ROOT / "lma" / "evals" / "heldout" / "heldout2.yaml",
     REPO_ROOT / "lma" / "evals" / "heldout" / "heldout3.yaml",
     REPO_ROOT / "lma" / "evals" / "heldout" / "heldout4.yaml",
+    REPO_ROOT / "lma" / "evals" / "heldout" / "heldout5.yaml",
 )
 
 

@@ -22,6 +22,7 @@ after a look at this set's results.
 | | | | With v10 + `read_cited_source` (`week3-heldout4/heldout3-after-*.json`) | No: a regression check, labelled as one |
 | `heldout4.yaml` | 16 | 3d1b8db, 17 Dec | Before / after `read_cited_source` + prompt v10: Sonnet, Haiku (`week3-heldout4/`) | Yes, once before and once after. **This is the one run of the final agent on a clean set** |
 | | | | Weakened agent, 17 Dec: Haiku with one, two and four retrieval tools taken away, three runs (`week3-weakened/`) | Not a measurement of the agent: it tests whether the evals notice a broken agent. Nothing was tuned after it |
+| `heldout5.yaml` | 12 | 18 Dec, before the retry-prompt change (D39) | Before / after the retry prompt of answerer-v11: Sonnet, Haiku (`week3-heldout5/`) | Yes, once before and once after. `expect_tools` was written before any run |
 
 What this log admits:
 

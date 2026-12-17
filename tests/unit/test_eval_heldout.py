@@ -24,6 +24,7 @@ HELDOUT = load_cases(ROOT / "lma" / "evals" / "heldout" / "heldout.yaml")
 HELDOUT2 = load_cases(ROOT / "lma" / "evals" / "heldout" / "heldout2.yaml")
 HELDOUT3 = load_cases(ROOT / "lma" / "evals" / "heldout" / "heldout3.yaml")
 HELDOUT4 = load_cases(ROOT / "lma" / "evals" / "heldout" / "heldout4.yaml")
+HELDOUT5 = load_cases(ROOT / "lma" / "evals" / "heldout" / "heldout5.yaml")
 DEV = load_cases(ROOT / "lma" / "evals" / "dev" / "week3.yaml")
 
 
@@ -36,9 +37,10 @@ def test_heldout_set_shape() -> None:
     assert len(HELDOUT2) == 16
     assert len(HELDOUT3) == 16
     assert len(HELDOUT4) == 16
-    for cases in (HELDOUT, HELDOUT2, HELDOUT3, HELDOUT4):
+    assert len(HELDOUT5) == 12
+    for cases in (HELDOUT, HELDOUT2, HELDOUT3, HELDOUT4, HELDOUT5):
         assert {c.project for c in cases} == {"demo", "oscommerce", "eshop-legacy", "orchard"}
-    for c in (*HELDOUT, *HELDOUT2, *HELDOUT3, *HELDOUT4):
+    for c in (*HELDOUT, *HELDOUT2, *HELDOUT3, *HELDOUT4, *HELDOUT5):
         assert c.truth, c.id  # the judge and a human reader need the reference
         assert c.tags and set(c.tags) <= TAGS, c.id
         assert c.must_include or c.must_cite or c.expect_unknown, c.id
@@ -47,7 +49,7 @@ def test_heldout_set_shape() -> None:
 
 
 def test_heldout_shares_no_case_with_the_dev_set() -> None:
-    sets = (HELDOUT, HELDOUT2, HELDOUT3, HELDOUT4, DEV)
+    sets = (HELDOUT, HELDOUT2, HELDOUT3, HELDOUT4, HELDOUT5, DEV)
     for i, a in enumerate(sets):
         for b in sets[i + 1 :]:
             assert not {c.id for c in a} & {c.id for c in b}
@@ -56,7 +58,7 @@ def test_heldout_shares_no_case_with_the_dev_set() -> None:
 
 def test_heldout_ground_truth_paths_exist_in_the_source() -> None:
     checked = 0
-    for c in (*HELDOUT, *HELDOUT2, *HELDOUT3, *HELDOUT4):
+    for c in (*HELDOUT, *HELDOUT2, *HELDOUT3, *HELDOUT4, *HELDOUT5):
         roots = REPOS[c.project]
         for p in (*c.must_cite, *c.may_cite):
             repo, _, rel = p.partition("/")
@@ -463,7 +465,7 @@ def test_committed_results_stay_above_the_gate() -> None:
     lma/evals/gate.yaml, scored with the checks as they are now, stays above its floors."""
     from lma.evals import gate
 
-    cases = {c.id: c for c in (*HELDOUT, *HELDOUT2, *HELDOUT3, *HELDOUT4, *DEV)}
+    cases = {c.id: c for c in (*HELDOUT, *HELDOUT2, *HELDOUT3, *HELDOUT4, *HELDOUT5, *DEV)}
     floors = gate.load_floors(ROOT / "lma" / "evals" / "gate.yaml")
     assert floors
     for floor in floors:
