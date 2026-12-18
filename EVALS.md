@@ -20,6 +20,15 @@ State: 18 Dec 2026, prompt `answerer-v11`, seven workflow tools. Decisions: D33 
 
 Why these and not others: D37 in [DECISIONS.md](DECISIONS.md).
 
+### Where the measures pull against each other
+
+| Trade-off | What was measured | What we chose |
+|---|---|---|
+| Nothing missed against cost | A completeness rule in the prompt (answerer-v9) gave no gain on the third held-out set and cost 33-64% more per answer (D35) | Rejected; a source-reading tool was added instead, which raised "correct" from 62 to 94 of 96 and lowered the cost per answer (D36) |
+| Nothing made up against cost and time | The citation check rejects 25-48% of Sonnet's first answers, and each rejection costs a second attempt (D39) | The check stays strict; the retry was made cheaper (retry tool calls 45 to 0, $0.072 to $0.051 per retry) |
+| Correct (code checks) against correct (judge) | Literal fact patterns failed answers the judge and a person rate correct (`osc-customer-delete`, `osc-remove-order`; D38, D39) | Dev checks loosened and rescored; held-out checks left as they are and the disagreement reported |
+| Safe against nothing missed | The answerer reads source only through `read_cited_source` (60 lines, parsed files only), so it cannot open arbitrary client files (D36) | Kept narrow; details outside parsed code stay "unknown" |
+
 ## 2. The cases
 
 147 cases over four codebases (a synthetic 3-repo PHP system, osCommerce, eShop legacy
@@ -187,6 +196,12 @@ away, same 16 cases, three passes
 ([write-up](docs/evidence/evals/week3-weakened/README.md)).
 
     make eval-weakened                # Haiku without search_code and read_cited_source
+    make eval-weakened-smoke          # the same check in about 4 minutes: 6 sampled cases, full agent then weakened
+
+The quick check, run once on 18 Dec (seed 1): 6/6 with all tools, 4/6 without the two tools
+(207 seconds for both runs, $0.04 API-equivalent for the weakened one). The sample drew 3
+of the 5 cases that still pass without the two tools in the full run, so it shows a smaller
+drop than the 16 cases below; `SEED=` draws another sample, `SAMPLE=16` runs every case.
 
 | Measure | Haiku, full agent | Without search | Without search and source reading | Without any retrieval tool | No agent |
 |---|---|---|---|---|---|
@@ -299,6 +314,7 @@ D36, both scored with today's checks
 | Dev set, 62 cases | `make eval-week3 MODEL=claude-haiku-5-5` | the four projects ingested |
 | A held-out set, 3 passes | `make eval-heldout5 MODEL=claude-sonnet-5-5` (or `eval-heldout`, `2`, `3`, `4`) | same |
 | Weakened agent, 3 passes | `make eval-weakened` | same |
+| Weakened agent, quick: 6 cases with and without the tools, about 4 min | `make eval-weakened-smoke` | same |
 | LLM judge on a result | `uv run lma eval-judge <result.json>... --out verdicts.json` | Claude Code login |
 
 Setup for the live steps: [README.md](README.md), "Quick start" and "Real legacy repos".

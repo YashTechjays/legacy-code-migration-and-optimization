@@ -280,6 +280,7 @@ make eval-gate       # offline: regression floors on the committed results
 make eval-paths      # offline: path checks on the saved tool calls (right tools, order, no repeats)
 make eval-smoke      # live, about 2 minutes: 5 demo questions on Haiku (needs make up)
 make eval-weakened   # live, about 16 minutes: Haiku without its search tools; the score must drop
+make eval-weakened-smoke   # the same check on 6 sampled cases, with and without the tools, about 4 minutes
 ```
 
 ```bash

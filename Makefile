@@ -1,7 +1,7 @@
 COMPOSE = docker compose -f infra/docker-compose.yml --env-file .env
 ROSLYN_IMAGE ?= lma-roslyn:2
 
-.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan rector yarp-check opt-image ui-sidecar eval-week3 eval-gemini eval-heldout eval-heldout2 eval-heldout3 eval-weakened eval-paths eval-heldout4 eval-heldout5 eval-smoke eval-replay eval-gate
+.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan rector yarp-check opt-image ui-sidecar eval-week3 eval-gemini eval-heldout eval-heldout2 eval-heldout3 eval-weakened eval-weakened-smoke eval-paths eval-heldout4 eval-heldout5 eval-smoke eval-replay eval-gate
 
 install:   ## Create .venv and install all deps
 	uv sync
@@ -63,6 +63,10 @@ eval-heldout5: ## Fifth held-out set, 12 fresh cases written before the retry-pr
 
 eval-weakened: ## Weakened agent: Haiku with retrieval tools taken away, fourth held-out set, 3 passes (WITHOUT="search_code read_cited_source" CASES=... OUT=...); scores must drop (EVALS.md)
 	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases $(or $(CASES),lma/evals/heldout/heldout4.yaml) --checkpointer memory --worker $(or $(WORKER),claude_sdk) --model $(or $(MODEL),claude-haiku-5-5) --repeats $(or $(REPEATS),3) --max-cost $(or $(MAX_COST),4) $(foreach t,$(or $(WITHOUT),search_code read_cited_source),--without-tool $(t)) $(if $(OUT),--out $(OUT)) $(ARGS)
+
+eval-weakened-smoke: ## Quick weakened-agent check: 6 sampled cases of the fourth held-out set on Haiku, once with all tools and once without search_code + read_cited_source; the second score must be clearly lower (SAMPLE=6 SEED=1)
+	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases lma/evals/heldout/heldout4.yaml --sample $(or $(SAMPLE),6) --seed $(or $(SEED),1) --checkpointer memory --model $(or $(MODEL),claude-haiku-5-5) --max-cost $(or $(MAX_COST),1) --out $(or $(OUTDIR),runs)/weakened-smoke-full.json
+	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases lma/evals/heldout/heldout4.yaml --sample $(or $(SAMPLE),6) --seed $(or $(SEED),1) --checkpointer memory --model $(or $(MODEL),claude-haiku-5-5) --max-cost $(or $(MAX_COST),1) --without-tool search_code --without-tool read_cited_source --out $(or $(OUTDIR),runs)/weakened-smoke-weakened.json
 
 eval-smoke: ## Live smoke eval: the 5 demo cases of the second held-out set on Haiku, about 2 minutes (needs `make up` + `lma ingest demo-targets`)
 	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases lma/evals/heldout/heldout2.yaml --only demo --checkpointer memory --model $(or $(MODEL),claude-haiku-5-5) --max-cost $(or $(MAX_COST),0.5) $(ARGS)
