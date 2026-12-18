@@ -1,7 +1,7 @@
 COMPOSE = docker compose -f infra/docker-compose.yml --env-file .env
 ROSLYN_IMAGE ?= lma-roslyn:2
 
-.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan rector yarp-check opt-image ui-sidecar eval-week3 eval-gemini eval-heldout eval-heldout2 eval-heldout3 eval-weakened eval-weakened-smoke eval-paths eval-heldout4 eval-heldout5 eval-smoke eval-replay eval-gate
+.PHONY: install up down logs lint fmt typecheck test test-int verify demo ui roslyn roslyn-fixture phpstan rector yarp-check opt-image ui-sidecar eval-week3 eval-gemini eval-heldout eval-heldout2 eval-heldout3 eval-weakened eval-weakened-smoke eval-paths eval-heldout4 eval-heldout5 eval-heldout6 eval-smoke eval-replay eval-gate
 
 install:   ## Create .venv and install all deps
 	uv sync
@@ -61,6 +61,9 @@ eval-heldout4: ## Fourth held-out set, 16 fresh cases on statement details, 3 pa
 eval-heldout5: ## Fifth held-out set, 12 fresh cases written before the retry-prompt change, 3 passes (same variables as eval-heldout)
 	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases lma/evals/heldout/heldout5.yaml --checkpointer memory --worker $(or $(WORKER),claude_sdk) --model $(or $(MODEL),claude-sonnet-5-5) --repeats $(or $(REPEATS),3) --max-cost $(or $(MAX_COST),8) $(if $(OUT),--out $(OUT)) $(ARGS)
 
+eval-heldout6: ## Sixth held-out set, 12 fresh cases: the final agent's RUN-ONCE result (already run on 18 Dec; do not run again to report a number, see lma/evals/heldout/README.md)
+	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases lma/evals/heldout/heldout6.yaml --checkpointer memory --worker $(or $(WORKER),claude_sdk) --model $(or $(MODEL),claude-sonnet-5-5) --repeats $(or $(REPEATS),3) --max-cost $(or $(MAX_COST),8) $(if $(OUT),--out $(OUT)) $(ARGS)
+
 eval-weakened: ## Weakened agent: Haiku with retrieval tools taken away, fourth held-out set, 3 passes (WITHOUT="search_code read_cited_source" CASES=... OUT=...); scores must drop (EVALS.md)
 	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases $(or $(CASES),lma/evals/heldout/heldout4.yaml) --checkpointer memory --worker $(or $(WORKER),claude_sdk) --model $(or $(MODEL),claude-haiku-5-5) --repeats $(or $(REPEATS),3) --max-cost $(or $(MAX_COST),4) $(foreach t,$(or $(WITHOUT),search_code read_cited_source),--without-tool $(t)) $(if $(OUT),--out $(OUT)) $(ARGS)
 
@@ -72,10 +75,10 @@ eval-smoke: ## Live smoke eval: the 5 demo cases of the second held-out set on H
 	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases lma/evals/heldout/heldout2.yaml --only demo --checkpointer memory --model $(or $(MODEL),claude-haiku-5-5) --max-cost $(or $(MAX_COST),0.5) $(ARGS)
 
 eval-replay: ## Offline: score every committed held-out answer again with the checks as they are now (no model, no graph, no checkout)
-	uv run lma eval-replay $(or $(RESULTS),$(wildcard docs/evidence/evals/week3-heldout/*3x25.json) $(wildcard docs/evidence/evals/week3-heldout2/*3x16.json) $(wildcard docs/evidence/evals/week3-heldout3/before-*3x16.json) $(wildcard docs/evidence/evals/week3-heldout4/*-5-5-3x16.json) $(wildcard docs/evidence/evals/week3-heldout5/*-5-5-3x12.json))
+	uv run lma eval-replay $(or $(RESULTS),$(wildcard docs/evidence/evals/week3-heldout/*3x25.json) $(wildcard docs/evidence/evals/week3-heldout2/*3x16.json) $(wildcard docs/evidence/evals/week3-heldout3/before-*3x16.json) $(wildcard docs/evidence/evals/week3-heldout4/*-5-5-3x16.json) $(wildcard docs/evidence/evals/week3-heldout5/*-5-5-3x12.json) $(wildcard docs/evidence/evals/week3-heldout6/*-5-5-3x12.json))
 
 eval-paths: ## Offline: path checks on the tool calls saved with every committed held-out and weakened-agent trial (right tools, order, no repeats; rules in lma/evals/paths.py)
-	uv run lma eval-paths $(or $(RESULTS),$(wildcard docs/evidence/evals/week3-heldout/*3x25.json) $(wildcard docs/evidence/evals/week3-heldout2/*3x16.json) $(wildcard docs/evidence/evals/week3-heldout3/before-*3x16.json) $(wildcard docs/evidence/evals/week3-heldout4/*-5-5-3x16.json) $(wildcard docs/evidence/evals/week3-heldout5/*-5-5-3x12.json) $(wildcard docs/evidence/evals/week3-weakened/*3x16.json)) $(ARGS)
+	uv run lma eval-paths $(or $(RESULTS),$(wildcard docs/evidence/evals/week3-heldout/*3x25.json) $(wildcard docs/evidence/evals/week3-heldout2/*3x16.json) $(wildcard docs/evidence/evals/week3-heldout3/before-*3x16.json) $(wildcard docs/evidence/evals/week3-heldout4/*-5-5-3x16.json) $(wildcard docs/evidence/evals/week3-heldout5/*-5-5-3x12.json) $(wildcard docs/evidence/evals/week3-heldout6/*-5-5-3x12.json) $(wildcard docs/evidence/evals/week3-weakened/*3x16.json)) $(ARGS)
 
 eval-gate: ## Offline regression gate: floors in lma/evals/gate.yaml; exit 1 when one is broken
 	uv run lma eval-gate

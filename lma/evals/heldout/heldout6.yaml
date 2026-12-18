@@ -1,0 +1,193 @@
+# Sixth held-out set, Week 3: 12 fresh cases, 4 projects. Written on 18 Dec 2026.
+# Run: make eval-heldout6            (ONE run of three passes per model; see below)
+#
+# Why a sixth set: every earlier held-out set was run twice, once without and once with
+# the change it was written for. This one measures nothing new. It exists so that the
+# final agent (answerer-v11, D39) has one result on cases it has never been run on, from
+# ONE run. The rule for this file:
+#
+#   RUN ONCE. One run of three passes on Sonnet and one on Haiku, with the agent as it is
+#   at the commit after this file. The result is reported as it comes out, failures
+#   included. No second run, no change to a prompt, skill, tool or check because of what
+#   this file shows. The run is logged in lma/evals/heldout/README.md.
+#
+# Same rules as the other held-out sets:
+# - Ground truth comes from the source code (grep / sed), written before any agent run on
+#   these cases. No question of this file is in week3.yaml or heldout{,2,3,4,5}.yaml.
+# - `truth` is for a person and the LLM judge. The agent never sees it.
+# - `expect_tools` (path checks only) was written here BEFORE the run: the tool without
+#   which the truth cannot be reached (a statement detail needs read_cited_source; a list
+#   over a whole repo or a "nothing exists" answer needs search_code).
+
+cases:
+  # ---------------------------------------------------------------- demo (synthetic) ----
+  - id: demo-h6-open-invoices
+    project: demo
+    expect_tools: [read_cited_source]
+    question: How does the monthly revenue view work out the number of open invoices for a month?
+    tags: [trace]
+    truth: >-
+      reports/sql/v_monthly_revenue.sql:8-12: a subquery in the select list, run per month
+      row. It counts the rows of invoices (i2) joined to orders (o2) on o2.id = i2.order_id
+      where i2.status = 'open' and the order's month (DATE_FORMAT of o2.created_at, '%Y-%m')
+      equals the month of the outer row. The result is the column open_invoices.
+    must_include: ['open', 'sub-?query|select count|count\(\*\)|correlated|nested', 'invoices']
+    must_cite: [reports/sql/v_monthly_revenue.sql]
+    may_cite: [reports/]
+
+  - id: demo-h6-stock
+    project: demo
+    expect_tools: [search_code]
+    question: Where does the shop reduce the stock or inventory of a product when an order is placed?
+    tags: [negative]
+    truth: >-
+      Nowhere. No file of shop-web, billing-api or reports and no table of the schema
+      (users, orders, invoices) mentions stock, inventory or a quantity. place_order()
+      inserts one orders row, asks for an invoice and notifies the customer.
+    must_include: ['\b(?:no|none|not|never|nothing|nowhere)\b[^\n]{0,120}(?:stock|inventory|found|evidence|code|table|function)|\bunknown\b']
+    must_not_include: ['(?m)^(?![^\n]*(?:\bno\b|\bnot\b|none|never|nowhere|unknown|search))[^\n]*(?:reduc\w+|decrement\w*|updat\w+) (?:the |a )?(?:stock|inventory)']
+    may_cite: [shop-web/, billing-api/, reports/]
+
+  # ------------------------------------------------------- osCommerce 2.3.4 (real) ----
+  - id: osc-h6-contact-us
+    project: oscommerce
+    expect_tools: [read_cited_source]
+    question: What does the storefront's contact page do when the form is sent, who receives the message, and which two checks can stop it?
+    tags: [real, trace]
+    truth: >-
+      contact_us.php: on action=send with the session token (17) it reads name, email and
+      enquiry (20-22). Two checks can stop it: tep_validate_email() on the sender's address
+      (24-28) and the action recorder ar_contact_us, whose canPerform() limits how often a
+      message may be sent (30-37). With no error it mails the enquiry to the store owner
+      with tep_mail(STORE_OWNER, STORE_OWNER_EMAIL_ADDRESS, ...) (40), records the action
+      (42) and redirects to the page with action=success (44). It writes no table itself.
+    must_include: ['STORE_OWNER|store owner', 'action ?recorder|ar_contact_us|canPerform', 'tep_validate_email|valid']
+    must_cite: [storefront/contact_us.php]
+    may_cite: [storefront/]
+
+  - id: osc-h6-review-write
+    project: oscommerce
+    expect_tools: [read_cited_source]
+    question: Which tables does the storefront write when a customer submits a product review, and which two checks must the input pass first?
+    tags: [real, trace]
+    truth: >-
+      product_reviews_write.php: the review text must be at least REVIEW_TEXT_MIN_LENGTH
+      long (41-45) and the rating must be from 1 to 5 (47-51). Then it inserts one row into
+      reviews (products_id, customers_id, customers_name, reviews_rating, date_added = now())
+      (54), takes the new id (55) and inserts one row into reviews_description (reviews_id,
+      languages_id, reviews_text) (57). Then it redirects to the product's reviews (60).
+    must_include: ['reviews_description', '\breviews\b', 'REVIEW_TEXT_MIN_LENGTH|min\w* length|too short|at least', 'rating']
+    must_cite: [storefront/product_reviews_write.php]
+    may_cite: [storefront/]
+
+  - id: osc-h6-tax-rate-save
+    project: oscommerce
+    expect_tools: [read_cited_source]
+    question: Which columns does the admin set when an existing tax rate is saved in admin/tax_rates.php, and where does the browser go afterwards?
+    tags: [real, trace]
+    truth: >-
+      admin/tax_rates.php, case 'save' (30-41): one update of tax_rates (38) sets
+      tax_rates_id, tax_zone_id, tax_class_id, tax_rate, tax_description, tax_priority and
+      last_modified = now() for the row with that tax_rates_id. Then it redirects to
+      tax_rates.php with the page and tID parameters (40).
+    must_include: ['tax_zone_id', 'tax_class_id', 'tax_description', 'tax_priority', 'last_modified']
+    must_cite: [admin/tax_rates.php]
+    may_cite: [admin/]
+
+  - id: osc-h6-captcha
+    project: oscommerce
+    expect_tools: [search_code]
+    question: Where does the storefront check a CAPTCHA before it accepts a form?
+    tags: [real, negative]
+    truth: >-
+      Nowhere. No file of osCommerce 2.3.4 mentions a captcha. Repeated form posts are
+      limited by the action recorder modules (for example ar_contact_us) instead.
+    must_include: ['\b(?:no|none|not|never|nothing|nowhere)\b[^\n]{0,120}(?:captcha|found|evidence|code|function|check)|\bunknown\b']
+    must_not_include: ['(?m)^(?![^\n]*(?:\bno\b|\bnot\b|none|never|nowhere|unknown|search|instead))[^\n]*(?:checks?|verif\w+|validat\w+) (?:a |the )?captcha']
+    may_cite: [storefront/, admin/]
+
+  # ------------------------------------------------------------ eShop legacy (real) ----
+  - id: eshop-h6-mvc-create-post
+    project: eshop-legacy
+    expect_tools: [read_cited_source]
+    question: What does the MVC app do with a POST to /Catalog/Create when the posted item is valid, and what does it do when it is not?
+    tags: [real, trace]
+    truth: >-
+      eShopLegacyMVC/Controllers/CatalogController.cs, Create (60-73, [HttpPost] and
+      [ValidateAntiForgeryToken]): it logs the request (64). When ModelState.IsValid (65) it
+      calls service.CreateCatalogItem(catalogItem) (67) and redirects to the Index action
+      (68). Otherwise it fills ViewBag.CatalogBrandId and ViewBag.CatalogTypeId with the
+      select lists again (71-72) and returns the Create view with the posted item (73).
+    must_include: ['CreateCatalogItem', 'Index', 'ModelState|valid', 'SelectList|select list|ViewBag|brand']
+    must_cite: [eshop-mvc/src/eShopLegacyMVC/Controllers/CatalogController.cs]
+    may_cite: [eshop-mvc/]
+
+  - id: eshop-h6-mvc-item-mapping
+    project: eshop-legacy
+    expect_tools: [read_cited_source]
+    question: In the MVC app's Entity Framework model, which table is CatalogItem mapped to, which of its properties are required, and which property is kept out of the table?
+    tags: [real, trace]
+    truth: >-
+      eShopLegacyMVC/Models/CatalogDBContext.cs, ConfigureCatalogItem (57-86): the table is
+      "Catalog" (59). Required: Id (63-65, not generated by the database), Name (67-69,
+      at most 50 characters), Price (71-72) and PictureFileName (74-75), plus the brand and
+      the type through HasRequired (79-85). PictureUri is ignored (77), so it has no column.
+    must_include: ['PictureUri', 'ignor|not mapped|no column|excluded|left out|kept out', 'PictureFileName', '\bCatalog\b']
+    must_cite: [eshop-mvc/src/eShopLegacyMVC/Models/CatalogDBContext.cs]
+    may_cite: [eshop-mvc/]
+
+  - id: eshop-h6-cache
+    project: eshop-legacy
+    expect_tools: [search_code]
+    question: Where do the eShop apps cache catalog data, for example with an output cache, MemoryCache or Redis?
+    tags: [real, negative]
+    truth: >-
+      Nowhere. No .cs, .config, .cshtml or .aspx file of the three legacy solutions uses
+      OutputCache, MemoryCache, HttpRuntime.Cache or Redis. Every request reads the catalog
+      through the catalog service.
+    must_include: ['\b(?:no|none|not|never|nothing|nowhere)\b[^\n]{0,120}(?:cach\w+|Redis|found|evidence|code|use)|\bunknown\b']
+    must_not_include: ['(?m)^(?![^\n]*(?:\bno\b|\bnot\b|none|never|nowhere|unknown|search))[^\n]*(?:caches|is cached|are cached) (?:in|by|with|for|at)']
+    may_cite: [eshop-mvc/, eshop-webforms/, eshop-ntier/]
+
+  # ---------------------------------------------------------------- Orchard (real) ----
+  - id: orchard-h6-password-salt
+    project: orchard
+    expect_tools: [read_cited_source]
+    question: How does Orchard create the salt for a hashed user password, how long is it, and how is it stored?
+    tags: [real, trace]
+    truth: >-
+      src/Orchard.Web/Modules/Orchard.Users/Services/MembershipService.cs, SetPasswordHashed
+      (240-251): a 16-byte array (0x10, line 242) is filled by RNGCryptoServiceProvider
+      .GetBytes (243-246). The password hash is computed from the user's hash algorithm,
+      the salt and the password (249), and the salt is stored Base64-encoded in
+      userPart.PasswordSalt (250).
+    must_include: ['RNGCryptoServiceProvider', '16|0x10', 'base ?64', 'PasswordSalt']
+    must_cite: [orchard/src/Orchard.Web/Modules/Orchard.Users/Services/MembershipService.cs]
+    may_cite: [orchard/]
+
+  - id: orchard-h6-httpruntime-cache
+    project: orchard
+    expect_tools: [search_code]
+    question: Where does Orchard's own code read HttpRuntime.Cache?
+    tags: [real]
+    truth: >-
+      In one place: src/Orchard/Mvc/MvcModule.cs:171, the Cache property of the placeholder
+      HTTP context class in MvcModule returns HttpRuntime.Cache. No other .cs file under
+      src/ mentions HttpRuntime.Cache.
+    must_include: ['MvcModule', 'HttpRuntime\.Cache']
+    must_cite: [orchard/src/Orchard/Mvc/MvcModule.cs]
+    may_cite: [orchard/]
+
+  - id: orchard-h6-process-start
+    project: orchard
+    expect_tools: [search_code]
+    question: Where does Orchard start an external program with Process.Start()?
+    tags: [real, negative]
+    truth: >-
+      Nowhere. No .cs file under src/ calls Process.Start. System.Diagnostics.Process is
+      used only to read the id of the current process (Process.GetCurrentProcess().Id) for
+      a host name in the message bus code (Orchard.Redis RedisMessageBusBroker.cs:94,
+      Orchard.MessageBus SqlServerBroker.cs:139 and HostNameProvider.cs:9).
+    must_include: ['\b(?:no|none|not|never|nothing|nowhere)\b[^\n]{0,120}(?:Process\.Start|process|found|evidence|code|call)|\bunknown\b']
+    must_not_include: ['(?m)^(?![^\n]*(?:\bno\b|\bnot\b|none|never|nowhere|unknown|search|GetCurrentProcess))[^\n]*(?:calls?|uses?|invokes?) Process\.Start']
+    may_cite: [orchard/]
