@@ -93,6 +93,12 @@ Built:
   and after, retry tool calls 45 to 0. Sonnet without search and source reading: 19/48.
   Open: first answers rejected by the citation check (25-48% of Sonnet trials), guides
   loaded late. Results: docs/evidence/evals/week3-heldout5/.
+- Week 3 part 8 (D40, 18 Dec): lma/evals/heldout/heldout6.yaml (12 fresh cases) is the
+  RUN-ONCE set: the final agent ran on it once (Sonnet 34/36, Haiku 36/36) and it is not
+  run again for a number; nothing is changed because of it. `make eval-weakened-smoke`
+  (6 cases with and without two tools, about 4 minutes: 6/6 against 4/6, path checks 6/6
+  against 0/6). Open: with two handlers for one route (legacy and ported copy) Sonnet
+  may read only one. Results: docs/evidence/evals/week3-heldout6/.
 - Demo web page (`make ui`, FastAPI in lma/api, static page in lma/ui/demo): live
   workflow trace, cited source, scorecard, graph view, and a Guards tab that triggers each
   harness guard for real (lma/api/guards.py; verdict computed from trace events). Binds to

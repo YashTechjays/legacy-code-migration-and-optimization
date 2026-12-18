@@ -24,11 +24,14 @@ after a look at this set's results.
 | | | | Weakened agent, 17 Dec: Haiku with one, two and four retrieval tools taken away, three runs, and Sonnet with two taken away, 18 Dec (`week3-weakened/`) | Not a measurement of the agent: it tests whether the evals notice a broken agent. Nothing was tuned after it |
 | `heldout5.yaml` | 12 | 18 Dec, before the retry-prompt change (D39) | Before / after the retry prompt of answerer-v11: Sonnet, Haiku (`week3-heldout5/`) | Yes, once before and once after. `expect_tools` was written before any run |
 | `heldout4.yaml` | | | Sonnet with prompt v11, 18 Dec (`week3-heldout5/heldout4-after-sonnet-5-5-3x16.json`) | No: a regression check, labelled as one |
+| `heldout6.yaml` | 12 | c4e958e, 18 Dec, before its run | **Run once**: the final agent (v11), one run of three passes on Sonnet and one on Haiku, 18 Dec (`week3-heldout6/sonnet-5-5-3x12.json`, `haiku-5-5-3x12.json`). Sonnet 34/36, Haiku 36/36 | Yes. **Run once, nothing changed afterwards, not to be run again for a number** |
 
 What this log admits:
 
 - The first set was reused after its failures were read. Its "after" numbers are not a
   held-out result, and the write-up says so.
+- Sets one to five were each run before and after a change. Only the sixth set is "run
+  once" in the plain sense: one run, final agent, no change after it.
 - "Once" means one run of three passes per agent version. No set was run repeatedly to
   pick a good pass.
 - The final agent is not perfect on its clean set: Haiku fails one of 48 trials on the code

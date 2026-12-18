@@ -48,3 +48,9 @@ gates:
      min_pass_rate: 0.93, min_all_passes: 0.88, max_cost_per_trial: 0.10, min_trials: 36}
   - {result: docs/evidence/evals/week3-heldout5/after-haiku-5-5-3x12.json,
      min_pass_rate: 0.90, min_all_passes: 0.85, max_cost_per_trial: 0.012, min_trials: 36}
+  # sixth held-out set, the run-once result of the final agent, 18 Dec (measured: Sonnet
+  # 34/36, 11 of 12 cases every pass, $0.107; Haiku 36/36, 12 of 12, $0.008)
+  - {result: docs/evidence/evals/week3-heldout6/sonnet-5-5-3x12.json,
+     min_pass_rate: 0.88, min_all_passes: 0.83, max_cost_per_trial: 0.16, min_trials: 36}
+  - {result: docs/evidence/evals/week3-heldout6/haiku-5-5-3x12.json,
+     min_pass_rate: 0.93, min_all_passes: 0.90, max_cost_per_trial: 0.014, min_trials: 36}

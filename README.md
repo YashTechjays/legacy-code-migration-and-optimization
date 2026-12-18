@@ -414,6 +414,16 @@ make eval-smoke      # live: 5 demo questions on Haiku, about 2 minutes (needs m
   with all tools 48 and 47. The tools decide the score.
 - Write-up: `docs/evidence/evals/week3-heldout5/README.md`.
 
+**Part 8 (18 Dec, decision D40): the held-out set that was run once.**
+
+- `lma/evals/heldout/heldout6.yaml`: 12 fresh cases, committed before the run. The final
+  agent ran on it once: Sonnet 34/36, Haiku 36/36, no agent 9/36. Nothing was changed
+  afterwards; the one failing case (Sonnet read the ported copy of a controller, not the
+  legacy one) is reported as a known gap.
+- `make eval-weakened-smoke`: the weakened-agent check in about 4 minutes (6 cases: 6/6
+  with all tools, 4/6 without two of them; path checks 6/6 against 0/6).
+- Write-up: `docs/evidence/evals/week3-heldout6/README.md`.
+
 ## Quick start
 
 First run, in order:

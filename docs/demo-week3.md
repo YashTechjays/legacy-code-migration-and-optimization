@@ -44,7 +44,7 @@ function and table, so the second write to `customers` is not in it.
 ## 3. The numbers (4 min), from EVALS.md
 
 - **Five measures**, each with the reason a user cares (section 1).
-- **147 cases**, dev and held-out in two folders; the run log says how often each held-out
+- **159 cases**, dev and held-out in two folders; the run log says how often each held-out
   set was run (section 2).
 - **Baseline against final, three passes** (section 5): judge 30 to 48 of 48 correct on
   Sonnet, 32 to 46 on Haiku; cost per answer down by a third to a half.

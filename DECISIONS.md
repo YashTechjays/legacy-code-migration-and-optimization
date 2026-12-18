@@ -1096,3 +1096,32 @@ unit-tested.
   does not, at either tool level. So the weakened-agent test is a tool test on this set.
 - **Not done:** fewer first-answer rejections (the cheaper fix); the guide-loading order; a
   set hard enough to separate model sizes; a second human labeller.
+
+## D40 · 2026-12-18 · Week 3 evals, part 8: a held-out set that is run once; a quick weakened-agent check
+
+- **Why:** every held-out set so far was run twice, before and after the change it was
+  written for. That is a fair way to measure a change, but it leaves no result of the
+  finished agent from a single run on unseen cases, which is what "held-out, run once"
+  asks for. The plain version was missing.
+- **What:** `lma/evals/heldout/heldout6.yaml`, 12 fresh cases with `expect_tools`,
+  committed (`c4e958e`) before any run. One run of three passes on Sonnet and one on
+  Haiku with the agent as it stood (answerer-v11). Rule written into the file, the run log
+  and the Makefile: no second run for a number, no change because of what it shows.
+- **Measured:** Sonnet 34/36 on the code checks (judge 33/36 correct), Haiku 36/36 (judge
+  34/36), no agent 9/36. Expected tools called 36/36 on both; no retry searched again
+  (21 of 21).
+- **Reported, not fixed:** Sonnet answered one eShop question from the ported copy of a
+  controller and not the legacy one, in 2 of 3 trials. The judge marks three answers to
+  one demo question partial where the regex passes. Fixing either now would mean tuning
+  on this set, so both go to the known gaps in EVALS.md. A fix needs a new set first.
+- **Quick weakened-agent check:** `make eval-weakened-smoke` runs 6 sampled cases of the
+  fourth set with all tools and without `search_code` and `read_cited_source`, then the
+  path checks on both (about 4 minutes; the full run takes 16). Measured once, seed 1:
+  code checks 6/6 against 4/6, path checks 6/6 against 0/6. The seed was not chosen after
+  the result; the sample drew 3 of the 5 cases that pass without the tools, and the
+  write-up says so.
+- **Also in EVALS.md:** the grading function of each measure by name, the trade-offs
+  between measures as their own subsection, and the standard deviation over passes next
+  to the baseline numbers (gain against noise).
+- **Alternative not taken:** calling the fourth or fifth set "run once". They were run
+  once per agent version, which is not the same thing, and the log says which is which.

@@ -70,6 +70,7 @@ eval-weakened: ## Weakened agent: Haiku with retrieval tools taken away, fourth 
 eval-weakened-smoke: ## Quick weakened-agent check: 6 sampled cases of the fourth held-out set on Haiku, once with all tools and once without search_code + read_cited_source; the second score must be clearly lower (SAMPLE=6 SEED=1)
 	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases lma/evals/heldout/heldout4.yaml --sample $(or $(SAMPLE),6) --seed $(or $(SEED),1) --checkpointer memory --model $(or $(MODEL),claude-haiku-5-5) --max-cost $(or $(MAX_COST),1) --out $(or $(OUTDIR),runs)/weakened-smoke-full.json
 	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases lma/evals/heldout/heldout4.yaml --sample $(or $(SAMPLE),6) --seed $(or $(SEED),1) --checkpointer memory --model $(or $(MODEL),claude-haiku-5-5) --max-cost $(or $(MAX_COST),1) --without-tool search_code --without-tool read_cited_source --out $(or $(OUTDIR),runs)/weakened-smoke-weakened.json
+	uv run lma eval-paths $(or $(OUTDIR),runs)/weakened-smoke-full.json $(or $(OUTDIR),runs)/weakened-smoke-weakened.json
 
 eval-smoke: ## Live smoke eval: the 5 demo cases of the second held-out set on Haiku, about 2 minutes (needs `make up` + `lma ingest demo-targets`)
 	env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN uv run lma eval --cases lma/evals/heldout/heldout2.yaml --only demo --checkpointer memory --model $(or $(MODEL),claude-haiku-5-5) --max-cost $(or $(MAX_COST),0.5) $(ARGS)
